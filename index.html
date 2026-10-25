@@ -1622,7 +1622,7 @@ table.frec-table tbody tr.draft .lockdot,
 #lab table.lrec th{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
   font-size:10.5px;color:var(--ink-2);font-weight:600;letter-spacing:.02em;
   position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--hairline)}
-#lab table.lrec thead tr:nth-child(2) th{top:calc(var(--lrec-h1,0px) - 1px);z-index:1}
+#lab table.lrec thead tr:nth-child(2) th{top:calc(var(--lrec-h1,0px) - 2px);z-index:1}
 #lab table.lrec thead tr:first-child th,#lab table.lstdt thead tr:first-child th{border-top:0;top:-1px}
 #lab table.lrec td.std{color:var(--ink-3)}
 #lab table.lrec td.nm{text-align:left;font-weight:600}
@@ -11207,10 +11207,19 @@ $("#lrec-table").addEventListener("click",async e=>{
   labShow("entry");
 });
 
+let LAB_HEAD_RO=null;
 function labStickyHead(){
-  const r1=$("#lrec-table thead tr");
-  if(!r1) return;
-  $("#lrec-table").style.setProperty("--lrec-h1", Math.round(r1.getBoundingClientRect().height)+"px");
+  const t=$("#lrec-table"), rows=t ? t.querySelectorAll("thead tr") : [];
+  if(rows.length<2) return;
+  const set=()=>{
+    const h=rows[1].getBoundingClientRect().top-rows[0].getBoundingClientRect().top;
+    if(h>0) t.style.setProperty("--lrec-h1", h+"px"); 
+  };
+  set();
+  if(window.ResizeObserver){
+    if(LAB_HEAD_RO) LAB_HEAD_RO.disconnect();
+    LAB_HEAD_RO=new ResizeObserver(set); LAB_HEAD_RO.observe(rows[0]);
+  }
 }
 window.addEventListener("resize",()=>{ if(!$("#lsheetv").hidden) labStickyHead(); });
 

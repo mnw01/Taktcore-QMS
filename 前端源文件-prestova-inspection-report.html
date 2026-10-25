@@ -2313,7 +2313,10 @@ table.frec-table tbody tr.draft .lockdot,
 /* 表头有两行（部分单元格 rowspan=2）。第二行要粘在第一行下面，而第一行的
    高度取决于内容会不会折行，写死不靠谱 —— 渲染完由 JS 量一次，写进
    --lrec-h1（见 labRecRender 末尾）。 */
-#lab table.lrec thead tr:nth-child(2) th{top:calc(var(--lrec-h1,0px) - 1px);z-index:1}
+/* 第二行粘在「第一行粘的位置（-1px）+ 两行的自然间距」再往上叠 1px：--lrec-h1 量的是
+   两行的实际间距（带小数），叠的这 1px 压在第一行底下（第一行 z-index 2 在上面），
+   零点几像素的误差也不会露缝 —— 原来不叠，用户那边两行之间露了 2px，底下的字透出来 */
+#lab table.lrec thead tr:nth-child(2) th{top:calc(var(--lrec-h1,0px) - 2px);z-index:1}
 /* 表头第一行不要上边框（标准表同理）。border-collapse 下边框归表格画、不跟着粘住的
    单元格走：往下滚时表头粘在顶上，它那条 1px 上边框却留在原地滚走了，空出来的那
    一条缝里能看见底下滚过去的字（用户 2026-10-20 截图里表头上沿那一线）。顶上那条
@@ -14642,10 +14645,24 @@ $("#lrec-table").addEventListener("click",async e=>{
 /* 表头是两行（一部分单元格 rowspan=2）。第二行要粘在第一行下面，而第一行
    多高取决于表头文字会不会折行（列数随"有没有疲劳测试"变），写死不靠谱 ——
    渲染完量一次，写进 CSS 变量给 :nth-child(2) 用。 */
+/* 量的是**两行的实际间距**（第二行顶 − 第一行顶，带小数），不是第一行的高度取整：
+   border-collapse 下行高和行间距差半根边框，再一取整，两行之间就可能差出一两个像素
+   的缝。tr 本身不是 sticky，它的位置就是排版位置，表滚到哪都量得准。
+   第一行一变高矮就重量（ResizeObserver）：字体晚到、侧边栏收展、浏览器缩放都会让
+   表头折行情况变，只靠窗口 resize 兜不住。每次重画表都是新的 tr，所以换一个观察对象。 */
+let LAB_HEAD_RO=null;
 function labStickyHead(){
-  const r1=$("#lrec-table thead tr");
-  if(!r1) return;
-  $("#lrec-table").style.setProperty("--lrec-h1", Math.round(r1.getBoundingClientRect().height)+"px");
+  const t=$("#lrec-table"), rows=t ? t.querySelectorAll("thead tr") : [];
+  if(rows.length<2) return;
+  const set=()=>{
+    const h=rows[1].getBoundingClientRect().top-rows[0].getBoundingClientRect().top;
+    if(h>0) t.style.setProperty("--lrec-h1", h+"px");   /* 藏着的时候量出 0，不写 */
+  };
+  set();
+  if(window.ResizeObserver){
+    if(LAB_HEAD_RO) LAB_HEAD_RO.disconnect();
+    LAB_HEAD_RO=new ResizeObserver(set); LAB_HEAD_RO.observe(rows[0]);
+  }
 }
 /* 列宽会随窗口变，折行与否跟着变，所以窗口一改也要重量。
    这里原来写的是 $("#lrec") —— **没有这个 id**（记录屏的容器叫 #lsheetv，
