@@ -3259,9 +3259,14 @@ table.frec-table tbody tr.draft .lockdot,
   body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
 }
-body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
-  background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px)!important;
-  background-size:16px 16px!important}
+/* 只在屏幕上：这条原来没包 @media screen，又带 !important，把打印段里
+   html,body{background:#fff} 也压过去了 —— 打印开着 print-color-adjust:exact，
+   方格纸就跟着印到了报告上（用户 2026-10-26，自 10-07 改版起）。 */
+@media screen{
+  body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
+    background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px)!important;
+    background-size:16px 16px!important}
+}
 @media screen{
   body.sn-on #home{max-width:none;margin:0;padding:0 32px 48px;min-height:100vh;background:transparent}
 }
