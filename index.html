@@ -7766,10 +7766,17 @@ function ftRptNoDefault(){
   const t=parseDMY((FT&&FT.fields.testDate)||"")||new Date(), p=n=>String(n).padStart(2,"0");
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
+function ftSizeOf(sku){
+  const k=String(sku||"").trim(); if(!k) return null;
+  const m=PMAT_BY_M[k] || PMAT.find(x=>String(x[0]).trim().toUpperCase()===k.toUpperCase());
+  const g=m && /^\s*([\d.]+)\s*[*×xX]\s*([\d.]+)\s*[*×xX]\s*([\d.]+)/.exec(String(m[1]||""));
+  return g ? { W:g[1], L:g[2], H:g[3] } : null;
+}
 function ftRptDefaults(){
   const f=FT.fields;
   const model=[(f.sku||"").trim(), (f.productType||"").trim()].filter(Boolean).join(" / ");
-  return { no:ftRptNoDefault(), kind:"研发筛选", model, L:"", W:"", H:"", qty:"", source:"研发打样",
+  const sz=ftSizeOf(f.sku)||{L:"",W:"",H:""};
+  return { no:ftRptNoDefault(), kind:"研发筛选", model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"研发打样",
            fabric:"", barrier:"", place:"公司内部实验室", temp:"", rh:"", struct:(f.craft||"").trim(),
            flame:"顶面 70 秒 / 侧面 50 秒", flameJ:"合格", mon:"30 分钟", monJ:"合格",
            phen:"", phenJ:"", selfJ:"", burn:"无", burnJ:"", concl:"" };
@@ -8316,7 +8323,7 @@ $("#ft-sku").addEventListener("pmpick",e=>{
   if(!t || String(FT.fields.productType||"").trim()) return;
   const sel=$("#ft-prodtype");
   if(![...sel.options].some(o=>o.value===t)) return;
-  sel.value=t; FT.fields.productType=t; ftSave();
+  sel.value=t; FT.fields.productType=t; ftPaintRpt(); ftSave();
 });
 
 let ftPendingSlot=null;
