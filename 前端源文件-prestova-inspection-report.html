@@ -4455,7 +4455,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <div class="ftfield"><span>样品规格 (cm)</span>
       <div class="ftsize"><input data-ftr="L" inputmode="decimal" placeholder="长"><i>×</i><input data-ftr="W" inputmode="decimal" placeholder="宽"><i>×</i><input data-ftr="H" inputmode="decimal" placeholder="高"></div></div>
     <label class="ftfield"><span>样品数量</span><input data-ftr="qty" placeholder="1"></label>
-    <label class="ftfield"><span>样品来源</span><input data-ftr="source" placeholder="研发打样"></label>
+    <label class="ftfield"><span>样品来源</span><input data-ftr="source" placeholder="留样"></label>
     <label class="ftfield"><span>面料材质</span><input data-ftr="fabric" placeholder="10542 白色针织布 300g"></label>
     <label class="ftfield"><span>阻燃层 (FR Barrier)</span><input data-ftr="barrier" placeholder="防火内套 300g"></label>
     <label class="ftfield"><span>测试地点</span><input data-ftr="place" placeholder="公司内部实验室"></label>
@@ -10077,7 +10077,8 @@ function ftRptDefaults(){
   const f=FT.fields;
   const model=[(f.sku||"").trim(), (f.productType||"").trim()].filter(Boolean).join(" / ");
   const sz=ftSizeOf(f.sku)||{L:"",W:"",H:""};
-  return { no:ftRptNoDefault(), kind:"研发筛选", model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"研发打样",
+  /* 测试类别默认「留样观察」、样品来源默认「留样」（用户 2026-10-26） */
+  return { no:ftRptNoDefault(), kind:"留样观察", model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"留样",
            fabric:"", barrier:"", place:"公司内部实验室", temp:"", rh:"", struct:(f.craft||"").trim(),
            flame:"顶面 70 秒 / 侧面 50 秒", flameJ:"合格", mon:"30 分钟", monJ:"合格",
            phen:"", phenJ:"", selfJ:"", burn:"无", burnJ:"", concl:"" };
@@ -10091,7 +10092,7 @@ function ftRpt(){
    打印照旧用中文默认值 —— 报告是中文模板；只有人改过、存进 rpt 的才按原样打印。
    这里不用全局词典：像「无」「30 分钟」这种短词放进词典，会把界面上别处一模一样的
    字也一起翻掉。切换语言会整页重载，所以只在画的时候换一次就够。 */
-const FT_DEF_ID={"研发打样":"Sampel R&D","公司内部实验室":"Laboratorium internal perusahaan",
+const FT_DEF_ID={"研发打样":"Sampel R&D","留样":"Sampel simpan","公司内部实验室":"Laboratorium internal perusahaan",
   "顶面 70 秒 / 侧面 50 秒":"Atas 70 detik / samping 50 detik","30 分钟":"30 menit","无":"Tidak ada"};
 function ftPaintRpt(){
   if(!FT) return;
