@@ -10104,6 +10104,8 @@ function ftPaintRpt(){
       else if(FT_DEF_ID[v]) v=FT_DEF_ID[v];
     }
     el.value=v;
+    /* 灰色示例也一样：「研发打样」「30 分钟」「无」不进全局词典，在这里换 */
+    if(LANG==="id" && FT_DEF_ID[el.getAttribute("placeholder")]) el.setAttribute("placeholder", FT_DEF_ID[el.getAttribute("placeholder")]);
   });
 }
 /* input 和 change 都听：下拉框只保证 change（有的浏览器选完不发 input） */

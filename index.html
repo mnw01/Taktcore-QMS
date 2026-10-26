@@ -7799,6 +7799,7 @@ function ftPaintRpt(){
       else if(FT_DEF_ID[v]) v=FT_DEF_ID[v];
     }
     el.value=v;
+    if(LANG==="id" && FT_DEF_ID[el.getAttribute("placeholder")]) el.setAttribute("placeholder", FT_DEF_ID[el.getAttribute("placeholder")]);
   });
 }
 const ftRptEdit=e=>{
