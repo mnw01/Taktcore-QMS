@@ -1849,6 +1849,19 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqfield > :is(input,select),#ipqc .ipfield > :is(input,select),
   #oqc .oqfield > :is(input,select),#lab .lfield > :is(input,select),
   #cfr1633 .ftfield > :is(input,select){ margin-top:auto }
+  #ipqc .ipstep{display:flex;margin-top:auto;min-width:0}
+  #ipqc .ipstep input{flex:1 1 auto;min-width:0;border-radius:0;text-align:center;font-variant-numeric:tabular-nums}
+  #ipqc .ipsb{flex:0 0 40px;padding:0;font:inherit;font-size:18px;line-height:1;cursor:pointer;
+    border:1px solid var(--field-line);background:var(--field);color:var(--ink-2);touch-action:manipulation}
+  #ipqc .ipsb:first-child{border-radius:var(--r-ctl) 0 0 var(--r-ctl);border-right:0}
+  #ipqc .ipsb:last-child{border-radius:0 var(--r-ctl) var(--r-ctl) 0;border-left:0}
+  #ipqc .ipsb:hover{color:var(--accent);background:var(--seg-bg)}
+  #ipqc .ipsb:active{background:color-mix(in srgb,var(--accent) 16%,var(--field))}
+  @media (max-width:560px){
+    #ipqc .ipdg > .ipfield:nth-child(3),#ipqc .ipdg > .ipfield:nth-child(4){grid-column:span 3}
+    #ipqc .ipsb{flex-basis:32px}
+    #ipqc .ipstep input{padding-left:2px;padding-right:2px}
+  }
   #iqc .iqfield :is(input,select):focus,#ipqc .ipfield :is(input,select):focus,
   #oqc .oqfield :is(input,select):focus,#lab .lfield :is(input,select):focus,
   #cfr1633 .ftfield :is(input,select):focus,
@@ -6171,8 +6184,11 @@ function ipqcDefectHtml(i,d,ws,proc){
         '<input data-ipf="spec" data-di="'+i+'" value="'+esc(d.spec||"")+'"></label>'+
       '<label class="ipfield"><span>不良描述</span>'+
         '<select data-ipsel="'+i+'">'+ipqcDescOptions(ws,proc,d.desc)+'</select></label>'+
-      '<label class="ipfield"><span>数量</span>'+
-        '<input data-ipf="n" data-di="'+i+'" inputmode="numeric" value="'+esc(d.n||"")+'"></label>'+
+      '<div class="ipfield"><span>数量</span><div class="ipstep">'+
+        '<button type="button" class="ipsb" data-istep="-1" data-di="'+i+'" aria-label="减 1">−</button>'+
+        '<input data-ipf="n" data-di="'+i+'" inputmode="numeric" value="'+esc(d.n||"")+'">'+
+        '<button type="button" class="ipsb" data-istep="1" data-di="'+i+'" aria-label="加 1">＋</button>'+
+      '</div></div>'+
     '</div>'+
     '<button type="button" class="ipdx" data-idel="'+i+'" title="删除这一条">✕</button></div>';
 }
@@ -6287,6 +6303,15 @@ $("#ip-dadd").addEventListener("click",()=>{
   if(sel){ sel.focus(); sel.scrollIntoView({block:"center",behavior:"smooth"}); }
 });
 $("#ip-defects").addEventListener("click",e=>{
+  const st=e.target.closest("[data-istep]");
+  if(st){
+    const d=PR.ipqc.defects[+st.dataset.di]; if(!d) return;
+    const v=Math.max(0, Math.round(lnum(d.n)||0) + (+st.dataset.istep));
+    d.n=String(v);
+    const inp=st.parentNode.querySelector('input[data-ipf="n"]'); if(inp) inp.value=d.n;
+    ipqcPaintSum(); ipqcSave();
+    return;
+  }
   const del=e.target.closest("[data-idel]"); if(!del) return;
   PR.ipqc.defects.splice(+del.dataset.idel,1);
   ipqcPaintDefects(); ipqcSave();
