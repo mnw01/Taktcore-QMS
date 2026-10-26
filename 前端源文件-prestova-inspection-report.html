@@ -4438,6 +4438,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </div>
   </section>
 
+<!-- 灰色示例（placeholder）是用户 2026-10-26 要的：空着要填的格子写个样子，照着填。
+     只是提示，不存、不打印。上面「测试结果」那块用户要求不写示例，别混。 -->
 <!-- 报告信息：按《1633防火测试报告-空白模板.docx》要填的那些栏，模板里有、上面几块
      没有的都在这里（用户 2026-10-26 要全部录进系统，打印出来不用手写）。
      上面已经有的（SKU / 产品类型、测试日期、工艺要求、PHRR、THR、燃烧时间 = 自熄时间、
@@ -4446,31 +4448,31 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <h2>报告信息 <span class="fthint">打印 16 CFR 1633 防火测试报告用</span>
     <button type="button" class="ftprt" id="ftrpt-print" data-lockok>打印报告 / 存 PDF</button></h2>
   <div class="fthead">
-    <label class="ftfield"><span>报告编号</span><input data-ftr="no"></label>
+    <label class="ftfield"><span>报告编号</span><input data-ftr="no" placeholder="26102601"></label>
     <label class="ftfield"><span>测试类别</span>
       <select data-ftr="kind"><option value="研发筛选">研发筛选</option><option value="首件确认">首件确认</option><option value="留样观察">留样观察</option></select></label>
-    <label class="ftfield"><span>产品型号 / 名称</span><input data-ftr="model"></label>
+    <label class="ftfield"><span>产品型号 / 名称</span><input data-ftr="model" placeholder="N-2503M801-10-Q / 海绵床垫"></label>
     <div class="ftfield"><span>样品规格 (cm)</span>
       <div class="ftsize"><input data-ftr="L" inputmode="decimal" placeholder="长"><i>×</i><input data-ftr="W" inputmode="decimal" placeholder="宽"><i>×</i><input data-ftr="H" inputmode="decimal" placeholder="高"></div></div>
-    <label class="ftfield"><span>样品数量</span><input data-ftr="qty"></label>
-    <label class="ftfield"><span>样品来源</span><input data-ftr="source"></label>
-    <label class="ftfield"><span>面料材质</span><input data-ftr="fabric"></label>
-    <label class="ftfield"><span>阻燃层 (FR Barrier)</span><input data-ftr="barrier"></label>
-    <label class="ftfield"><span>测试地点</span><input data-ftr="place"></label>
-    <label class="ftfield"><span>温度 (℃)</span><input data-ftr="temp" inputmode="decimal"></label>
-    <label class="ftfield"><span>相对湿度 (%RH)</span><input data-ftr="rh" inputmode="decimal"></label>
-    <label class="ftfield" style="grid-column:1/-1"><span>工艺结构描述</span><input data-ftr="struct"></label>
+    <label class="ftfield"><span>样品数量</span><input data-ftr="qty" placeholder="1"></label>
+    <label class="ftfield"><span>样品来源</span><input data-ftr="source" placeholder="研发打样"></label>
+    <label class="ftfield"><span>面料材质</span><input data-ftr="fabric" placeholder="10542 白色针织布 300g"></label>
+    <label class="ftfield"><span>阻燃层 (FR Barrier)</span><input data-ftr="barrier" placeholder="防火内套 300g"></label>
+    <label class="ftfield"><span>测试地点</span><input data-ftr="place" placeholder="公司内部实验室"></label>
+    <label class="ftfield"><span>温度 (℃)</span><input data-ftr="temp" inputmode="decimal" placeholder="26"></label>
+    <label class="ftfield"><span>相对湿度 (%RH)</span><input data-ftr="rh" inputmode="decimal" placeholder="60"></label>
+    <label class="ftfield" style="grid-column:1/-1"><span>工艺结构描述</span><input data-ftr="struct" placeholder="面层 10542 白针织 + 防火内套 300g + 5cm 凝胶记忆绵 + 20cm 海绵芯，底层春亚纺，底拆拉链"></label>
   </div>
   <h3 class="ftsub">观察记录 <span class="fthint">峰值热释放率、总热释放量、自熄时间取上面「测试结果」里填的</span></h3>
   <div class="fthead ftobs">
-    <label class="ftfield"><span>施焰方式 · 实测</span><input data-ftr="flame"></label>
+    <label class="ftfield"><span>施焰方式 · 实测</span><input data-ftr="flame" placeholder="顶面 70 秒 / 侧面 50 秒"></label>
     <label class="ftfield"><span>施焰方式 · 判定</span><select data-ftr="flameJ"></select></label>
-    <label class="ftfield"><span>监测时长 · 实测</span><input data-ftr="mon"></label>
+    <label class="ftfield"><span>监测时长 · 实测</span><input data-ftr="mon" placeholder="30 分钟"></label>
     <label class="ftfield"><span>监测时长 · 判定</span><select data-ftr="monJ"></select></label>
-    <label class="ftfield"><span>燃烧现象观察 · 实测</span><input data-ftr="phen"></label>
+    <label class="ftfield"><span>燃烧现象观察 · 实测</span><input data-ftr="phen" placeholder="火焰逐渐变小，未蔓延，到时自熄"></label>
     <label class="ftfield"><span>燃烧现象观察 · 判定</span><select data-ftr="phenJ"></select></label>
     <label class="ftfield"><span>自熄时间 · 判定</span><select data-ftr="selfJ"></select></label>
-    <label class="ftfield"><span>试样烧穿 / 结构破坏 · 实测</span><input data-ftr="burn"></label>
+    <label class="ftfield"><span>试样烧穿 / 结构破坏 · 实测</span><input data-ftr="burn" placeholder="无"></label>
     <label class="ftfield"><span>试样烧穿 / 结构破坏 · 判定</span><select data-ftr="burnJ"></select></label>
     <label class="ftfield"><span>筛选结论</span>
       <select data-ftr="concl"><option value="">按合格判定自动</option><option value="通过">通过</option><option value="不通过">不通过</option></select></label>
@@ -14293,6 +14295,14 @@ const I18N_ID={
   "研发筛选": "Penyaringan R&D",
   "首件确认": "Konfirmasi Sampel Pertama",
   "留样观察": "Observasi Sampel Simpan",
+  "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",
+  "10542 白色针织布 300g": "10542 kain rajut putih 300g",
+  "防火内套 300g": "Sarung tahan api 300g",
+  "公司内部实验室": "Laboratorium internal perusahaan",
+  "面层 10542 白针织 + 防火内套 300g + 5cm 凝胶记忆绵 + 20cm 海绵芯，底层春亚纺，底拆拉链": "Panel atas rajut putih 10542 + sarung tahan api 300g + memory foam gel 5cm + inti busa 20cm, panel bawah pongee, ritsleting bawah",
+  "顶面 70 秒 / 侧面 50 秒": "Atas 70 detik / samping 50 detik",
+  "火焰逐渐变小，未蔓延，到时自熄": "Api mengecil bertahap, tidak menyebar, padam sendiri tepat waktu",
+
   "产品型号 / 名称": "Model / Nama Produk",
   "样品规格 (cm)": "Ukuran Sampel (cm)",
   "样品数量": "Jumlah Sampel",
