@@ -10087,10 +10087,24 @@ function ftRpt(){
   Object.keys(p).forEach(k=>{ if(p[k]!=null) d[k]=p[k]; });
   return d;
 }
+/* 没改过的默认值在印尼语界面里按印尼语**显示**（用户 2026-10-26：印尼语版里还露着中文）。
+   打印照旧用中文默认值 —— 报告是中文模板；只有人改过、存进 rpt 的才按原样打印。
+   这里不用全局词典：像「无」「30 分钟」这种短词放进词典，会把界面上别处一模一样的
+   字也一起翻掉。切换语言会整页重载，所以只在画的时候换一次就够。 */
+const FT_DEF_ID={"研发打样":"Sampel R&D","公司内部实验室":"Laboratorium internal perusahaan",
+  "顶面 70 秒 / 侧面 50 秒":"Atas 70 detik / samping 50 detik","30 分钟":"30 menit","无":"Tidak ada"};
 function ftPaintRpt(){
   if(!FT) return;
-  const d=ftRpt();
-  document.querySelectorAll("#ftrpt [data-ftr]").forEach(el=>{ el.value=d[el.dataset.ftr]??""; });
+  const d=ftRpt(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{}, f=FT.fields;
+  document.querySelectorAll("#ftrpt [data-ftr]").forEach(el=>{
+    const k=el.dataset.ftr;
+    let v=d[k]??"";
+    if(LANG==="id" && !(k in p)){
+      if(k==="model") v=[(f.sku||"").trim(), tr((f.productType||"").trim())].filter(Boolean).join(" / ");
+      else if(FT_DEF_ID[v]) v=FT_DEF_ID[v];
+    }
+    el.value=v;
+  });
 }
 /* input 和 change 都听：下拉框只保证 change（有的浏览器选完不发 input） */
 const ftRptEdit=e=>{
