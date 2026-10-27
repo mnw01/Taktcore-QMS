@@ -2063,6 +2063,10 @@ table.frec-table tbody tr.draft .lockdot,
   background:var(--ink-3);margin-right:5px;vertical-align:1px}
 #struct .stagent.on{color:var(--ok)}
 #struct .stagent.on::before{background:var(--ok)}
+#struct .stagent.hold{color:var(--flag)}
+#struct .stagent.hold::before{background:var(--flag)}
+#struct .sthold{margin:-2px 0 10px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+#struct .stwait{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
 #struct .stpill{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.6;padding:0 8px;border-radius:999px;
   background:var(--sunk);color:var(--ink-2);white-space:nowrap}
 #struct .stpill.run{background:var(--accent-soft);color:var(--accent)}
@@ -3683,6 +3687,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2>生成任务 <span class="stagent" id="st-agent"></span></h2>
     <button type="button" class="recnew" id="st-subbtn" hidden>+ 提交工艺单</button>
   </div>
+  <p class="sthold" id="st-hold" hidden></p>
   <div class="stsubp" id="st-subp" hidden>
     <div class="stsubrow"><b id="st-subfile"></b><span class="stsubhint" id="st-subhint"></span></div>
     <div class="stsheets" id="st-sheets"></div>
@@ -8964,15 +8969,36 @@ async function stLoadType(type){
   return (await dbGetMany(ids).catch(()=>[])).filter(Boolean);
 }
 
+function stHM(t){
+  const d=new Date(t), n=new Date(), p=x=>String(x).padStart(2,"0");
+  return d.toDateString()===n.toDateString() ? p(d.getHours())+":"+p(d.getMinutes()) : fmtDT(t);
+}
+const stJobWait = j => j && j.status==="queued" && j.waitUntil && j.waitUntil>Date.now() ? j.waitUntil : 0;
+const stWaitText = t => LANG==="id" ? "dicoba lagi otomatis "+stHM(t) : stHM(t)+" 后自动重试";
+
 async function stAgentPaint(){
   const el=$("#st-agent"); if(!el) return;
   const r=await dbGet(ST_AGENT_ID).catch(()=>null);
   const a=(r && r.structagent) || null;
   const on=!!(a && a.at && Date.now()-a.at < 3*(a.beatSec||120)*1000);
-  el.classList.toggle("on", on);
+  const h=on && a.hold && a.hold.kind ? a.hold : null, id=LANG==="id";
+  el.classList.toggle("on", on && !h);
+  el.classList.toggle("hold", !!h);
+  el.title = h ? (h.reason||"") : "";
   el.textContent = !a ? tr("画图服务未启动")
+    : h ? tr("画图服务暂停")+" · "+(h.kind==="quota"
+          ? (id ? "kuota Claude habis, lanjut "+stHM(h.until) : "Claude 额度用完，"+stHM(h.until)+" 后继续")
+          : tr("画图脚本要更新"))
     : on ? tr(a.busy ? "画图服务在线 · 正在画" : "画图服务在线")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
+  const hl=$("#st-hold");
+  if(hl){
+    const show = !!h && h.kind!=="quota";
+    hl.hidden=!show;
+    hl.textContent = !show ? "" : id
+      ? "Skrip gambar di komputer admin lebih lama dari versi yang diminta skill. Taruh skrip baru di folder 「结构图skill」, layanan lanjut sendiri. Tugas yang masuk tetap antre."
+      : (h.reason||tr("画图脚本要更新"))+" "+tr("期间提交的工艺单会先排队。");
+  }
 }
 
 async function stJobsRender(){
@@ -8990,7 +9016,7 @@ async function stJobsRender(){
       '<td class="stsrc" title="'+esc(j.srcName||"")+'">'+esc(j.srcName||"")+'</td>'+
       '<td class="stmodel">'+esc(stJobTitle(r))+'</td>'+
       '<td>'+esc((j.langs||[]).map(stLangName).join("、"))+'</td>'+
-      '<td>'+stJobPill(j.status)+'</td>'+
+      '<td>'+stJobPill(j.status)+(stJobWait(j) ? '<span class="stwait">'+esc(stWaitText(stJobWait(j)))+'</span>' : '')+'</td>'+
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
   $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
@@ -9011,6 +9037,7 @@ function stPaintJobInfo(){
   if(j.note) bits.push(esc((id?"Catatan: ":"说明：")+j.note));
   if(j.redoNote) bits.push(esc((id?"Catatan ulang: ":"重画说明：")+j.redoNote));
   if(j.error) bits.push('<b style="color:var(--no)">'+esc(j.error)+'</b>');
+  if(stJobWait(j)) bits.push(esc((id ? "Kuota Claude habis, " : "Claude 额度用完，")+stWaitText(stJobWait(j))));
   $("#st-jobstat").innerHTML=bits.map(b=>'<span>'+b+'</span>').join("");
   const c=Array.isArray(j.confirm) ? j.confirm : [];
   $("#st-confirm").hidden=!c.length;
@@ -11842,6 +11869,9 @@ const I18N_ID={
   "画图服务在线 · 正在画": "Layanan gambar online · sedang menggambar",
   "画图服务在线": "Layanan gambar online",
   "画图服务离线": "Layanan gambar offline",
+  "画图服务暂停": "Layanan gambar dijeda",
+  "画图脚本要更新": "skrip gambar perlu diperbarui",
+  "期间提交的工艺单会先排队。": "Lembar proses yang dikirim selama ini akan antre dulu.",
   "排队中：等管理员电脑上的画图服务来领。": "Dalam antrean: menunggu layanan gambar di komputer admin.",
   "正在画，一般几分钟。": "Sedang digambar, biasanya beberapa menit.",
   "这个型号已经出过，没有重画。": "Model ini sudah pernah dibuat, tidak digambar ulang.",
