@@ -418,8 +418,9 @@ const isConfigRecord = (id, type) => ADMIN_TYPES.has(type) || /^__/.test(id);
    出图、把 PNG/PDF 传到这条任务上、改成 "review" → 管理员在页面上发布 / 重画 / 删除。
    观察者照旧一刀切只读（用户 2026-10-27 定的：这个口子不开），提交不了。
 
-     · QC：只能**建**任务，或者改一条还在排队（queued）的任务，写进去的状态也必须是
-       queued；照片只能传 "src"（工艺单）。领走之后的任务、出的图、心跳一概不能碰。
+     · QC：只能**建**任务，或者改一条还在待批准（pending）的任务，写进去的状态也必须是
+       pending —— 管理员批准（改成 queued）之后画图服务才领；照片只能传 "src"（工艺单）。
+       批准之后的任务、出的图、心跳一概不能碰。
      · agent：只能写 structjob / structagent 这两种，照片只能写在 structjob 上；
        别的记录、删除一律不行。
      · 管理员：不受这道闸限制（发布 / 重画就是管理员改任务）。
@@ -442,9 +443,11 @@ async function jobGateReport(request, env, id, role) {
     return no("agent_scope");
   }
   if (type === AGENT_TYPE || curType === AGENT_TYPE) return no("agent_only");
+  /* QC 交的任务先是 pending（待批准），管理员批准才改成 queued、画图服务才领（用户 2026-10-27：
+     「不能一提交就全部自动去生成」）。所以 QC 只能写 pending，也只能改还在 pending 的。 */
   if (type === JOB_TYPE || curType === JOB_TYPE) {
-    if (type !== JOB_TYPE || jobStatus(body.payload) !== "queued") return no("job_submit_only");
-    if (cur && jobStatus(cur.payload) !== "queued") return no("job_taken");
+    if (type !== JOB_TYPE || jobStatus(body.payload) !== "pending") return no("job_submit_only");
+    if (cur && jobStatus(cur.payload) !== "pending") return no("job_taken");
   }
   return null;
 }
@@ -456,7 +459,9 @@ async function jobGatePhoto(env, id, slot, role, method) {
   if (role === "agent") return t === JOB_TYPE ? null : no("agent_scope");
   if (t === AGENT_TYPE) return no("agent_only");
   if (t === JOB_TYPE) {
-    if (method !== "PUT" || slot !== "src" || jobStatus(cur.payload) !== "queued") return no("job_submit_only");
+    /* 工艺单可能比管理员批准晚一步传完（大文件、网慢），所以批准后（queued）也还让传 */
+    const st = jobStatus(cur.payload);
+    if (method !== "PUT" || slot !== "src" || (st !== "pending" && st !== "queued")) return no("job_submit_only");
   }
   return null;
 }

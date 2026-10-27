@@ -631,11 +631,17 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     method, headers: { "content-type": "application/octet-stream", "x-updated-at": String(++t), ...h },
     body: method === "PUT" ? new Uint8Array([1, 2]) : undefined });
 
-  ok("QC 提交任务（queued）→ 200", (await putJ(QC, "job-1", "structjob", job("queued"))).status === 200);
+  /* QC 交的先待批准（pending），管理员批准才排队（用户 2026-10-27：不能一提交就自动去生成） */
+  ok("QC 提交任务（pending）→ 200", (await putJ(QC, "job-1", "structjob", job("pending"))).status === 200);
+  ok("QC 提交时直接写成 queued（跳过批准）→ 403", (await putJ(QC, "job-2", "structjob", job("queued"))).status === 403);
   ok("QC 传工艺单（src）→ 200", (await photoJ(QC, "job-1", "src")).status === 200);
   ok("QC 往任务上传别的槽位 → 403", (await photoJ(QC, "job-1", "st_zh_img")).status === 403);
   ok("QC 提交时就写成 review → 403", (await putJ(QC, "job-2", "structjob", job("review"))).status === 403);
-  ok("观察者提交任务 → 403（口子不开）", (await putJ(VW, "job-3", "structjob", job("queued"))).status === 403);
+  ok("QC 自己把待批准改成排队 → 403", (await putJ(QC, "job-1", "structjob", job("queued"))).status === 403);
+  ok("观察者提交任务 → 403（口子不开）", (await putJ(VW, "job-3", "structjob", job("pending"))).status === 403);
+  ok("管理员批准（pending → queued）→ 200", (await putJ(AD, "job-1", "structjob", job("queued"))).status === 200);
+  ok("批准后工艺单还没传完，QC 照样能补传 src → 200", (await photoJ(QC, "job-1", "src")).status === 200);
+  ok("批准后 QC 改任务 → 403", (await putJ(QC, "job-1", "structjob", job("pending"))).status === 403);
   ok("观察者能读任务", (await hitJ("/api/report/job-1", { headers: VW })).status === 200);
 
   ok("没带密钥 → 401", (await hitJ("/api/index?types=structjob&v=2")).status === 401);

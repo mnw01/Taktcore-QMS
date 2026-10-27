@@ -4993,6 +4993,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <div class="stjobstat" id="st-jobstat"></div>
       <div class="stconfirm" id="st-confirm" hidden><b>待确认</b><ul id="st-confirm-list"></ul></div>
       <div class="stjobacts" id="st-jobacts" hidden>
+        <button type="button" class="recnew" id="st-approve">批准生成</button>
         <button type="button" class="recnew" id="st-pub">发布</button>
         <button type="button" class="recbtn" id="st-redo">写说明重画</button>
         <button type="button" class="recbtn" id="st-src">下载工艺单</button>
@@ -11460,6 +11461,7 @@ function stPaint(){
     ST_SEQ++;
     const st=stJobOf(ST).status;
     $("#st-stage").innerHTML='<div class="stmsg">'+esc(tr(
+      st==="pending" ? "等管理员批准后才会开始画。" :
       st==="queued" ? "排队中：等管理员电脑上的画图服务来领。" :
       st==="running" ? "正在画，一般几分钟。" :
       st==="dup" ? "这个型号已经出过，没有重画。" :
@@ -11511,16 +11513,16 @@ function stFileName(){
    权限在服务端（worker.js jobGateReport / jobGatePhoto）：QC 只能建任务；观察者只读，
    提交不了（用户 2026-10-27：这个口子不开）。 */
 const ST_AGENT_ID="struct-agent";
-const ST_JOB_ACTIVE=["queued","running","review"];
+const ST_JOB_ACTIVE=["pending","queued","running","review"];
 /* 工艺单整本导出可以有 25MB（弹簧那本 46 张表），照片的 8MB 上限装不下；
    服务端给 "src" 槽位单独放宽到同一个数（worker.js MAX_SRC_BYTES），改一个必须改另一个 */
 const ST_SRC_MAX=30*1024*1024;
 const stIsJob = r => !!r && r.type==="structjob";
 const stJobOf = r => (r && r.structjob) || {};
-const ST_JOB_LABEL={ queued:["排队中","Antre"], running:["生成中","Diproses"], review:["待确认","Perlu dicek"],
+const ST_JOB_LABEL={ pending:["待批准","Menunggu persetujuan"], queued:["排队中","Antre"], running:["生成中","Diproses"], review:["待确认","Perlu dicek"],
   published:["已发布","Diterbitkan"], failed:["失败","Gagal"], dup:["已有，未画","Sudah ada"] };
 const stJobLabel = st => (ST_JOB_LABEL[st]||[st||"—",st||"—"])[LANG==="id"?1:0];
-const stJobPill = st => '<span class="stpill '+({queued:"run",running:"run",review:"review",published:"ok",failed:"bad"}[st]||"")+'">'+esc(stJobLabel(st))+'</span>';
+const stJobPill = st => '<span class="stpill '+({pending:"review",queued:"run",running:"run",review:"review",published:"ok",failed:"bad"}[st]||"")+'">'+esc(stJobLabel(st))+'</span>';
 function stJobTitle(r){ const j=stJobOf(r); return j.model || stModel(r) || j.sheet || j.srcName || "—"; }
 function stJobSub(r){ const j=stJobOf(r); return [j.at ? fmtDT(j.at) : "", j.by ? tr(j.by) : ""].filter(Boolean).join(" · "); }
 const stJobKey = r => { const j=stJobOf(r); return stCode(j.model || j.sheet || stModel(r)); };
@@ -11618,6 +11620,7 @@ function stPaintJobInfo(){
   $("#st-confirm").hidden=!c.length;
   $("#st-confirm-list").innerHTML=c.map(x=>'<li>'+esc(x)+'</li>').join("");
   $("#st-jobacts").hidden=!isAdmin();
+  $("#st-approve").hidden = j.status!=="pending";
   $("#st-pub").hidden = j.status!=="review";
   $("#st-redo").hidden = !["review","failed","dup","published"].includes(j.status);
 }
@@ -11740,7 +11743,9 @@ $("#st-subgo").addEventListener("click",async()=>{
       /* itemNo 镜像文件名：老客户端的空白清理看到 itemNo 有值就不收 */
       fields:{ itemNo:f.name, po:"", model:"" }, locked:0,
       caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, photosChecked:true,
-      structjob:{ status:"queued", srcName:f.name, sheet:s.name, aux:ST_SUB.aux, langs:s.langs, note, by, at:Date.now() } };
+      /* 一律先待批准（用户 2026-10-27：「不能一提交就全部自动去生成」，管理员提交的也要），
+         管理员点「批准生成」才改成 queued、画图服务才领。服务端 jobGateReport 也只让 QC 写 pending。 */
+      structjob:{ status:"pending", srcName:f.name, sheet:s.name, aux:ST_SUB.aux, langs:s.langs, note, by, at:Date.now() } };
     if(!first){ rec.photos.src = f.type ? f : new Blob([f],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); rec.photoOps.src="put"; first=rec.id; }
     else rec.structjob.srcFrom=first;
     await dbPut(rec);
@@ -11788,6 +11793,16 @@ $("#st-pub").addEventListener("click",async()=>{
     toast((LANG==="id" ? "Diterbitkan: " : "已发布：")+model);
     ST=null; stShow("rec"); await stRender();
   }finally{ btn.disabled=false; }
+});
+$("#st-approve").addEventListener("click",async()=>{
+  if(!ST || !stIsJob(ST) || !isAdmin()) return;
+  const cur=await dbGet(ST.id); if(!cur || stJobOf(cur).status!=="pending") return;
+  cur.structjob=Object.assign({}, stJobOf(cur), { status:"queued", approvedAt:Date.now() });
+  cur.updatedAt=Date.now();
+  await dbPut(cur); ST=cur;
+  scheduleSync(300);
+  toast(tr("已批准，进入排队"));
+  stPaint(); stJobsRender();
 });
 $("#st-redo").addEventListener("click",()=>{ $("#st-redobox").hidden=false; $("#st-redonote").value=""; $("#st-redonote").focus(); });
 $("#st-redocancel").addEventListener("click",()=>{ $("#st-redobox").hidden=true; });
@@ -15357,6 +15372,9 @@ const I18N_ID={
   "有文件还没下载到这台设备，联网后再发布。": "Ada file yang belum terunduh ke perangkat ini, terbitkan setelah online.",
   "写一句哪里要改": "Tulis apa yang perlu diubah",
   "已重新排队": "Sudah masuk antrean lagi",
+  "批准生成": "Setujui & Buat",
+  "已批准，进入排队": "Disetujui, masuk antrean",
+  "等管理员批准后才会开始画。": "Akan mulai digambar setelah disetujui admin.",
   "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
   "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
