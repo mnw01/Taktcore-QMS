@@ -3643,7 +3643,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
   </div>
   <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
-  <p class="sthint" id="st-hint" hidden>文件名写成「型号结构图-语言」，如 01523-12-Q结构图-中文.png 或 .pdf，可以一次选多个；同一型号、同一语言再传一次会替换旧文件。</p>
 </section>
 </div>
 <div class="stwrap" id="stview" hidden>
@@ -8818,7 +8817,6 @@ async function enterStruct(){
   document.title=tr("荣升家居 · 结构示意图");
   sideSync("struct");
   $("#stup").hidden=!isAdmin();
-  $("#st-hint").hidden=!isAdmin();
   stShow("rec");
   await pmLoad(); 
   await stRender();
@@ -11441,7 +11439,6 @@ const I18N_ID={
   "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
   "还没有结构示意图。": "Belum ada gambar struktur.",
   "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
-  "文件名写成「型号结构图-语言」，如 01523-12-Q结构图-中文.png 或 .pdf，可以一次选多个；同一型号、同一语言再传一次会替换旧文件。": "Beri nama file \"[model]结构图-[bahasa]\", mis. 01523-12-Q结构图-中文.png atau .pdf; boleh pilih beberapa sekaligus. Mengunggah lagi model dan bahasa yang sama akan mengganti file lama.",
   "删除这个型号的全部结构示意图？不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
   "已保存": "Tersimpan",
