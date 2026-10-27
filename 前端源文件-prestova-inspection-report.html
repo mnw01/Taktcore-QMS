@@ -11120,40 +11120,102 @@ function stCmap(t){
     for(let c=hex(lo),k=0; c<=hex(hi) && k<4096; c++,k++) map.set(c, String.fromCharCode(hex(d)+k));
     return x;
   }));
+  /* 编码宽度：cairo 的 Type0 字体是 2 字节（<0001>），Chrome 的 Type3 子集是 1 字节（<2F>） */
+  const w=/<([0-9a-fA-F]+)>\s*<[0-9a-fA-F]+>/.exec(t.slice(t.indexOf("beginbf")));
+  map.w = w && w[1].length<=2 ? 2 : 4;
   return map;
 }
+/* 两种出图方式都要认：
+     · 云端 skill 用 cairo：Type0 字体，标题是一个 TJ 数组，字体资源压在对象流（ObjStm）里；
+     · 本机画图服务用 Chrome 出 PDF（不装 cairo）：Type3 子集字体，一个字一条 Tj，
+       一句话里中英文换好几个字体，每个字体一张 ToUnicode 表。
+   所以按 PDF 的规矩走：建对象表（含对象流里的）→ 字体资源名 → 它的 ToUnicode 表，
+   再把页面第一段 BT…ET 按「当前字体」逐个解码。 */
 async function stPdfModel(file){
   try{
     const u8=new Uint8Array(await file.arrayBuffer()), s=stLatin1(u8);
     const inflate=async b=>stLatin1(new Uint8Array(await new Response(
       new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()));
-    const cmaps=[]; let page="";
-    const re=/stream\r?\n/g; let m;
+    /* 1. 对象表：编号 → 字典 + 流的起止 */
+    const objs=new Map(), order=[];
+    const re=/(\d+)\s+0\s+obj\b/g; let m;
     while((m=re.exec(s))){
-      if(s.slice(m.index-3, m.index)==="end") continue;
-      /* 只解内容流和 CMap：带 /Subtype 的是图片、字体程序，又大又用不上 */
-      const dict=s.slice(s.lastIndexOf("<<", m.index), m.index);
-      const a=m.index+m[0].length; let b=s.indexOf("endstream", a); if(b<0) break;
-      re.lastIndex=b;
-      if(!/FlateDecode/.test(dict) || /\/Subtype/.test(dict)) continue;
-      while(b>a && (s[b-1]==="\n" || s[b-1]==="\r")) b--;
-      let t; try{ t=await inflate(u8.subarray(a,b)); }catch(e){ continue; }
-      if(/begincmap/.test(t)) cmaps.push(stCmap(t));
-      else if(!page && /\bBT\s[\s\S]*?\bTf\b/.test(t)) page=t;
+      const at=m.index+m[0].length;
+      const eo=s.indexOf("endobj", at); if(eo<0) break;
+      const sm=/stream\r?\n/.exec(s.slice(at, eo));
+      let o;
+      if(sm && s.slice(at+sm.index-3, at+sm.index)!=="end"){
+        const a=at+sm.index+sm[0].length; const b=s.indexOf("endstream", a); if(b<0) break;
+        const e2=s.indexOf("endobj", b);
+        re.lastIndex = e2<0 ? b : e2;
+        o={ dict:s.slice(at, at+sm.index), st:[a,b] };
+      }else{ o={ dict:s.slice(at, eo), st:null }; re.lastIndex=eo; }
+      if(!objs.has(+m[1])){ objs.set(+m[1], o); order.push(+m[1]); }
+    }
+    /* 流的长度按字典里的 /Length 取（cairo 写成间接引用「/Length 5 0 R」）。
+       不能拿「endstream 前去掉换行」来截：压缩数据自己就可能以 0x0A 结尾，多截一个字节就解不开。
+       没有可用的 /Length 才退回那个办法，而且只去掉一个换行。 */
+    const lenOf=o=>{
+      const ind=/\/Length\s+(\d+)\s+0\s+R/.exec(o.dict);
+      if(ind){ const r=objs.get(+ind[1]); const v=r && /^\s*(\d+)\s*$/.exec(r.dict); return v ? +v[1] : -1; }
+      const d=/\/Length\s+(\d+)/.exec(o.dict); return d ? +d[1] : -1;
+    };
+    const streamOf=async n=>{
+      const o=objs.get(n); if(!o || !o.st) return "";
+      let [a,b]=o.st; const L=lenOf(o);
+      if(L>=0 && a+L<=b) b=a+L;
+      else{ if(s[b-1]==="\n") b--; if(s[b-1]==="\r") b--; }
+      const raw=u8.subarray(a, b);
+      try{ return /FlateDecode/.test(o.dict) ? await inflate(raw) : stLatin1(raw); }
+      catch(e){ return ""; }   /* 一条流坏了只跳过它，别让整个解析失败 */
+    };
+    /* 2. 对象流里压着的对象（cairo 把字体资源放这里），只要字典 */
+    for(const n of order){
+      const o=objs.get(n); if(!/\/Type\s*\/ObjStm/.test(o.dict)) continue;
+      const t=await streamOf(n);
+      const N=+((/\/N\s+(\d+)/.exec(o.dict)||[])[1]||0), first=+((/\/First\s+(\d+)/.exec(o.dict)||[])[1]||0);
+      const hdr=t.slice(0, first).trim().split(/\s+/).map(Number);
+      for(let i=0;i<N;i++){
+        const num=hdr[2*i], off=hdr[2*i+1], nxt=i+1<N ? hdr[2*i+3] : t.length-first;
+        if(!objs.has(num)) objs.set(num, { dict:t.slice(first+off, first+nxt), st:null });
+      }
+    }
+    /* 3. 字体资源名 → 字体对象（/Font << /F6 9 0 R … >>，或 /Font 15 0 R 间接一层） */
+    const fontRef={};
+    const takeFonts=d=>{ for(const x of d.matchAll(/\/([^\s\/<>\[\]()]+)\s+(\d+)\s+0\s+R/g)) if(!(x[1] in fontRef)) fontRef[x[1]]=+x[2]; };
+    for(const o of objs.values()){
+      const d=/\/Font\s*<<([\s\S]*?)>>/.exec(o.dict); if(d) takeFonts(d[1]);
+      const ind=/\/Font\s+(\d+)\s+0\s+R/.exec(o.dict); if(ind && objs.get(+ind[1])) takeFonts(objs.get(+ind[1]).dict);
+    }
+    const cmaps={};
+    for(const name in fontRef){
+      const fo=objs.get(fontRef[name]); const tu=fo && /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(fo.dict);
+      if(tu){ const t=await streamOf(+tu[1]); if(/begincmap/.test(t)) cmaps[name]=stCmap(t); }
+    }
+    /* 4. 页面内容流：文件里第一条带 BT…Tf 的、不是图片 / 字体程序的流 */
+    let page="";
+    for(const n of order){
+      const o=objs.get(n); if(!o.st || /\/Subtype|\/Type\s*\/(ObjStm|XRef)/.test(o.dict)) continue;
+      let t; try{ t=await streamOf(n); }catch(e){ continue; }
+      if(/\bBT\s[\s\S]*?\bTf\b/.test(t)){ page=t; break; }
     }
     const bt=/\bBT\s([\s\S]*?)\bET\b/.exec(page); if(!bt) return "";
-    const arr=/\[([\s\S]*?)\]\s*TJ/.exec(bt[1]) || /(<[0-9a-fA-F\s]+>)\s*Tj/.exec(bt[1]); if(!arr) return "";
-    const toks=[...arr[1].matchAll(/<([0-9a-fA-F\s]*)>|(-?\d+(?:\.\d+)?)/g)];
-    for(const cm of cmaps){
-      let out="";
-      toks.forEach(k=>{
-        if(k[2]!=null){ if(+k[2]<-150) out+=" "; return; }
-        const h=k[1].replace(/\s+/g,"");
-        for(let i=0;i+4<=h.length;i+=4) out+=cm.get(parseInt(h.substr(i,4),16))||"";
-      });
-      const f=ST_FULL_RE.exec(out);
-      if(f) return f[1];
+    /* 5. 第一段文字逐个解码。<<…>> 是标记内容的属性（ActualText 之类），跳过 */
+    let font="", last="", out="", inArr=false;
+    for(const k of bt[1].matchAll(/<<[\s\S]*?>>|\/([^\s\/<>\[\]()]+)|<([0-9a-fA-F\s]*)>|(-?\d*\.?\d+)|(\[)|(\])|([A-Za-z'"]+)/g)){
+      if(k[1]!=null){ last=k[1]; continue; }
+      if(k[6]==="Tf"){ font=last; continue; }
+      if(k[4]){ inArr=true; continue; }
+      if(k[5]){ inArr=false; continue; }
+      if(k[3]!=null){ if(inArr && +k[3]<-150) out+=" "; continue; }
+      if(k[2]!=null){
+        const cm=cmaps[font]; if(!cm) continue;
+        const h=k[2].replace(/\s+/g,"");
+        for(let i=0;i+cm.w<=h.length;i+=cm.w) out+=cm.get(parseInt(h.substr(i,cm.w),16))||"";
+      }
     }
+    const f=ST_FULL_RE.exec(out);
+    return f ? f[1] : "";
   }catch(e){}
   return "";
 }
