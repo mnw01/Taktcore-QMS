@@ -47,10 +47,15 @@ const LANG_ZH = { zh: "中文", id: "印尼语", en: "英文", ar: "阿拉伯语
 const AGENT_ID = "struct-agent";
 
 function readJson(p) { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (_) { return null; } }
+/* 常驻模式只写日志文件：它是经 start.vbs 隐藏窗口跑的，没人看控制台。手动调试（--once /
+   --local）才同时打印。（隐藏控制台里 isTTY 也是 true，不能拿它判断是不是有人在看。）
+   排查「后台到底在不在跑」别看本机文件：Claude 的沙盒对 %LOCALAPPDATA% 下别的进程写的
+   文件不一定看得见（2026-10-27 为这个白查了半天）。看线上 struct-agent 那条心跳的时间。 */
+const ECHO = process.argv.includes("--once") || process.argv.includes("--local");
 function log(...a) {
   const line = new Date().toISOString().replace("T", " ").slice(0, 19) + " " + a.join(" ");
-  console.log(line);
   try { fs.mkdirSync(HOME, { recursive: true }); fs.appendFileSync(path.join(HOME, "agent.log"), line + "\n"); } catch (_) {}
+  if (ECHO) console.log(line);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* 短号的取法跟前端 stCode、跟 skill 一字不差：去掉「品牌-年月M」、去掉末尾 -GJ */
