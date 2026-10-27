@@ -2067,6 +2067,8 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .stagent.hold::before{background:var(--flag)}
 #struct .sthold{margin:-2px 0 10px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
 #struct .stwait{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+#struct .segnav .stbadge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:6px;
+  border-radius:999px;background:var(--no);color:#fff;font-size:10.5px;font-weight:700;text-align:center;vertical-align:1px}
 #struct .stpill{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.6;padding:0 8px;border-radius:999px;
   background:var(--sunk);color:var(--ink-2);white-space:nowrap}
 #struct .stpill.run{background:var(--accent-soft);color:var(--accent)}
@@ -3669,6 +3671,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </span>
   <span class="grp">
     <button type="button" class="sync" id="stsync" hidden title="同步状态 — 点一下立即同步"></button>
+    <span class="segnav">
+      <button type="button" id="strecbtn">记录表</button>
+      <button type="button" id="stjobbtn">生成任务<span class="stbadge" id="st-jobbadge" hidden></span></button>
+    </span>
   </span>
 </div>
 <div id="strec">
@@ -3682,6 +3688,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
 </section>
+</div>
+<div id="stjobv" hidden>
 <section class="frec-card stjobs" id="stjobs" hidden>
   <div class="frec-head">
     <h2>生成任务 <span class="stagent" id="st-agent"></span></h2>
@@ -8866,9 +8874,15 @@ async function stRender(){
     '</tbody>';
 }
 
+let ST_LIST="rec";
 function stShow(view){
+  if(view==="back") view=ST_LIST;
+  if(view==="rec" || view==="jobs") ST_LIST=view;
   $("#strec").hidden = view!=="rec";
+  $("#stjobv").hidden = view!=="jobs";
   $("#stview").hidden = view!=="view";
+  $("#strecbtn").classList.toggle("cur", ST_LIST==="rec");
+  $("#stjobbtn").classList.toggle("cur", ST_LIST==="jobs");
   backLevel("#stback", view==="rec");
   $("#st-redobox").hidden = true;
   if(view==="rec"){ stRevokeAll(); ST_SEQ++; $("#st-stage").innerHTML=""; }
@@ -9010,6 +9024,9 @@ async function stJobsRender(){
   const rows=jobs.filter(r=>{ const st=stJobOf(r).status; return ST_JOB_ACTIVE.includes(st) || st==="failed" || (r.updatedAt||0)>since; })
                  .sort((a,b)=>(stJobOf(b).at||b.updatedAt||0)-(stJobOf(a).at||a.updatedAt||0));
   card.hidden = false;
+  const todo=isAdmin() ? jobs.filter(r=>["pending","review"].includes(stJobOf(r).status)).length : 0;
+  const bd=$("#st-jobbadge");
+  if(bd){ bd.hidden=!todo; bd.textContent=todo>99 ? "99+" : String(todo); }
   const body=rows.map((r,i)=>{
     const j=stJobOf(r);
     return '<tr data-row="'+esc(r.id)+'">'+
@@ -9238,7 +9255,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   if(!confirm(tr("删除这条生成任务？已发布的结构图不受影响。"))) return;
   await deleteEverywhere(ST);
-  ST=null; stShow("rec"); await stRender();
+  ST=null; stShow("jobs"); await stRender();
   toast(tr("已删除"));
 });
 
@@ -9258,10 +9275,12 @@ async function enterStruct(){
 }
 
 $("#stback").addEventListener("click",()=>{
-  if(!$("#stview").hidden){ stShow("rec"); stRender(); }
+  if(!$("#stview").hidden){ stShow("back"); stRender(); }
   else location.hash="#/";
 });
-$("#st-close").addEventListener("click",()=>{ stShow("rec"); stRender(); });
+$("#st-close").addEventListener("click",()=>{ stShow("back"); stRender(); });
+$("#strecbtn").addEventListener("click",()=>{ stShow("rec"); stRender(); });
+$("#stjobbtn").addEventListener("click",()=>{ stShow("jobs"); stRender(); });
 $("#st-model-in").addEventListener("change",async e=>{
   if(!ST || !isAdmin() || stIsJob(ST)) return;
   const v=e.target.value.trim();

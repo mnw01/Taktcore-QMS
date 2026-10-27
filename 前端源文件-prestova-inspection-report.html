@@ -3082,6 +3082,8 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .stagent.hold::before{background:var(--flag)}
 #struct .sthold{margin:-2px 0 10px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
 #struct .stwait{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+#struct .segnav .stbadge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:6px;
+  border-radius:999px;background:var(--no);color:#fff;font-size:10.5px;font-weight:700;text-align:center;vertical-align:1px}
 #struct .stpill{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.6;padding:0 8px;border-radius:999px;
   background:var(--sunk);color:var(--ink-2);white-space:nowrap}
 #struct .stpill.run{background:var(--accent-soft);color:var(--accent)}
@@ -4944,11 +4946,15 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </span>
   <span class="grp">
     <button type="button" class="sync" id="stsync" hidden title="同步状态 — 点一下立即同步"></button>
+    <!-- 记录表 / 生成任务分两屏（用户 2026-10-27：「分开页面，放在一起不太好」），跟别的板块的
+         记录表 / 数据分析同一个分段控件 -->
+    <span class="segnav">
+      <button type="button" id="strecbtn">记录表</button>
+      <button type="button" id="stjobbtn">生成任务<span class="stbadge" id="st-jobbadge" hidden></span></button>
+    </span>
   </span>
 </div>
 <div id="strec">
-<!-- 结构示意图在上、生成任务在下（用户 2026-10-27）：来这屏多半是找图看图，
-     提交工艺单是少数人偶尔做的事。 -->
 <section class="frec-card">
   <div class="frec-head">
     <h2>结构示意图 <span id="strec-scope"></span></h2>
@@ -4959,6 +4965,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
 </section>
+</div>
+<div id="stjobv" hidden>
 <!-- 生成任务：提交工艺单 → 管理员电脑上的画图服务出图 → 管理员发布。观察者只看不提交。 -->
 <section class="frec-card stjobs" id="stjobs" hidden>
   <div class="frec-head">
@@ -11406,9 +11414,17 @@ async function stRender(){
     '</tbody>';
 }
 
+/* 三屏：rec 记录表（型号列表）/ jobs 生成任务 / view 详情。详情关掉回进来的那张表（ST_LIST），
+   所以 stShow("back")；分段控件在详情页上也亮着来的那一格。 */
+let ST_LIST="rec";
 function stShow(view){
+  if(view==="back") view=ST_LIST;
+  if(view==="rec" || view==="jobs") ST_LIST=view;
   $("#strec").hidden = view!=="rec";
+  $("#stjobv").hidden = view!=="jobs";
   $("#stview").hidden = view!=="view";
+  $("#strecbtn").classList.toggle("cur", ST_LIST==="rec");
+  $("#stjobbtn").classList.toggle("cur", ST_LIST==="jobs");
   backLevel("#stback", view==="rec");
   $("#st-redobox").hidden = true;
   if(view==="rec"){ stRevokeAll(); ST_SEQ++; $("#st-stage").innerHTML=""; }
@@ -11584,6 +11600,10 @@ async function stJobsRender(){
   /* 观察者也一直看得到这张卡片（用户 2026-10-27：「观察者也能看到生图任务，但是不能操作」），
      只是没有提交按钮、点进去没有发布 / 重画 / 删除；空的时候不提示去提交 */
   card.hidden = false;
+  /* 生成任务在另一屏，管理员不切过去就看不到有事等着 —— 标签上挂个数：待批准 + 待确认 */
+  const todo=isAdmin() ? jobs.filter(r=>["pending","review"].includes(stJobOf(r).status)).length : 0;
+  const bd=$("#st-jobbadge");
+  if(bd){ bd.hidden=!todo; bd.textContent=todo>99 ? "99+" : String(todo); }
   const body=rows.map((r,i)=>{
     const j=stJobOf(r);
     return '<tr data-row="'+esc(r.id)+'">'+
@@ -11833,7 +11853,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   if(!confirm(tr("删除这条生成任务？已发布的结构图不受影响。"))) return;
   await deleteEverywhere(ST);
-  ST=null; stShow("rec"); await stRender();
+  ST=null; stShow("jobs"); await stRender();
   toast(tr("已删除"));
 });
 
@@ -11853,10 +11873,12 @@ async function enterStruct(){
 }
 
 $("#stback").addEventListener("click",()=>{
-  if(!$("#stview").hidden){ stShow("rec"); stRender(); }
+  if(!$("#stview").hidden){ stShow("back"); stRender(); }
   else location.hash="#/";
 });
-$("#st-close").addEventListener("click",()=>{ stShow("rec"); stRender(); });
+$("#st-close").addEventListener("click",()=>{ stShow("back"); stRender(); });
+$("#strecbtn").addEventListener("click",()=>{ stShow("rec"); stRender(); });
+$("#stjobbtn").addEventListener("click",()=>{ stShow("jobs"); stRender(); });
 $("#st-model-in").addEventListener("change",async e=>{
   if(!ST || !isAdmin() || stIsJob(ST)) return;
   const v=e.target.value.trim();
