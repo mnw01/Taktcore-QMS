@@ -8,13 +8,13 @@
 
    流程（跟 worker.js 里 jobGateReport 那段说的是同一件事）：
      QC / 管理员在「结构示意图」页提交工艺单 → 一条 structjob，status "queued"，工艺单在
-     "src" 槽位 → 这里每 30 秒问一次，领走（"running"）→ 下载工艺单、备好工作目录、跑
+     "src" 槽位 → 这里每 60 秒问一次，领走（"running"）→ 下载工艺单、备好工作目录、跑
      claude -p → 出的 PNG/PDF 传到这条任务的 st_<语言>_<img|pdf> 槽位 → "review"
      （带 skill 列出的待确认项）→ 管理员在页面上发布 / 写说明重画 / 删除。
    画之前再查一次：同一个型号已经发布过、要的语言都有了，就不画，直接标 "dup"。
 
    用法：
-     node agent.mjs                 常驻，每 30 秒问一次
+     node agent.mjs                 常驻，每 60 秒问一次
      node agent.mjs --once          只跑一轮（排查用）
      node agent.mjs --local 工艺单.xlsx --sheet 表名 [--langs zh,id] [--note 说明]
                                     不连系统，在本机跑一个任务，看 claude 能不能画出来
@@ -37,7 +37,7 @@ const DEF = {
   scripts: "H:\\我的云端硬盘\\公司资料\\冠军公司助手\\历史会话文件\\结构图skill",
   claude: path.join(os.homedir(), ".local", "bin", "claude.exe"),
   py: "py",
-  pollSec: 30,
+  pollSec: 60,   /* 用户 2026-10-27：30 秒改 60 秒 */
   beatSec: 120,
   timeoutMin: 40,
 };
@@ -92,7 +92,10 @@ async function patchJob(id, fn) {
   if (r.status !== "saved") throw new Error("写任务没成功：" + JSON.stringify(r));
   return payload;
 }
-let lastBeat = 0, busy = null;
+/* hold = 暂停领任务，随心跳报给页面，条件没了自己恢复：
+     { kind: "quota",  reason, until }  Claude 额度用完，到 until 再试
+     { kind: "script", reason }         画图脚本版本落后于 skill 的要求，每一轮重查，对上了就继续 */
+let lastBeat = 0, busy = null, hold = null;
 async function beat(force) {
   if (!force && Date.now() - lastBeat < cfg.beatSec * 1000) return;
   lastBeat = Date.now();
@@ -100,16 +103,56 @@ async function beat(force) {
     method: "PUT", headers: { "content-type": "application/json" },
     body: JSON.stringify({ type: "structagent", updatedAt: Date.now(), payload: {
       fields: { itemNo: "画图服务" },
-      structagent: { at: Date.now(), host: os.hostname(), busy, version: VERSION, beatSec: cfg.beatSec } } }),
+      structagent: { at: Date.now(), host: os.hostname(), busy, hold, version: VERSION, beatSec: cfg.beatSec } } }),
   });
+}
+
+/* skill 要求的脚本版本（SKILL.md 第 0 步：「`build_structure.py` 首行 docstring 里应有「版本 X」、
+   `parse_sheet.py` 应有「版本 Y」」）跟 H 盘那份比。2026-10-27 就撞上过：skill 已经要 10-26，
+   H 盘还是 10-25c，新结构（小侧、斜拼弹簧）会画错。版本号按字符串比（2026-10-25 < 2026-10-25b < 2026-10-26）。
+   skill 没写要求就不卡；H 盘读不到（Google Drive 还没挂上）也算暂停，挂上了自己恢复。 */
+function scriptProblem() {
+  const skill = findSkillMd();
+  if (!skill) return "找不到 skill 说明（SKILL.md）";
+  const md = fs.readFileSync(skill, "utf8");
+  const bad = [];
+  for (const m of md.matchAll(/`([\w.]+\.py)`[^`「」]*「版本 (\d{4}-\d{2}-\d{2}[a-z]?)」/g)) {
+    let have = null;
+    try { have = (/版本 (\d{4}-\d{2}-\d{2}[a-z]?)/.exec(fs.readFileSync(path.join(cfg.scripts, m[1]), "utf8").slice(0, 800)) || [])[1] || null; }
+    catch (_) { return "读不到画图脚本文件夹：" + cfg.scripts; }
+    if (!have || have < m[2]) bad.push(`${m[1]} 要 ${m[2]}，现在是 ${have || "未知"}`);
+  }
+  return bad.length ? "画图脚本版本落后（" + bad.join("；") + "）。把新脚本放进「结构图skill」文件夹，会自动继续。" : null;
+}
+
+/* Claude 额度用完：claude -p 照样退出，输出里写着 limit / resets。认出来就返回「几点再试」
+   （多等 1 分钟）；认不出时间就 30 分钟后再试。只在**没出图**时才判，免得正常结果里碰巧有这些词。 */
+function quotaUntil(r) {
+  let txt = (r.err || "") + " " + (r.out || "");
+  try { txt += " " + (JSON.parse(r.out).result || ""); } catch (_) {}
+  if (!/usage limit|limit reached|hit your limit|rate.?limit|quota|exceeded your|额度/i.test(txt)) return null;
+  let until = null;
+  const ep = /\|(\d{10})\b/.exec(txt);
+  if (ep) until = +ep[1] * 1000;
+  const m = !until && /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i.exec(txt);
+  if (m) {
+    let h = +m[1];
+    if (m[3]) h = (h % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0);
+    const d = new Date(); d.setHours(h, +(m[2] || 0), 0, 0);
+    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+    until = d.getTime();
+  }
+  if (!until || until - Date.now() > 24 * 3600e3 || until < Date.now()) until = Date.now() + 30 * 60e3;
+  return until + 60e3;
 }
 
 /* ── 准备工作目录 ─────────────────────────────────────────────────────
    目录里放齐 skill 要的一切（SKILL.md、两个脚本、示例 spec、logo、cairosvg 替身），
    claude 只在这个目录里读写，不用去别处找、不用装东西。 */
+/* 本机 Claude 同步下来的 skill 可能不止一份（换过版本 / 不同来源），取最新改过的那份 */
 function findSkillMd() {
   const root = path.join(os.homedir(), ".claude", "skills");
-  const stack = [root];
+  const stack = [root], found = [];
   while (stack.length) {
     const d = stack.pop();
     let ents = [];
@@ -117,9 +160,10 @@ function findSkillMd() {
     for (const e of ents) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) stack.push(p);
-      else if (e.name === "SKILL.md" && path.basename(d) === "mattress-structure-diagram") return p;
+      else if (e.name === "SKILL.md" && path.basename(d) === "mattress-structure-diagram") found.push(p);
     }
   }
+  if (found.length) return found.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
   const alt = path.join(cfg.scripts, "SKILL.md");
   return fs.existsSync(alt) ? alt : null;
 }
@@ -243,6 +287,8 @@ async function runJob(job, io) {
   const mins = ((Date.now() - t0) / 60000).toFixed(1);
   log("claude 结束", job.id, "退出码", r.code, "用时", mins, "分钟，文件", files.length, "个");
   if (!files.length) {
+    const qu = quotaUntil(r);
+    if (qu) return { ok: false, quota: qu, mins, cost };
     const why = res.unsupported || (res.ok === false ? "没画出来" : "") ||
       (r.code !== 0 ? "claude 异常退出（" + r.code + "）" + (r.err ? "：" + r.err.slice(0, 200) : "") : "没有产出文件");
     return { ok: false, error: why, confirm: res.confirm || [], code: res.code || "", mins, cost };
@@ -267,7 +313,20 @@ function alreadyDone(job, structs) {
   return need.length ? null : ((rec.payload || {}).fields || {}).model;
 }
 
+const hhmm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 async function serveOnce() {
+  /* 暂停中：只发心跳，不领任务。额度那种到点解除；脚本那种每轮重查 */
+  if (hold && hold.kind === "quota") {
+    if (Date.now() < hold.until) { await beat(); return false; }
+    log("额度暂停到点，继续"); hold = null; await beat(true);
+  }
+  const sp = scriptProblem();
+  if (sp) {
+    if (!hold || hold.reason !== sp) { hold = { kind: "script", reason: sp }; log("暂停：", sp); await beat(true); }
+    else await beat();
+    return false;
+  }
+  if (hold && hold.kind === "script") { log("脚本版本对上了，继续"); hold = null; await beat(true); }
   await beat();
   const jobs = await getRecs("structjob");
   const q = jobs.filter((j) => ((j.payload || {}).structjob || {}).status === "queued")
@@ -303,6 +362,16 @@ async function serveOnce() {
     out = await runJob({ id, ...sj }, { src: async () => Buffer.from(await (await api(`/api/photo/${srcId}/src`)).arrayBuffer()) });
   } catch (e) {
     out = { ok: false, error: "画图服务出错：" + (e.message || e) };
+  }
+  if (out.quota) {
+    /* 额度用完：任务放回排队（不算失败、不用人点重画），整个服务停到恢复时间 */
+    const at = hhmm(out.quota);
+    hold = { kind: "quota", reason: "Claude 额度用完，" + at + " 后继续", until: out.quota };
+    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: out.quota, error: "" }); });
+    busy = null;
+    await beat(true);
+    log("任务", id, "Claude 额度用完，放回排队，", at, "后再试");
+    return false;
   }
   if (out.ok) {
     /* 重画时上一版留下、这一版没出的槽位删掉，免得新旧混着 */
