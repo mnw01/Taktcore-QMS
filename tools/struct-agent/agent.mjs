@@ -336,7 +336,12 @@ if (argv.includes("--local")) {
   console.log(JSON.stringify({ ...out, files: out.files && out.files.map((f) => f.file) }, null, 2));
   console.log("工作目录：", path.join(HOME, "jobs", job.id));
 } else {
-  if (!cfg.token) { log("config.json 里没有 token，退出：", path.join(HOME, "config.json")); process.exit(1); }
+  /* 开机自启时密钥可能还没设（set-token.mjs 要管理员自己跑）：不退出，等着 */
+  for (let said = false; !cfg.token; said = true) {
+    if (!said) log("还没有密钥，等 set-token.mjs 跑完：", process.env.STRUCT_AGENT_CONFIG || path.join(HOME, "config.json"));
+    await sleep(cfg.pollSec * 1000);
+    Object.assign(cfg, readJson(process.env.STRUCT_AGENT_CONFIG || path.join(HOME, "config.json")) || {});
+  }
   log("画图服务启动", VERSION, "→", cfg.server);
   const once = argv.includes("--once");
   for (;;) {
