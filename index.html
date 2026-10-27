@@ -9007,7 +9007,7 @@ async function stJobsRender(){
   const since=Date.now()-3*864e5;
   const rows=jobs.filter(r=>{ const st=stJobOf(r).status; return ST_JOB_ACTIVE.includes(st) || st==="failed" || (r.updatedAt||0)>since; })
                  .sort((a,b)=>(stJobOf(b).at||b.updatedAt||0)-(stJobOf(a).at||a.updatedAt||0));
-  card.hidden = !rows.length && isViewer();
+  card.hidden = false;
   const body=rows.map((r,i)=>{
     const j=stJobOf(r);
     return '<tr data-row="'+esc(r.id)+'">'+
@@ -9020,7 +9020,7 @@ async function stJobsRender(){
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
   $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
-    (body || '<tr><td class="frec-empty" colspan="7">还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。</td></tr>')+'</tbody>';
+    (body || '<tr><td class="frec-empty" colspan="7">'+(isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>')+'</tbody>';
   await stAgentPaint();
 }
 
@@ -11863,7 +11863,8 @@ const I18N_ID={
   "提交时间": "Waktu Kirim",
   "工艺单": "Lembar Proses",
   "状态": "Status",
-  "还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。": "Belum ada tugas. Klik \"+ Kirim Lembar Proses\" lalu pilih file xlsx.",
+  "还没有生成任务。": "Belum ada tugas.",
+  "还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。":"Belum ada tugas. Klik \"+ Kirim Lembar Proses\" lalu pilih file xlsx.",
   "待确认": "Perlu dicek",
   "画图服务未启动": "Layanan gambar belum jalan",
   "画图服务在线 · 正在画": "Layanan gambar online · sedang menggambar",
