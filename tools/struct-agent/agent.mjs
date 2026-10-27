@@ -226,6 +226,7 @@ function promptFor(job) {
     "输入：",
     `- 工艺单：src.xlsx（原文件名「${job.srcName || "src.xlsx"}」）`,
     job.sheet ? `- 工作表：${job.sheet}` : "- 工作表：没指定。用 parse_sheet.py --list 列出来，按 SKILL.md 第 1 步的规则选（不带 CA、年月最新），选了哪张写进 result.json 的 confirm。",
+    (job.aux || []).length ? `- 附表：${job.aux.join("、")}。它们是这一款产品的附图（工艺单图片、商标图片等），不是别的型号；按 SKILL.md 看附图那一步解出来看，跟主表对照。` : "",
     `- 语言：${langs}`,
     job.note ? `- 提交人的说明：${job.note}` : "",
     job.redoNote ? `- 管理员看过上一版后要求重画，说明：${job.redoNote}（照这个改，其余照 SKILL.md）` : "",
