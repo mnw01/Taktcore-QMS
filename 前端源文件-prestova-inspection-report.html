@@ -4962,6 +4962,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="frec-bar">
     <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
+    <button type="button" class="recbtn" id="strec-clear">清除筛选</button>
   </div>
   <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
 </section>
@@ -4989,6 +4990,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" class="recbtn" id="st-subcancel">取消</button>
       <button type="button" class="recnew" id="st-subgo">提交</button>
     </div>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="stjob-q" placeholder="全部" autocomplete="off"></label>
+    <button type="button" class="recbtn" id="stjob-clear">清除筛选</button>
   </div>
   <div class="frec-wrap"><table class="frec-table" id="stjob-table"></table></div>
 </section>
@@ -11372,7 +11377,7 @@ async function stBlob(id, slot){
   }catch(e){ return have; }
 }
 
-/* 列表：一个型号一行，按型号排（找图是按型号找的，不是按时间） */
+/* 列表：一个型号一行，最新更新的在上面 */
 async function stRender(){
   stJobsRender().catch(e=>console.error("stJobsRender", e));
   const seq=++ST_LIST_SEQ;
@@ -11383,8 +11388,8 @@ async function stRender(){
   const total=recs.length;
   const q=$("#strec-q").value.trim().toLowerCase();
   if(q) recs=recs.filter(r=>stModel(r).toLowerCase().includes(q));
-  /* 按短号排：完整型号打头的 SN- / A- / N- 是品牌，按它排同一款会被拆散 */
-  recs.sort((a,b)=>stCode(stModel(a)).localeCompare(stCode(stModel(b)),"en",{numeric:true}));
+  /* 最新的在上面，跟别的板块的记录表一样（用户 2026-10-27）。原来按短号排，找图靠上面的型号搜索框 */
+  recs.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   const slots=new Map(recs.map(r=>[r.id, stSlots(r)]));
   /* 语言列只列真有文件的（现在只有中文、印尼语），以后传了英文 / 阿语自动多一列 */
   let langs=ST_LANGS.filter(l=>recs.some(r=>stHasLang(slots.get(r.id), l)));
@@ -11595,7 +11600,10 @@ async function stJobsRender(){
   const jobs=await stLoadType("structjob");
   /* 还在走流程的、失败的一直列着；做完的（发布 / 已有）只留 3 天 */
   const since=Date.now()-3*864e5;
-  const rows=jobs.filter(r=>{ const st=stJobOf(r).status; return ST_JOB_ACTIVE.includes(st) || st==="failed" || (r.updatedAt||0)>since; })
+  const q=($("#stjob-q").value||"").trim().toLowerCase();
+  const hit=r=>{ const j=stJobOf(r); return !q || [stJobTitle(r), j.sheet, j.srcName].some(x=>String(x||"").toLowerCase().includes(q)); };
+  /* 平时做完的只留 3 天；按型号搜的时候不限，旧任务也要找得到 */
+  const rows=jobs.filter(hit).filter(r=>{ const st=stJobOf(r).status; return q || ST_JOB_ACTIVE.includes(st) || st==="failed" || (r.updatedAt||0)>since; })
                  .sort((a,b)=>(stJobOf(b).at||b.updatedAt||0)-(stJobOf(a).at||a.updatedAt||0));
   /* 观察者也一直看得到这张卡片（用户 2026-10-27：「观察者也能看到生图任务，但是不能操作」），
      只是没有提交按钮、点进去没有发布 / 重画 / 删除；空的时候不提示去提交 */
@@ -11616,7 +11624,7 @@ async function stJobsRender(){
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
   $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
-    (body || '<tr><td class="frec-empty" colspan="7">'+(isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>')+'</tbody>';
+    (body || '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>')+'</tbody>';
   await stAgentPaint();
 }
 
@@ -11894,6 +11902,9 @@ $("#st-model-in").addEventListener("change",async e=>{
 $("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
 $("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#strec-q").addEventListener("input",()=>stRender());
+$("#strec-clear").addEventListener("click",()=>{ $("#strec-q").value=""; stRender(); });
+$("#stjob-q").addEventListener("input",()=>stJobsRender());
+$("#stjob-clear").addEventListener("click",()=>{ $("#stjob-q").value=""; stJobsRender(); });
 $("#strec-table").addEventListener("click",e=>{
   const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
   stOpen(row.dataset.row);
@@ -15372,6 +15383,7 @@ const I18N_ID={
   "工艺单": "Lembar Proses",
   "状态": "Status",
   "还没有生成任务。": "Belum ada tugas.",
+  "没有符合筛选的任务。": "Tidak ada tugas yang cocok dengan filter.",
   "还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。":"Belum ada tugas. Klik \"+ Kirim Lembar Proses\" lalu pilih file xlsx.",
   "待确认": "Perlu dicek",
   "画图服务未启动": "Layanan gambar belum jalan",
