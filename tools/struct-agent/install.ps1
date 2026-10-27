@@ -1,4 +1,4 @@
-# 结构图画图服务：装到本机、登录后自动在后台跑。
+﻿# 结构图画图服务：装到本机、登录后自动在后台跑。
 #   powershell -ExecutionPolicy Bypass -File tools\struct-agent\install.ps1
 # 做三件事：
 #   1. agent.mjs / cairosvg.py 复制到 %LOCALAPPDATA%\prestova-struct-agent\app
