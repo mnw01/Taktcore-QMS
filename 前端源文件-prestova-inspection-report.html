@@ -7690,7 +7690,7 @@ window.addEventListener("scroll",e=>{
 
    两处跟第一版不一样，都是这份表纠正过来的：
    1. **不良描述按 (车间, 工序) 分**，不是只按工序。缝纫和包装两个车间
-      的清单其实不一样（缝纫：弹簧 108 条、海绵 74 条，各有 66 / 32 条
+      的清单其实不一样（缝纫：弹簧 109 条、海绵 74 条，各有 67 / 32 条
       是自己独有的；包装 27 / 24 条）。第一版从统计报告里反推目录时把
       两边合成了一份，弹簧的 QC 会看到一堆海绵才有的选项。
    2. 工序的印尼语跟车间有关（缝纫在弹簧车间叫 Sewing Spring、在海绵车间
@@ -7876,7 +7876,9 @@ const IPQC_DEFECTS={
     ["防火标内容打印不整齐","Tulisan Label Tidak Tepat Posisi"],
     ["拉链车松","Jahitan Zipper Merenggang"],
     ["拉边条车错位","Besi Sudut Sofa Salah Posisi"],
-    ["缺斜拉手","Tidak Ada List Handle Miring"]],
+    ["缺斜拉手","Tidak Ada List Handle Miring"],
+    /* 2026-10-27 新版 list NG.xlsx 加的，报告里还没出现过 */
+    ["刺绣没清理干净","Bordir Tidak Dibersihkan"]],
   "弹簧床垫车间|裥绵":[
     ["跳线","Benang Lompat"],
     ["面布/底布脏","Mattras Atas/Bawah Kotor"],
