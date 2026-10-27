@@ -3660,7 +3660,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <section id="struct" hidden>
 <div class="bar">
   <span class="grp">
-    <button type="button" id="stback" title="返回板块">← 板块</button>
+    <button type="button" id="stback" title="返回板块" hidden>← 板块</button>
     <span class="brand">结构示意图</span>
   </span>
   <span class="grp">
@@ -3668,6 +3668,16 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </span>
 </div>
 <div id="strec">
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>结构示意图 <span id="strec-scope"></span></h2>
+    <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
+</section>
 <section class="frec-card stjobs" id="stjobs" hidden>
   <div class="frec-head">
     <h2>生成任务 <span class="stagent" id="st-agent"></span></h2>
@@ -3689,16 +3699,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </div>
   </div>
   <div class="frec-wrap"><table class="frec-table" id="stjob-table"></table></div>
-</section>
-<section class="frec-card">
-  <div class="frec-head">
-    <h2>结构示意图 <span id="strec-scope"></span></h2>
-    <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
-  </div>
-  <div class="frec-bar">
-    <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
-  </div>
-  <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
 </section>
 </div>
 <div class="stwrap" id="stview" hidden>
