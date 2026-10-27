@@ -220,7 +220,7 @@ f.addEventListener("submit",async ev=>{
    反而正常，表现为「每台设备数据都不一样」。PUT 那条路没有白名单，所以数据
    上得去、下不来。test.mjs 里有一条针对这个的回归。 */
 const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
-                            "labstd", "iqcmat", "ipqcmat", "notice"]);
+                            "labstd", "iqcmat", "ipqcmat", "notice", "struct"]);
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -405,7 +405,9 @@ async function apiDeleteReport(env, id) {
    所以只有管理员能写。判据用 type 和 id 两条，任意一条命中就算。 */
 /* notice（公告）也在内：公告是「管理层发的」，QC 和观察者都不能写。
    走的是跟基础资料同一道闸，不用另写权限判断。 */
-const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice"]);
+/* struct（结构示意图）同理：工艺资料由管理员上传，其余角色只看、只下载。
+   删除不受影响 —— DELETE 那道闸只按 id 认配置记录，结构图的 id 是随机串。 */
+const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct"]);
 const isConfigRecord = (id, type) => ADMIN_TYPES.has(type) || /^__/.test(id);
 
 const photoKey = (id, slot) => `${id}/${slot}.jpg`;

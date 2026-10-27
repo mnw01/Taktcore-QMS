@@ -101,6 +101,15 @@ const MODULES = [
     htmlFrom: '<section id="cfr1633" hidden>',
     htmlTo: '<!-- ══ 实验室',
     jsFrom: 'let FT = null',
+    jsTo: '/* ── 工艺：结构示意图：数据与界面',
+  },
+  {
+    id: 'struct',
+    root: '#struct',
+    cssSections: ['/* ── 工艺：结构示意图（屏幕）'],
+    htmlFrom: '<section id="struct" hidden>',
+    htmlTo: '<input type="file" id="filepick"',
+    jsFrom: '/* ── 工艺：结构示意图：数据与界面',
     jsTo: '/* ── 一级：模块首页',
   },
 ];

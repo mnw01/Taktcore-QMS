@@ -85,7 +85,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 }
 }
 
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -99,7 +99,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -111,7 +111,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -122,7 +122,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -2022,6 +2022,48 @@ table.frec-table tbody tr.draft .lockdot,
   .logoutbtn,.ntcbtn{border-radius:var(--r-ctl);border-color:var(--field-line);background:var(--card);color:var(--ink-2)}
 }
 
+#struct .stwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+#struct .stcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+  padding:16px 18px;box-shadow:var(--sh-1)}
+#struct .stcard>h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 12px;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-right:26px}
+#struct .stcard>h2 .stsub{font-size:12px;font-weight:400;color:var(--ink-3)}
+#struct .stcard>h2 .stmodelin{font:inherit;font-size:15px;font-weight:700;color:var(--ink);
+  background:transparent;border:1px solid transparent;border-radius:var(--r-ctl);
+  padding:2px 6px;margin-left:-7px;width:min(100%,24ch)}
+@supports (field-sizing:content){ #struct .stcard>h2 .stmodelin{field-sizing:content;width:auto;min-width:10ch} }
+#struct .stcard>h2 .stmodelin:hover{border-color:var(--field-line)}
+#struct .stcard>h2 .stmodelin:focus{border-color:var(--accent);background:var(--field);outline:none}
+#struct .stcard>h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
+  background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
+#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#struct .sttools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+#struct .sttools .stsp{flex:1 1 auto}
+#struct .sttools .recbtn{height:32px}
+#struct .sttools .recbtn:disabled{opacity:.45;cursor:default;border-color:var(--rule-2);color:var(--ink-2)}
+#struct .sttools .stdel{color:var(--no)}
+#struct .sttools .stdel:hover{border-color:var(--no);color:var(--no)}
+#struct .segnav button:disabled{opacity:.4;cursor:default}
+#struct .ststage{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
+  min-height:260px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+#struct .ststage .stimg{display:block;max-width:100%;height:auto;cursor:zoom-in;background:#fff}
+#struct .ststage.zoom{display:block;overflow:auto;max-height:calc(100vh - 210px)}
+#struct .ststage.zoom .stimg{max-width:none;cursor:zoom-out}
+#struct .ststage .stpdf{display:block;width:100%;height:calc(100vh - 230px);min-height:480px;border:0;background:#fff}
+#struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
+#struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
+#struct .frec-wrap{min-height:0}
+#struct .frec-table td.stmodel{font-weight:600;color:var(--ink)}
+#struct .frec-table tbody tr{cursor:pointer}
+#struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
+  padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
+#struct .frec-table .stnone{color:var(--ink-3)}
+@media (max-width:760px){
+  #struct .stwrap{padding:12px 10px 48px}
+  #struct .stcard{padding:14px 12px}
+  #struct .sttools .stsp{display:none}
+}
+
 @media (max-width:560px){
   .qc-bar{grid-template-columns:auto 1fr auto}
   #iqc .iqan-item,#ipqc .ipan-item,#oqc .oqan-item,#cfr1633 .ftan-item,#lab .litem,#fdash .fd-dist-item{grid-template-columns:1fr auto;gap:5px 10px}
@@ -2064,7 +2106,7 @@ table.frec-table tbody tr.draft .lockdot,
   :root[data-theme="light"]{ color-scheme:light }
   body{letter-spacing:-.01em}
 
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -2074,7 +2116,7 @@ table.frec-table tbody tr.draft .lockdot,
     --sh-1:0 1px 2px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -2083,7 +2125,7 @@ table.frec-table tbody tr.draft .lockdot,
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -2199,9 +2241,9 @@ table.frec-table tbody tr.draft .lockdot,
 #home .hmenu svg,.bar [data-snmenu] svg{width:17px;height:17px}
 
 @media screen and (min-width:1600px){
-  body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,
+  body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,body.sn-on #struct .frec-card,
   body.sn-on #iqc .irec-card,body.sn-on #ipqc .iprec-card,body.sn-on #oqc .orec-card{max-width:none;margin-left:8px;margin-right:8px}
-  body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,
+  body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
 }
 @media screen{
@@ -2224,8 +2266,8 @@ table.frec-table tbody tr.draft .lockdot,
   #sidenav.mini .sn-tog svg{transform:scaleX(-1)}
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px}
   #snshade{display:none}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#mod){padding:0 24px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#mod) > .bar{margin:0 -24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#mod){padding:0 24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#mod) > .bar{margin:0 -24px}
 }
 @media screen and (max-width:1279.98px){
   #sidenav{width:280px;max-width:86vw;transform:translateX(-102%);transition:transform .18s ease}
@@ -3579,6 +3621,47 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 
 <div class="labsheet" id="lsheet"></div>
+</section>
+
+<section id="struct" hidden>
+<div class="bar">
+  <span class="grp">
+    <button type="button" id="stback" title="返回板块">← 板块</button>
+    <span class="brand">结构示意图</span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="stsync" hidden title="同步状态 — 点一下立即同步"></button>
+  </span>
+</div>
+<div id="strec">
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>结构示意图 <span id="strec-scope"></span></h2>
+    <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
+  <p class="sthint" id="st-hint" hidden>文件名写成「型号结构图-语言」，如 01523-12-Q结构图-中文.png 或 .pdf，可以一次选多个；同一型号、同一语言再传一次会替换旧文件。</p>
+</section>
+</div>
+<div class="stwrap" id="stview" hidden>
+  <section class="stcard">
+    <h2><span id="st-model"></span><input id="st-model-in" class="stmodelin" hidden autocomplete="off" spellcheck="false" title="完整型号，如 SN-2606M01523-12-Q-GJ"><span class="stsub" id="st-sub"></span><button type="button" class="plx" id="st-close" title="关闭">✕</button></h2>
+    <div class="sttools">
+      <span class="segnav" id="st-lang"><button type="button" data-stlang="zh"></button><button type="button" data-stlang="id"></button><button type="button" data-stlang="en"></button><button type="button" data-stlang="ar"></button></span>
+      <span class="segnav" id="st-fmt"><button type="button" data-stfmt="img"></button><button type="button" data-stfmt="pdf">PDF</button></span>
+      <span class="stsp"></span>
+      <button type="button" class="recbtn" id="st-dl">下载</button>
+      <button type="button" class="recbtn" id="st-open">新窗口打开</button>
+      <button type="button" class="recbtn stdel" id="st-del" hidden>删除此型号</button>
+    </div>
+    <div class="ststage" id="st-stage"></div>
+    <p class="sthint" id="st-tip">点图片看原图大小，再点一次缩回。</p>
+  </section>
+</div>
+<input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
 </section>
 
 <input type="file" id="filepick" accept="image/*" multiple hidden>
@@ -8503,6 +8586,355 @@ $("#ftpl-close").addEventListener("click",()=>{ $("#ftpicklist").hidden=true; })
 $("#ftpicklist").addEventListener("click",e=>{ if(e.target.id==="ftpicklist") $("#ftpicklist").hidden=true; });
 lockGate("#ftentryv", ()=>!!(FT && FT.locked));
 
+const ST_LANGS=["zh","id","en","ar"];
+const ST_LANG_ZH={zh:"中文", id:"印尼语", en:"英文", ar:"阿拉伯语"};
+const ST_LANG_ID={zh:"Mandarin", id:"Indonesia", en:"Inggris", ar:"Arab"};
+const ST_NAME_LANG={"中文":"zh","印尼语":"id","印尼文":"id","英文":"en","英语":"en","阿拉伯语":"ar","阿语":"ar"};
+const stLangName = k => (LANG==="id" ? ST_LANG_ID : ST_LANG_ZH)[k] || k;
+const stImgWord  = () => LANG==="id" ? "Gambar" : "图片";
+const stSlot  = (lang, fmt) => "st_"+lang+"_"+fmt;
+const stModel = r => String((r && r.fields && r.fields.model) || "").trim();
+function stCode(name){
+  const s=String(name||"").trim();
+  const m=/(?:^|M)(\d{3,6}-\d{1,3}-[A-Za-z]+)(?![A-Za-z])/.exec(s);
+  return (m ? m[1] : s).toUpperCase();
+}
+function stFullName(name){
+  const code=stCode(name);
+  if(String(name).trim().toUpperCase()!==code) return String(name).trim();
+  const hits=[...new Set((PMAT||[]).map(m=>String(m[0]||"").trim()).filter(m=>m && stCode(m)===code))];
+  return hits.length===1 ? hits[0] : String(name).trim();
+}
+const ST_FULL_RE=/([A-Z]{1,4}-\d{3,5}M\d{3,6}-\d{1,3}-[A-Z]+(?:-[A-Z0-9]{1,6})*)(?![A-Za-z0-9])/;
+const stLatin1 = u8 => { let s=""; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null, u8.subarray(i,i+0x8000)); return s; };
+function stCmap(t){
+  const map=new Map(), hex=h=>parseInt(h,16);
+  const u16=h=>{ let o=""; for(let i=0;i+4<=h.length;i+=4) o+=String.fromCharCode(hex(h.substr(i,4))); return o; };
+  t.replace(/beginbfchar([\s\S]*?)endbfchar/g,(_,b)=>b.replace(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g,(x,a,d)=>{ map.set(hex(a),u16(d)); return x; }));
+  t.replace(/beginbfrange([\s\S]*?)endbfrange/g,(_,b)=>b.replace(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g,(x,lo,hi,d)=>{
+    for(let c=hex(lo),k=0; c<=hex(hi) && k<4096; c++,k++) map.set(c, String.fromCharCode(hex(d)+k));
+    return x;
+  }));
+  return map;
+}
+async function stPdfModel(file){
+  try{
+    const u8=new Uint8Array(await file.arrayBuffer()), s=stLatin1(u8);
+    const inflate=async b=>stLatin1(new Uint8Array(await new Response(
+      new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()));
+    const cmaps=[]; let page="";
+    const re=/stream\r?\n/g; let m;
+    while((m=re.exec(s))){
+      if(s.slice(m.index-3, m.index)==="end") continue;
+      const dict=s.slice(s.lastIndexOf("<<", m.index), m.index);
+      const a=m.index+m[0].length; let b=s.indexOf("endstream", a); if(b<0) break;
+      re.lastIndex=b;
+      if(!/FlateDecode/.test(dict) || /\/Subtype/.test(dict)) continue;
+      while(b>a && (s[b-1]==="\n" || s[b-1]==="\r")) b--;
+      let t; try{ t=await inflate(u8.subarray(a,b)); }catch(e){ continue; }
+      if(/begincmap/.test(t)) cmaps.push(stCmap(t));
+      else if(!page && /\bBT\s[\s\S]*?\bTf\b/.test(t)) page=t;
+    }
+    const bt=/\bBT\s([\s\S]*?)\bET\b/.exec(page); if(!bt) return "";
+    const arr=/\[([\s\S]*?)\]\s*TJ/.exec(bt[1]) || /(<[0-9a-fA-F\s]+>)\s*Tj/.exec(bt[1]); if(!arr) return "";
+    const toks=[...arr[1].matchAll(/<([0-9a-fA-F\s]*)>|(-?\d+(?:\.\d+)?)/g)];
+    for(const cm of cmaps){
+      let out="";
+      toks.forEach(k=>{
+        if(k[2]!=null){ if(+k[2]<-150) out+=" "; return; }
+        const h=k[1].replace(/\s+/g,"");
+        for(let i=0;i+4<=h.length;i+=4) out+=cm.get(parseInt(h.substr(i,4),16))||"";
+      });
+      const f=ST_FULL_RE.exec(out);
+      if(f) return f[1];
+    }
+  }catch(e){}
+  return "";
+}
+let ST=null, ST_LANG="zh", ST_FMT="img", ST_SEQ=0, ST_LIST_SEQ=0;
+let ST_URLS={}; 
+
+function stParseName(name){
+  const m=/^(.+?)\s*结构(?:示意)?图\s*[-_—–·\s]*(中文|印尼语|印尼文|英文|英语|阿拉伯语|阿语)?\s*(?:[-_\s]*\(?\d+\)?)?\.(png|jpe?g|pdf)$/i
+    .exec(String(name||"").trim());
+  if(!m) return null;
+  const model=m[1].replace(/[-_\s]+$/,"").trim();
+  if(!model) return null;
+  return { model, lang:ST_NAME_LANG[m[2]||"中文"], fmt:/pdf/i.test(m[3]) ? "pdf" : "img" };
+}
+function stSlots(rec){
+  const s=new Set(Object.keys(rec.serverPhotos||{}));
+  Object.keys(rec.photos||{}).forEach(k=>{ if(rec.photos[k]) s.add(k); });
+  Object.keys(rec.photoOps||{}).forEach(k=>{ if(rec.photoOps[k]==="del") s.delete(k); });
+  return s;
+}
+const stHasLang = (s, l) => s.has(stSlot(l,"img")) || s.has(stSlot(l,"pdf"));
+function stBlank(model){
+  return { id:uid(), type:"struct", updatedAt:Date.now(), syncedAt:0,
+           fields:{ model, itemNo:model, po:"" }, locked:0,
+           caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, photosChecked:true };
+}
+function stRevokeAll(){
+  Object.values(ST_URLS).forEach(u=>{ try{ URL.revokeObjectURL(u); }catch(e){} });
+  ST_URLS={};
+}
+
+async function stBlob(id, slot){
+  let rec=await dbGet(id); if(!rec) return null;
+  const have=(rec.photos||{})[slot]||null;
+  if((rec.photoOps||{})[slot] || !SYNC.enabled) return have;
+  if(!rec.photosChecked){
+    try{
+      const full=await (await api("/api/report/"+encodeURIComponent(id))).json();
+      rec.serverPhotos=photosOf(full.photos);
+      await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
+    }catch(e){ return have; }
+  }
+  const sv=(rec.serverPhotos||{})[slot];
+  if(!sv) return have;
+  const held=(rec.photoAt||{})[slot];
+  if(have && (held==null || (sv.updatedAt||0)<=held)) return have;
+  try{
+    const b=await (await api("/api/photo/"+encodeURIComponent(id)+"/"+encodeURIComponent(slot))).blob();
+    await patchRec(id, cur=>{
+      if(cur.photoOps[slot]) return;
+      cur.photos[slot]=b; cur.photoAt=cur.photoAt||{}; cur.photoAt[slot]=sv.updatedAt||0;
+    });
+    return b;
+  }catch(e){ return have; }
+}
+
+async function stRender(){
+  const seq=++ST_LIST_SEQ;
+  let ids=[];
+  try{ ids=(await metaAll()).filter(m=>m.type==="struct").map(m=>m.id); }catch(e){}
+  let recs=(await dbGetMany(ids).catch(()=>[])).filter(Boolean);
+  if(seq!==ST_LIST_SEQ) return;
+  const total=recs.length;
+  const q=$("#strec-q").value.trim().toLowerCase();
+  if(q) recs=recs.filter(r=>stModel(r).toLowerCase().includes(q));
+  recs.sort((a,b)=>stCode(stModel(a)).localeCompare(stCode(stModel(b)),"en",{numeric:true}));
+  const slots=new Map(recs.map(r=>[r.id, stSlots(r)]));
+  let langs=ST_LANGS.filter(l=>recs.some(r=>stHasLang(slots.get(r.id), l)));
+  if(!langs.length) langs=["zh","id"];
+  $("#strec-scope").textContent = LANG==="id"
+    ? (q ? recs.length+" / "+total+" model" : total+" model")
+    : (q ? recs.length+" / 共 "+total+" 个型号" : "共 "+total+" 个型号");
+  const img=stImgWord();
+  const rows=recs.map((r,i)=>{
+    const s=slots.get(r.id);
+    const cell=l=>{
+      const t=(s.has(stSlot(l,"img"))?'<span class="sttag">'+esc(img)+'</span>':'')+
+              (s.has(stSlot(l,"pdf"))?'<span class="sttag">PDF</span>':'');
+      return '<td>'+(t||'<span class="stnone">—</span>')+'</td>';
+    };
+    return '<tr data-row="'+esc(r.id)+'"'+(ST && ST.id===r.id ? ' class="cur"' : '')+'>'+
+      '<td class="seq">'+(i+1)+'</td>'+
+      '<td class="stmodel">'+esc(stModel(r))+'</td>'+
+      langs.map(cell).join("")+
+      '<td>'+esc(fmtD(new Date(r.updatedAt||0)))+'</td>'+
+      '<td><button type="button" class="frec-open">查看</button></td></tr>';
+  }).join("");
+  $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th>'+
+    langs.map(l=>'<th>'+esc(stLangName(l))+'</th>').join("")+
+    '<th>更新时间</th><th>操作</th></tr></thead><tbody>'+
+    (rows || '<tr><td class="frec-empty" colspan="'+(langs.length+4)+'">还没有结构示意图。</td></tr>')+
+    '</tbody>';
+}
+
+function stShow(view){
+  $("#strec").hidden = view!=="rec";
+  $("#stview").hidden = view!=="view";
+  backLevel("#stback", view==="rec");
+  if(view==="rec"){ stRevokeAll(); ST_SEQ++; $("#st-stage").innerHTML=""; }
+}
+async function stOpen(id){
+  const rec=await dbGet(id).catch(()=>null); if(!rec) return;
+  if(!ST || ST.id!==rec.id) stRevokeAll();
+  ST=rec;
+  const s=stSlots(rec);
+  const want = LANG==="id" ? "id" : "zh";
+  ST_LANG = stHasLang(s, want) ? want : (ST_LANGS.find(l=>stHasLang(s,l)) || want);
+  ST_FMT  = s.has(stSlot(ST_LANG,"img")) ? "img" : "pdf";
+  stShow("view");
+  window.scrollTo(0,0);
+  stPaint();
+}
+function stPaint(){
+  if(!ST) return;
+  const s=stSlots(ST);
+  if(!stHasLang(s, ST_LANG)) ST_LANG=ST_LANGS.find(l=>stHasLang(s,l)) || ST_LANG;
+  if(!s.has(stSlot(ST_LANG, ST_FMT))) ST_FMT = ST_FMT==="img" ? "pdf" : "img";
+  $("#st-model").textContent=stModel(ST);
+  $("#st-model").hidden=isAdmin();
+  $("#st-model-in").hidden=!isAdmin();
+  if(document.activeElement!==$("#st-model-in")) $("#st-model-in").value=stModel(ST);
+  $("#st-sub").textContent=(LANG==="id" ? "Diperbarui " : "更新于 ")+fmtD(new Date(ST.updatedAt||0));
+  document.querySelectorAll("#st-lang [data-stlang]").forEach(b=>{
+    const l=b.dataset.stlang;
+    b.hidden=!stHasLang(s, l);
+    b.textContent=stLangName(l);
+    b.classList.toggle("cur", l===ST_LANG);
+  });
+  document.querySelectorAll("#st-fmt [data-stfmt]").forEach(b=>{
+    const f=b.dataset.stfmt;
+    if(f==="img") b.textContent=stImgWord();
+    b.disabled=!s.has(stSlot(ST_LANG, f));
+    b.classList.toggle("cur", f===ST_FMT);
+  });
+  $("#st-del").hidden=!isAdmin();
+  stLoadFile();
+}
+async function stLoadFile(){
+  const seq=++ST_SEQ, slot=stSlot(ST_LANG, ST_FMT), stage=$("#st-stage");
+  const pdf = ST_FMT==="pdf";
+  stage.classList.remove("zoom");
+  $("#st-tip").hidden = pdf;
+  $("#st-dl").disabled = $("#st-open").disabled = true;
+  let url=ST_URLS[slot];
+  if(!url){
+    stage.innerHTML='<div class="stmsg">'+esc(tr("正在载入…"))+'</div>';
+    let blob=null;
+    try{ blob=await stBlob(ST.id, slot); }catch(e){}
+    if(seq!==ST_SEQ) return;
+    if(!blob){ stage.innerHTML='<div class="stmsg">'+esc(tr("这个文件还没下载到这台设备，联网后再打开。"))+'</div>'; return; }
+    url=ST_URLS[slot]=URL.createObjectURL(new Blob([blob],{type: pdf ? "application/pdf" : (blob.type||"image/png")}));
+  }
+  if(seq!==ST_SEQ) return;
+  $("#st-dl").disabled = $("#st-open").disabled = false;
+  if(!pdf) stage.innerHTML='<img class="stimg" alt="" src="'+url+'">';
+  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+'"></iframe>';
+  else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器里显示不了 PDF，点「新窗口打开」查看。"))+'</div>';
+}
+function stFileName(){
+  const ext = ST_FMT==="pdf" ? "pdf" : "png";
+  return stModel(ST)+"结构图-"+(ST_LANG_ZH[ST_LANG]||ST_LANG)+"."+ext;
+}
+
+async function enterStruct(){
+  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
+  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
+  $("#struct").hidden=false;
+  document.title=tr("荣升家居 · 结构示意图");
+  sideSync("struct");
+  $("#stup").hidden=!isAdmin();
+  $("#st-hint").hidden=!isAdmin();
+  stShow("rec");
+  await pmLoad(); 
+  await stRender();
+  paintSync(); scheduleSync(300);
+}
+
+$("#stback").addEventListener("click",()=>{
+  if(!$("#stview").hidden){ stShow("rec"); stRender(); }
+  else location.hash="#/";
+});
+$("#st-close").addEventListener("click",()=>{ stShow("rec"); stRender(); });
+$("#st-model-in").addEventListener("change",async e=>{
+  if(!ST || !isAdmin()) return;
+  const v=e.target.value.trim();
+  if(!v){ e.target.value=stModel(ST); return; }
+  if(v===stModel(ST)) return;
+  const rec=await dbGet(ST.id).catch(()=>null); if(!rec) return;
+  rec.fields.model=v; rec.fields.itemNo=v; rec.updatedAt=Date.now();
+  await dbPut(rec); ST=rec;
+  $("#st-model").textContent=v;
+  scheduleSync(300);
+  toast(tr("已保存"));
+});
+$("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+$("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#strec-q").addEventListener("input",()=>stRender());
+$("#strec-table").addEventListener("click",e=>{
+  const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
+  stOpen(row.dataset.row);
+});
+$("#st-lang").addEventListener("click",e=>{
+  const b=e.target.closest("[data-stlang]"); if(!b || !ST || b.dataset.stlang===ST_LANG) return;
+  ST_LANG=b.dataset.stlang; stPaint();
+});
+$("#st-fmt").addEventListener("click",e=>{
+  const b=e.target.closest("[data-stfmt]"); if(!b || b.disabled || !ST || b.dataset.stfmt===ST_FMT) return;
+  ST_FMT=b.dataset.stfmt; stPaint();
+});
+$("#st-stage").addEventListener("click",e=>{
+  const img=e.target.closest(".stimg"); if(!img) return;
+  const st=$("#st-stage"), r=img.getBoundingClientRect();
+  const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height;
+  if(st.classList.toggle("zoom")){
+    st.scrollLeft=fx*img.offsetWidth-st.clientWidth/2;
+    st.scrollTop=fy*img.offsetHeight-st.clientHeight/2;
+  }
+});
+$("#st-dl").addEventListener("click",()=>{
+  const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
+  const a=document.createElement("a");
+  a.href=url; a.download=stFileName();
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$("#st-open").addEventListener("click",()=>{
+  const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
+  window.open(url,"_blank","noopener");
+});
+$("#st-del").addEventListener("click",async()=>{
+  if(!ST || !isAdmin()) return;
+  if(!confirm(tr("删除这个型号的全部结构示意图？不可撤销。"))) return;
+  await deleteEverywhere(ST);
+  ST=null; stShow("rec"); await stRender();
+  toast(tr("已删除"));
+});
+
+$("#stup").addEventListener("click",()=>{ if(!isAdmin()) return; $("#stpick").value=""; $("#stpick").click(); });
+$("#stpick").addEventListener("change",async e=>{
+  const files=[...(e.target.files||[])]; e.target.value="";
+  if(!files.length || !isAdmin()) return;
+  const bad=[], big=[], groups=new Map();
+  for(const f of files){
+    const p=stParseName(f.name);
+    if(!p){ bad.push(f.name); continue; }
+    if(f.size>MAX_UPLOAD){ big.push(f.name); continue; }
+    const k=stCode(p.model);
+    if(!groups.has(k)) groups.set(k,{ model:p.model, files:[] });
+    groups.get(k).files.push({ f, slot:stSlot(p.lang, p.fmt), pdf:p.fmt==="pdf" });
+  }
+  let metas=[];
+  try{ metas=(await metaAll()).filter(m=>m.type==="struct"); }catch(err){}
+  const known=await dbGetMany(metas.map(m=>m.id)).catch(()=>[]);
+  let n=0, touched=[], short=[];
+  for(const [k,g] of groups){
+    let full="";
+    for(const x of g.files){
+      if(!x.pdf) continue;
+      const got=await stPdfModel(x.f);
+      if(got && stCode(got)===k){ full=got; break; }
+    }
+    const hit=known.find(r=>r && stCode(stModel(r))===k);
+    const rec=(hit && await dbGet(hit.id)) || stBlank(full || stFullName(g.model));
+    if(full && stModel(rec)!==full){ rec.fields.model=full; rec.fields.itemNo=full; }
+    if(stModel(rec).toUpperCase()===k) short.push(stModel(rec));
+    for(const x of g.files){
+      const type = x.pdf ? "application/pdf" : (x.f.type || "image/png");
+      rec.photos[x.slot] = x.f.type===type ? x.f : new Blob([x.f],{type});
+      rec.photoOps[x.slot]="put";
+      n++;
+    }
+    rec.updatedAt=Date.now();
+    await dbPut(rec);
+    touched.push(rec.id);
+  }
+  const msg=[];
+  if(n) msg.push(LANG==="id" ? n+" file diunggah" : "已上传 "+n+" 个文件");
+  if(bad.length) msg.push((LANG==="id" ? "Nama file tidak dikenali: " : "认不出型号：")+bad.join("、"));
+  if(big.length) msg.push((LANG==="id" ? "Melebihi batas 8 MB: " : "超过 8 MB 上限：")+big.join("、"));
+  if(short.length) msg.push((LANG==="id" ? "Nomor model lengkap tidak terbaca (buka lalu ubah): " : "没读到完整型号，点开后在标题处改：")+short.join("、"));
+  if(msg.length) toast(msg.join(" · "));
+  if(n) scheduleSync(300);
+  await stRender();
+  if(ST && touched.indexOf(ST.id)>=0 && !$("#stview").hidden){
+    stRevokeAll(); ST=await dbGet(ST.id); stPaint();
+  }
+});
+
 function resetToBlank(){
   Object.keys(urls).forEach(k=>setURL(k,null));
   R=blank(); paintAll();
@@ -8893,6 +9325,7 @@ $("#ntclist").addEventListener("click",async e=>{
 });
 async function showHome(){
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
+  $("#struct").hidden=true;
   $("#home").hidden=false;
   paintLangSw();
   document.title=tr("荣升家居 · 质检管理系统");
@@ -8914,6 +9347,7 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
+  $("#struct").hidden=true; 
   markModUsed(id);
   sideSync(id);
   REC_SEEN[id]=false;
@@ -8939,6 +9373,7 @@ async function enterModule(id,reportId){
 }
 function route(){
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
+  if(h==="struct") return enterStruct(); 
   const m=moduleById(h);
   if(m && m.ready) enterModule(m.id); else showHome();
 }
@@ -8953,6 +9388,7 @@ const SIDE_IC={
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+  struct:'<rect x="3.5" y="5" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="10.2" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="15.4" width="17" height="4.6" rx="1.2"/>',
   bell:'<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   lang:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.4 8.8 8.4 12s1.2 6.1 3.6 8.5"/>',
   out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
@@ -8989,6 +9425,8 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
+    '<div class="sn-sec">'+esc(tr("工艺"))+'</div>'+
+    sideItem("struct", sideSvg("struct"), "结构示意图")+
     '<div class="sn-sys">'+
       '<div class="sn-sec">'+esc(tr("系统"))+'</div>'+
       sideItem("notice", sideSvg("bell"), "公告", SIDE_NTC||null, "未读公告", "ng")+
@@ -9040,7 +9478,7 @@ function sideInit(){
   }
   themePaint();
   const corner=$("#home .hcorner"); if(corner) $("#snfoot").appendChild(corner);
-  ["#back","#iback","#pback","#oback","#ftback","#lback"].forEach(sel=>{
+  ["#back","#iback","#pback","#oback","#ftback","#lback","#stback"].forEach(sel=>{
     const back=$(sel); if(!back) return;
     const b=document.createElement("button");
     b.type="button"; b.setAttribute("data-snmenu",""); b.title=tr("菜单"); b.setAttribute("aria-label",tr("菜单"));
@@ -9366,7 +9804,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
 
 const MODS_KEY="qc-mods";
 const MOD_TTL=7*24*60*60*1000;
-const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice"];
+const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct"];
 function modsMap(){
   try{
     const o=JSON.parse(localStorage.getItem(MODS_KEY)||"{}");
@@ -9586,6 +10024,7 @@ async function pullAll(){
   }
 
   let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false;
+  let stChanged=false, stOpenChanged=false;
   const shown = async (rec, rowId)=>{
     if(R && R.id===rowId){ R=rec; relabel(); paintAll(); }
     if((rec.type||"fqc")==="fqc") fqcChanged=true;
@@ -9612,6 +10051,7 @@ async function pullAll(){
       if(FT && FT.id===rowId){ await ftLoad(rowId); }
       else if(rec.type==="cfr1633"){ ftChanged=true; }
     }
+    if(rec.type==="struct"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
   };
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
@@ -9667,6 +10107,13 @@ async function pullAll(){
   if(ipqcChanged && !$("#iprec").hidden) await iprecRender();
   if(fqcChanged && !$("#mod").hidden && !$("#frec").hidden) await frecRender();
   if(ftChanged && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
+  if(stChanged && !$("#struct").hidden){
+    await stRender();
+    if(stOpenChanged && ST && !$("#stview").hidden){
+      const f=await dbGet(ST.id).catch(()=>null);
+      if(f){ ST=f; stPaint(); }
+    }
+  }
 }
 
 async function hydratePhotos(id){
@@ -9896,7 +10343,7 @@ async function refreshPending(){
 }
 
 function paintSync(){
-  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync")].forEach(n=>n&&paintSyncInto(n));
+  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#stsync")].forEach(n=>n&&paintSyncInto(n));
   paintHomeSync();
 }
 function paintHomeSync(){
@@ -10982,6 +11429,23 @@ const I18N_ID={
   "研发筛选": "Penyaringan R&D",
   "首件确认": "Konfirmasi Sampel Pertama",
   "留样观察": "Observasi Sampel Simpan",
+  "结构示意图": "Gambar Struktur",
+  "工艺": "Proses Produksi",
+  "+ 上传": "+ Unggah",
+  "更新时间": "Waktu Pembaruan",
+  "下载": "Unduh",
+  "新窗口打开": "Buka di Jendela Baru",
+  "删除此型号": "Hapus Model Ini",
+  "正在载入…": "Memuat…",
+  "这个文件还没下载到这台设备，联网后再打开。": "File ini belum diunduh ke perangkat ini. Buka lagi saat terhubung ke internet.",
+  "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
+  "还没有结构示意图。": "Belum ada gambar struktur.",
+  "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
+  "文件名写成「型号结构图-语言」，如 01523-12-Q结构图-中文.png 或 .pdf，可以一次选多个；同一型号、同一语言再传一次会替换旧文件。": "Beri nama file \"[model]结构图-[bahasa]\", mis. 01523-12-Q结构图-中文.png atau .pdf; boleh pilih beberapa sekaligus. Mengunggah lagi model dan bahasa yang sama akan mengganti file lama.",
+  "删除这个型号的全部结构示意图？不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
+  "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
+  "已保存": "Tersimpan",
+  "完整型号，如 SN-2606M01523-12-Q-GJ": "Nomor model lengkap, mis. SN-2606M01523-12-Q-GJ",
   "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",
   "10542 白色针织布 300g": "10542 kain rajut putih 300g",
   "防火内套 300g": "Sarung tahan api 300g",
