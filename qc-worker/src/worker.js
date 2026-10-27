@@ -24,6 +24,7 @@ const COOKIE = "qc_session";
 const ROLE_COOKIE = "qc_role";
 const TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days — a shift shouldn't re-login
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const MAX_SRC_BYTES = 30 * 1024 * 1024;
 /* 时钟超前多少算「这台设备的钟坏了」。记录和照片两条写入路径共用同一个容差，
    免得哪天只调一处、两条路对同一台设备给出不同答案。 */
 const SKEW_TOL = 5 * 60 * 1000;
@@ -220,7 +221,8 @@ f.addEventListener("submit",async ev=>{
    反而正常，表现为「每台设备数据都不一样」。PUT 那条路没有白名单，所以数据
    上得去、下不来。test.mjs 里有一条针对这个的回归。 */
 const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
-                            "labstd", "iqcmat", "ipqcmat", "notice", "struct"]);
+                            "labstd", "iqcmat", "ipqcmat", "notice", "struct",
+                            "structjob", "structagent"]);
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -410,6 +412,55 @@ async function apiDeleteReport(env, id) {
 const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct"]);
 const isConfigRecord = (id, type) => ADMIN_TYPES.has(type) || /^__/.test(id);
 
+/* ── 结构图生成任务（structjob）和画图服务心跳（structagent）的写闸 ──────────
+   流程：QC / 管理员提交工艺单 → 一条 structjob（status "queued"）+ 工艺单文件放在
+   "src" 槽位 → 管理员电脑上的画图服务（tools/struct-agent，role "agent"）领走、
+   出图、把 PNG/PDF 传到这条任务上、改成 "review" → 管理员在页面上发布 / 重画 / 删除。
+   观察者照旧一刀切只读（用户 2026-10-27 定的：这个口子不开），提交不了。
+
+     · QC：只能**建**任务，或者改一条还在排队（queued）的任务，写进去的状态也必须是
+       queued；照片只能传 "src"（工艺单）。领走之后的任务、出的图、心跳一概不能碰。
+     · agent：只能写 structjob / structagent 这两种，照片只能写在 structjob 上；
+       别的记录、删除一律不行。
+     · 管理员：不受这道闸限制（发布 / 重画就是管理员改任务）。
+   返回 null = 交给后面的常规检查；否则就是要直接回的响应。 */
+const JOB_TYPE = "structjob", AGENT_TYPE = "structagent";
+const jobStatus = (raw) => {
+  try { return ((typeof raw === "string" ? JSON.parse(raw) : raw || {}).structjob || {}).status || null; }
+  catch (_) { return null; }
+};
+async function jobGateReport(request, env, id, role) {
+  if (role === "admin") return null;
+  let body = {};
+  try { body = await request.clone().json(); } catch (_) {}
+  const type = String(body.type || "fqc");
+  const cur = await env.DB.prepare("SELECT type, payload FROM reports WHERE id=?").bind(id).first();
+  const curType = cur ? cur.type : null;
+  const no = (why) => json({ error: "forbidden", reason: why }, 403);
+  if (role === "agent") {
+    if ((type === JOB_TYPE || type === AGENT_TYPE) && (!cur || curType === type)) return null;
+    return no("agent_scope");
+  }
+  if (type === AGENT_TYPE || curType === AGENT_TYPE) return no("agent_only");
+  if (type === JOB_TYPE || curType === JOB_TYPE) {
+    if (type !== JOB_TYPE || jobStatus(body.payload) !== "queued") return no("job_submit_only");
+    if (cur && jobStatus(cur.payload) !== "queued") return no("job_taken");
+  }
+  return null;
+}
+async function jobGatePhoto(env, id, slot, role, method) {
+  if (role === "admin") return null;
+  const cur = await env.DB.prepare("SELECT type, payload FROM reports WHERE id=?").bind(id).first();
+  const t = cur ? cur.type : null;
+  const no = (why) => json({ error: "forbidden", reason: why }, 403);
+  if (role === "agent") return t === JOB_TYPE ? null : no("agent_scope");
+  if (t === AGENT_TYPE) return no("agent_only");
+  if (t === JOB_TYPE) {
+    if (method !== "PUT" || slot !== "src" || jobStatus(cur.payload) !== "queued") return no("job_submit_only");
+  }
+  return null;
+}
+
 const photoKey = (id, slot) => `${id}/${slot}.jpg`;
 const SLOT_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -448,7 +499,9 @@ async function apiPutPhoto(request, env, id, slot) {
   }
   const buf = await request.arrayBuffer();
   if (!buf.byteLength) return json({ error: "empty" }, 400);
-  if (buf.byteLength > MAX_PHOTO_BYTES) return json({ error: "too_large" }, 413);
+  /* 结构图任务的工艺单（"src" 槽位）单独放宽：整本工艺单导出能有 25MB（46 张表），
+     照片那 8MB 装不下。跟前端 ST_SRC_MAX 是同一个数，改一个必须改另一个。 */
+  if (buf.byteLength > (slot === "src" ? MAX_SRC_BYTES : MAX_PHOTO_BYTES)) return json({ error: "too_large" }, 413);
   await env.PHOTOS.put(photoKey(id, slot), buf, {
     httpMetadata: { contentType: request.headers.get("content-type") || "image/jpeg" },
   });
@@ -617,7 +670,18 @@ export default {
       return json({ status: "ok" }, 200, {}, clearCookie(secure));
     }
 
-    const role = await tokenRole(env, readCookie(request, COOKIE));
+    let role = await tokenRole(env, readCookie(request, COOKIE));
+    /* 画图服务（管理员电脑上的 tools/struct-agent）不走口令登录：带
+       「Authorization: Bearer <QC_AGENT_TOKEN>」。密钥只在 Worker secret 和那台电脑
+       的配置文件里；没配这个 secret 就没有 agent 这个角色。它只能调 /api，能写什么
+       见 jobGateReport / jobGatePhoto。 */
+    if (!role && env.QC_AGENT_TOKEN) {
+      const bm = /^Bearer\s+(\S+)$/.exec(request.headers.get("authorization") || "");
+      if (bm && safeEqual(bm[1], env.QC_AGENT_TOKEN)) {
+        if (!p.startsWith("/api/")) return json({ error: "not_found" }, 404);
+        role = "agent";
+      }
+    }
     if (!role) {
       if (p.startsWith("/api/")) return json({ error: "unauthorized" }, 401);
       return new Response(GATE, {
@@ -652,7 +716,11 @@ export default {
         const id = decodeURIComponent(seg[2]);
         if (!ID_RE.test(id)) return json({ error: "bad_id" }, 400);
         if (m === "GET") return apiGetReport(env, id);
-        if (m === "PUT") return apiPutReport(request, env, id, role);
+        if (m === "PUT") {
+          const jg = await jobGateReport(request, env, id, role);
+          if (jg) return jg;
+          return apiPutReport(request, env, id, role);
+        }
         /* 删除是**不可恢复**的：payload 清空、R2 里的照片直接删掉，只留墓碑。
            所以这一条只给管理员，前端藏按钮只是顺带。 */
         if (m === "DELETE") {
@@ -684,6 +752,8 @@ export default {
         if (m === "GET") return apiGetPhoto(env, id, slot);
         /* 读不设限（看照片本来就人人能看），写和删要过 locked / 配置记录那两道 */
         if (m === "PUT" || m === "DELETE") {
+          const jg = await jobGatePhoto(env, id, slot, role, m);
+          if (jg) return jg;
           const gate = await photoGate(env, id, role);
           if (gate) return gate;
         }

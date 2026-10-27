@@ -2058,6 +2058,40 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
   padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
+#struct .stagent{font-size:12px;font-weight:500;color:var(--ink-3);margin-left:6px;white-space:nowrap}
+#struct .stagent::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--ink-3);margin-right:5px;vertical-align:1px}
+#struct .stagent.on{color:var(--ok)}
+#struct .stagent.on::before{background:var(--ok)}
+#struct .stpill{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.6;padding:0 8px;border-radius:999px;
+  background:var(--sunk);color:var(--ink-2);white-space:nowrap}
+#struct .stpill.run{background:var(--accent-soft);color:var(--accent)}
+#struct .stpill.review{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
+#struct .stpill.ok{background:var(--okbg);color:var(--ok)}
+#struct .stpill.bad{background:var(--nobg);color:var(--no)}
+#struct .frec-table td.stsrc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#struct .stsubp{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
+  padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+#struct .stsubrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#struct .stsubhint{font-size:12px;color:var(--ink-3)}
+#struct .stsublab{font-size:12px;color:var(--ink-3)}
+#struct .stsheets{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto}
+#struct .stchk{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+#struct .stchk.off{color:var(--ink-3);cursor:default}
+#struct .stchk small{font-size:11.5px;color:var(--ink-3)}
+#struct .stsubnote{width:100%;font:inherit;font-size:13px;height:32px;padding:0 8px;border:1px solid var(--field-line);
+  border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
+#struct .stsubbtns{justify-content:flex-end}
+#struct .stjobinfo{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+#struct .stjobstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px;color:var(--ink-2)}
+#struct .stconfirm{border:1px solid color-mix(in srgb,var(--lock-off) 45%,transparent);border-radius:var(--r-ctl);
+  background:color-mix(in srgb,var(--lock-off) 8%,transparent);padding:10px 12px;font-size:13px;color:var(--ink)}
+#struct .stconfirm ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+#struct .stjobacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#struct .stjobacts .recbtn{height:32px}
+#struct .stjobacts .stdel{color:var(--no)}
+#struct .stredo textarea{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--field-line);
+  border-radius:var(--r-ctl);background:var(--field);color:var(--ink);resize:vertical;margin-bottom:8px}
 @media (max-width:760px){
   #struct .stwrap{padding:12px 10px 48px}
   #struct .stcard{padding:14px 12px}
@@ -3634,6 +3668,28 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </span>
 </div>
 <div id="strec">
+<section class="frec-card stjobs" id="stjobs" hidden>
+  <div class="frec-head">
+    <h2>生成任务 <span class="stagent" id="st-agent"></span></h2>
+    <button type="button" class="recnew" id="st-subbtn" hidden>+ 提交工艺单</button>
+  </div>
+  <div class="stsubp" id="st-subp" hidden>
+    <div class="stsubrow"><b id="st-subfile"></b><span class="stsubhint" id="st-subhint"></span></div>
+    <div class="stsheets" id="st-sheets"></div>
+    <div class="stsubrow">
+      <span class="stsublab">语言</span>
+      <label class="stchk"><input type="checkbox" data-stsublang="zh" checked><span>中文</span></label>
+      <label class="stchk"><input type="checkbox" data-stsublang="id" checked><span>印尼语</span></label>
+      <label class="stchk"><input type="checkbox" data-stsublang="en"><span>英文</span></label>
+    </div>
+    <div class="stsubrow"><input type="text" id="st-subnote" class="stsubnote" placeholder="补充说明（选填），如：新工艺，内套是双层 220g" autocomplete="off"></div>
+    <div class="stsubrow stsubbtns">
+      <button type="button" class="recbtn" id="st-subcancel">取消</button>
+      <button type="button" class="recnew" id="st-subgo">提交</button>
+    </div>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="stjob-table"></table></div>
+</section>
 <section class="frec-card">
   <div class="frec-head">
     <h2>结构示意图 <span id="strec-scope"></span></h2>
@@ -3648,6 +3704,20 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="stwrap" id="stview" hidden>
   <section class="stcard">
     <h2><span id="st-model"></span><input id="st-model-in" class="stmodelin" hidden autocomplete="off" spellcheck="false" title="完整型号，如 SN-2606M01523-12-Q-GJ"><span class="stsub" id="st-sub"></span><button type="button" class="plx" id="st-close" title="关闭">✕</button></h2>
+    <div class="stjobinfo" id="st-jobinfo" hidden>
+      <div class="stjobstat" id="st-jobstat"></div>
+      <div class="stconfirm" id="st-confirm" hidden><b>待确认</b><ul id="st-confirm-list"></ul></div>
+      <div class="stjobacts" id="st-jobacts" hidden>
+        <button type="button" class="recnew" id="st-pub">发布</button>
+        <button type="button" class="recbtn" id="st-redo">写说明重画</button>
+        <button type="button" class="recbtn" id="st-src">下载工艺单</button>
+        <button type="button" class="recbtn stdel" id="st-jobdel">删除任务</button>
+      </div>
+      <div class="stredo" id="st-redobox" hidden>
+        <textarea id="st-redonote" rows="2" placeholder="哪里要改，如：内套是双层 220g；刺绣在床头大侧"></textarea>
+        <div class="stjobacts"><button type="button" class="recbtn" id="st-redocancel">取消</button><button type="button" class="recnew" id="st-redogo">重画</button></div>
+      </div>
+    </div>
     <div class="sttools">
       <span class="segnav" id="st-lang"><button type="button" data-stlang="zh"></button><button type="button" data-stlang="id"></button><button type="button" data-stlang="en"></button><button type="button" data-stlang="ar"></button></span>
       <span class="segnav" id="st-fmt"><button type="button" data-stfmt="img"></button><button type="button" data-stfmt="pdf">PDF</button></span>
@@ -3661,6 +3731,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </section>
 </div>
 <input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
+<input type="file" id="stsubpick" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 </section>
 
 <input type="file" id="filepick" accept="image/*" multiple hidden>
@@ -8595,9 +8666,7 @@ const stImgWord  = () => LANG==="id" ? "Gambar" : "图片";
 const stSlot  = (lang, fmt) => "st_"+lang+"_"+fmt;
 const stModel = r => String((r && r.fields && r.fields.model) || "").trim();
 function stCode(name){
-  const s=String(name||"").trim();
-  const m=/(?:^|M)(\d{3,6}-\d{1,3}-[A-Za-z]+)(?![A-Za-z])/.exec(s);
-  return (m ? m[1] : s).toUpperCase();
+  return String(name||"").trim().replace(/^[A-Z]{1,4}-\d{4}M/i,"").replace(/-GJ$/i,"").toUpperCase();
 }
 function stFullName(name){
   const code=stCode(name);
@@ -8753,6 +8822,7 @@ async function stBlob(id, slot){
 }
 
 async function stRender(){
+  stJobsRender().catch(e=>console.error("stJobsRender", e));
   const seq=++ST_LIST_SEQ;
   let ids=[];
   try{ ids=(await metaAll()).filter(m=>m.type==="struct").map(m=>m.id); }catch(e){}
@@ -8794,6 +8864,7 @@ function stShow(view){
   $("#strec").hidden = view!=="rec";
   $("#stview").hidden = view!=="view";
   backLevel("#stback", view==="rec");
+  $("#st-redobox").hidden = true;
   if(view==="rec"){ stRevokeAll(); ST_SEQ++; $("#st-stage").innerHTML=""; }
 }
 async function stOpen(id){
@@ -8810,14 +8881,20 @@ async function stOpen(id){
 }
 function stPaint(){
   if(!ST) return;
-  const s=stSlots(ST);
+  const s=stSlots(ST), job=stIsJob(ST);
   if(!stHasLang(s, ST_LANG)) ST_LANG=ST_LANGS.find(l=>stHasLang(s,l)) || ST_LANG;
   if(!s.has(stSlot(ST_LANG, ST_FMT))) ST_FMT = ST_FMT==="img" ? "pdf" : "img";
-  $("#st-model").textContent=stModel(ST);
-  $("#st-model").hidden=isAdmin();
-  $("#st-model-in").hidden=!isAdmin();
-  if(document.activeElement!==$("#st-model-in")) $("#st-model-in").value=stModel(ST);
-  $("#st-sub").textContent=(LANG==="id" ? "Diperbarui " : "更新于 ")+fmtD(new Date(ST.updatedAt||0));
+  const editable=isAdmin() && !job;
+  $("#st-model").textContent=job ? stJobTitle(ST) : stModel(ST);
+  $("#st-model").hidden=editable;
+  $("#st-model-in").hidden=!editable;
+  if(editable && document.activeElement!==$("#st-model-in")) $("#st-model-in").value=stModel(ST);
+  $("#st-sub").textContent = job ? stJobSub(ST)
+    : (LANG==="id" ? "Diperbarui " : "更新于 ")+fmtD(new Date(ST.updatedAt||0));
+  stPaintJobInfo();
+  const hasAny=ST_LANGS.some(l=>stHasLang(s,l));
+  $(".sttools", $("#stview")).hidden = job && !hasAny;
+  $("#st-tip").hidden = job && !hasAny;
   document.querySelectorAll("#st-lang [data-stlang]").forEach(b=>{
     const l=b.dataset.stlang;
     b.hidden=!stHasLang(s, l);
@@ -8830,7 +8907,17 @@ function stPaint(){
     b.disabled=!s.has(stSlot(ST_LANG, f));
     b.classList.toggle("cur", f===ST_FMT);
   });
-  $("#st-del").hidden=!isAdmin();
+  $("#st-del").hidden=!isAdmin() || job;
+  if(job && !hasAny){
+    ST_SEQ++;
+    const st=stJobOf(ST).status;
+    $("#st-stage").innerHTML='<div class="stmsg">'+esc(tr(
+      st==="queued" ? "排队中：等管理员电脑上的画图服务来领。" :
+      st==="running" ? "正在画，一般几分钟。" :
+      st==="dup" ? "这个型号已经出过，没有重画。" :
+      st==="failed" ? "没画出来，原因见上面。" : "没有出图。"))+'</div>';
+    return;
+  }
   stLoadFile();
 }
 async function stLoadFile(){
@@ -8859,6 +8946,249 @@ function stFileName(){
   return stModel(ST)+"结构图-"+(ST_LANG_ZH[ST_LANG]||ST_LANG)+"."+ext;
 }
 
+const ST_AGENT_ID="struct-agent";
+const ST_JOB_ACTIVE=["queued","running","review"];
+const ST_SRC_MAX=30*1024*1024;
+const stIsJob = r => !!r && r.type==="structjob";
+const stJobOf = r => (r && r.structjob) || {};
+const ST_JOB_LABEL={ queued:["排队中","Antre"], running:["生成中","Diproses"], review:["待确认","Perlu dicek"],
+  published:["已发布","Diterbitkan"], failed:["失败","Gagal"], dup:["已有，未画","Sudah ada"] };
+const stJobLabel = st => (ST_JOB_LABEL[st]||[st||"—",st||"—"])[LANG==="id"?1:0];
+const stJobPill = st => '<span class="stpill '+({queued:"run",running:"run",review:"review",published:"ok",failed:"bad"}[st]||"")+'">'+esc(stJobLabel(st))+'</span>';
+function stJobTitle(r){ const j=stJobOf(r); return j.model || stModel(r) || j.sheet || j.srcName || "—"; }
+function stJobSub(r){ const j=stJobOf(r); return [j.at ? fmtDT(j.at) : "", j.by ? tr(j.by) : ""].filter(Boolean).join(" · "); }
+const stJobKey = r => { const j=stJobOf(r); return stCode(j.model || j.sheet || stModel(r)); };
+async function stLoadType(type){
+  let ids=[];
+  try{ ids=(await metaAll()).filter(m=>m.type===type).map(m=>m.id); }catch(e){}
+  return (await dbGetMany(ids).catch(()=>[])).filter(Boolean);
+}
+
+async function stAgentPaint(){
+  const el=$("#st-agent"); if(!el) return;
+  const r=await dbGet(ST_AGENT_ID).catch(()=>null);
+  const a=(r && r.structagent) || null;
+  const on=!!(a && a.at && Date.now()-a.at < 3*(a.beatSec||120)*1000);
+  el.classList.toggle("on", on);
+  el.textContent = !a ? tr("画图服务未启动")
+    : on ? tr(a.busy ? "画图服务在线 · 正在画" : "画图服务在线")
+    : tr("画图服务离线")+" · "+fmtDT(a.at);
+}
+
+async function stJobsRender(){
+  const card=$("#stjobs"); if(!card) return;
+  const jobs=await stLoadType("structjob");
+  const since=Date.now()-3*864e5;
+  const rows=jobs.filter(r=>{ const st=stJobOf(r).status; return ST_JOB_ACTIVE.includes(st) || st==="failed" || (r.updatedAt||0)>since; })
+                 .sort((a,b)=>(stJobOf(b).at||b.updatedAt||0)-(stJobOf(a).at||a.updatedAt||0));
+  card.hidden = !rows.length && isViewer();
+  const body=rows.map((r,i)=>{
+    const j=stJobOf(r);
+    return '<tr data-row="'+esc(r.id)+'">'+
+      '<td class="seq">'+(i+1)+'</td>'+
+      '<td>'+esc(j.at ? fmtDT(j.at) : "")+'</td>'+
+      '<td class="stsrc" title="'+esc(j.srcName||"")+'">'+esc(j.srcName||"")+'</td>'+
+      '<td class="stmodel">'+esc(stJobTitle(r))+'</td>'+
+      '<td>'+esc((j.langs||[]).map(stLangName).join("、"))+'</td>'+
+      '<td>'+stJobPill(j.status)+'</td>'+
+      '<td><button type="button" class="frec-open">查看</button></td></tr>';
+  }).join("");
+  $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
+    (body || '<tr><td class="frec-empty" colspan="7">还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。</td></tr>')+'</tbody>';
+  await stAgentPaint();
+}
+
+function stPaintJobInfo(){
+  const job=stIsJob(ST);
+  $("#st-jobinfo").hidden=!job;
+  if(!job) return;
+  const j=stJobOf(ST), id=LANG==="id";
+  const bits=[stJobPill(j.status)];
+  if(j.srcName) bits.push(esc((id?"File: ":"工艺单：")+j.srcName));
+  if(j.sheet && j.sheet!==stJobTitle(ST)) bits.push(esc((id?"Sheet: ":"工作表：")+j.sheet));
+  if((j.langs||[]).length) bits.push(esc((id?"Bahasa: ":"语言：")+j.langs.map(stLangName).join("、")));
+  if(j.mins) bits.push(esc((id?"Durasi ":"用时 ")+j.mins+(id?" menit":" 分钟")));
+  if(j.note) bits.push(esc((id?"Catatan: ":"说明：")+j.note));
+  if(j.redoNote) bits.push(esc((id?"Catatan ulang: ":"重画说明：")+j.redoNote));
+  if(j.error) bits.push('<b style="color:var(--no)">'+esc(j.error)+'</b>');
+  $("#st-jobstat").innerHTML=bits.map(b=>'<span>'+b+'</span>').join("");
+  const c=Array.isArray(j.confirm) ? j.confirm : [];
+  $("#st-confirm").hidden=!c.length;
+  $("#st-confirm-list").innerHTML=c.map(x=>'<li>'+esc(x)+'</li>').join("");
+  $("#st-jobacts").hidden=!isAdmin();
+  $("#st-pub").hidden = j.status!=="review";
+  $("#st-redo").hidden = !["review","failed","dup","published"].includes(j.status);
+}
+
+async function stXlsxSheets(file){
+  const u8=new Uint8Array(await file.arrayBuffer()), dv=new DataView(u8.buffer);
+  let e=-1;
+  for(let i=u8.length-22; i>=Math.max(0,u8.length-65557); i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+  if(e<0) return null;
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true);
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) return null;
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true);
+    const nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46, p+46+nl));
+    if(name==="xl/workbook.xml"){
+      const at=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);
+      const data=u8.subarray(at, at+csize);
+      const raw = method===0 ? data : new Uint8Array(await new Response(
+        new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      const xml=new TextDecoder().decode(raw);
+      const unx=s=>s.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&");
+      return [...xml.matchAll(/<sheet\b[^>]*>/g)].map(m=>m[0])
+        .filter(t=>!/\bstate="(hidden|veryHidden)"/.test(t))
+        .map(t=>{ const x=/\bname="([^"]*)"/.exec(t); return x ? unx(x[1]).trim() : ""; }).filter(Boolean);
+    }
+    p+=46+nl+xl+cl;
+  }
+  return null;
+}
+
+let ST_SUB=null;
+const stSubLangs = () => [...document.querySelectorAll("[data-stsublang]")].filter(x=>x.checked).map(x=>x.dataset.stsublang);
+async function stSubStates(){
+  const langs=stSubLangs();
+  const structs=await stLoadType("struct"), jobs=await stLoadType("structjob");
+  const idL=LANG==="id";
+  return ST_SUB.names.map(name=>{
+    const k=stCode(name);
+    const busy=jobs.find(j=>ST_JOB_ACTIVE.includes(stJobOf(j).status) && stJobKey(j)===k);
+    if(busy) return { name, ok:false, why:(idL?"Sedang dikerjakan (":"正在做（")+stJobLabel(stJobOf(busy).status)+(idL?")":"）") };
+    const rec=structs.find(r=>stCode(stModel(r))===k);
+    if(!rec) return { name, ok:true, langs, why:"" };
+    const full=k!==name.trim().toUpperCase();
+    if(full && stModel(rec).toUpperCase()!==name.trim().toUpperCase())
+      return { name, ok:true, langs, why:(idL?"Sudah ada versi lain ":"已有另一个版本 ")+stModel(rec)+(idL?", akan diganti saat terbit":"，发布后替换") };
+    const s=stSlots(rec), miss=langs.filter(l=>!stHasLang(s,l));
+    if(!miss.length) return { name, ok:false, why:idL?"Sudah pernah dibuat":"已经出过" };
+    return { name, ok:true, langs:miss, why:(idL?"Hanya buat ":"只画 ")+miss.map(stLangName).join("、") };
+  });
+}
+async function stSubPaint(){
+  if(!ST_SUB) return;
+  document.querySelectorAll("[data-stsublang]").forEach(x=>{ x.nextElementSibling.textContent=stLangName(x.dataset.stsublang); });
+  const states=await stSubStates(), one=states.length===1, idL=LANG==="id";
+  const prev=new Set([...document.querySelectorAll("[data-stsheet]:checked")].map(x=>x.dataset.stsheet));
+  $("#st-subfile").textContent=ST_SUB.file.name+" · "+(ST_SUB.file.size/1048576).toFixed(1)+" MB";
+  $("#st-subhint").textContent = one ? "" : (idL ? states.length+" sheet, centang yang mau dibuat" : "共 "+states.length+" 张工作表，勾要画的");
+  $("#st-sheets").innerHTML=states.map((s,i)=>{
+    const on = s.ok && (one || prev.has(String(i)));
+    return '<label class="stchk'+(s.ok?'':' off')+'"><input type="checkbox" data-stsheet="'+i+'"'+(on?' checked':'')+(s.ok?'':' disabled')+'>'+
+      '<span>'+esc(s.name)+'</span>'+(s.why?'<small>'+esc(s.why)+'</small>':'')+'</label>';
+  }).join("");
+}
+$("#st-subbtn").addEventListener("click",()=>{ if(isViewer()) return; $("#stsubpick").value=""; $("#stsubpick").click(); });
+$("#stsubpick").addEventListener("change",async e=>{
+  const f=e.target.files && e.target.files[0]; e.target.value="";
+  if(!f || isViewer()) return;
+  if(!/\.xlsx$/i.test(f.name)){ toast(tr("只收 .xlsx：旧版 .xls 请先另存为 .xlsx")); return; }
+  if(f.size>ST_SRC_MAX){ toast(tr("这个文件超过 30 MB，传不上去。请只导出要画的那几张工作表。")); return; }
+  let names=null;
+  try{ names=await stXlsxSheets(f); }catch(err){}
+  if(!names || !names.length){ toast(tr("读不出这个文件里的工作表，确认是工艺单 xlsx。")); return; }
+  ST_SUB={ file:f, names };
+  $("#st-subnote").value="";
+  await stSubPaint();
+  $("#st-subp").hidden=false;
+});
+document.querySelectorAll("[data-stsublang]").forEach(x=>x.addEventListener("change",()=>stSubPaint()));
+$("#st-subcancel").addEventListener("click",()=>{ ST_SUB=null; $("#st-subp").hidden=true; });
+$("#st-subgo").addEventListener("click",async()=>{
+  if(!ST_SUB || isViewer()) return;
+  if(!stSubLangs().length){ toast(tr("至少选一种语言")); return; }
+  const states=await stSubStates();
+  const picked=[...document.querySelectorAll("[data-stsheet]:checked")].map(x=>states[+x.dataset.stsheet]).filter(s=>s && s.ok);
+  if(!picked.length){ toast(tr("没有要画的工作表")); return; }
+  const f=ST_SUB.file, note=$("#st-subnote").value.trim();
+  const by=isAdmin() ? "管理员" : "检验员 QC";
+  let first=null;
+  for(const s of picked){
+    const rec={ id:uid(), type:"structjob", updatedAt:Date.now(), syncedAt:0,
+      fields:{ itemNo:f.name, po:"", model:"" }, locked:0,
+      caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, photosChecked:true,
+      structjob:{ status:"queued", srcName:f.name, sheet:s.name, langs:s.langs, note, by, at:Date.now() } };
+    if(!first){ rec.photos.src = f.type ? f : new Blob([f],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); rec.photoOps.src="put"; first=rec.id; }
+    else rec.structjob.srcFrom=first;
+    await dbPut(rec);
+  }
+  ST_SUB=null; $("#st-subp").hidden=true;
+  scheduleSync(300);
+  toast(LANG==="id" ? picked.length+" tugas dikirim" : "已提交 "+picked.length+" 个："+picked.map(s=>s.name).join("、"));
+  await stRender();
+});
+$("#stjob-table").addEventListener("click",e=>{
+  const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
+  stOpen(row.dataset.row);
+});
+
+$("#st-pub").addEventListener("click",async()=>{
+  if(!ST || !stIsJob(ST) || !isAdmin()) return;
+  const btn=$("#st-pub"); btn.disabled=true;
+  try{
+    const job=await dbGet(ST.id), j=stJobOf(job);
+    const slots=[...stSlots(job)].filter(s=>/^st_/.test(s));
+    if(!slots.length) return;
+    const blobs={};
+    for(const s of slots){
+      const b=await stBlob(job.id, s);
+      if(!b){ toast(tr("有文件还没下载到这台设备，联网后再发布。")); return; }
+      blobs[s]=b;
+    }
+    const model=j.model || stModel(job), k=stCode(model);
+    const hit=(await stLoadType("struct")).find(r=>stCode(stModel(r))===k);
+    const rec=(hit && await dbGet(hit.id)) || stBlank(model);
+    rec.fields.model=model; rec.fields.itemNo=model;
+    for(const s of slots){
+      rec.photos[s]=new Blob([blobs[s]],{type:/_pdf$/.test(s) ? "application/pdf" : "image/png"});
+      rec.photoOps[s]="put";
+    }
+    rec.updatedAt=Date.now();
+    await dbPut(rec);
+    const cur=await dbGet(job.id);
+    cur.structjob=Object.assign({}, stJobOf(cur), { status:"published", publishedAt:Date.now(), publishedTo:rec.id });
+    cur.updatedAt=Date.now();
+    await dbPut(cur);
+    scheduleSync(300);
+    toast((LANG==="id" ? "Diterbitkan: " : "已发布：")+model);
+    ST=null; stShow("rec"); await stRender();
+  }finally{ btn.disabled=false; }
+});
+$("#st-redo").addEventListener("click",()=>{ $("#st-redobox").hidden=false; $("#st-redonote").value=""; $("#st-redonote").focus(); });
+$("#st-redocancel").addEventListener("click",()=>{ $("#st-redobox").hidden=true; });
+$("#st-redogo").addEventListener("click",async()=>{
+  if(!ST || !stIsJob(ST) || !isAdmin()) return;
+  const note=$("#st-redonote").value.trim();
+  if(!note){ toast(tr("写一句哪里要改")); return; }
+  const cur=await dbGet(ST.id); if(!cur) return;
+  cur.structjob=Object.assign({}, stJobOf(cur), { status:"queued", redoNote:note, force:true, error:"", confirm:[], requeuedAt:Date.now() });
+  cur.updatedAt=Date.now();
+  await dbPut(cur); ST=cur;
+  scheduleSync(300);
+  $("#st-redobox").hidden=true;
+  toast(tr("已重新排队"));
+  stPaint();
+});
+$("#st-src").addEventListener("click",async()=>{
+  if(!ST || !stIsJob(ST)) return;
+  const j=stJobOf(ST);
+  const b=await stBlob(j.srcFrom || ST.id, "src");
+  if(!b){ toast(tr("工艺单还没下载到这台设备，联网后再试。")); return; }
+  const url=URL.createObjectURL(b), a=document.createElement("a");
+  a.href=url; a.download=j.srcName || "工艺单.xlsx";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+});
+$("#st-jobdel").addEventListener("click",async()=>{
+  if(!ST || !stIsJob(ST) || !isAdmin()) return;
+  if(!confirm(tr("删除这条生成任务？已发布的结构图不受影响。"))) return;
+  await deleteEverywhere(ST);
+  ST=null; stShow("rec"); await stRender();
+  toast(tr("已删除"));
+});
+
 async function enterStruct(){
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
@@ -8866,6 +9196,8 @@ async function enterStruct(){
   document.title=tr("荣升家居 · 结构示意图");
   sideSync("struct");
   $("#stup").hidden=!isAdmin();
+  $("#st-subbtn").hidden=isViewer(); 
+  $("#st-subp").hidden=true;
   stShow("rec");
   await pmLoad(); 
   await stRender();
@@ -8878,7 +9210,7 @@ $("#stback").addEventListener("click",()=>{
 });
 $("#st-close").addEventListener("click",()=>{ stShow("rec"); stRender(); });
 $("#st-model-in").addEventListener("change",async e=>{
-  if(!ST || !isAdmin()) return;
+  if(!ST || !isAdmin() || stIsJob(ST)) return;
   const v=e.target.value.trim();
   if(!v){ e.target.value=stModel(ST); return; }
   if(v===stModel(ST)) return;
@@ -8924,7 +9256,7 @@ $("#st-open").addEventListener("click",()=>{
   window.open(url,"_blank","noopener");
 });
 $("#st-del").addEventListener("click",async()=>{
-  if(!ST || !isAdmin()) return;
+  if(!ST || !isAdmin() || stIsJob(ST)) return; 
   if(!confirm(tr("删除这个型号的全部结构示意图？不可撤销。"))) return;
   await deleteEverywhere(ST);
   ST=null; stShow("rec"); await stRender();
@@ -9851,7 +10183,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
 
 const MODS_KEY="qc-mods";
 const MOD_TTL=7*24*60*60*1000;
-const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct"];
+const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent"];
 function modsMap(){
   try{
     const o=JSON.parse(localStorage.getItem(MODS_KEY)||"{}");
@@ -9927,7 +10259,7 @@ const SYNC_CONCURRENCY = 10;
 const SYNC_BATCH = 50, SYNC_BATCH_CONC = 3;
 let SYNC_BATCH_OFF = false; 
 
-const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","notice"];
+const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","notice","structjob","structagent"];
 
 function payloadOf(r){
   const p={ fields:r.fields||{}, checks:r.checks||{}, caps:r.caps||{},
@@ -10098,7 +10430,7 @@ async function pullAll(){
       if(FT && FT.id===rowId){ await ftLoad(rowId); }
       else if(rec.type==="cfr1633"){ ftChanged=true; }
     }
-    if(rec.type==="struct"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
+    if(rec.type==="struct" || rec.type==="structjob" || rec.type==="structagent"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
   };
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
@@ -11490,6 +11822,41 @@ const I18N_ID={
   "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
   "删除这个型号的全部结构示意图？不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
+  "生成任务": "Tugas Pembuatan",
+  "+ 提交工艺单": "+ Kirim Lembar Proses",
+  "语言": "Bahasa",
+  "补充说明（选填），如：新工艺，内套是双层 220g": "Catatan (opsional), mis.: proses baru, sarung dalam 2 lapis 220g",
+  "取消": "Batal",
+  "提交": "Kirim",
+  "写说明重画": "Gambar Ulang dengan Catatan",
+  "下载工艺单": "Unduh Lembar Proses",
+  "删除任务": "Hapus Tugas",
+  "重画": "Gambar Ulang",
+  "哪里要改，如：内套是双层 220g；刺绣在床头大侧": "Apa yang perlu diubah, mis.: sarung dalam 2 lapis 220g; bordir di sisi kepala",
+  "提交时间": "Waktu Kirim",
+  "工艺单": "Lembar Proses",
+  "状态": "Status",
+  "还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。": "Belum ada tugas. Klik \"+ Kirim Lembar Proses\" lalu pilih file xlsx.",
+  "待确认": "Perlu dicek",
+  "画图服务未启动": "Layanan gambar belum jalan",
+  "画图服务在线 · 正在画": "Layanan gambar online · sedang menggambar",
+  "画图服务在线": "Layanan gambar online",
+  "画图服务离线": "Layanan gambar offline",
+  "排队中：等管理员电脑上的画图服务来领。": "Dalam antrean: menunggu layanan gambar di komputer admin.",
+  "正在画，一般几分钟。": "Sedang digambar, biasanya beberapa menit.",
+  "这个型号已经出过，没有重画。": "Model ini sudah pernah dibuat, tidak digambar ulang.",
+  "没画出来，原因见上面。": "Gagal digambar, lihat alasannya di atas.",
+  "没有出图。": "Tidak ada gambar.",
+  "只收 .xlsx：旧版 .xls 请先另存为 .xlsx": "Hanya menerima .xlsx: simpan dulu file .xls sebagai .xlsx",
+  "这个文件超过 30 MB，传不上去。请只导出要画的那几张工作表。": "File lebih dari 30 MB, tidak bisa diunggah. Ekspor hanya sheet yang perlu digambar.",
+  "读不出这个文件里的工作表，确认是工艺单 xlsx。": "Sheet di file ini tidak terbaca, pastikan ini lembar proses xlsx.",
+  "至少选一种语言": "Pilih minimal satu bahasa",
+  "没有要画的工作表": "Tidak ada sheet yang perlu digambar",
+  "有文件还没下载到这台设备，联网后再发布。": "Ada file yang belum terunduh ke perangkat ini, terbitkan setelah online.",
+  "写一句哪里要改": "Tulis apa yang perlu diubah",
+  "已重新排队": "Sudah masuk antrean lagi",
+  "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
+  "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
   "完整型号，如 SN-2606M01523-12-Q-GJ": "Nomor model lengkap, mis. SN-2606M01523-12-Q-GJ",
   "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",

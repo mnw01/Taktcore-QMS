@@ -608,6 +608,63 @@ console.log("\n— 角色：QC / 管理员 —");
   ok("没配管理员口令时 QC_PASSCODE 仍给 admin", (await r3.json()).role === "admin");
 }
 
+console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）—");
+{
+  /* QC 只能建任务、改还在排队的任务；画图服务只能动任务和心跳；观察者照旧只读。
+     任何一条放宽了，要么 QC 能把别人画好的图改掉，要么那把密钥能写全库。 */
+  const envJ = { ...env, QC_ADMIN_PASSCODE: "boss9999", QC_VIEWER_PASSCODE: "look0000", QC_AGENT_TOKEN: "agent-secret-123" };
+  const hitJ = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envJ);
+  const loginJ = async (pc, role) => {
+    const r = await hitJ("/api/login", { method: "POST", headers: { "content-type": "application/json" },
+                                         body: JSON.stringify({ passcode: pc, role }) });
+    const sess = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map(c => /qc_session=([^;]+)/.exec(c)).find(Boolean);
+    return { cookie: "qc_session=" + sess[1] };
+  };
+  const QC = await loginJ("test1234", "qc"), AD = await loginJ("boss9999", "admin"), VW = await loginJ("look0000", "viewer");
+  const AG = { authorization: "Bearer agent-secret-123" };
+  const job = (status) => ({ fields: { itemNo: "a.xlsx" }, structjob: { status } });
+  let t = Date.now();
+  const putJ = (h, id, type, payload) => hitJ("/api/report/" + id, {
+    method: "PUT", headers: { "content-type": "application/json", ...h },
+    body: JSON.stringify({ type, updatedAt: ++t, payload }) });
+  const photoJ = (h, id, slot, method = "PUT") => hitJ("/api/photo/" + id + "/" + slot, {
+    method, headers: { "content-type": "application/octet-stream", "x-updated-at": String(++t), ...h },
+    body: method === "PUT" ? new Uint8Array([1, 2]) : undefined });
+
+  ok("QC 提交任务（queued）→ 200", (await putJ(QC, "job-1", "structjob", job("queued"))).status === 200);
+  ok("QC 传工艺单（src）→ 200", (await photoJ(QC, "job-1", "src")).status === 200);
+  ok("QC 往任务上传别的槽位 → 403", (await photoJ(QC, "job-1", "st_zh_img")).status === 403);
+  ok("QC 提交时就写成 review → 403", (await putJ(QC, "job-2", "structjob", job("review"))).status === 403);
+  ok("观察者提交任务 → 403（口子不开）", (await putJ(VW, "job-3", "structjob", job("queued"))).status === 403);
+  ok("观察者能读任务", (await hitJ("/api/report/job-1", { headers: VW })).status === 200);
+
+  ok("没带密钥 → 401", (await hitJ("/api/index?types=structjob&v=2")).status === 401);
+  ok("密钥错 → 401", (await hitJ("/api/index?types=structjob&v=2", { headers: { authorization: "Bearer nope" } })).status === 401);
+  ok("画图服务能读任务索引", (await hitJ("/api/index?types=structjob&v=2", { headers: AG })).status === 200);
+  ok("画图服务拿不到页面（只给 /api）", (await hitJ("/", { headers: AG })).status === 404);
+  ok("画图服务领任务（running）→ 200", (await putJ(AG, "job-1", "structjob", job("running"))).status === 200);
+  ok("画图服务传出图 → 200", (await photoJ(AG, "job-1", "st_zh_img")).status === 200);
+  ok("画图服务删旧图 → 200", (await photoJ(AG, "job-1", "st_zh_img", "DELETE")).status === 200);
+  ok("画图服务写心跳 → 200", (await putJ(AG, "struct-agent", "structagent", { structagent: { at: Date.now() } })).status === 200);
+  ok("画图服务写普通记录 → 403", (await putJ(AG, "ag-x", "ipqc", { fields: {} })).status === 403);
+  ok("画图服务写结构图（发布是管理员的事）→ 403", (await putJ(AG, "ag-y", "struct", { fields: {} })).status === 403);
+  await putJ(AD, "plain-1", "ipqc", { fields: {} });
+  ok("画图服务往普通记录传照片 → 403", (await photoJ(AG, "plain-1", "p1")).status === 403);
+  ok("画图服务删记录 → 403", (await hitJ("/api/report/job-1", { method: "DELETE", headers: AG })).status === 403);
+  ok("画图服务把普通记录改成任务类型 → 403", (await putJ(AG, "plain-1", "structjob", job("running"))).status === 403);
+
+  ok("任务被领走后 QC 改不了 → 403", (await putJ(QC, "job-1", "structjob", job("queued"))).status === 403);
+  ok("任务被领走后 QC 传 src 也不行 → 403", (await photoJ(QC, "job-1", "src")).status === 403);
+  ok("QC 写心跳 → 403", (await putJ(QC, "struct-agent", "structagent", { structagent: { at: 1 } })).status === 403);
+  ok("QC 把任务改成别的类型 → 403", (await putJ(QC, "job-1", "ipqc", { fields: {} })).status === 403);
+  ok("QC 写普通记录照旧 → 200", (await putJ(QC, "plain-2", "ipqc", { fields: {} })).status === 200);
+  ok("管理员发布（改任务）→ 200", (await putJ(AD, "job-1", "structjob", job("published"))).status === 200);
+  ok("管理员删任务 → 200", (await hitJ("/api/report/job-1", { method: "DELETE", headers: AD })).status === 200);
+  /* 没配密钥时根本没有 agent 这个角色 */
+  const r0 = await worker.fetch(new Request("https://qc.example.com/api/index", { headers: AG }), env);
+  ok("没配 QC_AGENT_TOKEN 时带什么都 401", r0.status === 401);
+}
+
 console.log("\n— 离线打开：/sw.js 和缓存脚本的行为 —");
 {
   const sw = await hit("/sw.js");
