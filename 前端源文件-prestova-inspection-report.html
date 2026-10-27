@@ -4931,7 +4931,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <section id="struct" hidden>
 <div class="bar">
   <span class="grp">
-    <button type="button" id="stback" title="返回板块">← 板块</button>
+    <!-- 「← 板块」不显示（用户 2026-10-27：进结构示意图走侧边栏，不要这颗）。元素
+         留着、只藏起来：窄屏的 ☰ 菜单是插在它前面的（见 sideRender 那段），删了 ☰
+         也跟着没了。看详情时回列表走右上角的 ✕。 -->
+    <button type="button" id="stback" title="返回板块" hidden>← 板块</button>
     <span class="brand">结构示意图</span>
   </span>
   <span class="grp">
@@ -4939,6 +4942,18 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </span>
 </div>
 <div id="strec">
+<!-- 结构示意图在上、生成任务在下（用户 2026-10-27）：来这屏多半是找图看图，
+     提交工艺单是少数人偶尔做的事。 -->
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>结构示意图 <span id="strec-scope"></span></h2>
+    <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
+</section>
 <!-- 生成任务：提交工艺单 → 管理员电脑上的画图服务出图 → 管理员发布。观察者只看不提交。 -->
 <section class="frec-card stjobs" id="stjobs" hidden>
   <div class="frec-head">
@@ -4961,16 +4976,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </div>
   </div>
   <div class="frec-wrap"><table class="frec-table" id="stjob-table"></table></div>
-</section>
-<section class="frec-card">
-  <div class="frec-head">
-    <h2>结构示意图 <span id="strec-scope"></span></h2>
-    <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
-  </div>
-  <div class="frec-bar">
-    <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
-  </div>
-  <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
 </section>
 </div>
 <div class="stwrap" id="stview" hidden>
