@@ -2054,6 +2054,8 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 #struct .frec-wrap{min-height:0}
 #struct .frec-table td.stmodel{font-weight:600;color:var(--ink)}
+#struct .frec-table td.stkind{white-space:nowrap;color:var(--ink-2)}
+#struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 #struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
   padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
@@ -3684,6 +3686,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="frec-bar">
     <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
+    <label class="frec-field"><span>类型</span><select id="strec-kind">
+      <option value="">全部</option><option value="foam">海绵床垫</option><option value="spring">弹簧床垫</option><option value="none">未标</option>
+    </select></label>
     <button type="button" class="recbtn" id="strec-clear">清除筛选</button>
   </div>
   <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
@@ -3742,6 +3747,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <span class="stsp"></span>
       <button type="button" class="recbtn" id="st-dl">下载</button>
       <button type="button" class="recbtn" id="st-open">新窗口打开</button>
+      <select id="st-kind" class="stkindsel" hidden title="类型"><option value="">类型：未标</option><option value="foam">海绵床垫</option><option value="spring">弹簧床垫</option></select>
       <button type="button" class="recbtn stdel" id="st-del" hidden>删除此型号</button>
     </div>
     <div class="ststage" id="st-stage"></div>
@@ -8715,7 +8721,7 @@ function stCmap(t){
   map.w = w && w[1].length<=2 ? 2 : 4;
   return map;
 }
-async function stPdfModel(file){
+async function stPdfInfo(file){
   try{
     const u8=new Uint8Array(await file.arrayBuffer()), s=stLatin1(u8);
     const inflate=async b=>stLatin1(new Uint8Array(await new Response(
@@ -8776,8 +8782,9 @@ async function stPdfModel(file){
       let t; try{ t=await streamOf(n); }catch(e){ continue; }
       if(/\bBT\s[\s\S]*?\bTf\b/.test(t)){ page=t; break; }
     }
-    const bt=/\bBT\s([\s\S]*?)\bET\b/.exec(page); if(!bt) return "";
-    let font="", last="", out="", inArr=false;
+    let font="", last="", out="", inArr=false, first=null;
+    for(const bt of page.matchAll(/\bBT\s([\s\S]*?)\bET\b/g)){
+    if(first===null && out) first=out;
     for(const k of bt[1].matchAll(/<<[\s\S]*?>>|\/([^\s\/<>\[\]()]+)|<([0-9a-fA-F\s]*)>|(-?\d*\.?\d+)|(\[)|(\])|([A-Za-z'"]+)/g)){
       if(k[1]!=null){ last=k[1]; continue; }
       if(k[6]==="Tf"){ font=last; continue; }
@@ -8790,11 +8797,22 @@ async function stPdfModel(file){
         for(let i=0;i+cm.w<=h.length;i+=cm.w) out+=cm.get(parseInt(h.substr(i,cm.w),16))||"";
       }
     }
-    const f=ST_FULL_RE.exec(out);
-    return f ? f[1] : "";
+    }
+    const f=ST_FULL_RE.exec(first===null ? out : first) || ST_FULL_RE.exec(out);
+    return { model: f ? f[1] : "", kind: stKindFromText(out) };
   }catch(e){}
+  return { model:"", kind:"" };
+}
+const ST_KINDS={ foam:"海绵床垫", spring:"弹簧床垫" };
+const stKind = r => ((r && r.fields) || {}).kind || "";
+const stKindLabel = k => k ? tr(ST_KINDS[k]) : "—";
+function stKindFromText(t){
+  const m=/(产品类型|Jenis\s*Produk|Product\s*Type)\s*([^｜|\n]{0,40})/i.exec(t||""); if(!m) return "";
+  if(/弹簧|pegas|spring/i.test(m[2])) return "spring";
+  if(/海绵|busa|foam/i.test(m[2])) return "foam";
   return "";
 }
+const stKindOfConstruction = c => /^(cap|wrap)/i.test(c||"") ? "foam" : /^(pillow|tight)/i.test(c||"") ? "spring" : "";
 let ST=null, ST_LANG="zh", ST_FMT="img", ST_SEQ=0, ST_LIST_SEQ=0;
 let ST_URLS={}; 
 
@@ -8856,15 +8874,18 @@ async function stRender(){
   let recs=(await dbGetMany(ids).catch(()=>[])).filter(Boolean);
   if(seq!==ST_LIST_SEQ) return;
   const total=recs.length;
-  const q=$("#strec-q").value.trim().toLowerCase();
+  const q=$("#strec-q").value.trim().toLowerCase(), kf=$("#strec-kind").value;
   if(q) recs=recs.filter(r=>stModel(r).toLowerCase().includes(q));
+  if(kf) recs=recs.filter(r=> kf==="none" ? !stKind(r) : stKind(r)===kf);
   recs.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  stKindBackfill(recs).catch(()=>{});
   const slots=new Map(recs.map(r=>[r.id, stSlots(r)]));
   let langs=ST_LANGS.filter(l=>recs.some(r=>stHasLang(slots.get(r.id), l)));
   if(!langs.length) langs=["zh","id"];
+  const filtered = q || kf;
   $("#strec-scope").textContent = LANG==="id"
-    ? (q ? recs.length+" / "+total+" model" : total+" model")
-    : (q ? recs.length+" / 共 "+total+" 个型号" : "共 "+total+" 个型号");
+    ? (filtered ? recs.length+" / "+total+" model" : total+" model")
+    : (filtered ? recs.length+" / 共 "+total+" 个型号" : "共 "+total+" 个型号");
   const img=stImgWord();
   const rows=recs.map((r,i)=>{
     const s=slots.get(r.id);
@@ -8876,14 +8897,15 @@ async function stRender(){
     return '<tr data-row="'+esc(r.id)+'"'+(stMarked(r.id) ? ' class="cur"' : '')+'>'+
       '<td class="seq">'+(i+1)+'</td>'+
       '<td class="stmodel">'+esc(stModel(r))+'</td>'+
+      '<td class="stkind">'+esc(stKindLabel(stKind(r)))+'</td>'+
       langs.map(cell).join("")+
       '<td>'+esc(fmtD(new Date(r.updatedAt||0)))+'</td>'+
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
-  $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th>'+
+  $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th><th>类型</th>'+
     langs.map(l=>'<th>'+esc(stLangName(l))+'</th>').join("")+
     '<th>更新时间</th><th>操作</th></tr></thead><tbody>'+
-    (rows || '<tr><td class="frec-empty" colspan="'+(langs.length+4)+'">还没有结构示意图。</td></tr>')+
+    (rows || '<tr><td class="frec-empty" colspan="'+(langs.length+5)+'">'+(filtered ? '没有符合筛选的型号。' : '还没有结构示意图。')+'</td></tr>')+
     '</tbody>';
 }
 
@@ -8923,7 +8945,9 @@ function stPaint(){
   $("#st-model-in").hidden=!editable;
   if(editable && document.activeElement!==$("#st-model-in")) $("#st-model-in").value=stModel(ST);
   $("#st-sub").textContent = job ? stJobSub(ST)
-    : (LANG==="id" ? "Diperbarui " : "更新于 ")+fmtD(new Date(ST.updatedAt||0));
+    : (stKind(ST) ? stKindLabel(stKind(ST))+" · " : "")+(LANG==="id" ? "Diperbarui " : "更新于 ")+fmtD(new Date(ST.updatedAt||0));
+  const ks=$("#st-kind");
+  if(ks){ ks.hidden=!isAdmin() || job; if(!ks.hidden && document.activeElement!==ks) ks.value=stKind(ST); }
   stPaintJobInfo();
   const hasAny=ST_LANGS.some(l=>stHasLang(s,l));
   $(".sttools", $("#stview")).hidden = job && !hasAny;
@@ -9212,6 +9236,9 @@ $("#st-pub").addEventListener("click",async()=>{
     const hit=(await stLoadType("struct")).find(r=>stCode(stModel(r))===k);
     const rec=(hit && await dbGet(hit.id)) || stBlank(model);
     rec.fields.model=model; rec.fields.itemNo=model;
+    let kind=stKindOfConstruction(j.construction);
+    if(!kind){ const pdf=slots.find(s=>/_pdf$/.test(s)); if(pdf) kind=(await stPdfInfo(blobs[pdf])).kind; }
+    if(kind) rec.fields.kind=kind;
     for(const s of slots){
       rec.photos[s]=new Blob([blobs[s]],{type:/_pdf$/.test(s) ? "application/pdf" : "image/png"});
       rec.photoOps[s]="put";
@@ -9307,7 +9334,35 @@ $("#st-model-in").addEventListener("change",async e=>{
 $("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
 $("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#strec-q").addEventListener("input",()=>stRender());
-$("#strec-clear").addEventListener("click",()=>{ $("#strec-q").value=""; stRender(); });
+$("#strec-kind").addEventListener("change",()=>stRender());
+$("#st-kind").addEventListener("change",async e=>{
+  if(!ST || !isAdmin() || stIsJob(ST)) return;
+  const v=e.target.value;
+  const cur=await patchRec(ST.id, c=>{ c.fields=c.fields||{}; c.fields.kind=v; c.updatedAt=Date.now(); });
+  if(cur){ ST=cur; stPaint(); scheduleSync(300); }
+});
+const ST_KIND_TRIED=new Set();
+let ST_KIND_BUSY=false;
+async function stKindBackfill(recs){
+  if(!isAdmin() || ST_KIND_BUSY || !SYNC.enabled) return;
+  const todo=recs.filter(r=>!stKind(r) && !ST_KIND_TRIED.has(r.id) && [...stSlots(r)].some(s=>/^st_\w+_pdf$/.test(s)));
+  if(!todo.length) return;
+  ST_KIND_BUSY=true;
+  let n=0;
+  try{
+    for(const r of todo){
+      ST_KIND_TRIED.add(r.id);
+      const slot=[...stSlots(r)].filter(s=>/^st_\w+_pdf$/.test(s)).sort((a,b)=>(b==="st_zh_pdf")-(a==="st_zh_pdf"))[0];
+      let kind="";
+      try{ const b=await stBlob(r.id, slot); if(b) kind=(await stPdfInfo(b)).kind; }catch(e){}
+      if(!kind) continue;
+      await patchRec(r.id, c=>{ if(stKind(c)) return; c.fields=c.fields||{}; c.fields.kind=kind; c.updatedAt=Date.now(); });
+      n++;
+    }
+  }finally{ ST_KIND_BUSY=false; }
+  if(n){ scheduleSync(300); if(!$("#strec").hidden) stRender(); }
+}
+$("#strec-clear").addEventListener("click",()=>{ $("#strec-q").value=""; $("#strec-kind").value=""; stRender(); });
 $("#stjob-q").addEventListener("input",()=>stJobsRender());
 $("#stjob-clear").addEventListener("click",()=>{ $("#stjob-q").value=""; stJobsRender(); });
 let ST_MARK=null;
@@ -9384,15 +9439,17 @@ $("#stpick").addEventListener("change",async e=>{
   const known=await dbGetMany(metas.map(m=>m.id)).catch(()=>[]);
   let n=0, touched=[], short=[];
   for(const [k,g] of groups){
-    let full="";
+    let full="", kind="";
     for(const x of g.files){
-      if(!x.pdf) continue;
-      const got=await stPdfModel(x.f);
-      if(got && stCode(got)===k){ full=got; break; }
+      if(!x.pdf || (full && kind)) continue;
+      const got=await stPdfInfo(x.f);
+      if(!full && got.model && stCode(got.model)===k) full=got.model;
+      if(!kind && got.kind) kind=got.kind;
     }
     const hit=known.find(r=>r && stCode(stModel(r))===k);
     const rec=(hit && await dbGet(hit.id)) || stBlank(full || stFullName(g.model));
     if(full && stModel(rec)!==full){ rec.fields.model=full; rec.fields.itemNo=full; }
+    if(kind) rec.fields.kind=kind; 
     if(stModel(rec).toUpperCase()===k) short.push(stModel(rec));
     for(const x of g.files){
       const type = x.pdf ? "application/pdf" : (x.f.type || "image/png");
@@ -11758,6 +11815,9 @@ const I18N_ID={
   "测试日期": "Tanggal Uji",
   "测试结果": "Hasil Pengujian",
   "海绵床垫": "Kasur Busa",
+  "未标": "Belum ditandai",
+  "类型：未标": "Jenis: belum ditandai",
+  "没有符合筛选的型号。": "Tidak ada model yang cocok.",
   "海绵气孔过大，孔径不均匀。": "Pori busa terlalu besar atau tidak rata.",
   "海绵物性测试表": "Tabel Tes Fisik Busa",
   "海绵物性测试，每批上/中/下三支": "Tes fisik busa, tiap batch 3 sampel (atas/tengah/bawah)",
