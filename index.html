@@ -2086,6 +2086,8 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .stchk{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 #struct .stchk.off{color:var(--ink-3);cursor:default}
 #struct .stchk small{font-size:11.5px;color:var(--ink-3)}
+#struct .stsubfile{font-size:12px;font-weight:600;color:var(--ink-2);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#struct .stsubfile:first-child{margin-top:0}
 #struct .stsubnote{width:100%;font:inherit;font-size:13px;height:32px;padding:0 8px;border:1px solid var(--field-line);
   border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 #struct .stsubbtns{justify-content:flex-end}
@@ -3755,7 +3757,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </section>
 </div>
 <input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
-<input type="file" id="stsubpick" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<input type="file" id="stsubpick" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
 </section>
 
 <input type="file" id="filepick" accept="image/*" multiple hidden>
@@ -9140,55 +9142,77 @@ const stFileModel = n => (/^[A-Z]{1,4}-\d{4}M[0-9A-Z]+(?:-[0-9A-Z]+)*/i.exec(Str
 async function stSubStates(){
   const langs=stSubLangs();
   const structs=await stLoadType("struct"), jobs=await stLoadType("structjob");
-  const idL=LANG==="id";
-  return ST_SUB.models.map(name=>{
-    const k=stCode(name || stFileModel(ST_SUB.file.name));
-    if(!k) return { name, ok:true, langs, why:"" };
+  const idL=LANG==="id", seen=new Set(), out=[];
+  ST_SUB.items.forEach((it,fi)=>it.models.forEach(name=>{
+    const k=stCode(name || stFileModel(it.file.name));
+    const st={ fi, name, label:name || stFileModel(it.file.name), fname:it.file.name };
+    if(!k){ out.push(Object.assign(st,{ ok:true, langs, why:"" })); return; }
+    if(seen.has(k)){ out.push(Object.assign(st,{ ok:false, why:idL?"Duplikat di pilihan ini":"这批里重复了" })); return; }
+    seen.add(k);
     const busy=jobs.find(j=>ST_JOB_ACTIVE.includes(stJobOf(j).status) && stJobKey(j)===k);
-    if(busy) return { name, ok:false, why:(idL?"Sedang dikerjakan (":"正在做（")+stJobLabel(stJobOf(busy).status)+(idL?")":"）") };
+    if(busy){ out.push(Object.assign(st,{ ok:false, why:(idL?"Sedang dikerjakan (":"正在做（")+stJobLabel(stJobOf(busy).status)+(idL?")":"）") })); return; }
     const rec=structs.find(r=>stCode(stModel(r))===k);
-    if(!rec) return { name, ok:true, langs, why:"" };
+    if(!rec){ out.push(Object.assign(st,{ ok:true, langs, why:"" })); return; }
     const full=k!==name.trim().toUpperCase();
-    if(full && stModel(rec).toUpperCase()!==name.trim().toUpperCase())
-      return { name, ok:true, langs, why:(idL?"Sudah ada versi lain ":"已有另一个版本 ")+stModel(rec)+(idL?", akan diganti saat terbit":"，发布后替换") };
-    const s=stSlots(rec), miss=langs.filter(l=>!stHasLang(s,l));
-    if(!miss.length) return { name, ok:false, why:idL?"Sudah pernah dibuat":"已经出过" };
-    return { name, ok:true, langs:miss, why:(idL?"Hanya buat ":"只画 ")+miss.map(stLangName).join("、") };
-  });
+    if(full && stModel(rec).toUpperCase()!==name.trim().toUpperCase()){
+      out.push(Object.assign(st,{ ok:true, langs, why:(idL?"Sudah ada versi lain ":"已有另一个版本 ")+stModel(rec)+(idL?", akan diganti saat terbit":"，发布后替换") })); return; }
+    const sl=stSlots(rec), miss=langs.filter(l=>!stHasLang(sl,l));
+    if(!miss.length){ out.push(Object.assign(st,{ ok:false, why:idL?"Sudah pernah dibuat":"已经出过" })); return; }
+    out.push(Object.assign(st,{ ok:true, langs:miss, why:(idL?"Hanya buat ":"只画 ")+miss.map(stLangName).join("、") }));
+  }));
+  return out;
 }
 async function stSubPaint(){
   if(!ST_SUB) return;
   document.querySelectorAll("[data-stsublang]").forEach(x=>{ x.nextElementSibling.textContent=stLangName(x.dataset.stsublang); });
-  const states=await stSubStates(), one=states.length===1, idL=LANG==="id", aux=ST_SUB.aux;
+  const states=await stSubStates(), one=states.length===1, idL=LANG==="id", items=ST_SUB.items;
+  const first=!$("#st-sheets").dataset.painted;
   const prev=new Set([...document.querySelectorAll("[data-stsheet]:checked")].map(x=>x.dataset.stsheet));
-  $("#st-subfile").textContent=ST_SUB.file.name+" · "+(ST_SUB.file.size/1048576).toFixed(1)+" MB";
-  $("#st-subhint").textContent = one ? "" : (idL ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，勾要画的");
-  const auxLine = aux.length ? '<span class="stsubhint">'+esc((idL ? "Lampiran (ikut dikirim): " : "附表（一起交给画图）：")+aux.join("、"))+'</span>' : "";
+  const mb=items.reduce((n,it)=>n+it.file.size,0)/1048576;
+  $("#st-subfile").textContent = items.length===1 ? items[0].file.name+" · "+mb.toFixed(1)+" MB"
+    : (idL ? items.length+" file · " : "已选 "+items.length+" 个文件 · ")+mb.toFixed(1)+" MB";
+  const okN=states.filter(x=>x.ok).length;
+  $("#st-subhint").textContent = one ? "" : (idL ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，勾要画的"+(okN<states.length ? "（"+(states.length-okN)+" 款不能交，见后面说明）" : ""));
+  const auxOf = it => it.aux.length ? '<span class="stsubhint">'+esc((idL ? "Lampiran (ikut dikirim): " : "附表（一起交给画图）：")+it.aux.join("、"))+'</span>' : "";
+  const nameOf = x => x.label || (idL ? "(dibaca oleh layanan gambar)" : "（型号由画图服务从表里认）");
   if(one){
-    const s=states[0];
-    $("#st-sheets").innerHTML='<div class="stchk'+(s.ok?'':' off')+'"><span>'+esc(tr("型号"))+'</span><b>'+
-      esc(s.name || stFileModel(ST_SUB.file.name) || (idL ? "(dibaca oleh layanan gambar)" : "（型号由画图服务从表里认）"))+'</b>'+
-      (s.why?'<small>'+esc(s.why)+'</small>':'')+'</div>'+auxLine;
+    const x=states[0];
+    $("#st-sheets").innerHTML='<div class="stchk'+(x.ok?'':' off')+'"><span>'+esc(tr("型号"))+'</span><b>'+esc(nameOf(x))+'</b>'+
+      (x.why?'<small>'+esc(x.why)+'</small>':'')+'</div>'+auxOf(items[0]);
+    $("#st-sheets").dataset.painted="1";
     return;
   }
-  $("#st-sheets").innerHTML=states.map((s,i)=>{
-    const on = s.ok && prev.has(String(i));
-    return '<label class="stchk'+(s.ok?'':' off')+'"><input type="checkbox" data-stsheet="'+i+'"'+(on?' checked':'')+(s.ok?'':' disabled')+'>'+
-      '<span>'+esc(s.name)+'</span>'+(s.why?'<small>'+esc(s.why)+'</small>':'')+'</label>';
-  }).join("")+auxLine;
+  $("#st-sheets").innerHTML=items.map((it,fi)=>{
+    const rows=states.map((x,i)=>[x,i]).filter(([x])=>x.fi===fi);
+    const head = items.length>1 ? '<div class="stsubfile">'+esc(it.file.name)+'</div>' : "";
+    return head+rows.map(([x,i])=>{
+      const on = x.ok && (first ? it.models.length===1 && items.length>1 : prev.has(String(i)));
+      return '<label class="stchk'+(x.ok?'':' off')+'"><input type="checkbox" data-stsheet="'+i+'"'+(on?' checked':'')+(x.ok?'':' disabled')+'>'+
+        '<span>'+esc(nameOf(x))+'</span>'+(x.why?'<small>'+esc(x.why)+'</small>':'')+'</label>';
+    }).join("")+auxOf(it);
+  }).join("");
+  $("#st-sheets").dataset.painted="1";
 }
 $("#st-subbtn").addEventListener("click",()=>{ if(isViewer()) return; $("#stsubpick").value=""; $("#stsubpick").click(); });
 $("#stsubpick").addEventListener("change",async e=>{
-  const f=e.target.files && e.target.files[0]; e.target.value="";
-  if(!f || isViewer()) return;
-  if(!/\.xlsx$/i.test(f.name)){ toast(tr("只收 .xlsx：旧版 .xls 请先另存为 .xlsx")); return; }
-  if(f.size>ST_SRC_MAX){ toast(tr("这个文件超过 30 MB，传不上去。请只导出要画的那几张工作表。")); return; }
-  let names=null;
-  try{ names=await stXlsxSheets(f); }catch(err){}
-  if(!names || !names.length){ toast(tr("读不出这个文件里的工作表，确认是工艺单 xlsx。")); return; }
-  const models=names.filter(n=>!stIsAuxSheet(n)), aux=names.filter(stIsAuxSheet);
-  ST_SUB={ file:f, models: models.length ? models : [""], aux };
+  const files=[...(e.target.files||[])]; e.target.value="";
+  if(!files.length || isViewer()) return;
+  const items=[], bad=[];
+  for(const f of files){
+    if(!/\.xlsx$/i.test(f.name)){ bad.push(f.name+(LANG==="id" ? " (bukan .xlsx)" : "（不是 .xlsx）")); continue; }
+    if(f.size>ST_SRC_MAX){ bad.push(f.name+(LANG==="id" ? " (lebih dari 30 MB)" : "（超过 30 MB）")); continue; }
+    let names=null;
+    try{ names=await stXlsxSheets(f); }catch(err){}
+    if(!names || !names.length){ bad.push(f.name+(LANG==="id" ? " (sheet tidak terbaca)" : "（读不出工作表）")); continue; }
+    const models=names.filter(n=>!stIsAuxSheet(n)), aux=names.filter(stIsAuxSheet);
+    items.push({ file:f, models: models.length ? models : [""], aux });
+  }
+  if(bad.length) toast((LANG==="id" ? "Dilewati: " : "跳过：")+bad.join("、"), 7000);
+  if(!items.length) return;
+  ST_SUB={ items };
   $("#st-subnote").value="";
+  delete $("#st-sheets").dataset.painted;
+  $("#st-sheets").innerHTML="";
   await stSubPaint();
   $("#st-subp").hidden=false;
 });
@@ -9198,24 +9222,25 @@ $("#st-subgo").addEventListener("click",async()=>{
   if(!ST_SUB || isViewer()) return;
   if(!stSubLangs().length){ toast(tr("至少选一种语言")); return; }
   const states=await stSubStates();
-  const picked = states.length===1 ? states.filter(s=>s.ok)
-    : [...document.querySelectorAll("[data-stsheet]:checked")].map(x=>states[+x.dataset.stsheet]).filter(s=>s && s.ok);
+  const picked = states.length===1 ? states.filter(x=>x.ok)
+    : [...document.querySelectorAll("[data-stsheet]:checked")].map(x=>states[+x.dataset.stsheet]).filter(x=>x && x.ok);
   if(!picked.length){ toast(states.length===1 && states[0].why ? states[0].why : tr("没有要画的工作表")); return; }
-  const f=ST_SUB.file, note=$("#st-subnote").value.trim();
+  const note=$("#st-subnote").value.trim();
   const by=isAdmin() ? "管理员" : "检验员 QC";
-  let first=null;
-  for(const s of picked){
+  const firstOf={};
+  for(const x of picked){
+    const it=ST_SUB.items[x.fi], f=it.file;
     const rec={ id:uid(), type:"structjob", updatedAt:Date.now(), syncedAt:0,
       fields:{ itemNo:f.name, po:"", model:"" }, locked:0,
       caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, photosChecked:true,
-      structjob:{ status:"pending", srcName:f.name, sheet:s.name, aux:ST_SUB.aux, langs:s.langs, note, by, at:Date.now() } };
-    if(!first){ rec.photos.src = f.type ? f : new Blob([f],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); rec.photoOps.src="put"; first=rec.id; }
-    else rec.structjob.srcFrom=first;
+      structjob:{ status:"pending", srcName:f.name, sheet:x.name, aux:it.aux, langs:x.langs, note, by, at:Date.now() } };
+    if(!firstOf[x.fi]){ rec.photos.src = f.type ? f : new Blob([f],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); rec.photoOps.src="put"; firstOf[x.fi]=rec.id; }
+    else rec.structjob.srcFrom=firstOf[x.fi];
     await dbPut(rec);
   }
   ST_SUB=null; $("#st-subp").hidden=true;
   scheduleSync(300);
-  toast(LANG==="id" ? picked.length+" tugas dikirim" : "已提交 "+picked.length+" 个："+picked.map(s=>s.name||stFileModel(f.name)||f.name).join("、"));
+  toast(LANG==="id" ? picked.length+" tugas dikirim" : "已提交 "+picked.length+" 个："+picked.map(x=>x.label||x.fname).join("、"));
   await stRender();
 });
 
