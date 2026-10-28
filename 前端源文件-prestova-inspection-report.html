@@ -3067,7 +3067,8 @@ table.frec-table tbody tr.draft .lockdot,
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
 #struct .frec-wrap{min-height:0}
 #struct .frec-table td.stmodel{font-weight:600;color:var(--ink)}
-#struct .frec-table tbody tr{cursor:pointer}
+/* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
+   双击 / 点「查看」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「查看」是手。 */
 #struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
   padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
