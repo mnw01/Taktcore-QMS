@@ -6447,6 +6447,20 @@ function wireRowMark(sel, loadRec, lockSel){
     catch(err){ /* 载入失败就保持原样，高亮已经挪了，用户再点一次即可 */ }
     finally{ busy=false; }
   });
+  /* 双击一行 = 点这一行的「查看」（用户 2026-10-28：单击选中、双击进去）。
+     不另写一套打开逻辑，直接点按钮，各板块「查看」原来做什么就还做什么。
+     双击之前浏览器已经发了两次 click，选中 + 载入照常走过一遍，没关系。
+     按钮按 data-row 找：实验室一批三行只有第一行带「查看」，双击中、下两行也要能进。
+     双击会顺手选中一段文字，清掉。手机上双击不一定触发（看浏览器），「查看」按钮照旧在。 */
+  tbl.addEventListener("dblclick",e=>{
+    if(e.target.closest("button,a,input,select,textarea,label")) return;
+    const tr=e.target.closest("tbody tr"); if(!tr || !tr.dataset.row) return;
+    try{ window.getSelection().removeAllRanges(); }catch(err){}
+    const id=tr.dataset.row;
+    const rows=[...tbl.querySelectorAll("tbody tr")].filter(x=>x.dataset.row===id);
+    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.frec-open,.lrecbtn")).find(Boolean);
+    if(btn) btn.click();
+  });
 }
 /* 点一行 = 把它变成「当前这一批」：高亮挪过去，记录也真的载入，于是工具栏上那个
    标签、「删除」、录入页看到的，全都是这一行。**不切屏** —— 你是在列表里挑，
@@ -11405,7 +11419,7 @@ async function stRender(){
               (s.has(stSlot(l,"pdf"))?'<span class="sttag">PDF</span>':'');
       return '<td>'+(t||'<span class="stnone">—</span>')+'</td>';
     };
-    return '<tr data-row="'+esc(r.id)+'"'+(ST && ST.id===r.id ? ' class="cur"' : '')+'>'+
+    return '<tr data-row="'+esc(r.id)+'"'+(stMarked(r.id) ? ' class="cur"' : '')+'>'+
       '<td class="seq">'+(i+1)+'</td>'+
       '<td class="stmodel">'+esc(stModel(r))+'</td>'+
       langs.map(cell).join("")+
@@ -11614,7 +11628,7 @@ async function stJobsRender(){
   if(bd){ bd.hidden=!todo; bd.textContent=todo>99 ? "99+" : String(todo); }
   const body=rows.map((r,i)=>{
     const j=stJobOf(r);
-    return '<tr data-row="'+esc(r.id)+'">'+
+    return '<tr data-row="'+esc(r.id)+'"'+(stMarked(r.id) ? ' class="cur"' : '')+'>'+
       '<td class="seq">'+(i+1)+'</td>'+
       '<td>'+esc(j.at ? fmtDT(j.at) : "")+'</td>'+
       '<td class="stsrc" title="'+esc(j.srcName||"")+'">'+esc(j.srcName||"")+'</td>'+
@@ -11783,10 +11797,6 @@ $("#st-subgo").addEventListener("click",async()=>{
   toast(LANG==="id" ? picked.length+" tugas dikirim" : "已提交 "+picked.length+" 个："+picked.map(s=>s.name||stFileModel(f.name)||f.name).join("、"));
   await stRender();
 });
-$("#stjob-table").addEventListener("click",e=>{
-  const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
-  stOpen(row.dataset.row);
-});
 
 /* 管理员：发布 = 把这条任务的图写进对应型号（按短号找，没有就新建），整套走结构图原来的
    同步路（photos + photoOps），跟手动上传一样；任务标成 published。 */
@@ -11905,10 +11915,30 @@ $("#strec-q").addEventListener("input",()=>stRender());
 $("#strec-clear").addEventListener("click",()=>{ $("#strec-q").value=""; stRender(); });
 $("#stjob-q").addEventListener("input",()=>stJobsRender());
 $("#stjob-clear").addEventListener("click",()=>{ $("#stjob-q").value=""; stJobsRender(); });
-$("#strec-table").addEventListener("click",e=>{
-  const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
-  stOpen(row.dataset.row);
-});
+/* 两张表都是：单击选中（高亮），双击或点「查看」才打开 —— 跟六个检验板块的记录表一样
+   （用户 2026-10-28）。原来单击整行就打开。选中的那条记在 ST_MARK，表重画（同步拉到新数据）
+   时高亮还在；没点过就落在上次打开的那条上。 */
+let ST_MARK=null;
+const stMarked = id => ST_MARK ? ST_MARK===id : !!(ST && ST.id===id);
+function stWireTable(sel){
+  const tbl=$(sel); if(!tbl) return;
+  tbl.addEventListener("click",e=>{
+    const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
+    if(e.target.closest("button")){ ST_MARK=row.dataset.row; stOpen(row.dataset.row); return; }
+    if(e.target.closest("a,input,select,textarea,label")) return;
+    ST_MARK=row.dataset.row;
+    tbl.querySelectorAll("tbody tr.cur").forEach(x=>x.classList.remove("cur"));
+    row.classList.add("cur");
+  });
+  tbl.addEventListener("dblclick",e=>{
+    if(e.target.closest("button,a,input,select,textarea,label")) return;
+    const row=e.target.closest("tbody tr[data-row]"); if(!row) return;
+    try{ window.getSelection().removeAllRanges(); }catch(err){}
+    ST_MARK=row.dataset.row; stOpen(row.dataset.row);
+  });
+}
+stWireTable("#strec-table");
+stWireTable("#stjob-table");
 $("#st-lang").addEventListener("click",e=>{
   const b=e.target.closest("[data-stlang]"); if(!b || !ST || b.dataset.stlang===ST_LANG) return;
   ST_LANG=b.dataset.stlang; stPaint();
