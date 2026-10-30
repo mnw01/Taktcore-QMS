@@ -730,7 +730,10 @@ input,textarea,button,select{font:inherit;color:inherit}
    只钉 :not(.actual)：原尺寸那一档要让轨道跟着图长大，不然图比轨道宽时
    justify-items:center 会把左半边挤到滚不到的地方。 */
 .lbstage:not(.actual){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-.lbstage img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lbstage img{max-width:100%;max-height:100%;object-fit:contain;display:block;cursor:zoom-in;transform-origin:center center}
+/* 缩放 / 拖动交给 panZoom：手势不让浏览器拿去滚页面；放大后鼠标显示可拖 */
+.lbstage{touch-action:none;overflow:hidden}
+.lbstage.pz-on img{cursor:grab}
 /* actual-size mode: let the frame scroll so a defect can be inspected closely */
 .lbstage.actual{place-items:start center}
 .lbstage.actual img{max-width:none;max-height:none;cursor:zoom-out}
@@ -3055,13 +3058,17 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .sttools .stdel{color:var(--no)}
 #struct .sttools .stdel:hover{border-color:var(--no);color:var(--no)}
 #struct .segnav button:disabled{opacity:.4;cursor:default}
-/* 图按宽度铺满、页面自己往下滚；点一下切到原图大小，在框里拖着看 */
+/* 整张图放进一个固定高度的框里（跟看 PDF 一样），滚轮 / 双指缩放、拖动看细节（panZoom）。
+   原来是按宽度铺满、整页往下滚，滚轮被页面占着，没法拿来缩放（用户 2026-10-30 要滚轮缩放）。
+   框没放大时手机上仍可上下滑页面（pan-y），放大后手势全归缩放。 */
 #struct .ststage{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
-  min-height:260px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
-#struct .ststage .stimg{display:block;max-width:100%;height:auto;cursor:zoom-in;background:#fff}
-#struct .ststage.zoom{display:block;overflow:auto;max-height:calc(100vh - 210px)}
-#struct .ststage.zoom .stimg{max-width:none;cursor:zoom-out}
-#struct .ststage .stpdf{display:block;width:100%;height:calc(100vh - 230px);min-height:480px;border:0;background:#fff}
+  height:calc(100vh - 230px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  touch-action:pan-y}
+#struct .ststage.pz-on{touch-action:none}
+#struct .ststage .stimg{display:block;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff;
+  transform-origin:center center}
+#struct .ststage.pz-on .stimg{cursor:grab}
+#struct .ststage .stpdf{display:block;width:100%;height:100%;border:0;background:#fff}
 #struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
@@ -5036,7 +5043,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" class="recbtn stdel" id="st-del" hidden>删除此型号</button>
     </div>
     <div class="ststage" id="st-stage"></div>
-    <p class="sthint" id="st-tip">点图片看原图大小，再点一次缩回。</p>
+    <p class="sthint" id="st-tip">滚轮或双指缩放，放大后拖动查看；点一下放大，再点一下还原。</p>
   </section>
 </div>
 <input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
@@ -5066,7 +5073,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" class="lbbtn" id="lb-close" title="关闭">✕</button>
   </div>
   <div class="lbstage" id="lb-stage"><img id="lb-img" alt=""></div>
-  <div class="lbhint">点图看原尺寸 · ← → 翻页 · Esc 关闭</div>
+  <div class="lbhint">滚轮或双指缩放 · 放大后拖动 · 点一下放大 / 还原 · ← → 翻页 · Esc 关闭</div>
 </div>
 
 <div id="picksheet" hidden>
@@ -5709,6 +5716,90 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape" && !$("#picksheet").hidden) closeSheet();
 });
 
+/* ── 看图缩放：滚轮 / 双指缩放、拖动平移、点一下放大或还原 ──────────────
+   用户 2026-10-30：「所有的图片不能做成滚轮放大缩小吗，现在只能点一下放大缩小不方便」。
+   全屏看照片（成品 / 装柜 / 防火共用的 #lightbox）和结构示意图的查看框共用这一个。
+   做法是给 <img> 加 transform（translate + scale），图片本身的布局不动：
+     · 滚轮：以光标为中心缩放；双指：以两指中点缩放；
+     · 放大后按住拖动平移，拖到边就停（图比框小的那个方向保持居中）；
+     · 点一下（没拖动）：在点的位置放大到 2.5 倍，已放大就还原 —— 原来「点一下看原尺寸」的手感留着；
+     · 换图时调 reset()。
+   容器要让图片在自己中间（grid / flex 居中），clamp 的算法按这个前提。 */
+function panZoom(box, getImg, opt){
+  opt=opt||{};
+  const MAX=opt.max||8;
+  let s=1, tx=0, ty=0, start=null, pinch=null, moved=false;
+  const ptrs=new Map();
+  const img=()=>{ const i=getImg(); return i && i.isConnected ? i : null; };
+  const apply=()=>{
+    const i=img(); if(!i) return;
+    i.style.transform = s===1 ? "" : "translate("+tx+"px,"+ty+"px) scale("+s+")";
+    box.classList.toggle("pz-on", s>1);
+  };
+  const clamp=()=>{
+    const i=img(); if(!i || s<=1){ s=1; tx=0; ty=0; return; }
+    const mx=Math.max(0,(i.offsetWidth*s-box.clientWidth)/2), my=Math.max(0,(i.offsetHeight*s-box.clientHeight)/2);
+    tx=Math.min(mx,Math.max(-mx,tx)); ty=Math.min(my,Math.max(-my,ty));
+  };
+  const zoomAt=(s2,px,py)=>{
+    const i=img(); if(!i) return;
+    s2=Math.min(MAX,Math.max(1,s2));
+    const r=i.getBoundingClientRect();
+    const cx=r.left+r.width/2-tx, cy=r.top+r.height/2-ty;      /* 不带位移时图片中心 */
+    const qx=(px-cx-tx)/s, qy=(py-cy-ty)/s;                     /* 光标落在图上的哪一点 */
+    tx=px-cx-s2*qx; ty=py-cy-s2*qy; s=s2;
+    clamp(); apply();
+  };
+  box.addEventListener("wheel",e=>{
+    if(!img()) return;
+    e.preventDefault();
+    zoomAt(s*Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0015)), e.clientX, e.clientY);
+  },{passive:false});
+  box.addEventListener("pointerdown",e=>{
+    if(!img() || (e.pointerType==="mouse" && e.button!==0)) return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===1){ moved=false; start={x:e.clientX,y:e.clientY,tx,ty}; }
+    if(ptrs.size===2){
+      const [a,b]=[...ptrs.values()];
+      pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1, s}; moved=true;
+    }
+  });
+  box.addEventListener("pointermove",e=>{
+    if(!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch && ptrs.size>=2){
+      const [a,b]=[...ptrs.values()];
+      zoomAt(pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d, (a.x+b.x)/2, (a.y+b.y)/2);
+      return;
+    }
+    if(!start) return;
+    const dx=e.clientX-start.x, dy=e.clientY-start.y;
+    if(Math.abs(dx)+Math.abs(dy)>4) moved=true;
+    if(s>1 && moved){
+      if(!box.hasPointerCapture(e.pointerId)) try{ box.setPointerCapture(e.pointerId); }catch(_){}
+      tx=start.tx+dx; ty=start.ty+dy; clamp(); apply();
+    }
+  });
+  const up=e=>{
+    ptrs.delete(e.pointerId);
+    if(ptrs.size<2) pinch=null;
+    if(ptrs.size===1){ const p=[...ptrs.values()][0]; start={x:p.x,y:p.y,tx,ty}; }
+    if(!ptrs.size) start=null;
+  };
+  box.addEventListener("pointerup",up);
+  box.addEventListener("pointercancel",up);
+  /* 拖完松手也会冒一个 click，那个不算「点一下」；捕获阶段吃掉，各自的点击处理就看不到它 */
+  box.addEventListener("click",e=>{
+    if(moved){ moved=false; e.stopPropagation(); e.preventDefault(); return; }
+    const i=img(); if(!i || e.target!==i) return;
+    e.stopPropagation();
+    if(s>1){ s=1; tx=0; ty=0; apply(); } else zoomAt(2.5, e.clientX, e.clientY);
+  },true);
+  /* 图片的默认拖动（拖成一个文件）关掉，不然按住一拉就变成拖图片了 */
+  box.addEventListener("dragstart",e=>{ if(e.target===img()) e.preventDefault(); });
+  return { reset(){ s=1; tx=0; ty=0; const i=img(); if(i) i.style.transform=""; box.classList.remove("pz-on"); } };
+}
+
 /* ── full-screen photo viewer ─────────────────────────────────────────
    The cells are deliberately small (the sheet is a print facsimile), so a
    defect can only really be judged full screen. Browses every filled slot on
@@ -5717,6 +5808,7 @@ document.addEventListener("keydown",e=>{
    成品检验和装柜检验的照片格长得不一样（.slot[data-slot] vs
    .oqimg[data-os]），各自把自己的格子收集成这个形状再调 lbShow()。 */
 let lbList=[], lbAt=0;
+const LB_PZ=panZoom($("#lb-stage"), ()=>$("#lb-img"), {max:6});
 function lbShow(items,at){
   lbList=(items||[]).filter(i=>i && i.src);
   if(!lbList.length) return;
@@ -5740,6 +5832,7 @@ function lbPaint(){
   $("#lb-cap").textContent = it.cap || "";
   $("#lb-count").textContent = (lbAt+1)+" / "+lbList.length;
   $("#lb-stage").classList.remove("actual");
+  LB_PZ.reset();
   $("#lb-prev").disabled = lbAt<=0;
   $("#lb-next").disabled = lbAt>=lbList.length-1;
 }
@@ -5757,8 +5850,7 @@ $("#lb-close").addEventListener("click",lbClose);
 $("#lb-prev").addEventListener("click",()=>lbStep(-1));
 $("#lb-next").addEventListener("click",()=>lbStep(1));
 $("#lb-stage").addEventListener("click",e=>{
-  if(e.target.id==="lb-img") $("#lb-stage").classList.toggle("actual");
-  else lbClose();                                  /* tapping around the photo closes */
+  if(e.target.id!=="lb-img") lbClose();            /* tapping around the photo closes；点图本身由 panZoom 管 */
 });
 document.addEventListener("keydown",e=>{
   if($("#lightbox").hidden) return;
@@ -11577,7 +11669,7 @@ function stPaint(){
 async function stLoadFile(){
   const seq=++ST_SEQ, slot=stSlot(ST_LANG, ST_FMT), stage=$("#st-stage");
   const pdf = ST_FMT==="pdf";
-  stage.classList.remove("zoom");
+  ST_PZ.reset();
   $("#st-tip").hidden = pdf;
   $("#st-dl").disabled = $("#st-open").disabled = true;
   let url=ST_URLS[slot];
@@ -12083,16 +12175,9 @@ $("#st-fmt").addEventListener("click",e=>{
   const b=e.target.closest("[data-stfmt]"); if(!b || b.disabled || !ST || b.dataset.stfmt===ST_FMT) return;
   ST_FMT=b.dataset.stfmt; stPaint();
 });
-/* 点图：按宽度铺满 ↔ 原图大小；放大时把点的那一处挪到框中间 */
-$("#st-stage").addEventListener("click",e=>{
-  const img=e.target.closest(".stimg"); if(!img) return;
-  const st=$("#st-stage"), r=img.getBoundingClientRect();
-  const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height;
-  if(st.classList.toggle("zoom")){
-    st.scrollLeft=fx*img.offsetWidth-st.clientWidth/2;
-    st.scrollTop=fy*img.offsetHeight-st.clientHeight/2;
-  }
-});
+/* 看图：滚轮 / 双指缩放、拖动、点一下放大或还原（panZoom，跟全屏看照片共用）。
+   结构图 3368px 宽，框里显示时大约缩到 1/3，所以放大上限给到 8 倍 */
+const ST_PZ=panZoom($("#st-stage"), ()=>$("#st-stage .stimg"), {max:8});
 $("#st-dl").addEventListener("click",()=>{
   const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
   const a=document.createElement("a");
@@ -15377,6 +15462,7 @@ const I18N_ID={
   "清除筛选": "Hapus Filter",
   "湿度是否符合标准？": "Apakah kelembapan sesuai standar?",
   "点图看原尺寸 · ← → 翻页 · Esc 关闭": "Klik foto untuk ukuran asli · ← → ganti foto · Esc untuk tutup",
+  "滚轮或双指缩放 · 放大后拖动 · 点一下放大 / 还原 · ← → 翻页 · Esc 关闭": "Scroll / cubit untuk zoom · seret saat diperbesar · ketuk untuk perbesar / kembali · ← → ganti foto · Esc tutup",
   "物性测试": "Tes Fisik",
   "物料名称": "Nama Material",
   "物料品号": "Kode Material",
@@ -15537,6 +15623,7 @@ const I18N_ID={
   "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
   "还没有结构示意图。": "Belum ada gambar struktur.",
   "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
+  "滚轮或双指缩放，放大后拖动查看；点一下放大，再点一下还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
   "删除这个型号的全部结构示意图？不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
   "生成结构图": "Buat Gambar Struktur",   /* 原「生成任务」，用户 2026-10-28 改名 */

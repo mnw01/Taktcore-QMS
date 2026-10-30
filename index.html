@@ -578,7 +578,9 @@ input,textarea,button,select{font:inherit;color:inherit}
   flex:1 1 auto;min-height:0;display:grid;place-items:center;overflow:auto;padding:0 10px 12px;
 }
 .lbstage:not(.actual){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-.lbstage img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lbstage img{max-width:100%;max-height:100%;object-fit:contain;display:block;cursor:zoom-in;transform-origin:center center}
+.lbstage{touch-action:none;overflow:hidden}
+.lbstage.pz-on img{cursor:grab}
 .lbstage.actual{place-items:start center}
 .lbstage.actual img{max-width:none;max-height:none;cursor:zoom-out}
 .lbhint{
@@ -2045,11 +2047,13 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .sttools .stdel:hover{border-color:var(--no);color:var(--no)}
 #struct .segnav button:disabled{opacity:.4;cursor:default}
 #struct .ststage{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
-  min-height:260px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
-#struct .ststage .stimg{display:block;max-width:100%;height:auto;cursor:zoom-in;background:#fff}
-#struct .ststage.zoom{display:block;overflow:auto;max-height:calc(100vh - 210px)}
-#struct .ststage.zoom .stimg{max-width:none;cursor:zoom-out}
-#struct .ststage .stpdf{display:block;width:100%;height:calc(100vh - 230px);min-height:480px;border:0;background:#fff}
+  height:calc(100vh - 230px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  touch-action:pan-y}
+#struct .ststage.pz-on{touch-action:none}
+#struct .ststage .stimg{display:block;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff;
+  transform-origin:center center}
+#struct .ststage.pz-on .stimg{cursor:grab}
+#struct .ststage .stpdf{display:block;width:100%;height:100%;border:0;background:#fff}
 #struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 #struct .frec-wrap{min-height:0}
@@ -3753,7 +3757,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" class="recbtn stdel" id="st-del" hidden>删除此型号</button>
     </div>
     <div class="ststage" id="st-stage"></div>
-    <p class="sthint" id="st-tip">点图片看原图大小，再点一次缩回。</p>
+    <p class="sthint" id="st-tip">滚轮或双指缩放，放大后拖动查看；点一下放大，再点一下还原。</p>
   </section>
 </div>
 <input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
@@ -3783,7 +3787,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" class="lbbtn" id="lb-close" title="关闭">✕</button>
   </div>
   <div class="lbstage" id="lb-stage"><img id="lb-img" alt=""></div>
-  <div class="lbhint">点图看原尺寸 · ← → 翻页 · Esc 关闭</div>
+  <div class="lbhint">滚轮或双指缩放 · 放大后拖动 · 点一下放大 / 还原 · ← → 翻页 · Esc 关闭</div>
 </div>
 
 <div id="picksheet" hidden>
@@ -4257,7 +4261,81 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape" && !$("#picksheet").hidden) closeSheet();
 });
 
+function panZoom(box, getImg, opt){
+  opt=opt||{};
+  const MAX=opt.max||8;
+  let s=1, tx=0, ty=0, start=null, pinch=null, moved=false;
+  const ptrs=new Map();
+  const img=()=>{ const i=getImg(); return i && i.isConnected ? i : null; };
+  const apply=()=>{
+    const i=img(); if(!i) return;
+    i.style.transform = s===1 ? "" : "translate("+tx+"px,"+ty+"px) scale("+s+")";
+    box.classList.toggle("pz-on", s>1);
+  };
+  const clamp=()=>{
+    const i=img(); if(!i || s<=1){ s=1; tx=0; ty=0; return; }
+    const mx=Math.max(0,(i.offsetWidth*s-box.clientWidth)/2), my=Math.max(0,(i.offsetHeight*s-box.clientHeight)/2);
+    tx=Math.min(mx,Math.max(-mx,tx)); ty=Math.min(my,Math.max(-my,ty));
+  };
+  const zoomAt=(s2,px,py)=>{
+    const i=img(); if(!i) return;
+    s2=Math.min(MAX,Math.max(1,s2));
+    const r=i.getBoundingClientRect();
+    const cx=r.left+r.width/2-tx, cy=r.top+r.height/2-ty; 
+    const qx=(px-cx-tx)/s, qy=(py-cy-ty)/s; 
+    tx=px-cx-s2*qx; ty=py-cy-s2*qy; s=s2;
+    clamp(); apply();
+  };
+  box.addEventListener("wheel",e=>{
+    if(!img()) return;
+    e.preventDefault();
+    zoomAt(s*Math.exp(-e.deltaY*(e.deltaMode===1?0.05:0.0015)), e.clientX, e.clientY);
+  },{passive:false});
+  box.addEventListener("pointerdown",e=>{
+    if(!img() || (e.pointerType==="mouse" && e.button!==0)) return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===1){ moved=false; start={x:e.clientX,y:e.clientY,tx,ty}; }
+    if(ptrs.size===2){
+      const [a,b]=[...ptrs.values()];
+      pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1, s}; moved=true;
+    }
+  });
+  box.addEventListener("pointermove",e=>{
+    if(!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch && ptrs.size>=2){
+      const [a,b]=[...ptrs.values()];
+      zoomAt(pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d, (a.x+b.x)/2, (a.y+b.y)/2);
+      return;
+    }
+    if(!start) return;
+    const dx=e.clientX-start.x, dy=e.clientY-start.y;
+    if(Math.abs(dx)+Math.abs(dy)>4) moved=true;
+    if(s>1 && moved){
+      if(!box.hasPointerCapture(e.pointerId)) try{ box.setPointerCapture(e.pointerId); }catch(_){}
+      tx=start.tx+dx; ty=start.ty+dy; clamp(); apply();
+    }
+  });
+  const up=e=>{
+    ptrs.delete(e.pointerId);
+    if(ptrs.size<2) pinch=null;
+    if(ptrs.size===1){ const p=[...ptrs.values()][0]; start={x:p.x,y:p.y,tx,ty}; }
+    if(!ptrs.size) start=null;
+  };
+  box.addEventListener("pointerup",up);
+  box.addEventListener("pointercancel",up);
+  box.addEventListener("click",e=>{
+    if(moved){ moved=false; e.stopPropagation(); e.preventDefault(); return; }
+    const i=img(); if(!i || e.target!==i) return;
+    e.stopPropagation();
+    if(s>1){ s=1; tx=0; ty=0; apply(); } else zoomAt(2.5, e.clientX, e.clientY);
+  },true);
+  box.addEventListener("dragstart",e=>{ if(e.target===img()) e.preventDefault(); });
+  return { reset(){ s=1; tx=0; ty=0; const i=img(); if(i) i.style.transform=""; box.classList.remove("pz-on"); } };
+}
+
 let lbList=[], lbAt=0;
+const LB_PZ=panZoom($("#lb-stage"), ()=>$("#lb-img"), {max:6});
 function lbShow(items,at){
   lbList=(items||[]).filter(i=>i && i.src);
   if(!lbList.length) return;
@@ -4280,6 +4358,7 @@ function lbPaint(){
   $("#lb-cap").textContent = it.cap || "";
   $("#lb-count").textContent = (lbAt+1)+" / "+lbList.length;
   $("#lb-stage").classList.remove("actual");
+  LB_PZ.reset();
   $("#lb-prev").disabled = lbAt<=0;
   $("#lb-next").disabled = lbAt>=lbList.length-1;
 }
@@ -4297,8 +4376,7 @@ $("#lb-close").addEventListener("click",lbClose);
 $("#lb-prev").addEventListener("click",()=>lbStep(-1));
 $("#lb-next").addEventListener("click",()=>lbStep(1));
 $("#lb-stage").addEventListener("click",e=>{
-  if(e.target.id==="lb-img") $("#lb-stage").classList.toggle("actual");
-  else lbClose(); 
+  if(e.target.id!=="lb-img") lbClose(); 
 });
 document.addEventListener("keydown",e=>{
   if($("#lightbox").hidden) return;
@@ -9004,7 +9082,7 @@ function stPaint(){
 async function stLoadFile(){
   const seq=++ST_SEQ, slot=stSlot(ST_LANG, ST_FMT), stage=$("#st-stage");
   const pdf = ST_FMT==="pdf";
-  stage.classList.remove("zoom");
+  ST_PZ.reset();
   $("#st-tip").hidden = pdf;
   $("#st-dl").disabled = $("#st-open").disabled = true;
   let url=ST_URLS[slot];
@@ -9441,15 +9519,7 @@ $("#st-fmt").addEventListener("click",e=>{
   const b=e.target.closest("[data-stfmt]"); if(!b || b.disabled || !ST || b.dataset.stfmt===ST_FMT) return;
   ST_FMT=b.dataset.stfmt; stPaint();
 });
-$("#st-stage").addEventListener("click",e=>{
-  const img=e.target.closest(".stimg"); if(!img) return;
-  const st=$("#st-stage"), r=img.getBoundingClientRect();
-  const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height;
-  if(st.classList.toggle("zoom")){
-    st.scrollLeft=fx*img.offsetWidth-st.clientWidth/2;
-    st.scrollTop=fy*img.offsetHeight-st.clientHeight/2;
-  }
-});
+const ST_PZ=panZoom($("#st-stage"), ()=>$("#st-stage .stimg"), {max:8});
 $("#st-dl").addEventListener("click",()=>{
   const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
   const a=document.createElement("a");
@@ -11871,6 +11941,7 @@ const I18N_ID={
   "清除筛选": "Hapus Filter",
   "湿度是否符合标准？": "Apakah kelembapan sesuai standar?",
   "点图看原尺寸 · ← → 翻页 · Esc 关闭": "Klik foto untuk ukuran asli · ← → ganti foto · Esc untuk tutup",
+  "滚轮或双指缩放 · 放大后拖动 · 点一下放大 / 还原 · ← → 翻页 · Esc 关闭": "Scroll / cubit untuk zoom · seret saat diperbesar · ketuk untuk perbesar / kembali · ← → ganti foto · Esc tutup",
   "物性测试": "Tes Fisik",
   "物料名称": "Nama Material",
   "物料品号": "Kode Material",
@@ -12030,6 +12101,7 @@ const I18N_ID={
   "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
   "还没有结构示意图。": "Belum ada gambar struktur.",
   "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
+  "滚轮或双指缩放，放大后拖动查看；点一下放大，再点一下还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
   "删除这个型号的全部结构示意图？不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
   "生成结构图": "Buat Gambar Struktur", 
