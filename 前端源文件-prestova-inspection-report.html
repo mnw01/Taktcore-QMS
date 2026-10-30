@@ -7025,6 +7025,9 @@ const IQC_ITEMS=[
      老记录里没有这两项，iqcPaintItems / iqcLoad 读的时候会补成空白未勾选，
      不影响原来的判定和统计。 */
   {k:"mo", zh:"湿度", un:"KELEMBAPAN %"},
+  /* 氧指数 2026-10-30 加的（用户要求）：阻燃材料测出来的数（LOI，%），跟湿度一样是
+     量测项，排在它后面。标准按材料不同，由检验员填，不写死。老记录照样自动补空白未勾选。 */
+  {k:"oi", zh:"氧指数", un:"INDEKS OKSIGEN %"},
   /* 外观是定性项，不像上面几项是量出来的数。「标准」「实际」两栏本来就是
      文本框（尺寸要填 28.2*28.4*147.2 这种复合值，所以没用数字键盘），
      填「无破损 / OK」这类描述直接就能用，结构不用改。 */
@@ -15158,6 +15161,7 @@ const I18N_ID={
   "回弹不良": "Daya pantul kurang",
   "气味": "Bau",
   "湿度": "Kelembapan",
+  "氧指数": "Indeks Oksigen",
   "厚度减少 %": "Penurunan Ketebalan %",
   "厚度减少%": "Penurunan Ketebalan %",
   "厚度减少 %（≤6）": "Penurunan Ketebalan % (≤6)",
