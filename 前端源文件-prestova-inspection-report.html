@@ -5624,6 +5624,7 @@ function slotNode(key,defCap,opts){
   box.addEventListener("drop",e=>{
     e.preventDefault(); e.stopPropagation(); box.classList.remove("drag");
     document.body.classList.remove("dropping");
+    if(DRAG_INSIDE || !fqcTakesPhotos()) return;   /* 页面里拖起来的图片不算上传 */
     const fs=e.dataTransfer && e.dataTransfer.files;
     if(fs && fs.length) distribute(fs,key);
   });
@@ -5805,8 +5806,19 @@ async function ingest(key,file,quiet){
 
 /* Without these, a photo dropped slightly off-target makes the browser
    navigate to the image file and abandon the form. */
+/* 2026-10-30 用户报：在网站里点住一张图一拉，就被加进了成品检验的照片格。两个漏洞：
+     · 这几个监听挂在 window 上、不看当前在哪一屏 —— 在结构示意图、别的板块、成品记录表
+       上松手，照样塞进成品当前那份报告（锁定的、观察者的也塞）；
+     · Chrome 里拖页面上的 <img> 也带一个「Files」，跟从文件夹拖进来的分不出来。
+   所以：只有成品报告页开着、没锁、不是观察者才收；页面里自己拖起来的（dragstart 只在
+   页内拖动时触发）一律不当上传。拖到别处松手仍要 preventDefault，免得浏览器跳去打开图片。 */
+let DRAG_INSIDE=false;
+document.addEventListener("dragstart",()=>{ DRAG_INSIDE=true; });
+document.addEventListener("dragend",()=>{ DRAG_INSIDE=false; });
+const fqcTakesPhotos = () => !$("#mod").hidden && !$(".wrap").hidden && !isViewer() && !(R && R.locked);
 let dragDepth=0;
 window.addEventListener("dragenter",e=>{
+  if(DRAG_INSIDE || !fqcTakesPhotos()) return;
   if(!e.dataTransfer || [...e.dataTransfer.types].indexOf("Files")<0) return;
   e.preventDefault(); dragDepth++; document.body.classList.add("dropping");
 });
@@ -5818,6 +5830,7 @@ window.addEventListener("dragleave",()=>{
 });
 window.addEventListener("drop",e=>{
   e.preventDefault(); dragDepth=0; document.body.classList.remove("dropping");
+  if(DRAG_INSIDE || !fqcTakesPhotos()) return;
   const fs=e.dataTransfer && e.dataTransfer.files;
   if(fs && fs.length) distribute(fs,null);   // slot-level handler stops propagation
 });
@@ -5826,6 +5839,7 @@ window.addEventListener("drop",e=>{
 window.addEventListener("paste",e=>{
   const fs=e.clipboardData && e.clipboardData.files;
   if(!fs || !fs.length) return;
+  if(!fqcTakesPhotos()) return;   /* 别的屏上粘贴截图，不往成品报告里塞（同上面拖放那段） */
   if(/^(INPUT|TEXTAREA)$/.test((e.target.tagName||"")) && ![...fs].some(f=>/^image\//.test(f.type))) return;
   e.preventDefault();
   const aim = (lastSlot && !R.photos[lastSlot]) ? lastSlot : null;
@@ -8986,6 +9000,20 @@ const OQC_CHECKS=[
   ["c9","柜号、封号要与PMC提供的信息一致"],
   ["c10","在装完货后，柜门处加装防护网"]
 ];
+/* 数据分析「不合格项分析」用的说法（用户 2026-10-30：直接用上面的要求原文，放在「不合格项」
+   下面读着像反话）。照成品 FQC_ITEM_SHORT 的做法：写成不合格时的样子，悬停看原文要求。 */
+const OQC_ITEM_SHORT={
+  c1:"喷淋测试漏水",
+  c2:"外箱标签漏贴/错贴/贴错位",
+  c3:"外箱标签与纸箱/型号不符",
+  c4:"纸箱破损/严重变形",
+  c5:"未按装柜图摆放",
+  c6:"柜内未放干燥剂",
+  c7:"型号/数量与出货单不符",
+  c8:"缝隙未用填充物塞满",
+  c9:"柜号/封号与PMC信息不符",
+  c10:"柜门处未加防护网",
+};
 const OQC_PGROUPS=[
   {k:"empty", zh:"空柜检查", n:4, tip:"装货前的空柜状态"},
   {k:"during",zh:"装柜过程", n:6, tip:"装到一半 / 2/3 / 装满"},
@@ -9739,9 +9767,10 @@ async function oqdashRender(){
 
   /* 不合格项：只列出现过的（评审：有才显示没有就不显示） */
   const maxc=a.byCheck.length?a.byCheck[0][1]:1;
-  const label=k=>{ const it=OQC_CHECKS.find(x=>x[0]===k); return it?tr(it[1]):k; };
+  const full=k=>{ const it=OQC_CHECKS.find(x=>x[0]===k); return it?tr(it[1]):k; };
+  const label=k=>OQC_ITEM_SHORT[k] ? tr(OQC_ITEM_SHORT[k]) : full(k);
   $("#oqd-checks").innerHTML = a.byCheck.length
-    ? a.byCheck.map(([k,n])=>'<div class="oqan-item"><span>'+esc(label(k))+'</span>'+
+    ? a.byCheck.map(([k,n])=>'<div class="oqan-item" title="'+esc(full(k))+'"><span>'+esc(label(k))+'</span>'+
         '<span class="track"><span class="fill" style="width:'+(maxc?Math.round(n/maxc*100):0)+'%"></span></span>'+
         '<span class="num">'+ipn(n)+' '+esc(tr("柜"))+'　'+(a.n?pct(n,a.n)+"%":"—")+'</span></div>').join('')
     : '<div class="oqan-empty">'+esc(tr("没有不合格项。"))+'</div>';
@@ -10505,7 +10534,7 @@ function ftBindPhotoBox(box,k){
   box.addEventListener("dragleave",()=>{ box.classList.remove("dragover"); });
   box.addEventListener("drop",async e=>{
     e.preventDefault(); box.classList.remove("dragover");
-    if(!FT||FT.locked) return;
+    if(!FT||FT.locked||DRAG_INSIDE) return;   /* 页面里拖起来的图片不算上传（同成品那段） */
     const f=e.dataTransfer.files[0]; if(!f) return;
     /* 报告格也收 PDF，照片格仍然只收图片 */
     const ok = f.type.startsWith("image/") || (ftIsRptSlot("ft_"+k) && ftIsPdf(f));
@@ -11700,6 +11729,8 @@ function stPaintJobInfo(){
   $("#st-jobstat").innerHTML=bits.map(b=>'<span>'+b+'</span>').join("");
   const c=Array.isArray(j.confirm) ? j.confirm : [];
   $("#st-confirm").hidden=!c.length;
+  /* 发布了就不是「待」确认了（用户 2026-10-30），清单留着当记录看 */
+  $("#st-confirm b").textContent=tr(j.status==="published" ? "确认项" : "待确认");
   $("#st-confirm-list").innerHTML=c.map(x=>'<li>'+esc(x)+'</li>').join("");
   $("#st-jobacts").hidden=!isAdmin();
   $("#st-approve").hidden = j.status!=="pending";
@@ -15548,6 +15579,17 @@ const I18N_ID={
   "已重新排队": "Sudah masuk antrean lagi",
   "批准生成": "Setujui & Buat",
   "已批准，进入排队": "Disetujui, masuk antrean",
+  "确认项": "Poin konfirmasi",
+  "喷淋测试漏水": "Bocor saat tes semprot air",
+  "外箱标签漏贴/错贴/贴错位": "Label karton luar terlewat / salah / salah posisi",
+  "外箱标签与纸箱/型号不符": "Label karton luar tidak sesuai karton / model",
+  "纸箱破损/严重变形": "Karton rusak / penyok parah",
+  "未按装柜图摆放": "Pemuatan tidak sesuai gambar rencana muat",
+  "柜内未放干燥剂": "Tidak ada desikan di kontainer",
+  "型号/数量与出货单不符": "Model / jumlah tidak sesuai surat jalan",
+  "缝隙未用填充物塞满": "Celah besar tidak diisi pengganjal",
+  "柜号/封号与PMC信息不符": "No. kontainer / segel tidak sesuai data PMC",
+  "柜门处未加防护网": "Pintu kontainer tanpa jaring pengaman",
   "等管理员批准后才会开始画。": "Akan mulai digambar setelah disetujui admin.",
   "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
   "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
