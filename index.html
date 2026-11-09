@@ -8959,7 +8959,7 @@ async function stBlob(id, slot){
   const held=(rec.photoAt||{})[slot];
   if(have && (held==null || (sv.updatedAt||0)<=held)) return have;
   try{
-    const b=await (await api("/api/photo/"+encodeURIComponent(id)+"/"+encodeURIComponent(slot))).blob();
+    const b=await (await api(photoUrl(id, slot, sv.updatedAt))).blob();
     await patchRec(id, cur=>{
       if(cur.photoOps[slot]) return;
       cur.photos[slot]=b; cur.photoAt=cur.photoAt||{}; cur.photoAt[slot]=sv.updatedAt||0;
@@ -10773,6 +10773,9 @@ async function pullAll(){
   }
 }
 
+const photoUrl = (id, slot, at) =>
+  "/api/photo/"+encodeURIComponent(id)+"/"+encodeURIComponent(slot)+(at ? "?v="+at : "");
+
 async function hydratePhotos(id){
   photoOpenedMark(id); 
   if(!SYNC.enabled) return;
@@ -10801,7 +10804,7 @@ async function hydratePhotos(id){
   const got={};
   for(const slot of want){
     try{
-      const r = await api("/api/photo/"+encodeURIComponent(id)+"/"+encodeURIComponent(slot));
+      const r = await api(photoUrl(id, slot, svAt(slot)));
       got[slot] = await r.blob();
       if(R  && R.id===id  && !R.photoOps[slot]){  R.photos[slot]=got[slot];  paintSlot(slot); }
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
