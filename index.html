@@ -9197,7 +9197,8 @@ function stPaintJobInfo(){
   if(j.note) bits.push(esc((id?"Catatan: ":"说明：")+j.note));
   if(j.redoNote) bits.push(esc((id?"Catatan ulang: ":"重画说明：")+j.redoNote));
   if(j.error) bits.push('<b style="color:var(--no)">'+esc(j.error)+'</b>');
-  if(stJobWait(j)) bits.push(esc((id ? "Kuota Claude habis, " : "Claude 额度用完，")+stWaitText(stJobWait(j))));
+  if(stJobWait(j)) bits.push(esc((j.waitWhy==="error" ? (id ? "Gagal di tengah jalan, " : "上次画到一半出错，")
+                                                      : (id ? "Kuota Claude habis, " : "Claude 额度用完，"))+stWaitText(stJobWait(j))));
   $("#st-jobstat").innerHTML=bits.map(b=>'<span>'+b+'</span>').join("");
   const c=Array.isArray(j.confirm) ? j.confirm : [];
   $("#st-confirm").hidden=!c.length;

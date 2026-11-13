@@ -132,7 +132,10 @@ function scriptProblem() {
 function quotaUntil(r) {
   let txt = (r.err || "") + " " + (r.out || "");
   try { txt += " " + (JSON.parse(r.out).result || ""); } catch (_) {}
-  if (!/usage limit|limit reached|hit your limit|rate.?limit|quota|exceeded your|额度/i.test(txt)) return null;
+  /* 2026-11-13 实际说法是「You've hit your session limit · resets 1pm (Asia/Jakarta)」，原来那条正则
+     只认 hit your limit，没认出来 —— 当成普通失败、马上领下一个，3 分钟把排队的 8 个全标成失败。
+     所以放宽：hit your …… limit、session / weekly / usage limit 都算。 */
+  if (!/usage limit|session limit|weekly limit|limit reached|hit your [a-z ]*limit|rate.?limit|quota|exceeded your|额度/i.test(txt)) return null;
   let until = null;
   const ep = /\|(\d{10})\b/.exec(txt);
   if (ep) until = +ep[1] * 1000;
@@ -262,7 +265,9 @@ function runClaude(dir, prompt) {
     const args = ["-p", prompt, ...(model ? ["--model", model] : []), "--output-format", "json", "--permission-mode", "acceptEdits",
       "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", ...runPy,
       "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"];
-    const ch = spawn(cfg.claude, args, { cwd: dir, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+    /* stdin 不接：接着的话 claude -p 会等 3 秒、打一句「no stdin data received」警告（无害，但会混进失败原因里） */
+    const ch = spawn(cfg.claude, args, { cwd: dir, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+                                       env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
     let out = "", err = "";
     ch.stdout.on("data", (d) => { out += d; });
     ch.stderr.on("data", (d) => { err += d; });
@@ -293,6 +298,13 @@ function collectOutputs(dir) {
 async function runJob(job, io) {
   const dir = prepDir(job.id);
   fs.writeFileSync(path.join(dir, "src.xlsx"), await io.src());
+  /* 有的 xlsx 把表格范围写成 A1，parse_sheet.py（openpyxl 只读模式）就只读到一个格子，
+     2026-11-13 三份工艺单这么失败的。交给 claude 之前先修掉（fix_xlsx.py 说明）。 */
+  try {
+    /* 脚本从画图服务自己的目录跑，不复制进放工艺单的目录（工艺单是别人传的文件，跟脚本分开放） */
+    log("工艺单检查：", execFileSync(cfg.py, ["-I", path.join(HERE, "fix_xlsx.py"), path.join(dir, "src.xlsx")],
+      { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } }).trim());
+  } catch (e) { log("工艺单范围标记没修成（照原样交给 claude）：", (e.message || e).toString().slice(0, 200)); }
   const t0 = Date.now();
   log("开始画", job.id, job.srcName || "", job.sheet || "", (job.langs || []).join(","));
   const r = await runClaude(dir, promptFor(job));
@@ -305,8 +317,13 @@ async function runJob(job, io) {
   if (!files.length) {
     const qu = quotaUntil(r);
     if (qu) return { ok: false, quota: qu, mins, cost };
-    const why = res.unsupported || (res.ok === false ? "没画出来" : "") ||
-      (r.code !== 0 ? "claude 异常退出（" + r.code + "）" + (r.err ? "：" + r.err.slice(0, 200) : "") : "没有产出文件");
+    /* claude 自己判断画不了，会写 result.json（ok:false + 原因）—— 那才是真失败。没写 result.json 就停了的，
+       是中途出错（服务报错、崩溃、超时），不是工艺单的问题：放回排队，过一会再试 */
+    let detail = "";
+    try { const o = JSON.parse(r.out); if (o.is_error) detail = String(o.result || "").slice(0, 200); } catch (_) {}
+    if (!fs.existsSync(path.join(dir, "result.json")))
+      return { ok: false, transient: true, error: "画图中途出错：" + (detail || ("claude 退出码 " + r.code)), mins, cost };
+    const why = res.unsupported || (res.ok === false ? "没画出来" : "") || "没有产出文件";
     return { ok: false, error: why, confirm: res.confirm || [], code: res.code || "", mins, cost };
   }
   return { ok: true, files, code: res.code || "", short: res.short || files[0].short, sheet: res.sheet || job.sheet || "",
@@ -330,7 +347,24 @@ function alreadyDone(job, structs) {
 }
 
 const hhmm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+/* 2026-11-13 修好之前误判成「失败」的任务放回排队，只做一次（做过就留个记号文件）：
+     · 额度用完没认出来的（错误里有 no stdin data / session limit / hit your）；
+     · 工艺单范围标记写错、读不出主表的（Claude 写的原因里提到 parse_sheet / dimension / 读不出）。
+   放回来之后额度还没恢复也不要紧：现在认得出了，会整个暂停到恢复时间。 */
+async function requeueOnce() {
+  const flag = path.join(HOME, "requeued-2026-11-13");
+  if (fs.existsSync(flag)) return;
+  const bad = /no stdin data|session limit|hit your|parse_sheet|dimension|读不出|空行|空数据|一个单元格都没读到/i;
+  for (const j of await getRecs("structjob")) {
+    const sj = (j.payload || {}).structjob || {};
+    if (sj.status !== "failed" || !bad.test(String(sj.error || ""))) continue;
+    await patchJob(j.id, (p) => { Object.assign(p.structjob, { status: "queued", error: "", tries: 0, waitUntil: 0, requeuedAt: Date.now() }); });
+    log("任务", j.id, sj.sheet || "", "原来误判失败，放回排队");
+  }
+  fs.writeFileSync(flag, new Date().toISOString());
+}
 async function serveOnce() {
+  await requeueOnce();
   /* 暂停中：只发心跳，不领任务。额度那种到点解除；脚本那种每轮重查 */
   if (hold && hold.kind === "quota") {
     if (Date.now() < hold.until) { await beat(); return false; }
@@ -345,7 +379,8 @@ async function serveOnce() {
   if (hold && hold.kind === "script") { log("脚本版本对上了，继续"); hold = null; await beat(true); }
   await beat();
   const jobs = await getRecs("structjob");
-  const q = jobs.filter((j) => ((j.payload || {}).structjob || {}).status === "queued")
+  const q = jobs.filter((j) => { const sj = (j.payload || {}).structjob || {};
+                                 return sj.status === "queued" && !(sj.waitUntil > Date.now()); })
                 .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
   if (!q.length) return false;
   const rec = q[0], id = rec.id;
@@ -379,11 +414,22 @@ async function serveOnce() {
   } catch (e) {
     out = { ok: false, error: "画图服务出错：" + (e.message || e) };
   }
+  if (out.transient) {
+    const tries = (sj.tries || 0) + 1;
+    if (tries < 3) {
+      const at = Date.now() + 15 * 60e3;
+      await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: at, waitWhy: "error", tries, error: out.error }); });
+      busy = null; await beat(true);
+      log("任务", id, out.error, "—— 放回排队，", hhmm(at), "后再试（第", tries, "次）");
+      return false;
+    }
+    out.error += "（连着 3 次都没画完）";
+  }
   if (out.quota) {
     /* 额度用完：任务放回排队（不算失败、不用人点重画），整个服务停到恢复时间 */
     const at = hhmm(out.quota);
     hold = { kind: "quota", reason: "Claude 额度用完，" + at + " 后继续", until: out.quota };
-    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: out.quota, error: "" }); });
+    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: out.quota, waitWhy: "quota", error: "" }); });
     busy = null;
     await beat(true);
     log("任务", id, "Claude 额度用完，放回排队，", at, "后再试");
