@@ -42,6 +42,7 @@ const DEF = {
   pollSec: 60,   /* 用户 2026-10-27：30 秒改 60 秒 */
   beatSec: 120,
   timeoutMin: 40,
+  idleMin: 15,    /* 看门狗：这么久没有任何产出就算卡死 */
 };
 /* STRUCT_AGENT_CONFIG 指别的配置文件（连本地测试后端时用） */
 const cfg = Object.assign({}, DEF, readJson(process.env.STRUCT_AGENT_CONFIG || path.join(HOME, "config.json")) || {});
@@ -272,13 +273,30 @@ function runClaude(dir, prompt) {
     ch.stdout.on("data", (d) => { out += d; });
     ch.stderr.on("data", (d) => { err += d; });
     const kill = setTimeout(() => { try { ch.kill(); } catch (_) {} }, cfg.timeoutMin * 60 * 1000);
+    /* 看门狗：工作目录 idleMin 分钟没有任何新文件、claude 也没任何输出，就算卡死，结束掉（上层按「中途出错」
+       放回排队）。2026-11-13 实际卡过一次：解完附图后 36 分钟零产出，claude 没有一条活动连接、CPU 不动，
+       只能干等到 40 分钟总时限。正常画图每一两分钟就会写 raw / spec / out 里的东西。 */
+    let lastAct = Date.now();
+    ch.stdout.on("data", () => { lastAct = Date.now(); });
+    ch.stderr.on("data", () => { lastAct = Date.now(); });
+    const newest = (d) => { let t = 0; const st = [d]; while (st.length) { const x = st.pop(); let es = [];
+      try { es = fs.readdirSync(x, { withFileTypes: true }); } catch (_) { continue; }
+      for (const e of es) { const p = path.join(x, e.name); if (e.isDirectory()) st.push(p); else { try { t = Math.max(t, fs.statSync(p).mtimeMs); } catch (_) {} } } }
+      return t; };
+    const dog = setInterval(() => {
+      lastAct = Math.max(lastAct, newest(dir));
+      if (Date.now() - lastAct > cfg.idleMin * 60 * 1000) {
+        log("看门狗：", cfg.idleMin, "分钟没有任何产出，判定卡死，结束 claude");
+        try { ch.kill(); } catch (_) {}
+      }
+    }, 60 * 1000);
     ch.on("close", (code) => {
-      clearTimeout(kill);
+      clearTimeout(kill); clearInterval(dog);
       fs.writeFileSync(path.join(dir, "claude-output.json"), out);
       if (err) fs.writeFileSync(path.join(dir, "claude-stderr.txt"), err);
       resolve({ code, out, err });
     });
-    ch.on("error", (e) => { clearTimeout(kill); resolve({ code: -1, out, err: String(e) }); });
+    ch.on("error", (e) => { clearTimeout(kill); clearInterval(dog); resolve({ code: -1, out, err: String(e) }); });
   });
 }
 /* 只认 skill 命名的文件：<短号>结构图-<语言>.png/.pdf */
@@ -363,7 +381,19 @@ async function requeueOnce() {
   }
   fs.writeFileSync(flag, new Date().toISOString());
 }
+let recovered = false;
+async function recoverRunning() {
+  if (recovered) return;
+  for (const j of await getRecs("structjob")) {
+    const sj = (j.payload || {}).structjob || {};
+    if (sj.status !== "running" || (sj.host && sj.host !== os.hostname())) continue;
+    await patchJob(j.id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: 0, error: "" }); });
+    log("任务", j.id, sj.sheet || "", "上次画到一半画图服务停了，放回排队");
+  }
+  recovered = true;
+}
 async function serveOnce() {
+  await recoverRunning();
   await requeueOnce();
   /* 暂停中：只发心跳，不领任务。额度那种到点解除；脚本那种每轮重查 */
   if (hold && hold.kind === "quota") {
@@ -408,12 +438,15 @@ async function serveOnce() {
   busy = id;
   await patchJob(id, (p) => { Object.assign(p.structjob, { status: "running", startedAt: Date.now(), host: os.hostname(), error: "" }); });
   await beat(true);
+  /* 画图期间照发心跳（原来只在每轮领任务时发，画一张图的几分钟里页面就显示「离线」，卡住了也看不出来） */
+  const beating = setInterval(() => { beat().catch(() => {}); }, 30 * 1000);
   let out;
   try {
     out = await runJob({ id, ...sj }, { src: async () => Buffer.from(await (await api(`/api/photo/${srcId}/src`)).arrayBuffer()) });
   } catch (e) {
     out = { ok: false, error: "画图服务出错：" + (e.message || e) };
   }
+  clearInterval(beating);
   if (out.transient) {
     const tries = (sj.tries || 0) + 1;
     if (tries < 3) {
