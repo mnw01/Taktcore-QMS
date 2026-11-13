@@ -19,7 +19,9 @@
      node agent.mjs --local 工艺单.xlsx --sheet 表名 [--langs zh,id] [--note 说明]
                                     不连系统，在本机跑一个任务，看 claude 能不能画出来
    配置：%LOCALAPPDATA%\prestova-struct-agent\config.json
-     { "server": "https://qc.prestova.workers.dev", "token": "<QC_AGENT_TOKEN>" }
+     { "server": "https://qc.prestova.workers.dev", "token": "<QC_AGENT_TOKEN>", "model": "opus" }
+     model 选填：画图用哪个模型（"opus" / "sonnet"，或完整的模型名）。不写就用这台电脑
+     Claude Code 的默认模型。只影响画图，不动 Claude Code 全局设置。改完下一个任务生效，不用重启。
    密钥只放这台电脑和 Worker secret 里，不进仓库。 */
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -255,7 +257,9 @@ function runClaude(dir, prompt) {
   return new Promise((resolve) => {
     /* Bash 只放行「结构图skill」里的脚本，带不带 -I 都行（新版 SKILL.md 写的是 python3 -I extract_images.py） */
     const runPy = skillScripts().flatMap((f) => [`Bash(py ${f}:*)`, `Bash(py -I ${f}:*)`]);
-    const args = ["-p", prompt, "--output-format", "json", "--permission-mode", "acceptEdits",
+    /* 画图用的模型（用户 2026-11-13 要能单独设）。每个任务重读一次配置，改了下一个任务就生效 */
+    const model = String((readJson(process.env.STRUCT_AGENT_CONFIG || path.join(HOME, "config.json")) || {}).model || "").trim();
+    const args = ["-p", prompt, ...(model ? ["--model", model] : []), "--output-format", "json", "--permission-mode", "acceptEdits",
       "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", ...runPy,
       "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"];
     const ch = spawn(cfg.claude, args, { cwd: dir, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
