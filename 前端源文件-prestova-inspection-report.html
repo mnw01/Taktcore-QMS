@@ -3587,6 +3587,9 @@ body.sn-on #home .hhead{display:none}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home .hd-mod .rate{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
 #home .hd-mod .rate.na{color:var(--ink-3);font-weight:500}
+/* 首页大号合格率的 %：跟概况卡「份」同一个小灰字（用户 2026-11-14 看过两版截图选的）。
+   概况卡那颗走 #home .hd-kpi .n small，这里照抄一份；两处改一起改。 */
+#home .hd-mod .rate small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:2px;letter-spacing:0}
 #home .hd-mod .cnt{grid-column:1 / -1;min-width:0;font-size:12px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home .hd-mod .cnt b{color:var(--no);font-weight:600}
@@ -13129,7 +13132,7 @@ async function renderDash(rows){
   kh.innerHTML=
     '<div class="hd-kpi k-sub"><span class="mwm">'+sideSvgThin("clip")+'</span><div class="kb"><div class="t">'+esc(kT("已提交"))+'</div><div class="n">'+cur.n+'<small> '+esc(tr("份"))+'</small></div><div class="d"'+cmpAttr+'>'+diff(curTD.n,prev.n,"n",null)+'</div></div></div>'+
     '<div class="hd-kpi k-ng"><span class="mwm">'+sideSvgThin("tri")+'</span><div class="kb"><div class="t">'+esc(kT("不合格"))+'</div><div class="n">'+cur.ng+'<small> '+esc(tr("份"))+'</small></div><div class="d"'+cmpAttr+'>'+diff(curTD.ng,prev.ng,"n",false)+'</div></div></div>'+
-    '<div class="hd-kpi k-ok"><span class="mwm">'+sideSvgThin("gauge")+'</span><div class="kb"><div class="t">'+esc(kT("合格率"))+'</div><div class="n">'+f1(rc)+(rc==null?'':'%')+'</div><div class="d"'+cmpAttr+'>'+diff(rcTD,rp,"pt",true)+'</div></div></div>';
+    '<div class="hd-kpi k-ok"><span class="mwm">'+sideSvgThin("gauge")+'</span><div class="kb"><div class="t">'+esc(kT("合格率"))+'</div><div class="n">'+f1(rc)+(rc==null?'':'<small>%</small>')+'</div><div class="d"'+cmpAttr+'>'+diff(rcTD,rp,"pt",true)+'</div></div></div>';
 
   /* 2) 各板块本月：大数字合格率 + 份数 + 近一年小折线 */
   /* 小折线：本月每一天的合格率（用户 2026-10-07 要的，原来是按月）。横轴是本月
@@ -13166,7 +13169,7 @@ async function renderDash(rows){
       '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
       '<span class="nm">'+esc(tr(m.zh))+'</span>'+
       '<span class="ds">'+esc(tr(m.desc))+'</span>'+
-      '<span class="rate'+(r==null?' na':'')+'">'+(r==null?'—':f1(r)+'%')+'</span>'+
+      '<span class="rate'+(r==null?' na':'')+'">'+(r==null?'—':f1(r)+'<small>%</small>')+'</span>'+
       spark(m.id)+
       '<span class="cnt">'+(b&&b.n ? esc(tr("不合格"))+' <b>'+b.ng+'</b> / '+esc(tr("已提交"))+' '+b.n : esc(tr("本月暂无已提交")))+'</span>'+
     '</button>';
