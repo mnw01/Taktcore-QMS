@@ -3073,7 +3073,8 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
 #struct .frec-wrap{min-height:0}
-#struct .frec-table td.stmodel{font-weight:600;color:var(--ink)}
+/* 型号列不加粗：别的记录表正文都是常规字重，这里单独粗了一档，看着像换了字体（用户 2026-11-14） */
+#struct .frec-table td.stmodel{color:var(--ink)}
 #struct .frec-table td.stkind{white-space:nowrap;color:var(--ink-2)}
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 /* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
@@ -3196,6 +3197,11 @@ table.frec-table tbody tr.draft .lockdot,
 @media screen{
   #frec .frec-card,#ftrec .frec-card,
   #irec .irec-card,#iprec .iprec-card,#orec .orec-card{max-width:1380px}
+  /* 结构示意图的记录表 / 生成任务两张表原来漏在这条外面，停在 .frec-card 默认的 1180：
+     1440 的屏上收起侧边栏，别的板块撑到 1328，它不动、两边空着（用户 2026-11-14）。
+     用 #struct .stjobs 而不是 #stjobs：要比 ≥1600 那段 body.sn-on #struct .frec-card
+     的 max-width:none 弱，27 寸屏上才照样铺满。 */
+  #strec .frec-card,#struct .stjobs{max-width:1380px}
   #home{max-width:1080px}
   /* 板块卡片每张一样高，**按矮的那种**（评审要的）：说明只占一行，放不下的
      截成「…」，完整内容在悬停提示（title）里。列数照旧按 auto-fit 自动排。
