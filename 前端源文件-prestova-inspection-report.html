@@ -2540,7 +2540,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media (max-width:760px){ #cfr1633 .ftobs{grid-template-columns:repeat(2,minmax(0,1fr))} }
 #cfr1633 .ftsheet{display:none}
 
-/* ── 防火测试报告：A4 纵向 ───────────────────────────────────────────
+/* ── 阻燃测试报告：A4 纵向 ───────────────────────────────────────────
    照《1633防火测试报告-空白模板.docx》：页边距上下 15mm、左右 19mm，标题 18pt 加粗
    仿宋居中，四张带灰底标题行的表（列宽按模板的 twip 换算成百分比），重要声明，
    签名栏，页脚「第 1 页 共 1 页」。页眉跟实验室 / 装柜报告同一套。
@@ -4553,7 +4553,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
      上面已经有的（SKU / 产品类型、测试日期、工艺要求、PHRR、THR、燃烧时间 = 自熄时间、
      合格判定）不再重复录，打印时直接取。不常变的几格带默认值，显示出来，改了才存。 -->
 <section class="ftcard" id="ftrpt">
-  <h2>报告信息 <span class="fthint">打印 16 CFR 1633 防火测试报告用</span>
+  <h2>报告信息 <span class="fthint">打印 16 CFR 1633 阻燃测试报告用</span>
     <button type="button" class="ftprt" id="ftrpt-print" data-lockok>打印报告 / 存 PDF</button></h2>
   <div class="fthead">
     <label class="ftfield"><span>报告编号</span><input data-ftr="no" placeholder="26102601"></label>
@@ -10496,7 +10496,7 @@ function ftBuildSheet(){
       '<p><b>Tel :</b> 0778 4099975</p></div>'+
     '<div class="fbar"></div>'+
   '</div>'+
-  '<h2 class="ttl">16 CFR 1633 防火测试报告</h2>'+
+  '<h2 class="ttl">16 CFR 1633 阻燃测试报告</h2>'+
   '<table class="fb">'+W(1600,3350,1600,3350)+'<tbody>'+
     '<tr><td class="fcat" colspan="4">一、样 品 信 息</td></tr>'+
     '<tr><td class="k">报告编号</td><td class="v">'+E(d.no)+'</td><td class="k">测试类别</td><td>'+
@@ -10550,7 +10550,7 @@ $("#ftrpt-print").addEventListener("click",()=>{
   if(!FT) return;
   ftBuildSheet(); ftFitSheet();
   FT_TITLE_BEFORE_PRINT=document.title;
-  document.title="1633防火测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");
+  document.title="1633阻燃测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");
   window.print();
 });
 /* 不点按钮、直接 Ctrl+P 也要有内容（原来防火打印出来是空白页） */
@@ -15627,7 +15627,7 @@ const I18N_ID={
   "总热释放量 THR (MJ)": "Total Pelepasan Panas THR (MJ)",
   "燃烧时间": "Waktu Pembakaran",
   "报告信息": "Info Laporan",
-  "打印 16 CFR 1633 防火测试报告用": "untuk mencetak laporan uji api 16 CFR 1633",
+  "打印 16 CFR 1633 阻燃测试报告用": "untuk mencetak laporan uji api 16 CFR 1633",
   "打印报告 / 存 PDF": "Cetak Laporan / Simpan PDF",
   "测试类别": "Kategori Uji",
   "研发筛选": "Penyaringan R&D",
