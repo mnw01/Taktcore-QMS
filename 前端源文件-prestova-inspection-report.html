@@ -3448,6 +3448,17 @@ table.frec-table tbody tr.draft .lockdot,
   body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
 }
+/* 侧边栏收起时（≥1280 才有收起），1600 以下也照上面那样全部铺满（用户 2026-11-14：「全部统一」）。
+   原来 1280~1599 这一档收起之后只有记录表跟着变宽 —— 记录表上限 1380，录入 / 数据分析 / 标准表 /
+   结构图查看上限 1180，1440 的屏收起后可用约 1328，后者被 1180 卡住只多出 48px，看着像没动。
+   1920 开 125% 缩放的电脑网页宽 1536，正好落在这一档。展开时这一档本来就放不下上限宽度，不受影响。
+   选择器跟上面那段一一对应，改一边要改另一边；A4 纸照旧不动。 */
+@media screen and (min-width:1280px){
+  body.sn-on.sn-mini #mod .frec-card,body.sn-on.sn-mini #cfr1633 .frec-card,body.sn-on.sn-mini #struct .frec-card,
+  body.sn-on.sn-mini #iqc .irec-card,body.sn-on.sn-mini #ipqc .iprec-card,body.sn-on.sn-mini #oqc .orec-card{max-width:none;margin-left:8px;margin-right:8px}
+  body.sn-on.sn-mini #iqc .iqwrap,body.sn-on.sn-mini #ipqc .ipwrap,body.sn-on.sn-mini #oqc .oqwrap,body.sn-on.sn-mini #cfr1633 .ftwrap,body.sn-on.sn-mini #struct .stwrap,
+  body.sn-on.sn-mini #lab .lwrap,body.sn-on.sn-mini #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
+}
 /* 只在屏幕上：这条原来没包 @media screen，又带 !important，把打印段里
    html,body{background:#fff} 也压过去了 —— 打印开着 print-color-adjust:exact，
    方格纸就跟着印到了报告上（用户 2026-10-26，自 10-07 改版起）。 */
