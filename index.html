@@ -10494,7 +10494,9 @@ async function api(path, opts={}){
   const deadline = Date.now() + budget;
   const asTimeout = e => (e && e.name==="AbortError") ? new Error("timeout") : e;
   const arm = () => setTimeout(()=>ac.abort(), Math.max(0, deadline - Date.now()));
-  const t0 = arm();
+  const t0 = (opts.bigReply && bytes <= BIG_BODY)
+    ? setTimeout(()=>ac.abort(), Math.min(API_TIMEOUT, budget))
+    : arm();
   let r;
   try{
     r = await fetch(path, { credentials:"same-origin", ...opts, signal:ac.signal });

@@ -13492,7 +13492,14 @@ async function api(path, opts={}){
   const deadline = Date.now() + budget;
   const asTimeout = e => (e && e.name==="AbortError") ? new Error("timeout") : e;
   const arm = () => setTimeout(()=>ac.abort(), Math.max(0, deadline - Date.now()));
-  const t0 = arm();
+  /* 只是「收得多」（bigReply）、送的不多时，**等响应头**仍按普通 30 秒：卡死的网络（Wi-Fi 连着
+     但发不出去、要登录的路由器）连头都收不到，30 秒就该报失败；慢网络是头很快到（服务端 1.5~2
+     秒就开始回）、body 慢慢流。所以头 30 秒、body 走到 180 秒的总截止。2026-11-14 索引改走
+     bigReply 时加的 —— 不然卡死时要转 3 分钟才报错，期间新改动也排不上去。
+     送得多的（照片上传）不在此列：它的头要等整个文件传完才回，头那段必须给满。 */
+  const t0 = (opts.bigReply && bytes <= BIG_BODY)
+    ? setTimeout(()=>ac.abort(), Math.min(API_TIMEOUT, budget))
+    : arm();
   let r;
   try{
     r = await fetch(path, { credentials:"same-origin", ...opts, signal:ac.signal });
@@ -13850,9 +13857,9 @@ function adoptServer(full, base, id){
 }
 
 async function pullAll(){
-  /* 索引给长超时（bigReply → 180 秒）。管理员那份不带 types，2026-11-14 已经 9,497 行、1.3MB 原文 /
-     316KB 压缩，用户电脑实测 2.5~3.5 秒；手机弱网、再赶上线路绕到欧洲机房（实测 colo=MRS），
-     30 秒下不完就整轮报「同步失败」，下一轮又从头下。慢一点没关系，别判失败。 */
+  /* 索引给长超时（bigReply：响应头仍 30 秒，body 可以下到 180 秒，见 api()）。管理员那份不带 types，
+     2026-11-14 已经 9,497 行、1.3MB 原文 / 316KB 压缩，用户电脑实测 2.5~3.5 秒；手机弱网、再赶上
+     线路绕到欧洲机房（实测 colo=MRS），30 秒下不完就整轮报「同步失败」，下一轮又从头下。 */
   const idx = await (await api(indexUrl(), {bigReply:true})).json();
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
