@@ -2522,7 +2522,7 @@ table.frec-table tbody tr.draft .lockdot,
   #lab .ck{white-space:nowrap;display:inline-block;margin-right:3.2mm}
 }
 
-/* ── 防火检验：报告信息（屏幕）────────────────────────────────────── */
+/* ── 阻燃检验：报告信息（屏幕）────────────────────────────────────── */
 #cfr1633 .ftcard>h2 .ftprt{margin-left:auto;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
   padding:6px 12px;border-radius:var(--r-ctl);border:1px solid var(--accent-fill);
   background:var(--accent-fill);color:var(--accent-on)}
@@ -4454,7 +4454,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="bar">
   <span class="grp">
     <button type="button" id="ftback" title="返回板块">← 板块</button>
-    <span class="brand">16 CFR 1633 防火检验</span>
+    <span class="brand">16 CFR 1633 阻燃检验</span>
     <button type="button" id="ftpickbtn" aria-haspopup="dialog" title="切换记录"><span id="ftpicklabel">—</span><span class="caret">▾</span></button>
     <button type="button" id="ftdel" class="danger">删除</button>
   </span>
@@ -5166,8 +5166,8 @@ const MODULES=[
     reportZh:"成品检查报告", desc:"每柜成品抽检，出 A4 两页报告" },
   { id:"oqc",  zh:"装柜检验", en:"Loading Inspection", ready:true,
     reportZh:"装柜检验记录", desc:"装柜现场核对与封柜记录，出提货清单" },
-  { id:"cfr1633", zh:"防火检验", en:"16 CFR 1633", ready:true,
-    reportZh:"16 CFR 1633 防火检验", desc:"成品燃烧测试，峰值热释放率/总热释放量" }
+  { id:"cfr1633", zh:"阻燃检验", en:"16 CFR 1633", ready:true,
+    reportZh:"16 CFR 1633 阻燃检验", desc:"成品燃烧测试，峰值热释放率/总热释放量" }
 ];
 /* 板块图标 —— 全站唯一一处图标，只在首页用。
    24 视框、1.6 描边、fill:none、颜色一律 currentColor：跟着容器的字色走，
@@ -11041,7 +11041,7 @@ async function enterCfr1633(recordId){
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true;
   $("#cfr1633").hidden=false;
   ftShow(recordId?"entry":"rec");
-  document.title=tr("荣升家居 · 16 CFR 1633 防火检验");
+  document.title=tr("荣升家居 · 16 CFR 1633 阻燃检验");
   await pmLoad();                          /* SKU 建议要用产品基础资料 */
   try{
     if(recordId){ await ftLoad(recordId); }
@@ -11070,7 +11070,7 @@ $("#ftnew").addEventListener("click",async()=>{
 });
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;
-  if(!confirm(tr("删除这条防火检验记录？不可撤销。"))) return;
+  if(!confirm(tr("删除这条阻燃检验记录？不可撤销。"))) return;
   await deleteEverywhere(FT);
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -15595,9 +15595,9 @@ const I18N_ID={
   "＋ 加一张": "＋ Tambah 1 Foto",
   "＋ 增加一行": "＋ Tambah Baris",
   "＋ 记一条不良": "＋ Catat 1 NG",
-  /* ── 16 CFR 1633 防火检验 ── */
-  "防火检验": "Uji Ketahanan Api",
-  "16 CFR 1633 防火检验": "16 CFR 1633 Uji Ketahanan Api",
+  /* ── 16 CFR 1633 阻燃检验 ── */
+  "阻燃检验": "Uji Ketahanan Api",
+  "16 CFR 1633 阻燃检验": "16 CFR 1633 Uji Ketahanan Api",
   "成品燃烧测试，峰值热释放率/总热释放量": "Uji bakar produk jadi, PHRR / THR",
   "测试信息": "Info Pengujian",
   "产品类型": "Tipe Produk",
@@ -15737,12 +15737,12 @@ const I18N_ID={
   "按合格判定自动": "Otomatis dari penilaian lulus",
   "通过": "Lulus",
   "不通过": "Tidak Lulus",
-  "成品防火检验记录": "Catatan Uji Ketahanan Api Produk Jadi",
-  "荣升家居 · 16 CFR 1633 防火检验": "Prestova · 16 CFR 1633 Uji Ketahanan Api",
+  "成品阻燃检验记录": "Catatan Uji Ketahanan Api Produk Jadi",
+  "荣升家居 · 16 CFR 1633 阻燃检验": "Prestova · 16 CFR 1633 Uji Ketahanan Api",
   "视频编号": "No. Video",
   "还没有记录。": "Belum ada catatan.",
   "新记录已建": "Catatan baru dibuat",
-  "删除这条防火检验记录？不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
+  "删除这条阻燃检验记录？不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
   "照片处理失败": "Gagal memproses foto",
   /* 防火数据分析 */
   /* 设备时钟不准的提示 */
