@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="检查报告">
 <meta name="robots" content="noindex,nofollow">
-<title>印尼荣升家居生活有限公司 · 在线成品检查报告</title>
+<title>荣升家居 · 品质管理系统</title>
 <script>
 /* 浅色 / 深色：默认浅色，侧边栏左下角那颗按钮切换并记在 localStorage。放在 <head>
    里、第一帧之前就打上 data-theme，不会先闪一下另一种颜色。 */
@@ -2481,7 +2481,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <nav id="sidenav" aria-label="导航">
   <div class="sn-brand">
     <span class="sn-logo" id="snlogo"></span>
-    <span class="sn-name"><b>Prestova</b><small id="snsub">质检管理系统</small></span>
+    <span class="sn-name"><b>Prestova</b><small id="snsub">品质管理系统</small></span>
   </div>
   <div class="sn-body" id="snbody"></div>
   <div class="sn-bottom">
@@ -2495,7 +2495,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <section id="home" hidden>
   <header class="hhead">
     <h1>PT. Prestova Home Living Indonesia <span class="cn">印尼荣升家居生活有限公司</span></h1>
-    <p class="hsub">QUALITY MANAGEMENT SYSTEM<span class="cn"> / 质检管理系统</span></p>
+    <p class="hsub">QUALITY MANAGEMENT SYSTEM<span class="cn"> / 品质管理系统</span></p>
     <div class="hcorner">
       <div class="langsw" id="langsw" role="group" aria-label="Language / 语言">
         <button type="button" data-lang="zh">中文</button>
@@ -2508,7 +2508,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </header>
   <div class="hd-top">
     <button type="button" class="hmenu" data-snmenu title="菜单" aria-label="菜单"></button>
-    <div class="hd-crumb">质检管理系统 / <b>首页看板</b></div>
+    <div class="hd-crumb">品质管理系统 / <b>首页看板</b></div>
     <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
     <span class="hd-date" id="hddate"></span>
   </div>
@@ -9987,7 +9987,7 @@ async function showHome(){
   $("#struct").hidden=true;
   $("#home").hidden=false;
   paintLangSw();
-  document.title=tr("荣升家居 · 质检管理系统");
+  document.title=tr("荣升家居 · 品质管理系统");
   sideSync("home");
   let rows=[];
   try{ rows=await metaAll(); }
@@ -10129,7 +10129,7 @@ function sideOpen(on){
 }
 function sideInit(){
   $("#snlogo").innerHTML='<img src="'+CO_MARK+'" alt="">';
-  $("#snsub").textContent=tr("质检管理系统");
+  $("#snsub").textContent=tr("品质管理系统");
   $("#sidenav .sn-tog").innerHTML=sideSvg("tog");
   if(!document.documentElement.getAttribute("data-theme")){
     let v="light"; try{ if(localStorage.getItem(THEME_KEY)==="dark") v="dark"; }catch(e){}
@@ -11515,7 +11515,7 @@ const I18N_ID={
   "+ 新柜": "+ Kontainer Baru",
   "+ 新记录": "+ Catatan Baru",
   "/ 成品检查报告": "/ Laporan Pemeriksaan Barang Jadi",
-  "/ 质检管理系统": "/ Sistem Manajemen QC",
+  "/ 品质管理系统": "/ Sistem Manajemen Mutu",
   "3 片": "3 lembar",
   "40% 抗压硬度": "Kekerasan 40%",
   "40% 抗压硬度 上": "Kekerasan 40% Atas",
@@ -11832,8 +11832,8 @@ const I18N_ID={
   "浅色 / 深色": "Terang / Gelap",
   "菜单": "Menu",
   "导航": "Navigasi",
-  "质检管理系统": "Sistem Manajemen QC",
-  "质检管理系统 /": "Sistem Manajemen QC /",
+  "品质管理系统": "Sistem Manajemen Mutu",
+  "品质管理系统 /": "Sistem Manajemen Mutu /",
   "各板块本月": "Per modul bulan ini",
   "近一年合格率": "Persen OK setahun terakhir",
   "本月已提交": "Terkirim bulan ini",
@@ -11986,7 +11986,7 @@ const I18N_ID={
   "荣升家居 · 实验室检测": "Prestova · Tes Laboratorium",
   "荣升家居 · 来料检验": "Prestova · Pemeriksaan Bahan Masuk",
   "荣升家居 · 装柜检验": "Prestova · Pemeriksaan Muat Kontainer",
-  "荣升家居 · 质检管理系统": "Prestova · Sistem Manajemen QC",
+  "荣升家居 · 品质管理系统": "Prestova · Sistem Manajemen Mutu",
   "蓝色海绵": "Busa Biru",
   "行": "baris",
   "行对不上": "baris tidak cocok",
