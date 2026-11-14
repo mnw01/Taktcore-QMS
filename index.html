@@ -10660,7 +10660,7 @@ function adoptServer(full, base, id){
 }
 
 async function pullAll(){
-  const idx = await (await api(indexUrl())).json();
+  const idx = await (await api(indexUrl(), {bigReply:true})).json();
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
 

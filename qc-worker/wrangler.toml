@@ -30,3 +30,9 @@ bucket_name = "prestova-photos"
 
 [observability]
 enabled = true
+
+# Smart Placement：让 Worker 自动跑到离 D1（APAC）近的机房。2026-11-14 实测用户的印尼网络被路由到
+# 法国马赛机房（colo=MRS），每次查库都要跨洲往返；一次照片上传要查 2~3 次库、一轮同步要拉索引再拉记录。
+# Cloudflare 按实际流量判断搬不搬，搬了更慢会自己退回。
+[placement]
+mode = "smart"

@@ -13850,7 +13850,10 @@ function adoptServer(full, base, id){
 }
 
 async function pullAll(){
-  const idx = await (await api(indexUrl())).json();
+  /* 索引给长超时（bigReply → 180 秒）。管理员那份不带 types，2026-11-14 已经 9,497 行、1.3MB 原文 /
+     316KB 压缩，用户电脑实测 2.5~3.5 秒；手机弱网、再赶上线路绕到欧洲机房（实测 colo=MRS），
+     30 秒下不完就整轮报「同步失败」，下一轮又从头下。慢一点没关系，别判失败。 */
+  const idx = await (await api(indexUrl(), {bigReply:true})).json();
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
 
