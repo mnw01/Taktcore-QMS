@@ -1574,6 +1574,10 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:4px}
 #iqc .iqan-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
 #iqc .iqan-kpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+/* 「1,565,443.00」这种长数（两位小数是用户要的）在 7 张卡并排时会被裁掉：只给长的按卡片宽度缩字号，
+   短的照旧 22px。cqi 不认的老浏览器停在上面的 22px，跟原来一样。 */
+#iqc .iqan-kpi{container-type:inline-size;min-width:0}
+#iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(22px,11.5cqi)}
 #iqc .iqan-kpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
 #iqc .iqan-kpi.bad .n{color:var(--no)}
 #iqc .iqan-kpi.good .n{color:var(--ok)}
@@ -3758,7 +3762,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="bar">
   <span class="grp">
     <button type="button" id="back" title="返回板块">← 板块</button>
-    <span class="brand" id="modname">成品检查报告</span>
+    <span class="brand" id="modname">成品检验</span>
     <button type="button" id="pickbtn" aria-haspopup="dialog" title="切换报告"><span id="picklabel">—</span><span class="caret">▾</span></button>
     <button type="button" id="del" class="danger">删除</button>
   </span>
@@ -4005,7 +4009,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="bar">
   <span class="grp">
     <button type="button" id="iback" title="返回板块">← 板块</button>
-    <span class="brand">来料检验记录</span>
+    <span class="brand">来料检验</span>
     <button type="button" id="ipickbtn" aria-haspopup="dialog" title="切换批次"><span id="ipicklabel">—</span><span class="caret">▾</span></button>
     <button type="button" id="idel" class="danger">删除</button>
   </span>
@@ -4154,7 +4158,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="bar">
   <span class="grp">
     <button type="button" id="pback" title="返回板块">← 板块</button>
-    <span class="brand">制程检验记录</span>
+    <span class="brand">制程检验</span>
     <button type="button" id="ppickbtn" aria-haspopup="dialog" title="切换记录"><span id="ppicklabel">—</span><span class="caret">▾</span></button>
     <button type="button" id="pdel" class="danger">删除</button>
   </span>
@@ -4279,7 +4283,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="bar">
   <span class="grp">
     <button type="button" id="oback" title="返回板块">← 板块</button>
-    <span class="brand">装柜检验记录</span>
+    <span class="brand">装柜检验</span>
     <button type="button" id="opickbtn" aria-haspopup="dialog" title="切换柜"><span id="opicklabel">—</span><span class="caret">▾</span></button>
     <button type="button" id="odel" class="danger">删除</button>
   </span>
@@ -4419,7 +4423,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </section>
 
   <section class="oqcard">
-    <h2>出货数量排名 <span class="oqhint">数量前 15 的 SKU</span></h2>
+    <h2>出货数量排名 <span class="oqhint">数量前 15 的型号</span></h2>
     <div class="orec-wrap"><table class="orec-table" id="oqd-skus"></table></div>
   </section>
   </div>
@@ -4588,7 +4592,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="ftrec" hidden>
 <section class="frec-card">
   <div class="frec-head">
-    <h2>成品防火检验记录 <span id="ftrec-scope"></span></h2>
+    <h2>记录表 <span id="ftrec-scope"></span></h2>
     <button type="button" class="recnew" id="ftnew">+ 新记录</button>
   </div>
   <!-- 字段顺序照另外三张记录表：标识 → 分类 → 范围 → 日期 → 判定 → 清除筛选。
@@ -4713,7 +4717,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="bar">
   <span class="grp">
     <button type="button" id="lback" title="返回板块">← 板块</button>
-    <span class="brand">实验室检测记录</span>
+    <span class="brand">实验室</span>
     <button type="button" id="lpickbtn" aria-haspopup="dialog" title="切换批次"><span id="lpicklabel">—</span><span class="caret">▾</span></button>
     <button type="button" id="ldel" class="danger">删除</button>
   </span>
@@ -4844,7 +4848,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="lsheetv" hidden>
   <div class="lwrap">
     <section class="lcard">
-      <h2 class="dtitle">海绵物性测试表 <span class="lhint" id="lrec-scope"></span>
+      <h2 class="dtitle">记录表 <span class="lhint" id="lrec-scope"></span>
         <button type="button" class="recnew" id="lnew">+ 新批次</button>
       </h2>
       <div class="lrecbar">
@@ -4970,7 +4974,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="strec">
 <section class="frec-card">
   <div class="frec-head">
-    <h2>结构示意图 <span id="strec-scope"></span></h2>
+    <h2>记录表 <span id="strec-scope"></span></h2>
     <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
   </div>
   <div class="frec-bar">
@@ -6806,7 +6810,7 @@ async function fqcDashRender(){
   $("#fd-kpis").innerHTML=
     '<div class="fd-kpi"><div class="n">'+a.n+'</div><div class="t">检查数量</div></div>'+
     '<div class="fd-kpi'+(a.badN?" bad":"")+'"><div class="n">'+a.badN+'</div><div class="t">不合格数量</div></div>'+
-    '<div class="fd-kpi'+(a.badN?"":" good")+'"><div class="n">'+(a.n?pct(pass,a.n)+"%":"—")+'</div><div class="t">合格率</div></div>';
+    '<div class="fd-kpi'+(a.badN?"":" good")+'"><div class="n">'+(a.n?pctS(pass,a.n)+"%":"—")+'</div><div class="t">合格率</div></div>';
   $("#fd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("份已提交的报告，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
     : tr("这个区间没有已提交锁定的记录。");
@@ -6817,7 +6821,7 @@ async function fqcDashRender(){
       '<span class="track" style="width:'+w.toFixed(1)+'%">'+
         '<i class="ok" style="width:'+pct(okN,j||1)+'%"></i>'+
         '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+okN+' / '+j+'　'+(j?pct(okN,j)+"%":"—")+'</span></div>';
+      '<span class="num">'+okN+' / '+j+'　'+(j?pctS(okN,j)+"%":"—")+'</span></div>';
   }).join("")||'<div class="frec-empty">没有数据。</div>';
 
   /* 按床垫类型用条形图而不是表格：只有两三个值，柱子比一张三行的表好读，
@@ -6831,7 +6835,7 @@ async function fqcDashRender(){
       '<span class="track" style="width:'+w.toFixed(1)+'%">'+
         '<i class="ok" style="width:'+pct(okN,j||1)+'%"></i>'+
         '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+okN+' / '+j+'　'+(j?pct(okN,j)+"%":"—")+'</span></div>';
+      '<span class="num">'+okN+' / '+j+'　'+(j?pctS(okN,j)+"%":"—")+'</span></div>';
   }).join("")||'<div class="frec-empty">没有数据。</div>';
 
   /* 软硬度分布：跟防火「燃烧时间分布」一个画法 —— 灰底细条、蓝色填充，
@@ -6849,14 +6853,14 @@ async function fqcDashRender(){
     : a.items.map(([k,n])=>
         '<div class="fd-dist-item" title="'+esc(full(k))+'"><span>'+esc(grp(k)+" · "+tr(FQC_ITEM_SHORT[k]||k))+'</span>'+
           '<span class="track"><span class="fill ng" style="width:'+Math.round(n/maxI*100)+'%"></span></span>'+
-          '<span class="num">'+n+' '+esc(tr("份"))+'　'+(a.n?pct(n,a.n)+"%":"—")+'</span></div>'
+          '<span class="num">'+n+' '+esc(tr("份"))+'　'+(a.n?pctS(n,a.n)+"%":"—")+'</span></div>'
       ).join("");
   $("#fd-hard").innerHTML = !hardN
     ? '<div class="frec-empty">'+esc(tr("没有数据。"))+'</div>'
     : a.hard.map(x=>
         '<div class="fd-dist-item"><span>'+esc(x.k)+'</span>'+
           '<span class="track"><span class="fill" style="width:'+Math.round(x.n/hardN*100)+'%"></span></span>'+
-          '<span class="num">'+x.n+'　'+pct(x.n,hardN)+'%</span></div>'
+          '<span class="num">'+x.n+'　'+pctS(x.n,hardN)+'%</span></div>'
       ).join("");
   const hn=[];
   if(a.hardNone) hn.push(a.hardNone+" "+tr("份未填软硬度"));
@@ -6874,7 +6878,7 @@ async function fqcDashRender(){
         return '<tr><td>'+esc(x.k)+'</td>'+
           '<td class="num">'+x.n+'</td>'+
           '<td class="num">'+x.bad+'</td>'+
-          '<td class="num'+(rate!=null&&rate>5?" warn":"")+'">'+(rate!=null?rate+"%":"—")+'</td></tr>';
+          '<td class="num'+(rate!=null&&rate>5?" warn":"")+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#fdashbtn").addEventListener("click",()=>{ fqcShow($("#fdash").hidden?"dash":"form"); });
@@ -7583,7 +7587,7 @@ const iqcRankTable=list=>!list.length
   : '<tbody>'+list.map(x=>{
       const rate=pct(x.bad,x.n);
       return '<tr><td>'+esc(x.k)+'</td><td>'+x.n+'</td>'+
-        '<td'+(rate>20?' class="warn"':'')+'>'+rate+'%</td><td>'+x.bad+'</td></tr>';
+        '<td'+(rate>20?' class="warn"':'')+'>'+rate.toFixed(1)+'%</td><td>'+x.bad+'</td></tr>';
     }).join('')+'</tbody>';
 /* 固定两位小数（100 显示成 100.00，不是原来那种整数就不带小数点的变长显示）—
    用户点名问过"检查数量和不合格数量没有算小数点后两位吗"，其实一直有算
@@ -7592,7 +7596,7 @@ const iqcRankTable=list=>!list.length
 const nfmt=n=>(Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* 不能直接用 lab 那个共用的 kpi()——它写死 class="lkpi"，样式是 #lab 作用域的，
    搬到 #iqc 底下没有对应的 CSS，会渲染成没有底色/没有 bad/good 变色的裸卡片 */
-const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
+const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>9?' long':'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
 async function idashRender(){
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
@@ -7602,7 +7606,7 @@ async function idashRender(){
     iqcKpi(nfmt(a.inQty),"来料数量","")+
     iqcKpi(nfmt(a.inspQty),"检验数量","")+
     iqcKpi(nfmt(a.badQty),"不合格数量",a.badQty?"bad":"")+
-    iqcKpi(judged?pct(judged-a.bad,judged)+"%":"—","合格率（按批次）",a.bad?"":"good")+
+    iqcKpi(judged?pctS(judged-a.bad,judged)+"%":"—","合格率（按批次）",a.bad?"":"good")+
     iqcKpi(a.bad,"不合格批次",a.bad?"bad":"")+
     iqcKpi(a.pending,"待检查","");
   $("#id-scope").textContent = a.batches
@@ -7618,13 +7622,13 @@ async function idashRender(){
       '<span class="track" style="width:'+w.toFixed(1)+'%">'+
         '<i class="ok" style="width:'+pct(okN,m.judged||1)+'%"></i>'+
         '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+okN+' / '+m.judged+'　'+(m.judged?pct(okN,m.judged)+"%":"—")+'</span></div>';
+      '<span class="num">'+okN+' / '+m.judged+'　'+(m.judged?pctS(okN,m.judged)+"%":"—")+'</span></div>';
   }).join("")||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
 
   $("#id-items").innerHTML=a.items.map(i=>
     '<div class="iqan-item"><span>'+esc(i.zh)+'</span>'+
     '<span class="track"><span class="fill" style="width:'+(i.n?pct(i.bad,i.n):0)+'%"></span></span>'+
-    '<span class="num">'+i.bad+' / '+i.n+'　'+pct(i.bad,i.n)+'%</span></div>').join("")
+    '<span class="num">'+i.bad+' / '+i.n+'　'+pctS(i.bad,i.n)+'%</span></div>').join("")
     ||'<div class="iqan-empty">没有数据。</div>';
   $("#id-cats").innerHTML='<thead><tr><th>类别</th><th>批次</th><th>不合格率</th><th>不合格数</th></tr></thead>'+
     iqcRankTable(a.byCat);
@@ -8581,8 +8585,8 @@ function ipqcPaintDefects(){
 function ipqcPaintSum(){
   const bad=ipqcBad(PR), qty=lnum(PR.fields.qty)||0;
   $("#ip-bad").textContent=ipn(bad);
-  $("#ip-rate").textContent = qty ? pct(bad,qty)+"%" : "—";
-  $("#ip-pass").textContent = qty ? pct(qty-bad,qty)+"%" : "—";
+  $("#ip-rate").textContent = qty ? pctS(bad,qty)+"%" : "—";
+  $("#ip-pass").textContent = qty ? pctS(qty-bad,qty)+"%" : "—";
 }
 function ipqcPaintAll(){
   ipqcPaintHead(); ipqcPaintDefects(); ipqcRelabel();
@@ -8855,7 +8859,7 @@ async function iprecRender(){
           '<td>'+esc(r.ws?tr(r.ws):"—")+'</td><td>'+esc(r.proc?tProc(r.ws,r.proc):"—")+'</td>'+
           '<td class="num">'+(q?ipn(q):"—")+'</td>'+
           '<td class="num">'+ipn(b)+'</td>'+
-          '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate+"%":"—")+'</td>'+
+          '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="iprec-open" data-iprpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
@@ -9022,8 +9026,8 @@ async function ipdashRender(){
     kpi(a.n,"检验记录","")+
     kpi(ipn(a.qty),"检查数量","")+
     kpi(ipn(a.bad),"不良数量",a.bad?"bad":"")+
-    kpi(a.qty?pct(a.bad,a.qty)+"%":"—","不良率",a.bad?"bad":"")+
-    kpi(a.qty?pct(a.qty-a.bad,a.qty)+"%":"—","合格率",a.bad?"":"good");
+    kpi(a.qty?pctS(a.bad,a.qty)+"%":"—","不良率",a.bad?"bad":"")+
+    kpi(a.qty?pctS(a.qty-a.bad,a.qty)+"%":"—","合格率",a.bad?"":"good");
   $("#ipd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("条已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
     : tr("这个区间没有已提交锁定的记录。");
@@ -9037,7 +9041,7 @@ async function ipdashRender(){
       '<span class="track" style="width:'+w.toFixed(1)+'%">'+
         '<i class="ok" style="width:'+pct(okN,m.qty||1)+'%"></i>'+
         '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+ipn(okN)+' / '+ipn(m.qty)+'　'+(m.qty?pct(okN,m.qty)+"%":"—")+'</span></div>';
+      '<span class="num">'+ipn(okN)+' / '+ipn(m.qty)+'　'+(m.qty?pctS(okN,m.qty)+"%":"—")+'</span></div>';
   }).join("")||'<div class="iprec-empty">'+esc(tr("没有数据。"))+'</div>';
 
   $("#ipd-procs").innerHTML = !a.byProc.length
@@ -9048,15 +9052,15 @@ async function ipdashRender(){
         return '<tr><td>'+esc(p.label||p.k)+'</td>'+
           '<td class="num">'+(p.qty?ipn(p.qty):"—")+'</td>'+
           '<td class="num">'+ipn(p.bad)+'</td>'+
-          '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate+"%":"—")+'</td>'+
-          '<td class="num">'+(a.bad?pct(p.bad,a.bad)+"%":"—")+'</td></tr>';
+          '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td>'+
+          '<td class="num">'+(a.bad?pctS(p.bad,a.bad)+"%":"—")+'</td></tr>';
       }).join('')+'</tbody>';
 
   const top=a.byDesc.slice(0,15), maxd=top.length?top[0][1]:1;
   $("#ipd-defects").innerHTML = top.length
     ? top.map(([d,n])=>'<div class="ipan-item"><span>'+esc(d)+'</span>'+
         '<span class="track"><span class="fill" style="width:'+(maxd?Math.round(n/maxd*100):0)+'%"></span></span>'+
-        '<span class="num">'+ipn(n)+'　'+(a.bad?pct(n,a.bad)+"%":"—")+'</span></div>').join('')
+        '<span class="num">'+ipn(n)+'　'+(a.bad?pctS(n,a.bad)+"%":"—")+'</span></div>').join('')
     : '<div class="ipempty">没有数据。</div>';
 
   const tm=a.byModel.slice(0,15);
@@ -9064,7 +9068,7 @@ async function ipdashRender(){
     ? '<tbody><tr><td class="iprec-empty" colspan="3">没有数据。</td></tr></tbody>'
     : '<thead><tr><th>型号</th><th class="num">不良数量</th><th class="num">占总不良</th></tr></thead><tbody>'+
       tm.map(([m,n])=>'<tr><td>'+esc(m)+'</td><td class="num">'+ipn(n)+'</td>'+
-        '<td class="num">'+(a.bad?pct(n,a.bad)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+        '<td class="num">'+(a.bad?pctS(n,a.bad)+"%":"—")+'</td></tr>').join('')+'</tbody>';
 }
 $("#pdashbtn").addEventListener("click",()=>ipqcShow($("#ipdash").hidden?"dash":"entry"));
 ["#ipd-from","#ipd-to","#ipd-shift","#ipd-ws","#ipd-proc"].forEach(id=>$(id).addEventListener("change",ipdashRender));
@@ -9240,7 +9244,7 @@ function oqcPaintHead(){
 /* 列顺序：PO KECIL 和 类型 对调过（2026-08-12 用户要求）。存储键仍然是 dept
    ——只换了显示位置和表头文字，不动键名，否则已导入的记录会丢这一列。 */
 const OQ_GCOLS=[["po","PO/DI",90],["inv","INVOICE",100],["dept","类型",100],
-  ["sku","型号 SKU",150],["plan","计划",60],["actual","实际",60],
+  ["sku","型号",150],["plan","计划",60],["actual","实际",60],
   ["kecil","PO KECIL",90],["order","装柜顺序",90],["remark","备注",110]];
 /* 装柜顺序是 1~20 的下拉，不是自由输入——现场就是按顺序编号，手打容易打错也
    容易打成 "1 " 这种带空格的值。保留一个空选项（还没排序）；万一老数据里存了
@@ -9837,7 +9841,7 @@ async function oqdashRender(){
   $("#oqd-kpis").innerHTML=
     kpi(ipn(a.n),"装柜数量","")+
     kpi(ipn(a.qty),"出货数量","")+
-    kpi(judged?pct(a.ok,judged)+"%":"—","合格率",a.no?"bad":"good")+
+    kpi(judged?pctS(a.ok,judged)+"%":"—","合格率",a.no?"bad":"good")+
     kpi(ipn(a.no),"不合格柜",a.no?"bad":"");
   $("#oqd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("个已锁定的柜，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
@@ -9856,7 +9860,7 @@ async function oqdashRender(){
           '<span class="track" style="width:'+(m.n/maxM*100).toFixed(1)+'%">'+
             (j ? '<i class="ok" style="width:'+pct(m.pass,j)+'%"></i>'+
                  '<i class="no" style="flex:1"></i>' : '')+'</span>'+
-          '<span class="num">'+m.pass+' / '+j+'　'+(j?pct(m.pass,j)+"%":"—")+'</span></div>';
+          '<span class="num">'+m.pass+' / '+j+'　'+(j?pctS(m.pass,j)+"%":"—")+'</span></div>';
       }).join("")
     : '<div class="oqan-empty">'+esc(tr("没有数据。"))+'</div>';
 
@@ -9867,7 +9871,7 @@ async function oqdashRender(){
   $("#oqd-checks").innerHTML = a.byCheck.length
     ? a.byCheck.map(([k,n])=>'<div class="oqan-item" title="'+esc(full(k))+'"><span>'+esc(label(k))+'</span>'+
         '<span class="track"><span class="fill" style="width:'+(maxc?Math.round(n/maxc*100):0)+'%"></span></span>'+
-        '<span class="num">'+ipn(n)+' '+esc(tr("柜"))+'　'+(a.n?pct(n,a.n)+"%":"—")+'</span></div>').join('')
+        '<span class="num">'+ipn(n)+' '+esc(tr("柜"))+'　'+(a.n?pctS(n,a.n)+"%":"—")+'</span></div>').join('')
     : '<div class="oqan-empty">'+esc(tr("没有不合格项。"))+'</div>';
 
   const top=a.bySku.slice(0,15);
@@ -9877,13 +9881,13 @@ async function oqdashRender(){
                   : e.types.size     ? tr("混合") : "—";
   $("#oqd-skus").innerHTML = !top.length
     ? '<tbody><tr><td class="orec-empty" colspan="5">'+esc(tr("没有数据。"))+'</td></tr></tbody>'
-    : '<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("型号 SKU"))+'</th>'+
+    : '<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("型号"))+'</th>'+
       '<th>'+esc(tr("床垫类型"))+'</th>'+
       '<th class="num">'+esc(tr("出货数量"))+'</th><th class="num">'+esc(tr("占比"))+'</th></tr></thead><tbody>'+
       top.map(([sku,e],i)=>'<tr><td class="seq">'+(i+1)+'</td><td>'+esc(sku)+'</td>'+
         '<td>'+esc(skuType(e))+'</td>'+
         '<td class="num">'+ipn(e.q)+'</td>'+
-        '<td class="num">'+(a.qty?pct(e.q,a.qty)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+        '<td class="num">'+(a.qty?pctS(e.q,a.qty)+"%":"—")+'</td></tr>').join('')+'</tbody>';
 }
 
 $("#odashbtn").addEventListener("click",()=>oqcShow($("#oqdash").hidden?"dash":"entry"));
@@ -10941,7 +10945,7 @@ async function ftdashRender(){
   const rated=a.pass+a.fail;
   $("#ftd-kpis").innerHTML=
     kpi(a.n,"测试记录","")+
-    kpi(rated?pct(a.pass,rated)+"%":"—","合格率",a.fail?"bad":(a.pass?"good":""))+
+    kpi(rated?pctS(a.pass,rated)+"%":"—","合格率",a.fail?"bad":(a.pass?"good":""))+
     kpi(a.fail,"不合格",a.fail?"bad":"")+
     kpi(ftNum(ftAvg(a.phrr)),"PHRR 平均 (kW)","")+
     kpi(ftNum(ftAvg(a.thr)),"THR 平均 (MJ)","")+
@@ -10962,7 +10966,7 @@ async function ftdashRender(){
       const c=counts[i], cls=(classes&&classes[i])?" "+classes[i]:"";
       return '<div class="ftan-item'+cls+'"><span>'+esc(lb)+'</span>'+
         '<span class="track"><span class="fill" style="width:'+Math.round(c/total*100)+'%"></span></span>'+
-        '<span class="num">'+c+'　'+pct(c,total)+'%</span></div>';
+        '<span class="num">'+c+'　'+pctS(c,total)+'%</span></div>';
     }).join('');
   };
   /* PHRR / THR 的分档天然就是「在限值内 = 合格」，所以照全站那套语义上色：
@@ -10985,7 +10989,7 @@ async function ftdashRender(){
       '<span class="track" style="width:'+w.toFixed(1)+'%">'+
         '<i class="ok" style="width:'+pct(m.pass,j||1)+'%"></i>'+
         '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+m.pass+' / '+j+'　'+(j?pct(m.pass,j)+"%":"—")+'</span></div>';
+      '<span class="num">'+m.pass+' / '+j+'　'+(j?pctS(m.pass,j)+"%":"—")+'</span></div>';
   }).join("")||'<div class="frec-empty">'+esc(tr("没有数据。"))+'</div>';
 
   bars("#ftd-phrr", FT_PHRR_LABELS, a.phrrBands, a.phrr.length, inLimit(FT_PHRR_LABELS.length));
@@ -11006,7 +11010,7 @@ async function ftdashRender(){
         const r=t.pass+t.fail;
         const mx=ftMax(t.phrr);
         return '<tr><td>'+esc(tr(t.k))+'</td><td class="num">'+t.n+'</td>'+
-          '<td class="num'+(t.fail?" warn":"")+'">'+(r?pct(t.pass,r)+"%":"—")+'</td>'+
+          '<td class="num'+(t.fail?" warn":"")+'">'+(r?pctS(t.pass,r)+"%":"—")+'</td>'+
           '<td class="num">'+ftNum(ftAvg(t.phrr))+'</td>'+
           '<td class="num'+(mx!=null&&mx>FT_PHRR_LIMIT?" warn":"")+'">'+ftNum(mx)+'</td>'+
           '<td class="num">'+ftNum(ftAvg(t.thr))+'</td></tr>';
@@ -11019,7 +11023,7 @@ async function ftdashRender(){
       '<th class="num">'+esc(tr("不合格"))+'</th><th class="num">'+esc(tr("合格率"))+'</th></tr></thead><tbody>'+
       ts.map(s=>'<tr><td>'+esc(s.k)+'</td><td class="num">'+s.n+'</td>'+
         '<td class="num'+(s.fail?" warn":"")+'">'+s.fail+'</td>'+
-        '<td class="num">'+(s.n?pct(s.n-s.fail,s.n)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+        '<td class="num">'+(s.n?pctS(s.n-s.fail,s.n)+"%":"—")+'</td></tr>').join('')+'</tbody>';
 }
 $("#ftdashbtn").addEventListener("click",()=>ftShow($("#ftdash").hidden?"dash":"entry"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);
@@ -12810,7 +12814,7 @@ async function enterModule(id,reportId){
   if(id==="ipqc") return enterIpqc(reportId);
   if(id==="cfr1633") return enterCfr1633(reportId);
   CURRENT=id;
-  $("#modname").textContent = m.reportZh;
+  $("#modname").textContent = m.zh;   /* 顶栏 = 侧边栏名字；reportZh 只给 A4 抬头和打印文件名 */
   const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
   $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#mod").hidden=false;
@@ -15326,6 +15330,7 @@ const I18N_ID={
   "按柜计 · 绿=合格 红=不合格": "Per kontainer · hijau=lolos merah=tidak lolos",
   "出货数量排名": "Peringkat Jumlah Kirim",
   "数量前 15 的 SKU": "15 SKU teratas menurut jumlah",
+  "数量前 15 的型号": "15 model teratas menurut jumlah",
   "混合": "Campuran",
   "个已锁定的柜，实际数据在": "kontainer terkunci; data sebenarnya dari",
   "这个区间没有已提交锁定的记录。": "Tidak ada catatan terkunci pada rentang ini.",
@@ -15513,6 +15518,7 @@ const I18N_ID={
   "荣升家居 · 制程检验": "Prestova · Pemeriksaan Proses",
   "荣升家居 · 成品检验": "Prestova · Pemeriksaan Barang Jadi",
   "荣升家居 · 实验室检测": "Prestova · Tes Laboratorium",
+  "荣升家居 · 实验室": "Prestova · Laboratorium",
   "荣升家居 · 来料检验": "Prestova · Pemeriksaan Bahan Masuk",
   "荣升家居 · 装柜检验": "Prestova · Pemeriksaan Muat Kontainer",
   "荣升家居 · 品质管理系统": "Prestova · Sistem Manajemen Mutu",
@@ -15806,7 +15812,7 @@ async function enterLab(recordId){
      once LR is loaded (it seeds 批号 from it), and leaving the view on "entry"
      until then makes the entry grid paint and visibly flash first. */
   labShow(recordId ? "entry" : "sheet");
-  document.title=tr("荣升家居 · 实验室检测");
+  document.title=tr("荣升家居 · 实验室");
   await loadLabStd();
   labBuildGrid();
   try{
@@ -16519,6 +16525,10 @@ function labAgg(recs,range,onlyModel){
 /* ── 看板：渲染 ───────────────────────────────────────────────────── */
 let LAB_CACHE=null;              /* 看板用的完整记录：只有所选区间里已提交的那几批 */
 const pct = (a,b) => b ? Math.round(a/b*1000)/10 : 0;
+/* 显示用：固定 1 位小数。pct 返回数字（参与比大小、算条宽），整数时会显示成「2%」「100%」，
+   跟旁边的「39.3%」、首页的「100.0%」不齐（用户 2026-11-14：统一 1 位小数）。
+   凡是「数字 + %」给人看的地方用这个；style 里的条宽照旧用 pct。 */
+const pctS = (a,b) => pct(a,b).toFixed(1);
 
 /* 看板只读**所选区间里已提交的批**，按索引里的测试日期挑（labAgg 也是按测试日期
    算区间），默认当月一百来批 —— 原来每次打开都把全部实验室记录（线上 1800 批）
@@ -16558,7 +16568,7 @@ function labRenderDash(){
   $("#ld-kpis").innerHTML=
     kpi(a.batches,"批次","")+
     kpi(a.samples,"样本支数","")+
-    kpi(judged?pct(a.pass,judged)+"%":"—","合格率",a.fail?"":"good")+
+    kpi(judged?pctS(a.pass,judged)+"%":"—","合格率",a.fail?"":"good")+
     kpi(a.fail,"不合格支数",a.fail?"bad":"")+
     kpi(a.unjudged,"未判定"+(a.noStd?"（含无标准）":""),"");
   /* Say how much of the chosen window actually holds records. Picking 近6个月
@@ -16582,7 +16592,7 @@ function labRenderDash(){
       '<span class="track" style="width:'+w.toFixed(1)+'%">'+
         '<i class="ok" style="width:'+pct(m.pass,j||1)+'%"></i>'+
         '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+m.pass+' / '+j+'　'+(j?pct(m.pass,j)+"%":"—")+'</span></div>';
+      '<span class="num">'+m.pass+' / '+j+'　'+(j?pctS(m.pass,j)+"%":"—")+'</span></div>';
   }).join("")||'<div class="lempty">没有数据。</div>';
 
   /* Bar width has been through two other scales — i.bad / (largest bad count
@@ -16596,7 +16606,7 @@ function labRenderDash(){
   $("#ld-items").innerHTML=a.items.map(i=>
     '<div class="litem"><span>'+esc(i.zh)+'</span>'+
     '<span class="track"><span class="fill" style="width:'+(i.n?pct(i.bad,i.n):0)+'%"></span></span>'+
-    '<span class="num">'+i.bad+' / '+i.n+'　'+pct(i.bad,i.n)+'%</span></div>').join("")
+    '<span class="num">'+i.bad+' / '+i.n+'　'+pctS(i.bad,i.n)+'%</span></div>').join("")
     ||'<div class="lempty">没有数据。</div>';
 
   $("#ld-models").innerHTML=
@@ -16607,12 +16617,12 @@ function labRenderDash(){
       const j=m.pass+m.fail;
       return '<tr><td>'+esc(m.m||"（未填）")+(m.hasStd?"":' <small>无标准</small>')+'</td>'+
         '<td>'+m.samples+'</td>'+
-        '<td'+(j&&m.fail/j>0.2?' class="warn"':'')+'>'+(j?pct(m.pass,j)+"%":"—")+'</td>'+
+        '<td'+(j&&m.fail/j>0.2?' class="warn"':'')+'>'+(j?pctS(m.pass,j)+"%":"—")+'</td>'+
         LAB_ITEMS.map(it=>{
           const mi=m.items[it.k];
           if(!mi.n) return '<td>—</td>';
           const rate=pct(mi.bad,mi.n);
-          return '<td'+(rate>20?' class="warn"':'')+'><span class="lrate">'+rate+'%</span>'+offBar(mi.off)+'</td>';
+          return '<td'+(rate>20?' class="warn"':'')+'><span class="lrate">'+rate.toFixed(1)+'%</span>'+offBar(mi.off)+'</td>';
         }).join("")+'</tr>';
     }).join("")+'</tbody>';
 }
@@ -17114,7 +17124,7 @@ applyRole();
     ftShow("rec");
   }else if(m && m.ready){
     CURRENT=m.id;
-    $("#modname").textContent=m.reportZh;
+    $("#modname").textContent=m.zh;
     const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
     $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true;
     $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#mod").hidden=false;
