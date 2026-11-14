@@ -1574,10 +1574,11 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:4px}
 #iqc .iqan-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
 #iqc .iqan-kpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
-/* 「1,565,443.00」这种长数（两位小数是用户要的）在 7 张卡并排时会被裁掉：只给长的按卡片宽度缩字号，
-   短的照旧 22px。cqi 不认的老浏览器停在上面的 22px，跟原来一样。 */
+/* 「1,565,443.07」这种长数（两位小数是用户要的）在 7 张卡并排时会被裁掉：超过 6 个字符的按
+   「卡片内宽 ÷ 字符数」缩到刚好放下（178 是线上量的：12 个字符在 123px 宽里最大放得下 19px），
+   放得下 27px 的照旧 27px（跟另外五个板块 KPI 同大）。cqi 不认的老浏览器停在共用的 27px，跟原来一样。 */
 #iqc .iqan-kpi{container-type:inline-size;min-width:0}
-#iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(22px,11.5cqi)}
+#iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(27px,calc(178cqi / var(--len)));line-height:calc(27px * 1.15)}  /* 行高钉成 27px 时的高度：字缩了，下面的说明文字照样跟旁边几张卡对齐 */
 #iqc .iqan-kpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
 #iqc .iqan-kpi.bad .n{color:var(--no)}
 #iqc .iqan-kpi.good .n{color:var(--ok)}
@@ -7596,7 +7597,7 @@ const iqcRankTable=list=>!list.length
 const nfmt=n=>(Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* 不能直接用 lab 那个共用的 kpi()——它写死 class="lkpi"，样式是 #lab 作用域的，
    搬到 #iqc 底下没有对应的 CSS，会渲染成没有底色/没有 bad/good 变色的裸卡片 */
-const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>9?' long':'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
+const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>6?' long" style="--len:'+String(n).length:'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
 async function idashRender(){
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();

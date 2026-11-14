@@ -1114,7 +1114,7 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqan-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
 #iqc .iqan-kpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
 #iqc .iqan-kpi{container-type:inline-size;min-width:0}
-#iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(22px,11.5cqi)}
+#iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(27px,calc(178cqi / var(--len)));line-height:calc(27px * 1.15)} 
 #iqc .iqan-kpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
 #iqc .iqan-kpi.bad .n{color:var(--no)}
 #iqc .iqan-kpi.good .n{color:var(--ok)}
@@ -5711,7 +5711,7 @@ const iqcRankTable=list=>!list.length
         '<td'+(rate>20?' class="warn"':'')+'>'+rate.toFixed(1)+'%</td><td>'+x.bad+'</td></tr>';
     }).join('')+'</tbody>';
 const nfmt=n=>(Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
-const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>9?' long':'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
+const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>6?' long" style="--len:'+String(n).length:'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
 async function idashRender(){
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
