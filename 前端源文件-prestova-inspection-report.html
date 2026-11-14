@@ -5168,7 +5168,8 @@ const MODULES=[
   { id:"oqc",  zh:"装柜检验", en:"Loading Inspection", ready:true,
     reportZh:"装柜检验记录", desc:"装柜现场核对与封柜记录，出提货清单" },
   { id:"cfr1633", zh:"阻燃检验", en:"16 CFR 1633", ready:true,
-    reportZh:"16 CFR 1633 阻燃检验", desc:"成品燃烧测试，峰值热释放率/总热释放量" }
+    reportZh:"16 CFR 1633 阻燃检验", desc:"成品阻燃测试，峰值热释放率/总热释放量",
+    card:"16 CFR 1633 阻燃检验" }   /* card：首页板块卡片上的名字（用户 2026-11-14）；侧边栏地方窄，仍用 zh */
 ];
 /* 板块图标 —— 全站唯一一处图标，只在首页用。
    24 视框、1.6 描边、fill:none、颜色一律 currentColor：跟着容器的字色走，
@@ -13164,15 +13165,15 @@ async function renderDash(rows){
     if(st && !st.has(m.id))
       return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天没进过这个板块，这台设备没有同步它的数据。点进去就开始同步。"))+'">'+
         '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
-        '<span class="nm">'+esc(tr(m.zh))+'</span>'+
+        '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
         '<span class="ds">'+esc(tr(m.desc))+'</span>'+
         '<span class="rate na">—</span>'+
         '<span class="cnt">'+esc(tr("近 7 天未进入"))+'</span>'+
       '</button>';
     const b=cur.by[m.id], r=rate(b);
-    return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.zh)+"："+tr(m.desc))+'">'+
+    return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+"："+tr(m.desc))+'">'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
-      '<span class="nm">'+esc(tr(m.zh))+'</span>'+
+      '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
       '<span class="ds">'+esc(tr(m.desc))+'</span>'+
       '<span class="rate'+(r==null?' na':'')+'">'+(r==null?'—':f1(r)+'<small>%</small>')+'</span>'+
       spark(m.id)+
@@ -15599,7 +15600,7 @@ const I18N_ID={
   /* ── 16 CFR 1633 阻燃检验 ── */
   "阻燃检验": "Uji Ketahanan Api",
   "16 CFR 1633 阻燃检验": "16 CFR 1633 Uji Ketahanan Api",
-  "成品燃烧测试，峰值热释放率/总热释放量": "Uji bakar produk jadi, PHRR / THR",
+  "成品阻燃测试，峰值热释放率/总热释放量": "Uji tahan api produk jadi, PHRR / THR",
   "测试信息": "Info Pengujian",
   "产品类型": "Tipe Produk",
   "生产日期": "Tanggal Produksi",
