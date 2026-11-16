@@ -657,6 +657,15 @@ input,textarea,button,select{font:inherit;color:inherit}
 /* 有照片之后两个入口都收起来，跟装柜检验一致。原来这里把「相册」缩成右下角
    一个小标签留着当"替换"入口，用户说多余 —— 换照片按右上角 ✕ 删掉重拍即可。 */
 .pimg.has .padd{display:none}
+/* 服务器上有、本机还没下下来（paintPhotoWait）：盖一行字，拍照 / 相册入口收起来 */
+#mod .pimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#mod .pimg.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#mod .pimg.ploading .pcam,#mod .pimg.ploading .padd,
+#mod .pimg.pmissing .pcam,#mod .pimg.pmissing .padd{display:none}
+#mod .pimg.pmissing{cursor:pointer}
+@keyframes pwaitPulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){ #mod .pimg.ploading .pwait{animation:none} }
 
 /* Tapping ＋ asks camera-or-gallery, because a single input can't offer both:
    Android Chrome drops the Camera option whenever `multiple` is present. */
@@ -1781,6 +1790,14 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 .ftpbox.has img{display:block;cursor:zoom-in}
 #cfr1633 .ftpbox .ftplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none}
 #cfr1633 .ftpbox.has .ftplabel{display:none}
+/* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段，原来的「📷 照片」字样收起来 */
+#cfr1633 .ftpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#cfr1633 .ftpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#cfr1633 .ftpbox.ploading .ftplabel,#cfr1633 .ftpbox.pmissing .ftplabel{display:none}
+#cfr1633 .ftpbox.ploading{cursor:default}
+#cfr1633 .ftpbox.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #cfr1633 .ftpbox.ploading .pwait{animation:none} }
 /* 报告格装的是 PDF 时：没有图可显示，把 label 放回来当文件卡片
    （「📄 PDF · 点击查看」），并保持 zoom-in 之外的 pointer 光标。 */
 #cfr1633 .ftpbox.has.pdf img{display:none}
@@ -1966,6 +1983,14 @@ table.frec-table tbody tr.draft .lockdot,
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
+/* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段 */
+#oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#oqc .oqimg.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#oqc .oqimg.ploading .oqcam,#oqc .oqimg.ploading .oqadd,
+#oqc .oqimg.pmissing .oqcam,#oqc .oqimg.pmissing .oqadd{display:none}
+#oqc .oqimg.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #oqc .oqimg.ploading .pwait{animation:none} }
 #oqc .oqimg .oqx{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:4px;
   background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;display:none;padding:0}
 #oqc .oqimg.has .oqx{display:block}
@@ -3064,6 +3089,9 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .ststage.pz-on .stimg{cursor:grab}
 #struct .ststage .stpdf{display:block;width:100%;height:100%;border:0;background:#fff}
 #struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
+/* 下载失败那句是个按钮，点了重下（用户 2026-11-16：跟照片格的「加载失败，请重试」一致） */
+#struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
+#struct .ststage button.stmsg:hover{color:var(--accent)}
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
 #struct .frec-wrap{min-height:0}
@@ -5675,6 +5703,43 @@ mount($("#grid2"),PHOTOS_2);
 });
 /* 品质部 / 总经理/执行经理 are signed by hand on the printout — no upload here. */
 
+/* ── 照片格「加载中…」：成品 / 装柜 / 防火共用（用户 2026-11-16）──────────
+   服务器上有、本机还没下下来的格子，原来跟空格子一模一样，网慢时看不出这格到底有没有照片。
+     · 加载中…   hydratePhotos 正在下（或排在后面等着下，照片是一张一张下的）
+     · 加载失败，请重试  这一轮下失败了（网太慢 / 断了）；点这一格重下，下次打开记录也会自动再下
+   这两种状态下把拍照 / 相册入口收起来：这一格其实有照片，别让人以为是空的又拍一张盖掉。
+   不显示百分比：照片平均 160~450 KB，网慢时一张也就几秒到十几秒，百分比跳不了几下；
+   要做还得把 api() 改成流式读，不值。 */
+const PHOTO_LOADING=new Set();          /* "记录id|槽位"，hydratePhotos 维护 */
+function photoWait(rec, slot){
+  if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
+  if(PHOTO_LOADING.has(rec.id+"|"+slot)) return "loading";
+  return (rec.serverPhotos||{})[slot] ? "missing" : "";
+}
+function paintPhotoWait(box, rec, slot){
+  const st=photoWait(rec, slot);
+  box.classList.toggle("ploading", st==="loading");
+  box.classList.toggle("pmissing", st==="missing");
+  /* 失败那格的悬停提示换成「点击重新加载」，恢复时还原原来的（防火格原本有「点击上传…」） */
+  if(st==="missing" && !("waitTitle" in box.dataset)){ box.dataset.waitTitle=box.title||""; box.title=tr("点击重新加载"); }
+  if(st!=="missing" && "waitTitle" in box.dataset){ box.title=box.dataset.waitTitle; delete box.dataset.waitTitle; }
+  let tag=box.querySelector(":scope > .pwait");
+  if(!st){ if(tag) tag.remove(); return; }
+  if(!tag){ tag=document.createElement("span"); tag.className="pwait"; box.appendChild(tag); }
+  tag.textContent = st==="loading" ? tr("加载中…") : tr("加载失败，请重试");
+}
+/* 「加载失败，请重试」那一格点一下就重下（hydratePhotos 只下还没在下的格子，连点不会重复下） */
+document.addEventListener("click",e=>{
+  const box=e.target.closest(".pmissing"); if(!box) return;
+  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : null;
+  if(rec && rec.id) hydratePhotos(rec.id);
+});
+function photoRepaint(id, slot){
+  if(R  && R.id===id)  paintSlot(slot);
+  if(OR && OR.id===id) oqcPaintSlot(slot);
+  if(FT && FT.id===id) ftPaintSlot(slot);
+}
+
 function paintSlot(key){
   const s=document.querySelector('.slot[data-slot="'+key+'"]'); if(!s) return;
   const box=$(".pimg",s), img=$("img",box), blob=R.photos[key];
@@ -5682,6 +5747,7 @@ function paintSlot(key){
   if(blob){ const u=setURL(key,blob); if(img.getAttribute("src")!==u) img.src=u; box.classList.add("has"); box.classList.remove("builtin"); }
   else if(BUILTIN[key]){ if(img.getAttribute("src")!==BUILTIN[key]) img.src=BUILTIN[key]; box.classList.add("has","builtin"); setURL(key,null); }
   else { img.removeAttribute("src"); box.classList.remove("has","builtin"); setURL(key,null); }
+  paintPhotoWait(box, BUILTIN[key] ? null : R, key);   /* 内置图那几格本来就有图显示，不叠「加载中」 */
   const cover = R.fits[key]==="cover";
   box.classList.toggle("cover",cover);
   const fit=$(".pfit",box); if(fit) fit.textContent = cover ? "Fill" : "Fit";
@@ -9362,6 +9428,7 @@ function oqcPaintSlot(k){
   img.removeAttribute("data-retried");   /* 换了图就允许再兜底一次，见下面的 error 监听 */
   if(blob){ const u=oqSetURL(k,blob); if(img.getAttribute("src")!==u) img.src=u; box.classList.add("has"); }
   else { img.removeAttribute("src"); box.classList.remove("has"); oqSetURL(k,null); }
+  paintPhotoWait(box, OR, k);
   const cap=$('.oqcapi[data-ocap="'+k+'"]'); if(cap) cap.value=OR.caps[k]||"";
 }
 function oqcPaintVerdict(){
@@ -10657,6 +10724,8 @@ function ftBindPhotoBox(box,k){
     const isRpt=ftIsRptSlot("ft_"+k);
     if(box.classList.contains("has")) return isRpt ? ftOpenReport(k) : ftLbOpen(k);
     if(!FT||FT.locked) return;
+    /* 服务器上有、还没下下来的格子（加载中 / 没下载下来）不当空格子用，见 paintPhotoWait */
+    if(box.classList.contains("ploading") || box.classList.contains("pmissing")) return;
     ftPendingSlot=k;
     /* 报告格才放开 PDF；照片格保持只收图片，免得有人往照片位塞 PDF */
     $("#ftpick").accept = isRpt ? "image/*,application/pdf,.pdf" : "image/*";
@@ -10701,6 +10770,7 @@ function ftBuildPhotoGrid(){
   keys.forEach(k=>{
     const box=ftMakePhotoBox(k);
     const blob=FT.photos["ft_"+k];
+    paintPhotoWait(box, FT, "ft_"+k);
     if(blob){
       const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
       $("img",box).src=url; box.classList.add("has");
@@ -10750,6 +10820,7 @@ function ftPaintRptBox(k){
   if(!box||!FT) return;
   const blob=FT.photos["ft_"+k];
   const lab=$(".ftplabel",box);
+  paintPhotoWait(box, FT, "ft_"+k);
   if(!blob){
     ftSetURL(k,null);
     $("img",box).src=""; box.classList.remove("has","pdf");
@@ -10822,6 +10893,7 @@ function ftPaintSlot(slot){
   const box=$('#ft-photo-wrap .ftpbox[data-ftslot="'+CSS.escape(k)+'"]');
   if(!box) return ftBuildPhotoGrid();
   const blob=FT.photos[slot];
+  paintPhotoWait(box, FT, slot);
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   ftSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=FT_URLS[k]; box.classList.add("has");
@@ -11736,7 +11808,12 @@ async function stLoadFile(){
     let blob=null;
     try{ blob=await stBlob(ST.id, slot); }catch(e){}
     if(seq!==ST_SEQ) return;
-    if(!blob){ stage.innerHTML='<div class="stmsg">'+esc(tr("这个文件还没下载到这台设备，联网后再打开。"))+'</div>'; return; }
+    if(!blob){
+      /* 原来写「这个文件还没下载到这台设备，联网后再打开。」只能关掉重开；现在点一下就重下 */
+      stage.innerHTML='<button type="button" class="stmsg" id="st-retry" title="'+esc(tr("点击重新加载"))+'">'+esc(tr("加载失败，请重试"))+'</button>';
+      $("#st-retry").addEventListener("click",()=>{ if(seq===ST_SEQ) stLoadFile(); });
+      return;
+    }
     /* 类型钉死：服务端按上传时的 content-type 发回来，万一缺了，iframe 就不认 PDF */
     url=ST_URLS[slot]=URL.createObjectURL(new Blob([blob],{type: pdf ? "application/pdf" : (blob.type||"image/png")}));
   }
@@ -14149,6 +14226,8 @@ async function hydratePhotos(id){
       rec.serverPhotos = photosOf(full.photos);
       rec.photosChecked = true;
       await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
+      /* 正开着的那份内存记录也跟上，不然下失败的格子判不出「服务器上其实有」（paintPhotoWait） */
+      [R,OR,FT].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
   }
   /* 只看「本地有没有」不够：别的设备把同一格重拍一张，本地那份还在，就永远不会
@@ -14163,6 +14242,7 @@ async function hydratePhotos(id){
   const backfill={};
   const want = Object.keys(rec.serverPhotos||{}).filter(s=>{
     if(rec.photoOps[s]) return false;                 /* 本机还有没推上去的动作，别覆盖 */
+    if(PHOTO_LOADING.has(id+"|"+s)) return false;    /* 已经在下（或排着队）了，别重复下 */
     if(!rec.photos[s]) return true;                   /* 本地压根没有 */
     if(!(s in held)){ backfill[s]=svAt(s); return false; }   /* 有图没记过版本 → 补记 */
     return svAt(s) > held[s];                         /* 服务端那张确实更新 */
@@ -14171,6 +14251,8 @@ async function hydratePhotos(id){
     await patchRec(id, cur=>{ cur.photoAt = Object.assign(cur.photoAt||{}, backfill); });
   }
   if(!want.length) return;
+  /* 要下的格子先全标「加载中…」（一张一张下，后面的也在等），每下完 / 下失败一格就重画那一格 */
+  want.forEach(s=>{ PHOTO_LOADING.add(id+"|"+s); photoRepaint(id, s); });
   /* 下载到本地这个小袋子里，别往开头那份快照上贴 —— 见下面 patchRec 的说明。 */
   const got={};
   for(const slot of want){
@@ -14186,6 +14268,7 @@ async function hydratePhotos(id){
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
     }catch(e){ /* leave it for the next open */ }
+    finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
   if(Object.keys(got).length){
     /* 按 photoOps 判断，不是按「本地有没有」：下载这段时间里人可能把这一格删了或
@@ -15745,7 +15828,6 @@ const I18N_ID={
   "新窗口打开": "Buka di Jendela Baru",
   "删除此型号": "Hapus Model Ini",
   "正在载入…": "Memuat…",
-  "这个文件还没下载到这台设备，联网后再打开。": "File ini belum diunduh ke perangkat ini. Buka lagi saat terhubung ke internet.",
   "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
   "还没有结构示意图。": "Belum ada gambar struktur.",
   "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
@@ -15808,6 +15890,9 @@ const I18N_ID={
   "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
   "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
+  "加载中…": "Memuat…",
+  "加载失败，请重试": "Gagal memuat, coba lagi",
+  "点击重新加载": "Klik untuk memuat ulang",
   "保存": "Simpan",
   "完整型号，如 SN-2606M01523-12-Q-GJ": "Nomor model lengkap, mis. SN-2606M01523-12-Q-GJ",
   "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",

@@ -517,6 +517,14 @@ input,textarea,button,select{font:inherit;color:inherit}
 }
 .padd .plus{font-size:19px;line-height:1;color:var(--ink-3)} 
 .pimg.has .padd{display:none}
+#mod .pimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#mod .pimg.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#mod .pimg.ploading .pcam,#mod .pimg.ploading .padd,
+#mod .pimg.pmissing .pcam,#mod .pimg.pmissing .padd{display:none}
+#mod .pimg.pmissing{cursor:pointer}
+@keyframes pwaitPulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){ #mod .pimg.ploading .pwait{animation:none} }
 
 #picksheet{
   position:fixed;inset:0;z-index:90;display:grid;place-items:center;
@@ -1261,6 +1269,13 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 .ftpbox.has img{display:block;cursor:zoom-in}
 #cfr1633 .ftpbox .ftplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none}
 #cfr1633 .ftpbox.has .ftplabel{display:none}
+#cfr1633 .ftpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#cfr1633 .ftpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#cfr1633 .ftpbox.ploading .ftplabel,#cfr1633 .ftpbox.pmissing .ftplabel{display:none}
+#cfr1633 .ftpbox.ploading{cursor:default}
+#cfr1633 .ftpbox.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #cfr1633 .ftpbox.ploading .pwait{animation:none} }
 #cfr1633 .ftpbox.has.pdf img{display:none}
 #cfr1633 .ftpbox.has.pdf .ftplabel{display:block;font-size:13px;color:var(--accent);font-weight:600}
 #cfr1633 .ftpbox.has.pdf{cursor:pointer}
@@ -1384,6 +1399,13 @@ table.frec-table tbody tr.draft .lockdot,
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
+#oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#oqc .oqimg.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#oqc .oqimg.ploading .oqcam,#oqc .oqimg.ploading .oqadd,
+#oqc .oqimg.pmissing .oqcam,#oqc .oqimg.pmissing .oqadd{display:none}
+#oqc .oqimg.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #oqc .oqimg.ploading .pwait{animation:none} }
 #oqc .oqimg .oqx{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:4px;
   background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;display:none;padding:0}
 #oqc .oqimg.has .oqx{display:block}
@@ -2050,6 +2072,8 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .ststage.pz-on .stimg{cursor:grab}
 #struct .ststage .stpdf{display:block;width:100%;height:100%;border:0;background:#fff}
 #struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
+#struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
+#struct .ststage button.stmsg:hover{color:var(--accent)}
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 #struct .frec-wrap{min-height:0}
 #struct .frec-table td.stmodel{color:var(--ink)}
@@ -4218,6 +4242,34 @@ mount($("#grid2"),PHOTOS_2);
   },true);
 });
 
+const PHOTO_LOADING=new Set(); 
+function photoWait(rec, slot){
+  if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
+  if(PHOTO_LOADING.has(rec.id+"|"+slot)) return "loading";
+  return (rec.serverPhotos||{})[slot] ? "missing" : "";
+}
+function paintPhotoWait(box, rec, slot){
+  const st=photoWait(rec, slot);
+  box.classList.toggle("ploading", st==="loading");
+  box.classList.toggle("pmissing", st==="missing");
+  if(st==="missing" && !("waitTitle" in box.dataset)){ box.dataset.waitTitle=box.title||""; box.title=tr("点击重新加载"); }
+  if(st!=="missing" && "waitTitle" in box.dataset){ box.title=box.dataset.waitTitle; delete box.dataset.waitTitle; }
+  let tag=box.querySelector(":scope > .pwait");
+  if(!st){ if(tag) tag.remove(); return; }
+  if(!tag){ tag=document.createElement("span"); tag.className="pwait"; box.appendChild(tag); }
+  tag.textContent = st==="loading" ? tr("加载中…") : tr("加载失败，请重试");
+}
+document.addEventListener("click",e=>{
+  const box=e.target.closest(".pmissing"); if(!box) return;
+  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : null;
+  if(rec && rec.id) hydratePhotos(rec.id);
+});
+function photoRepaint(id, slot){
+  if(R  && R.id===id)  paintSlot(slot);
+  if(OR && OR.id===id) oqcPaintSlot(slot);
+  if(FT && FT.id===id) ftPaintSlot(slot);
+}
+
 function paintSlot(key){
   const s=document.querySelector('.slot[data-slot="'+key+'"]'); if(!s) return;
   const box=$(".pimg",s), img=$("img",box), blob=R.photos[key];
@@ -4225,6 +4277,7 @@ function paintSlot(key){
   if(blob){ const u=setURL(key,blob); if(img.getAttribute("src")!==u) img.src=u; box.classList.add("has"); box.classList.remove("builtin"); }
   else if(BUILTIN[key]){ if(img.getAttribute("src")!==BUILTIN[key]) img.src=BUILTIN[key]; box.classList.add("has","builtin"); setURL(key,null); }
   else { img.removeAttribute("src"); box.classList.remove("has","builtin"); setURL(key,null); }
+  paintPhotoWait(box, BUILTIN[key] ? null : R, key); 
   const cover = R.fits[key]==="cover";
   box.classList.toggle("cover",cover);
   const fit=$(".pfit",box); if(fit) fit.textContent = cover ? "Fill" : "Fit";
@@ -7217,6 +7270,7 @@ function oqcPaintSlot(k){
   img.removeAttribute("data-retried"); 
   if(blob){ const u=oqSetURL(k,blob); if(img.getAttribute("src")!==u) img.src=u; box.classList.add("has"); }
   else { img.removeAttribute("src"); box.classList.remove("has"); oqSetURL(k,null); }
+  paintPhotoWait(box, OR, k);
   const cap=$('.oqcapi[data-ocap="'+k+'"]'); if(cap) cap.value=OR.caps[k]||"";
 }
 function oqcPaintVerdict(){
@@ -8243,6 +8297,7 @@ function ftBindPhotoBox(box,k){
     const isRpt=ftIsRptSlot("ft_"+k);
     if(box.classList.contains("has")) return isRpt ? ftOpenReport(k) : ftLbOpen(k);
     if(!FT||FT.locked) return;
+    if(box.classList.contains("ploading") || box.classList.contains("pmissing")) return;
     ftPendingSlot=k;
     $("#ftpick").accept = isRpt ? "image/*,application/pdf,.pdf" : "image/*";
     $("#ftpick").value=""; $("#ftpick").click();
@@ -8281,6 +8336,7 @@ function ftBuildPhotoGrid(){
   keys.forEach(k=>{
     const box=ftMakePhotoBox(k);
     const blob=FT.photos["ft_"+k];
+    paintPhotoWait(box, FT, "ft_"+k);
     if(blob){
       const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
       $("img",box).src=url; box.classList.add("has");
@@ -8321,6 +8377,7 @@ function ftPaintRptBox(k){
   if(!box||!FT) return;
   const blob=FT.photos["ft_"+k];
   const lab=$(".ftplabel",box);
+  paintPhotoWait(box, FT, "ft_"+k);
   if(!blob){
     ftSetURL(k,null);
     $("img",box).src=""; box.classList.remove("has","pdf");
@@ -8367,6 +8424,7 @@ function ftPaintSlot(slot){
   const box=$('#ft-photo-wrap .ftpbox[data-ftslot="'+CSS.escape(k)+'"]');
   if(!box) return ftBuildPhotoGrid();
   const blob=FT.photos[slot];
+  paintPhotoWait(box, FT, slot);
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   ftSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=FT_URLS[k]; box.classList.add("has");
@@ -9115,7 +9173,11 @@ async function stLoadFile(){
     let blob=null;
     try{ blob=await stBlob(ST.id, slot); }catch(e){}
     if(seq!==ST_SEQ) return;
-    if(!blob){ stage.innerHTML='<div class="stmsg">'+esc(tr("这个文件还没下载到这台设备，联网后再打开。"))+'</div>'; return; }
+    if(!blob){
+      stage.innerHTML='<button type="button" class="stmsg" id="st-retry" title="'+esc(tr("点击重新加载"))+'">'+esc(tr("加载失败，请重试"))+'</button>';
+      $("#st-retry").addEventListener("click",()=>{ if(seq===ST_SEQ) stLoadFile(); });
+      return;
+    }
     url=ST_URLS[slot]=URL.createObjectURL(new Blob([blob],{type: pdf ? "application/pdf" : (blob.type||"image/png")}));
   }
   if(seq!==ST_SEQ) return;
@@ -10847,6 +10909,7 @@ async function hydratePhotos(id){
       rec.serverPhotos = photosOf(full.photos);
       rec.photosChecked = true;
       await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
+      [R,OR,FT].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
     }catch(e){  }
   }
   const svAt = s => ((rec.serverPhotos[s]||{}).updatedAt)||0;
@@ -10854,6 +10917,7 @@ async function hydratePhotos(id){
   const backfill={};
   const want = Object.keys(rec.serverPhotos||{}).filter(s=>{
     if(rec.photoOps[s]) return false; 
+    if(PHOTO_LOADING.has(id+"|"+s)) return false; 
     if(!rec.photos[s]) return true; 
     if(!(s in held)){ backfill[s]=svAt(s); return false; } 
     return svAt(s) > held[s]; 
@@ -10862,6 +10926,7 @@ async function hydratePhotos(id){
     await patchRec(id, cur=>{ cur.photoAt = Object.assign(cur.photoAt||{}, backfill); });
   }
   if(!want.length) return;
+  want.forEach(s=>{ PHOTO_LOADING.add(id+"|"+s); photoRepaint(id, s); });
   const got={};
   for(const slot of want){
     try{
@@ -10871,6 +10936,7 @@ async function hydratePhotos(id){
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
     }catch(e){  }
+    finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
   if(Object.keys(got).length){
     await patchRec(id, cur=>{
@@ -12164,7 +12230,6 @@ const I18N_ID={
   "新窗口打开": "Buka di Jendela Baru",
   "删除此型号": "Hapus Model Ini",
   "正在载入…": "Memuat…",
-  "这个文件还没下载到这台设备，联网后再打开。": "File ini belum diunduh ke perangkat ini. Buka lagi saat terhubung ke internet.",
   "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
   "还没有结构示意图。": "Belum ada gambar struktur.",
   "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
@@ -12227,6 +12292,9 @@ const I18N_ID={
   "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
   "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
+  "加载中…": "Memuat…",
+  "加载失败，请重试": "Gagal memuat, coba lagi",
+  "点击重新加载": "Klik untuk memuat ulang",
   "保存": "Simpan",
   "完整型号，如 SN-2606M01523-12-Q-GJ": "Nomor model lengkap, mis. SN-2606M01523-12-Q-GJ",
   "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",
