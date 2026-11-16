@@ -3291,7 +3291,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </section>
 
 <section class="ftcard" id="ftrpt">
-  <h2>报告信息 <span class="fthint">打印 16 CFR 1633 阻燃测试报告用</span>
+  <h2>报告信息
     <button type="button" class="ftprt" id="ftrpt-print" data-lockok>打印报告 / 存 PDF</button></h2>
   <div class="fthead">
     <label class="ftfield"><span>报告编号</span><input data-ftr="no" placeholder="26102601"></label>
@@ -3561,7 +3561,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <section class="lcard">
       <h2>品号标准表
         <button type="button" id="lstd-add">+ 新增品号</button>
-        <button type="button" id="lstd-close">完成</button>
+        <button type="button" id="lstd-close">保存</button>
       </h2>
       <p class="lhint">密度/硬度/回弹/40%抗压/压缩这 5 个值，公差自动推：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少/抗压硬度减少默认 6%/35%，留空就用默认，填了数字就是这个品号自己的阈值——抗压硬度减少的百分比是相对这支样品自己疲劳前实测的 40% 抗压硬度算的，不是按标准值算。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。</p>
       <div class="lstdwrap">
@@ -3603,7 +3603,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <button type="button" class="recbtn" id="ld-import">导入数据</button>
       </div>
       <div class="lrecwrap" id="lrec-wrap"><table class="lrec" id="lrec-table"></table></div>
-      <p class="lhint">一批三支（上/中/下），点击「查看」载入这一批。</p>
     </section>
   </div>
 </div>
@@ -3975,7 +3974,8 @@ const ROLE = _role==="admin" ? "admin" : _role==="viewer" ? "viewer" : "qc";
 const isAdmin = () => ROLE==="admin";
 const isViewer = () => ROLE==="viewer";
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel",
-                  "#lstdbtn","#ld-import","#imatbtn","#pmatbtn","#oimpbtn"];
+                  "#lstdbtn","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
+                  "#onew"];
 const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew"];
 function applyRole(){
   if(isViewer()) VIEWER_HIDE.forEach(sel=>{ const n=$(sel); if(n) n.hidden=true; });
@@ -8179,12 +8179,13 @@ window.addEventListener("beforeprint",()=>{ if(CURRENT==="cfr1633" && FT && !$("
 window.addEventListener("afterprint",()=>{ if(FT_TITLE_BEFORE_PRINT){ document.title=FT_TITLE_BEFORE_PRINT; FT_TITLE_BEFORE_PRINT=""; } });
 
 const ftIsRptSlot = sk => sk==="ft_report" || sk.startsWith("ft_rpt");
+const FT_PHOTO_FIXED=["top","side","third"];
 function ftPhotoKeys(){
   if(!FT) return [];
   const keys=new Set(Object.keys(FT.photos).filter(k=>k.startsWith("ft_")&&!ftIsRptSlot(k)).map(k=>k.slice(3)));
-  keys.add("top"); keys.add("side");
+  FT_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
-    const order={top:0,side:1}; const oa=order[a]??2, ob=order[b]??2;
+    const order={top:0,side:1,third:2}; const oa=order[a]??3, ob=order[b]??3;
     return oa!==ob?oa-ob:(a<b?-1:a>b?1:0);
   });
 }
@@ -8252,7 +8253,7 @@ function ftBuildPhotoGrid(){
   const addBtn=$("#ft-photo-add");
   wrap.querySelectorAll(".ftpbox:not(.ftpbox-add)").forEach(el=>el.remove());
   const keys=ftPhotoKeys();
-  wrap.classList.toggle("hasx", keys.length>2);
+  wrap.classList.toggle("hasx", keys.length>FT_PHOTO_FIXED.length);
   keys.forEach(k=>{
     const box=ftMakePhotoBox(k);
     const blob=FT.photos["ft_"+k];
@@ -8638,7 +8639,7 @@ function ftDropLast(keys, keep){
   ftSetURL(k,null);
   ftBuildPhotoGrid(); ftSave();
 }
-$("#ft-photo-del").addEventListener("click",()=>ftDropLast(ftPhotoKeys(),2));
+$("#ft-photo-del").addEventListener("click",()=>ftDropLast(ftPhotoKeys(),FT_PHOTO_FIXED.length));
 $("#ft-rpt-del").addEventListener("click",()=>ftDropLast(ftRptKeys(),1));
 $("#ft-rpt-add").addEventListener("click",()=>{
   if(!FT||FT.locked) return;
@@ -11197,7 +11198,8 @@ async function saveLabStd(){
     const old=await dbGet(LAB_STD_ID);
     if(old) rec.syncedAt=old.syncedAt||0;
   }catch(e){}
-  try{ await dbPut(rec); scheduleSync(300); }catch(e){ toast(tr("标准表保存失败")); }
+  try{ await dbPut(rec); scheduleSync(300); return true; }
+  catch(e){ toast(tr("标准表保存失败")); return false; }
 }
 
 function labBlank(){
@@ -11538,7 +11540,6 @@ const I18N_ID={
   "← 返回": "← Kembali",
   "返回记录表": "Kembali ke Daftar Catatan",
   "− 减一张": "− Kurangi 1",
-  "一批三支（上/中/下），点击「查看」载入这一批。": "Satu batch 3 sampel (atas/tengah/bawah). Klik 「Lihat」 untuk membuka batch ini.",
   "上": "Atas",
   "上一张": "Foto sebelumnya",
   "下": "Bawah",
@@ -12088,7 +12089,6 @@ const I18N_ID={
   "总热释放量 THR (MJ)": "Total Pelepasan Panas THR (MJ)",
   "燃烧时间": "Waktu Pembakaran",
   "报告信息": "Info Laporan",
-  "打印 16 CFR 1633 阻燃测试报告用": "untuk mencetak laporan uji api 16 CFR 1633",
   "打印报告 / 存 PDF": "Cetak Laporan / Simpan PDF",
   "测试类别": "Kategori Uji",
   "研发筛选": "Penyaringan R&D",
@@ -12164,6 +12164,7 @@ const I18N_ID={
   "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
   "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
+  "保存": "Simpan",
   "完整型号，如 SN-2606M01523-12-Q-GJ": "Nomor model lengkap, mis. SN-2606M01523-12-Q-GJ",
   "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",
   "10542 白色针织布 300g": "10542 kain rajut putih 300g",
@@ -12443,7 +12444,12 @@ function labRenderStd(){
     }).join('')+'</tbody>';
 }
 $("#lstdbtn").addEventListener("click",labToggle("std",()=>{ labShow("std"); labRenderStd(); }));
-$("#lstd-close").addEventListener("click",()=>{ labShow("entry"); labPaintAll(); });
+$("#lstd-close").addEventListener("click",async()=>{
+  if(!await saveLabStd()) return;
+  labPaintAll(); 
+  toast(tr("已保存"));
+  await labOpenSheet();
+});
 $("#lstd-add").addEventListener("click",()=>{
   LAB_STD.push({m:"新品号",d:25,h:50,rb:40,p:110,cs:7}); labRenderStd();
 });

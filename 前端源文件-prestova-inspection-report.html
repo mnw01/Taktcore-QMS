@@ -1788,7 +1788,7 @@ table.frec-table tbody tr.draft .lockdot,
   align-items:center;justify-content:center;line-height:1}
 #cfr1633 .ftpbox.has .ftpdel{display:flex}
 #cfr1633 .ftpbox-add{border-style:dashed;cursor:pointer}
-/* 「−」默认不出现：默认那两格照片、一份报告是固定的，没什么可减。加出来的格子
+/* 「−」默认不出现：默认那三格照片、一份报告是固定的，没什么可减。加出来的格子
    一旦存在，由 ftBuildPhotoGrid / ftBuildRptGrid 在外层挂 .hasx 打开它。
    它同时带着 .ftpbox-add，所以外观跟「＋」一样，锁定时也被上面那条
    `#ftentryv.locked .ftpbox-add` 一起罩住，不用另外写一遍。 */
@@ -4554,7 +4554,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
      上面已经有的（SKU / 产品类型、测试日期、工艺要求、PHRR、THR、燃烧时间 = 自熄时间、
      合格判定）不再重复录，打印时直接取。不常变的几格带默认值，显示出来，改了才存。 -->
 <section class="ftcard" id="ftrpt">
-  <h2>报告信息 <span class="fthint">打印 16 CFR 1633 阻燃测试报告用</span>
+  <h2>报告信息
     <button type="button" class="ftprt" id="ftrpt-print" data-lockok>打印报告 / 存 PDF</button></h2>
   <div class="fthead">
     <label class="ftfield"><span>报告编号</span><input data-ftr="no" placeholder="26102601"></label>
@@ -4835,7 +4835,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <section class="lcard">
       <h2>品号标准表
         <button type="button" id="lstd-add">+ 新增品号</button>
-        <button type="button" id="lstd-close">完成</button>
+        <button type="button" id="lstd-close">保存</button>
       </h2>
       <p class="lhint">密度/硬度/回弹/40%抗压/压缩这 5 个值，公差自动推：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少/抗压硬度减少默认 6%/35%，留空就用默认，填了数字就是这个品号自己的阈值——抗压硬度减少的百分比是相对这支样品自己疲劳前实测的 40% 抗压硬度算的，不是按标准值算。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。</p>
       <div class="lstdwrap">
@@ -4878,7 +4878,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <button type="button" class="recbtn" id="ld-import">导入数据</button>
       </div>
       <div class="lrecwrap" id="lrec-wrap"><table class="lrec" id="lrec-table"></table></div>
-      <p class="lhint">一批三支（上/中/下），点击「查看」载入这一批。</p>
     </section>
   </div>
 </div>
@@ -5358,7 +5357,11 @@ const isViewer = () => ROLE==="viewer";
 /* 管理员专属的按钮：一改就影响所有人的（基础资料 / 标准表 / 覆盖式导入），
    加上删除（服务端会清空内容并把 R2 里的照片真删掉，救不回来）。 */
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel",
-                  "#lstdbtn","#ld-import","#imatbtn","#pmatbtn","#oimpbtn"];
+                  "#lstdbtn","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
+                  /* 装柜「+ 新柜」也只给管理员（用户 2026-11-16）：柜都由管理员
+                     「导入计划表」建好、同步到各台，QC 在记录表里点开导入的柜填就行；
+                     小工老是乱按「新柜」，冒出一堆空柜。 */
+                  "#onew"];
 /* 观察者还要再收掉「新建」——六个板块记录表卡片头上那颗 .recnew。
    剩下的写操作由 .locked 那套 CSS + lockGate 兜住，见 paintLockUI。 */
 const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew"];
@@ -10560,15 +10563,19 @@ window.addEventListener("beforeprint",()=>{ if(CURRENT==="cfr1633" && FT && !$("
 window.addEventListener("afterprint",()=>{ if(FT_TITLE_BEFORE_PRINT){ document.title=FT_TITLE_BEFORE_PRINT; FT_TITLE_BEFORE_PRINT=""; } });
 
 /* 两套槽位命名，必须分得开，否则报告会混进照片网格：
-     照片   ft_top / ft_side / ft_x<n>_<ts>
-     报告   ft_report（第一份，历史数据一直用这个键）/ ft_rpt<n>_<ts>（后加的） */
+     照片   ft_top / ft_side / ft_third / ft_x<n>_<ts>
+     报告   ft_report（第一份，历史数据一直用这个键）/ ft_rpt<n>_<ts>（后加的）
+   固定格从两格改成三格（用户 2026-11-16）：加的是 ft_third，排在 top/side 后、
+   加出来的 x 格前。旧记录如果早就「＋」过 x 格，第 3 格会是个空格子排在它前面 ——
+   不挪历史照片的键（挪了要重传 R2），空着就空着。 */
 const ftIsRptSlot = sk => sk==="ft_report" || sk.startsWith("ft_rpt");
+const FT_PHOTO_FIXED=["top","side","third"];
 function ftPhotoKeys(){
   if(!FT) return [];
   const keys=new Set(Object.keys(FT.photos).filter(k=>k.startsWith("ft_")&&!ftIsRptSlot(k)).map(k=>k.slice(3)));
-  keys.add("top"); keys.add("side");
+  FT_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
-    const order={top:0,side:1}; const oa=order[a]??2, ob=order[b]??2;
+    const order={top:0,side:1,third:2}; const oa=order[a]??3, ob=order[b]??3;
     return oa!==ob?oa-ob:(a<b?-1:a>b?1:0);
   });
 }
@@ -10653,8 +10660,8 @@ function ftBuildPhotoGrid(){
   const addBtn=$("#ft-photo-add");
   wrap.querySelectorAll(".ftpbox:not(.ftpbox-add)").forEach(el=>el.remove());
   const keys=ftPhotoKeys();
-  /* 只有存在「加出来的格子」时才亮「−」——— 前两格是固定的，减不得。 */
-  wrap.classList.toggle("hasx", keys.length>2);
+  /* 只有存在「加出来的格子」时才亮「−」——— 前三格是固定的，减不得。 */
+  wrap.classList.toggle("hasx", keys.length>FT_PHOTO_FIXED.length);
   keys.forEach(k=>{
     const box=ftMakePhotoBox(k);
     const blob=FT.photos["ft_"+k];
@@ -11126,7 +11133,7 @@ $("#ft-photo-add").addEventListener("click",()=>{
   ftBuildPhotoGrid();
   ftPendingSlot=k; $("#ftpick").value=""; $("#ftpick").click();
 });
-/* 「−」减掉最后一个「加出来的」格子。默认那两格照片 / 第一份报告不许减，所以
+/* 「−」减掉最后一个「加出来的」格子。默认那三格照片 / 第一份报告不许减，所以
    CSS 在没有多余格子时压根不显示它，这里再守一道。
    格子里有东西就先问一声 —— 跟装柜「最后一格里有照片，连照片一起删掉？」同一个
    规矩，别让人一按就没了。 */
@@ -11150,7 +11157,7 @@ function ftDropLast(keys, keep){
   ftSetURL(k,null);
   ftBuildPhotoGrid(); ftSave();
 }
-$("#ft-photo-del").addEventListener("click",()=>ftDropLast(ftPhotoKeys(),2));
+$("#ft-photo-del").addEventListener("click",()=>ftDropLast(ftPhotoKeys(),FT_PHOTO_FIXED.length));
 $("#ft-rpt-del").addEventListener("click",()=>ftDropLast(ftRptKeys(),1));
 /* 报告格由 ftBuildRptGrid 动态生成并逐个绑定，这里不用再静态绑一次 */
 $("#ft-rpt-add").addEventListener("click",()=>{
@@ -14684,7 +14691,8 @@ async function saveLabStd(){
     const old=await dbGet(LAB_STD_ID);
     if(old) rec.syncedAt=old.syncedAt||0;
   }catch(e){}
-  try{ await dbPut(rec); scheduleSync(300); }catch(e){ toast(tr("标准表保存失败")); }
+  try{ await dbPut(rec); scheduleSync(300); return true; }
+  catch(e){ toast(tr("标准表保存失败")); return false; }
 }
 
 /* ── a batch ──────────────────────────────────────────────────────── */
@@ -15088,7 +15096,6 @@ const I18N_ID={
   "← 返回": "← Kembali",
   "返回记录表": "Kembali ke Daftar Catatan",
   "− 减一张": "− Kurangi 1",
-  "一批三支（上/中/下），点击「查看」载入这一批。": "Satu batch 3 sampel (atas/tengah/bawah). Klik 「Lihat」 untuk membuka batch ini.",
   "上": "Atas",
   "上一张": "Foto sebelumnya",
   "下": "Bawah",
@@ -15642,7 +15649,6 @@ const I18N_ID={
   "总热释放量 THR (MJ)": "Total Pelepasan Panas THR (MJ)",
   "燃烧时间": "Waktu Pembakaran",
   "报告信息": "Info Laporan",
-  "打印 16 CFR 1633 阻燃测试报告用": "untuk mencetak laporan uji api 16 CFR 1633",
   "打印报告 / 存 PDF": "Cetak Laporan / Simpan PDF",
   "测试类别": "Kategori Uji",
   "研发筛选": "Penyaringan R&D",
@@ -15718,6 +15724,7 @@ const I18N_ID={
   "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
   "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
+  "保存": "Simpan",
   "完整型号，如 SN-2606M01523-12-Q-GJ": "Nomor model lengkap, mis. SN-2606M01523-12-Q-GJ",
   "N-2503M801-10-Q / 海绵床垫": "N-2503M801-10-Q / Kasur Busa",
   "10542 白色针织布 300g": "10542 kain rajut putih 300g",
@@ -16055,7 +16062,15 @@ function labRenderStd(){
     }).join('')+'</tbody>';
 }
 $("#lstdbtn").addEventListener("click",labToggle("std",()=>{ labShow("std"); labRenderStd(); }));
-$("#lstd-close").addEventListener("click",()=>{ labShow("entry"); labPaintAll(); });
+/* 「保存」（原来叫「完成」，用户 2026-11-16 改）：存住了才提示「已保存」并回到
+   记录表（原来回录入表）。存失败就留在这一屏，saveLabStd 已经 toast 了原因。
+   labShow 离开标准表时还会再存一次（兜别的离开路径），多写一次本地库无妨。 */
+$("#lstd-close").addEventListener("click",async()=>{
+  if(!await saveLabStd()) return;
+  labPaintAll();                 /* 录入表的判定按新标准重算，回头切过去不是旧色 */
+  toast(tr("已保存"));
+  await labOpenSheet();
+});
 $("#lstd-add").addEventListener("click",()=>{
   LAB_STD.push({m:"新品号",d:25,h:50,rb:40,p:110,cs:7}); labRenderStd();
 });
@@ -16150,7 +16165,7 @@ const LAB_VIEWS={
 let LAB_VIEW="entry";
 function labShow(view){
   /* the standards table edits LAB_STD in place, so leaving it by ANY route —
-     the 完成 button, another toolbar button, or clicking 标准表 again — has to
+     the 保存 button, another toolbar button, or clicking 标准表 again — has to
      persist. Hanging the save off the button alone lost edits. */
   if(LAB_VIEW==="std" && view!=="std") saveLabStd();
   if(view==="entry") REC_SEEN.lab=true;
