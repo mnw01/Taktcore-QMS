@@ -519,6 +519,37 @@ async function apiPutPhoto(request, env, id, slot) {
   return json({ status: "saved", size: buf.byteLength, updatedAt: now });
 }
 
+/* POST /api/photo/:id/:slot  body {fromId, fromSlot, type?}  —— 服务端复制一张照片/文件。
+   给结构图「发布」用（用户 2026-11-16）：画图服务出的 PNG/PDF 本来就在 R2 里，原来发布要
+   管理员电脑先下载 4 个文件（约 5.8 MB）再原样传回来，厂里出口 30~60 KB/s 时一次发布
+   要好几分钟，按钮灰着像卡死。现在在 R2 里直接复制，跟厂里网速无关。
+   只给管理员（发布本来就是管理员的事）；时间戳规则跟 apiPutReport / apiPutPhoto 一样：
+   超前的拒收、回 200 + clock_skew。源不存在回 404，客户端退回老路（下载再上传）。 */
+const CT_RE = /^[\w.+-]+\/[\w.+-]+$/;
+async function apiCopyPhoto(request, env, id, slot) {
+  const stamp = Number(request.headers.get("x-updated-at")) || 0;
+  const skew = stamp - Date.now();
+  if (skew > SKEW_TOL) return json({ status: "clock_skew", skewMs: skew, serverNow: Date.now() });
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const fromId = String(body.fromId || ""), fromSlot = String(body.fromSlot || "");
+  if (!ID_RE.test(fromId) || !SLOT_RE.test(fromSlot)) return json({ error: "bad_key" }, 400);
+  const src = await env.PHOTOS.get(photoKey(fromId, fromSlot));
+  if (!src) return json({ error: "source_missing" }, 404);
+  const buf = await src.arrayBuffer();
+  if (!buf.byteLength) return json({ error: "empty" }, 400);
+  const type = CT_RE.test(String(body.type || "")) ? String(body.type)
+             : (src.httpMetadata?.contentType || "image/jpeg");
+  await env.PHOTOS.put(photoKey(id, slot), buf, { httpMetadata: { contentType: type } });
+  const now = stamp || Date.now();
+  await env.DB.prepare(
+    `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,?,0)
+     ON CONFLICT(report_id,slot) DO UPDATE SET
+       updated_at=excluded.updated_at, size=excluded.size, deleted=0`
+  ).bind(id, slot, now, buf.byteLength).run();
+  return json({ status: "copied", size: buf.byteLength, updatedAt: now });
+}
+
 /* 照片写入的准入检查 —— 跟 apiPutReport 那两道同源，两条照片路径共用。
    返回 null = 放行；否则就是要直接回给客户端的那个响应。
 
@@ -764,6 +795,10 @@ export default {
         }
         if (m === "PUT") return apiPutPhoto(request, env, id, slot);
         if (m === "DELETE") return apiDeletePhoto(env, id, slot);
+        if (m === "POST") {
+          if (role !== "admin") return json({ error: "forbidden", need: "admin" }, 403);
+          return apiCopyPhoto(request, env, id, slot);
+        }
         return json({ error: "method" }, 405);
       }
 

@@ -1292,6 +1292,9 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 #ipqc .iprec-bar > .recbtn,
 #oqc .orec-bar > .recbtn,
 #lab .lrecbar > .recbtn{height:32px}
+/* 品号标准表标题里的「+ 新增品号」「保存」也用 .recbtn（用户 2026-11-16 要跟清除筛选一个样）；
+   .recbtn 是 font:inherit，在 h2 里会继承粗体，这里压回常规字重 */
+#lab .lcard > h2 > .recbtn{height:32px;font-weight:400}
 .frec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
   border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
 /* ── 记录表「查看」的 hover：五个板块统一 ─────────────────────────────
@@ -4834,8 +4837,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="lwrap">
     <section class="lcard">
       <h2>品号标准表
-        <button type="button" id="lstd-add">+ 新增品号</button>
-        <button type="button" id="lstd-close">保存</button>
+        <button type="button" class="recbtn" id="lstd-add">+ 新增品号</button>
+        <button type="button" class="recbtn" id="lstd-close">保存</button>
       </h2>
       <p class="lhint">密度/硬度/回弹/40%抗压/压缩这 5 个值，公差自动推：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少/抗压硬度减少默认 6%/35%，留空就用默认，填了数字就是这个品号自己的阈值——抗压硬度减少的百分比是相对这支样品自己疲劳前实测的 40% 抗压硬度算的，不是按标准值算。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。</p>
       <div class="lstdwrap">
@@ -9451,6 +9454,36 @@ async function enterOqc(recordId){
   paintSync(); scheduleSync(300);
 }
 
+/* ── 「−」减一格：装柜、防火共用（用户 2026-11-16）──────────────────────
+   原来一律收最后一格，最后一格有照片就问「连照片一起删掉？」。现在先减**空格**：
+   从后往前找第一个空格（本机没有、服务器上也没有），把它后面的照片依次往前挪一格，
+   再收掉最后一格；没有空格才收最后一格（有照片先问）。
+   · 槽位名不按位置的（防火加出来的 x 格），空格本身就能直接收，不用挪；
+     fixed 里的（防火固定的三格 / 第一份报告）收不得，只能靠挪。
+   · 挪格 = 照片换槽位，服务器上的槽位名就是位置，所以挪过的要重新上传（photoOps put）。
+     要挪的照片有不在本机的（别的设备拍的、还没下下来），就不挪，退回收最后一格。
+   keys：按顺序的存储槽位（防火带 ft_ 前缀）。返回 null = 取消；否则 {drop, moved}，
+   drop 是要收掉的槽位（照片 / photoOps / serverPhotos 由调用方清），rec 里挪动已经做完。 */
+function photoSlotUsed(rec,k){ return !!(rec.photos[k] || (rec.serverPhotos||{})[k]); }
+function photoDropOne(rec, keys, fixed, askText){
+  let e=-1;
+  for(let i=keys.length-1;i>=0;i--) if(!photoSlotUsed(rec,keys[i])){ e=i; break; }
+  if(e>=0 && fixed && !fixed.has(keys[e])) return {drop:keys[e], moved:false};
+  if(e>=0 && keys.slice(e+1).every(k=>rec.photos[k])){
+    for(let i=e;i<keys.length-1;i++){
+      const from=keys[i+1], to=keys[i];
+      rec.photos[to]=rec.photos[from]; rec.photoOps[to]="put";
+      if(rec.serverPhotos) delete rec.serverPhotos[to];
+      if(rec.photoAt) delete rec.photoAt[to];
+      if(rec.caps){ if(rec.caps[from]!=null) rec.caps[to]=rec.caps[from]; else delete rec.caps[to]; }
+    }
+    return {drop:keys[keys.length-1], moved:e<keys.length-1};
+  }
+  const last=keys[keys.length-1];
+  if(photoSlotUsed(rec,last) && !confirm(askText)) return null;
+  return {drop:last, moved:false};
+}
+
 /* ── 装柜检验：wiring ─────────────────────────────────────────────── */
 $("#oback").addEventListener("click",()=>{
   if($("#orec").hidden) oqcShow("rec");          /* 先退回记录表 */
@@ -9579,16 +9612,19 @@ $("#oq-photos").addEventListener("click",e=>{
   }
   const padd=e.target.closest("[data-opadd]");
   if(padd){ OR.oqc.pn[padd.dataset.opadd]++; oqcPaintPhotos(); oqcSave(); return; }
-  /* 减一张：从**最后一格**收，不动前面已经拍好的。收不到默认格数以下 ——
+  /* 减一张：先减空格（photoDropOne），没有空格才收最后一格。格数收不到默认格数以下 ——
      那几格是这个板块要求必拍的，不能让人把它删没了。 */
   const pdel=e.target.closest("[data-opdel]");
   if(pdel){
     const gk=pdel.dataset.opdel, g=OQC_PGROUPS.find(x=>x.k===gk);
     const n=OR.oqc.pn[gk]||0;
     if(!g || n<=g.n) return;
-    const k=OQ_SLOT(gk,n-1);
-    if(OR.photos[k] && !confirm(tr("最后一格里有照片，连照片一起删掉？"))) return;
-    if(OR.photos[k]){ delete OR.photos[k]; OR.photoOps[k]="del"; delete OR.serverPhotos[k]; }
+    const keys=[]; for(let i=0;i<n;i++) keys.push(OQ_SLOT(gk,i));
+    const plan=photoDropOne(OR, keys, null, tr("最后一格里有照片，连照片一起删掉？"));
+    if(!plan) return;
+    const k=plan.drop;
+    if(photoSlotUsed(OR,k) || plan.moved){ delete OR.photos[k]; OR.photoOps[k]="del"; delete OR.serverPhotos[k]; }
+    if(OR.photoAt) delete OR.photoAt[k];
     delete OR.caps[k];
     oqSetURL(k,null);
     OR.oqc.pn[gk]=n-1;
@@ -11137,10 +11173,14 @@ $("#ft-photo-add").addEventListener("click",()=>{
    CSS 在没有多余格子时压根不显示它，这里再守一道。
    格子里有东西就先问一声 —— 跟装柜「最后一格里有照片，连照片一起删掉？」同一个
    规矩，别让人一按就没了。 */
+/* 2026-11-16 起先减空格、没有空格才收最后一格，见 photoDropOne。前 keep 格是固定格。 */
 function ftDropLast(keys, keep){
   if(!FT || FT.locked || keys.length<=keep) return;
-  const k=keys[keys.length-1], sk="ft_"+k;
-  if(FT.photos[sk] && !confirm(tr("最后一格里有内容，连内容一起删掉？"))) return;
+  const sks=keys.map(k=>"ft_"+k);
+  const plan=photoDropOne(FT, sks, new Set(sks.slice(0,keep)), tr("最后一格里有内容，连内容一起删掉？"));
+  if(!plan) return;
+  if(plan.moved) ftClearURLs();            /* 挪过格，按槽位缓存的预览图对不上了，重画时重建 */
+  const sk=plan.drop, k=sk.slice(3);
   /* 无条件排删除，跟另外四处删照片的地方（成品、装柜两处、防火逐格 ✕）一致。
      原来这里想省一趟请求，拿 serverPhotos 判「服务端有过这一格」—— 判反了。
      serverPhotos **只在拉取侧写**：adoptServer 和 hydratePhotos 补问那一次。
@@ -12013,31 +12053,74 @@ $("#st-subgo").addEventListener("click",async()=>{
 
 /* 管理员：发布 = 把这条任务的图写进对应型号（按短号找，没有就新建），整套走结构图原来的
    同步路（photos + photoOps），跟手动上传一样；任务标成 published。 */
+/* 发布先走**服务端复制**（POST /api/photo/:id/:slot，用户 2026-11-16）：出图本来就在
+   服务器上，原来这里要把 4 个文件（约 5.8 MB）先下载到本机、再原样传回去，厂里出口
+   30~60 KB/s 时一次发布要好几分钟，按钮灰着像卡死。复制失败（离线 / 旧 Worker / 源不在）
+   才退回老路：下载 → 写进记录 → 走 photoOps 同步上传。
+   复制成功时本机记录**不放 photoOps**（服务器已经有了，别再传一遍）：serverPhotos 记上
+   这次的时间戳；任务那份本机已经有、而且是最新的，就顺手拷过来，没有就删掉旧图，
+   stBlob 打开时按 serverPhotos 去下。 */
+const stCtOf = s => /_pdf$/.test(s) ? "application/pdf" : "image/png";
+async function stPubCopy(job, rec, slots, stamp){
+  if(!SYNC.enabled) return false;
+  const got={};
+  try{
+    for(const s of slots){
+      const r=await (await api("/api/photo/"+encodeURIComponent(rec.id)+"/"+encodeURIComponent(s), {
+        method:"POST",
+        headers:{"content-type":"application/json","x-updated-at":String(stamp)},
+        body:JSON.stringify({fromId:job.id, fromSlot:s, type:stCtOf(s)})
+      })).json();
+      if(r.status!=="copied") return false;
+      got[s]=r;
+    }
+  }catch(e){ console.warn("struct publish copy", e); return false; }
+  rec.serverPhotos=rec.serverPhotos||{}; rec.photoAt=rec.photoAt||{};
+  for(const s of slots){
+    rec.serverPhotos[s]={updatedAt:got[s].updatedAt, size:got[s].size};
+    delete rec.photoOps[s];
+    const jb=(job.photos||{})[s], jat=(job.photoAt||{})[s], jsv=(job.serverPhotos||{})[s];
+    if(jb && (!jsv || (jat!=null && (jsv.updatedAt||0)<=jat))){
+      rec.photos[s]=new Blob([jb],{type:stCtOf(s)}); rec.photoAt[s]=got[s].updatedAt;
+    }else{
+      delete rec.photos[s]; delete rec.photoAt[s];
+    }
+  }
+  rec.photosChecked=true;
+  return true;
+}
 $("#st-pub").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
-  const btn=$("#st-pub"); btn.disabled=true;
+  const btn=$("#st-pub"), label=btn.textContent; btn.disabled=true; btn.textContent=tr("发布中…");
   try{
     const job=await dbGet(ST.id), j=stJobOf(job);
     const slots=[...stSlots(job)].filter(s=>/^st_/.test(s));
     if(!slots.length) return;
-    const blobs={};
-    for(const s of slots){
-      const b=await stBlob(job.id, s);
-      if(!b){ toast(tr("有文件还没下载到这台设备，联网后再发布。")); return; }
-      blobs[s]=b;
-    }
     const model=j.model || stModel(job), k=stCode(model);
     const hit=(await stLoadType("struct")).find(r=>stCode(stModel(r))===k);
     const rec=(hit && await dbGet(hit.id)) || stBlank(model);
     rec.fields.model=model; rec.fields.itemNo=model;
+    const stamp=Date.now();
     let kind=stKindOfConstruction(j.construction);
-    if(!kind){ const pdf=slots.find(s=>/_pdf$/.test(s)); if(pdf) kind=(await stPdfInfo(blobs[pdf])).kind; }
-    if(kind) rec.fields.kind=kind;
-    for(const s of slots){
-      rec.photos[s]=new Blob([blobs[s]],{type:/_pdf$/.test(s) ? "application/pdf" : "image/png"});
-      rec.photoOps[s]="put";
+    if(!await stPubCopy(job, rec, slots, stamp)){
+      const blobs={};
+      for(const s of slots){
+        const b=await stBlob(job.id, s);
+        if(!b){ toast(tr("有文件还没下载到这台设备，联网后再发布。")); return; }
+        blobs[s]=b;
+      }
+      if(!kind){ const pdf=slots.find(s=>/_pdf$/.test(s)); if(pdf) kind=(await stPdfInfo(blobs[pdf])).kind; }
+      for(const s of slots){
+        rec.photos[s]=new Blob([blobs[s]],{type:stCtOf(s)});
+        rec.photoOps[s]="put";
+      }
+    }else if(!kind){
+      /* 结构类型认不出时原来读 PDF 判；复制路径只在 PDF 本机就有时才读，不为它去下 1.7 MB */
+      const pdf=slots.find(s=>/_pdf$/.test(s) && rec.photos[s]);
+      if(pdf) kind=(await stPdfInfo(rec.photos[pdf])).kind;
     }
-    rec.updatedAt=Date.now();
+    if(kind) rec.fields.kind=kind;
+    rec.updatedAt=stamp;
     await dbPut(rec);
     const cur=await dbGet(job.id);
     cur.structjob=Object.assign({}, stJobOf(cur), { status:"published", publishedAt:Date.now(), publishedTo:rec.id });
@@ -12046,7 +12129,7 @@ $("#st-pub").addEventListener("click",async()=>{
     scheduleSync(300);
     toast((LANG==="id" ? "Diterbitkan: " : "已发布：")+model);
     ST=null; stShow("rec"); await stRender();
-  }finally{ btn.disabled=false; }
+  }finally{ btn.disabled=false; btn.textContent=label; }
 });
 $("#st-approve").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
@@ -15705,6 +15788,7 @@ const I18N_ID={
   "至少选一种语言": "Pilih minimal satu bahasa",
   "没有要画的工作表": "Tidak ada sheet yang perlu digambar",
   "有文件还没下载到这台设备，联网后再发布。": "Ada file yang belum terunduh ke perangkat ini, terbitkan setelah online.",
+  "发布中…": "Menerbitkan…",
   "写一句哪里要改": "Tulis apa yang perlu diubah",
   "已重新排队": "Sudah masuk antrean lagi",
   "批准生成": "Setujui & Buat",

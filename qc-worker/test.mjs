@@ -37,7 +37,8 @@ const PHOTOS = {
   async get(key) {
     const o = store.get(key);
     if (!o) return null;
-    return { body: o.buf, httpEtag: '"x"', httpMetadata: { contentType: o.ct } };
+    return { body: o.buf, httpEtag: '"x"', httpMetadata: { contentType: o.ct },
+             arrayBuffer: async () => o.buf.buffer.slice(o.buf.byteOffset, o.buf.byteOffset + o.buf.byteLength) };
   },
   async delete(key) { store.delete(key); },
   async list({ prefix }) {
@@ -664,6 +665,28 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
   ok("QC 写心跳 → 403", (await putJ(QC, "struct-agent", "structagent", { structagent: { at: 1 } })).status === 403);
   ok("QC 把任务改成别的类型 → 403", (await putJ(QC, "job-1", "ipqc", { fields: {} })).status === 403);
   ok("QC 写普通记录照旧 → 200", (await putJ(QC, "plain-2", "ipqc", { fields: {} })).status === 200);
+  /* 发布：服务端把任务上的出图复制到结构图记录（用户 2026-11-16：原来下载再上传，厂里网慢要几分钟） */
+  {
+    await photoJ(AG, "job-1", "st_zh_pdf");
+    const cp = (h, to, slot, body, stamp = ++t) => hitJ("/api/photo/" + to + "/" + slot, {
+      method: "POST", headers: { "content-type": "application/json", "x-updated-at": String(stamp), ...h },
+      body: JSON.stringify(body) });
+    const r1 = await cp(AD, "st-rec-1", "st_zh_pdf", { fromId: "job-1", fromSlot: "st_zh_pdf", type: "application/pdf" });
+    const j1 = await r1.json();
+    ok("管理员服务端复制 → copied", r1.status === 200 && j1.status === "copied" && j1.size === 2, JSON.stringify(j1));
+    const g = await hitJ("/api/photo/st-rec-1/st_zh_pdf", { headers: AD });
+    ok("复制出来的文件能读、类型按传的", g.status === 200 && g.headers.get("content-type") === "application/pdf");
+    const row = db.prepare("SELECT updated_at,size,deleted FROM photos WHERE report_id='st-rec-1' AND slot='st_zh_pdf'").get();
+    ok("photos 行用客户端时间戳", row && row.updated_at === j1.updatedAt && row.size === 2 && row.deleted === 0);
+    ok("QC 复制 → 403", (await cp(QC, "st-rec-1", "st_zh_pdf", { fromId: "job-1", fromSlot: "st_zh_pdf" })).status === 403);
+    ok("画图服务复制 → 403", (await cp(AG, "st-rec-1", "st_zh_pdf", { fromId: "job-1", fromSlot: "st_zh_pdf" })).status === 403);
+    ok("观察者复制 → 403", (await cp(VW, "st-rec-1", "st_zh_pdf", { fromId: "job-1", fromSlot: "st_zh_pdf" })).status === 403);
+    ok("源不存在 → 404", (await cp(AD, "st-rec-1", "st_id_pdf", { fromId: "job-1", fromSlot: "nope" })).status === 404);
+    ok("源键不合法 → 400", (await cp(AD, "st-rec-1", "st_id_pdf", { fromId: "../x", fromSlot: "a" })).status === 400);
+    const sk = await (await cp(AD, "st-rec-1", "st_zh_img", { fromId: "job-1", fromSlot: "st_zh_pdf" }, Date.now() + 3600e3)).json();
+    ok("时间戳超前 → clock_skew，不写", sk.status === "clock_skew" &&
+       !db.prepare("SELECT 1 FROM photos WHERE report_id='st-rec-1' AND slot='st_zh_img'").get());
+  }
   ok("管理员发布（改任务）→ 200", (await putJ(AD, "job-1", "structjob", job("published"))).status === 200);
   ok("管理员删任务 → 200", (await hitJ("/api/report/job-1", { method: "DELETE", headers: AD })).status === 200);
   /* 没配密钥时根本没有 agent 这个角色 */
