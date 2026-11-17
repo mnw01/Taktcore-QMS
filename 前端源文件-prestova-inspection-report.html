@@ -3092,6 +3092,12 @@ table.frec-table tbody tr.draft .lockdot,
 /* 下载失败那句是个按钮，点了重下（用户 2026-11-16：跟照片格的「加载失败，请重试」一致） */
 #struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
 #struct .ststage button.stmsg:hover{color:var(--accent)}
+/* 生成任务列表底下「还有 N 条较早的已完成任务，点击显示」 */
+#struct .stjob-more td{text-align:center;padding:8px 6px;background:transparent}
+#struct .stjob-more button{border:0;background:transparent;font:inherit;font-size:12.5px;
+  color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
+#struct .stjob-more button:hover{background:var(--accent-soft)}
+#struct .stjob-more button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
 #struct .frec-wrap{min-height:0}
@@ -11711,7 +11717,8 @@ async function stRender(){
       '<td class="stmodel">'+esc(stModel(r))+'</td>'+
       '<td class="stkind">'+esc(stKindLabel(stKind(r)))+'</td>'+
       langs.map(cell).join("")+
-      '<td>'+esc(fmtD(new Date(r.updatedAt||0)))+'</td>'+
+      /* 带时分（用户 2026-11-17），跟生成任务列表的提交时间同一个格式 */
+      '<td>'+esc(r.updatedAt ? fmtDT(r.updatedAt) : "")+'</td>'+
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
   $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th><th>类型</th>'+
@@ -11905,15 +11912,22 @@ async function stAgentPaint(){
   }
 }
 
+/* 较早的已完成任务展开了没有（列表底下那行「还有 N 条…点击显示」，用户 2026-11-17） */
+let ST_JOB_OLD=false;
 async function stJobsRender(){
   const card=$("#stjobs"); if(!card) return;
   const jobs=await stLoadType("structjob");
-  /* 还在走流程的、失败的一直列着；做完的（发布 / 已有）只留 3 天 */
+  /* 还在走流程的、失败的一直列着；做完的（发布 / 已有）最后一次变动（发布 / 重画）后只留 3 天，
+     再早的收起来，列表底下给一行「还有 N 条较早的已完成任务，点击显示」—— 用户 2026-11-17
+     以为任务少了一半，其实只是收起来了。收起不是删除，记录都还在。 */
   const since=Date.now()-3*864e5;
   const q=($("#stjob-q").value||"").trim().toLowerCase();
   const hit=r=>{ const j=stJobOf(r); return !q || [stJobTitle(r), j.sheet, j.srcName].some(x=>String(x||"").toLowerCase().includes(q)); };
-  /* 平时做完的只留 3 天；按型号搜的时候不限，旧任务也要找得到 */
-  const rows=jobs.filter(hit).filter(r=>{ const st=stJobOf(r).status; return q || ST_JOB_ACTIVE.includes(st) || st==="failed" || (r.updatedAt||0)>since; })
+  const isOld=r=>{ const st=stJobOf(r).status; return !ST_JOB_ACTIVE.includes(st) && st!=="failed" && (r.updatedAt||0)<=since; };
+  /* 按型号搜的时候不收，旧任务也要找得到 */
+  const matched=jobs.filter(hit);
+  const oldN = q ? 0 : matched.filter(isOld).length;
+  const rows=matched.filter(r=>q || ST_JOB_OLD || !isOld(r))
                  .sort((a,b)=>(stJobOf(b).at||b.updatedAt||0)-(stJobOf(a).at||a.updatedAt||0));
   /* 观察者也一直看得到这张卡片（用户 2026-10-27：「观察者也能看到生图任务，但是不能操作」），
      只是没有提交按钮、点进去没有发布 / 重画 / 删除；空的时候不提示去提交 */
@@ -11934,7 +11948,14 @@ async function stJobsRender(){
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
   $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
-    (body || '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>')+'</tbody>';
+    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>'))+
+    (oldN ? '<tr class="stjob-more"><td colspan="7"><button type="button" id="stjob-more">'+
+      esc(LANG==="id"
+        ? (ST_JOB_OLD ? "Sembunyikan "+oldN+" tugas selesai yang lebih lama" : "Masih ada "+oldN+" tugas selesai yang lebih lama, klik untuk tampilkan")
+        : (ST_JOB_OLD ? "收起 "+oldN+" 条较早的已完成任务" : "还有 "+oldN+" 条较早的已完成任务，点击显示"))+
+      '</button></td></tr>' : '')+'</tbody>';
+  const more=$("#stjob-more");
+  if(more) more.addEventListener("click",()=>{ ST_JOB_OLD=!ST_JOB_OLD; stJobsRender(); });
   await stAgentPaint();
 }
 
