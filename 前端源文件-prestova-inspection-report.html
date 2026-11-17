@@ -3092,7 +3092,7 @@ table.frec-table tbody tr.draft .lockdot,
 /* 下载失败那句是个按钮，点了重下（用户 2026-11-16：跟照片格的「加载失败，请重试」一致） */
 #struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
 #struct .ststage button.stmsg:hover{color:var(--accent)}
-/* 生成任务列表底下「还有 N 条较早的已完成任务，点击显示」 */
+/* 生成任务列表底下「N 条已完成任务，点击显示」 */
 #struct .stjob-more td{text-align:center;padding:8px 6px;background:transparent}
 #struct .stjob-more button{border:0;background:transparent;font:inherit;font-size:12.5px;
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
@@ -11912,13 +11912,13 @@ async function stAgentPaint(){
   }
 }
 
-/* 较早的已完成任务展开了没有（列表底下那行「还有 N 条…点击显示」，用户 2026-11-17） */
+/* 收起的已完成任务展开了没有（列表底下那行「N 条已完成任务，点击显示」，用户 2026-11-17 定的原话） */
 let ST_JOB_OLD=false;
 async function stJobsRender(){
   const card=$("#stjobs"); if(!card) return;
   const jobs=await stLoadType("structjob");
   /* 还在走流程的、失败的一直列着；做完的（发布 / 已有）最后一次变动（发布 / 重画）后只留 3 天，
-     再早的收起来，列表底下给一行「还有 N 条较早的已完成任务，点击显示」—— 用户 2026-11-17
+     再早的收起来，列表底下给一行「N 条已完成任务，点击显示」（用户给的原话，别加字）—— 用户 2026-11-17
      以为任务少了一半，其实只是收起来了。收起不是删除，记录都还在。 */
   const since=Date.now()-3*864e5;
   const q=($("#stjob-q").value||"").trim().toLowerCase();
@@ -11951,8 +11951,8 @@ async function stJobsRender(){
     (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>'))+
     (oldN ? '<tr class="stjob-more"><td colspan="7"><button type="button" id="stjob-more">'+
       esc(LANG==="id"
-        ? (ST_JOB_OLD ? "Sembunyikan "+oldN+" tugas selesai yang lebih lama" : "Masih ada "+oldN+" tugas selesai yang lebih lama, klik untuk tampilkan")
-        : (ST_JOB_OLD ? "收起 "+oldN+" 条较早的已完成任务" : "还有 "+oldN+" 条较早的已完成任务，点击显示"))+
+        ? (ST_JOB_OLD ? "Sembunyikan "+oldN+" tugas selesai" : oldN+" tugas selesai, klik untuk tampilkan")
+        : (ST_JOB_OLD ? "收起 "+oldN+" 条已完成任务" : oldN+" 条已完成任务，点击显示"))+
       '</button></td></tr>' : '')+'</tbody>';
   const more=$("#stjob-more");
   if(more) more.addEventListener("click",()=>{ ST_JOB_OLD=!ST_JOB_OLD; stJobsRender(); });

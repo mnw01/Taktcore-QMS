@@ -9277,8 +9277,8 @@ async function stJobsRender(){
     (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>'))+
     (oldN ? '<tr class="stjob-more"><td colspan="7"><button type="button" id="stjob-more">'+
       esc(LANG==="id"
-        ? (ST_JOB_OLD ? "Sembunyikan "+oldN+" tugas selesai yang lebih lama" : "Masih ada "+oldN+" tugas selesai yang lebih lama, klik untuk tampilkan")
-        : (ST_JOB_OLD ? "收起 "+oldN+" 条较早的已完成任务" : "还有 "+oldN+" 条较早的已完成任务，点击显示"))+
+        ? (ST_JOB_OLD ? "Sembunyikan "+oldN+" tugas selesai" : oldN+" tugas selesai, klik untuk tampilkan")
+        : (ST_JOB_OLD ? "收起 "+oldN+" 条已完成任务" : oldN+" 条已完成任务，点击显示"))+
       '</button></td></tr>' : '')+'</tbody>';
   const more=$("#stjob-more");
   if(more) more.addEventListener("click",()=>{ ST_JOB_OLD=!ST_JOB_OLD; stJobsRender(); });
