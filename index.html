@@ -9250,7 +9250,7 @@ let ST_JOB_OLD=false;
 async function stJobsRender(){
   const card=$("#stjobs"); if(!card) return;
   const jobs=await stLoadType("structjob");
-  const since=Date.now()-3*864e5;
+  const since=Date.now()-1*864e5;
   const q=($("#stjob-q").value||"").trim().toLowerCase();
   const hit=r=>{ const j=stJobOf(r); return !q || [stJobTitle(r), j.sheet, j.srcName].some(x=>String(x||"").toLowerCase().includes(q)); };
   const isOld=r=>{ const st=stJobOf(r).status; return !ST_JOB_ACTIVE.includes(st) && st!=="failed" && (r.updatedAt||0)<=since; };
