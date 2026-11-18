@@ -5717,11 +5717,18 @@ mount($("#grid2"),PHOTOS_2);
    不显示百分比：照片平均 160~450 KB，网慢时一张也就几秒到十几秒，百分比跳不了几下；
    要做还得把 api() 改成流式读，不值。 */
 const PHOTO_LOADING=new Set();          /* "记录id|槽位"，hydratePhotos 维护 */
+const PHOTO_FAILED=new Set();           /* "记录id|槽位"，这一轮真的下失败了才进来 */
 const PHOTO_LIST_AT=new Map();          /* 记录id -> 上次向服务器要照片清单的时间，hydratePhotos 用 */
+/* 「加载失败」只给**真的下失败过**的格子。原来是「服务器有、本机没有、又不在下载队列里」就判失败
+   —— 打开记录那一刻格子先画出来，hydratePhotos 还在等照片清单（2026-11-18 起每次打开都问），
+   还没排进队列，于是先闪一下「加载失败，请重试」才变「加载中…」（用户 2026-11-18 在防火看到的）。
+   没下过、正要下的，一律算「加载中…」。 */
 function photoWait(rec, slot){
   if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
-  if(PHOTO_LOADING.has(rec.id+"|"+slot)) return "loading";
-  return (rec.serverPhotos||{})[slot] ? "missing" : "";
+  const k=rec.id+"|"+slot;
+  if(PHOTO_LOADING.has(k)) return "loading";
+  if(PHOTO_FAILED.has(k)) return "missing";
+  return (rec.serverPhotos||{})[slot] ? "loading" : "";
 }
 function paintPhotoWait(box, rec, slot){
   const st=photoWait(rec, slot);
@@ -14286,7 +14293,7 @@ async function hydratePhotos(id){
   }
   if(!want.length) return;
   /* 要下的格子先全标「加载中…」（一张一张下，后面的也在等），每下完 / 下失败一格就重画那一格 */
-  want.forEach(s=>{ PHOTO_LOADING.add(id+"|"+s); photoRepaint(id, s); });
+  want.forEach(s=>{ PHOTO_FAILED.delete(id+"|"+s); PHOTO_LOADING.add(id+"|"+s); photoRepaint(id, s); });
   /* 下载到本地这个小袋子里，别往开头那份快照上贴 —— 见下面 patchRec 的说明。 */
   const got={};
   for(const slot of want){
@@ -14301,7 +14308,7 @@ async function hydratePhotos(id){
       if(R  && R.id===id  && !R.photoOps[slot]){  R.photos[slot]=got[slot];  paintSlot(slot); }
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
-    }catch(e){ /* leave it for the next open */ }
+    }catch(e){ PHOTO_FAILED.add(id+"|"+slot); /* 显示「加载失败，请重试」；下次打开 / 点一下再下 */ }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
   if(Object.keys(got).length){

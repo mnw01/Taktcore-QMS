@@ -4248,11 +4248,14 @@ mount($("#grid2"),PHOTOS_2);
 });
 
 const PHOTO_LOADING=new Set(); 
+const PHOTO_FAILED=new Set(); 
 const PHOTO_LIST_AT=new Map(); 
 function photoWait(rec, slot){
   if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
-  if(PHOTO_LOADING.has(rec.id+"|"+slot)) return "loading";
-  return (rec.serverPhotos||{})[slot] ? "missing" : "";
+  const k=rec.id+"|"+slot;
+  if(PHOTO_LOADING.has(k)) return "loading";
+  if(PHOTO_FAILED.has(k)) return "missing";
+  return (rec.serverPhotos||{})[slot] ? "loading" : "";
 }
 function paintPhotoWait(box, rec, slot){
   const st=photoWait(rec, slot);
@@ -10947,7 +10950,7 @@ async function hydratePhotos(id){
     await patchRec(id, cur=>{ cur.photoAt = Object.assign(cur.photoAt||{}, backfill); });
   }
   if(!want.length) return;
-  want.forEach(s=>{ PHOTO_LOADING.add(id+"|"+s); photoRepaint(id, s); });
+  want.forEach(s=>{ PHOTO_FAILED.delete(id+"|"+s); PHOTO_LOADING.add(id+"|"+s); photoRepaint(id, s); });
   const got={};
   for(const slot of want){
     try{
@@ -10956,7 +10959,7 @@ async function hydratePhotos(id){
       if(R  && R.id===id  && !R.photoOps[slot]){  R.photos[slot]=got[slot];  paintSlot(slot); }
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
-    }catch(e){  }
+    }catch(e){ PHOTO_FAILED.add(id+"|"+slot);  }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
   if(Object.keys(got).length){
