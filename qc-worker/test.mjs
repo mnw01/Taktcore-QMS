@@ -377,6 +377,25 @@ console.log("\n— 提交锁定：只有管理员能改已锁的记录 —");
      (await photo(adC, "PUT", "lk-ph", "shot1")).status === 200);
   ok("看照片不受锁影响（只读动作，锁定后仍要能查看）",
      (await photo(qcC, "GET", "lk-ph", "shot1")).status === 200);
+
+  /* 补传（用户 2026-11-18）：网慢时「提交并锁定」先到、照片后到，原来一律 403、客户端
+     永远重传。现在：提交之前拍的（时间戳 ≤ 记录版本）补进空格；已有的格不覆盖、回 kept 让
+     客户端停；提交之后拍的照旧 403。lk-ph 是管理员在 updatedAt=1000 时锁的。 */
+  const photoAt = (c, slot, at, body = "yy") => hitL("/api/photo/lk-ph/" + slot, {
+    method: "PUT", ...as(c, { "content-type": "image/jpeg", "x-updated-at": String(at) }), body: Buffer.from(body) });
+  const fill = await photoAt(qcC, "shot2", 1000);
+  ok("QC 补传提交前拍的、空着的格 → 200 saved", fill.status === 200 && (await fill.json()).status === "saved");
+  ok("补传的照片真的写进去了",
+     !!db.prepare("SELECT 1 FROM photos WHERE report_id='lk-ph' AND slot='shot2' AND deleted=0").get());
+  const kept = await photoAt(qcC, "shot1", 900, "zzzz");
+  const kj = await kept.json();
+  ok("QC 往已有照片的格补传 → 200 kept（让客户端停止重传）", kept.status === 200 && kj.status === "kept", JSON.stringify(kj));
+  ok("已有的照片没被覆盖",
+     db.prepare("SELECT size FROM photos WHERE report_id='lk-ph' AND slot='shot1'").get().size === 1 &&
+     store.get("lk-ph/shot1.jpg").buf.length === 1);
+  const late = await photoAt(qcC, "shot3", 1001);
+  ok("提交之后才拍的（时间戳更晚）→ 403", late.status === 403 && (await late.json()).error === "locked");
+  ok("QC 删补传上去的照片 → 仍然 403", (await photo(qcC, "DELETE", "lk-ph", "shot2")).status === 403);
   /* 配置记录光看 id（__ 打头）就判得出来，库里还没这一行也拦得住 */
   ok("QC 往配置记录传照片 → 403",
      (await photo(qcC, "PUT", "__labstd", "shot1")).status === 403);

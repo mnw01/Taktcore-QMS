@@ -560,12 +560,31 @@ async function apiCopyPhoto(request, env, id, slot) {
    看不出改过。
    记录不存在时放行：pushOne 是先推记录再传照片，但记录那次可能被 clock_skew 挡下
    （那一支不 return，照片照传），这时库里还没有这一行 —— 照收，跟以前一样。 */
-async function photoGate(env, id, role) {
+/* 已锁定记录的**补传**（用户 2026-11-18）：
+   QC 拍完封柜照马上「提交并锁定」，网慢时照片还没传完，锁定先到了服务器 —— 剩下的照片
+   一律 403，客户端当暂时失败每轮重传、永远被拒（实测 24h 照片闸 16.8 万次、真写进去 2,539 张；
+   最近一周已提交的装柜大多缺封柜最后两张，KOCU4314705 43 格装柜过程一张都没有）。
+   照片还在 QC 设备上，规则放开一点让它们传上来，**证据照规则不变**：
+     · PUT 到一个服务器上还**空着**的格子，且照片时间戳（x-updated-at）不晚于记录现在的版本
+       （= 提交之前拍的）→ 放行，照常写。
+     · 那一格服务器上**已经有**照片 → 不覆盖，回 200 + status "kept"（带服务器那张的版本），
+       客户端当作传完、清掉待传标记，不再重传。回 403 的话它会永远重传。
+     · 提交之后才拍的（时间戳更晚）、以及 DELETE → 照旧 403，只有管理员能动。 */
+async function photoGate(env, id, role, slot, method, stamp) {
   if (role === "admin") return null;
-  const cur = await env.DB.prepare("SELECT type, locked FROM reports WHERE id=?").bind(id).first();
+  const cur = await env.DB.prepare("SELECT type, locked, updated_at FROM reports WHERE id=?").bind(id).first();
   /* 配置记录光看 id 就判得出来（__ 打头），所以库里还没这一行也拦得住 */
   if (isConfigRecord(id, cur ? cur.type : "")) return json({ error: "forbidden", need: "admin" }, 403);
-  if (cur && cur.locked) return json({ error: "locked", need: "admin" }, 403);
+  if (cur && cur.locked) {
+    if (method === "PUT" && stamp && stamp <= Number(cur.updated_at)) {
+      const have = await env.DB.prepare(
+        "SELECT updated_at, size FROM photos WHERE report_id=? AND slot=? AND deleted=0"
+      ).bind(id, slot).first();
+      if (!have) return null;                                   /* 空格子：补传 */
+      return json({ status: "kept", updatedAt: Number(have.updated_at), size: have.size });
+    }
+    return json({ error: "locked", need: "admin" }, 403);
+  }
   return null;
 }
 
@@ -790,7 +809,7 @@ export default {
         if (m === "PUT" || m === "DELETE") {
           const jg = await jobGatePhoto(env, id, slot, role, m);
           if (jg) return jg;
-          const gate = await photoGate(env, id, role);
+          const gate = await photoGate(env, id, role, slot, m, Number(request.headers.get("x-updated-at")) || 0);
           if (gate) return gate;
         }
         if (m === "PUT") return apiPutPhoto(request, env, id, slot);

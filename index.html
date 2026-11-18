@@ -4248,6 +4248,7 @@ mount($("#grid2"),PHOTOS_2);
 });
 
 const PHOTO_LOADING=new Set(); 
+const PHOTO_LIST_AT=new Map(); 
 function photoWait(rec, slot){
   if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
   if(PHOTO_LOADING.has(rec.id+"|"+slot)) return "loading";
@@ -10919,12 +10920,16 @@ async function hydratePhotos(id){
   photoOpenedMark(id); 
   if(!SYNC.enabled) return;
   const rec = await dbGet(id); if(!rec) return;
-  if(!rec.photosChecked){
+  const fresh = PHOTO_LIST_AT.get(id), now = Date.now();
+  if(!rec.photosChecked || !fresh || now-fresh>10000){
     try{
+      PHOTO_LIST_AT.set(id, now);
       const full = await (await api("/api/report/"+encodeURIComponent(id))).json();
-      rec.serverPhotos = photosOf(full.photos);
+      const sp = photosOf(full.photos);
+      const same = rec.photosChecked && JSON.stringify(sp)===JSON.stringify(rec.serverPhotos||{});
+      rec.serverPhotos = sp;
       rec.photosChecked = true;
-      await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
+      if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
       [R,OR,FT].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
     }catch(e){  }
   }
