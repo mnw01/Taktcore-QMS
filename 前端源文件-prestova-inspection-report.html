@@ -630,7 +630,6 @@ input,textarea,button,select{font:inherit;color:inherit}
    lets the photo render at its natural aspect and blow through the cell. */
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
 .pimg.has img{display:block}
-.pimg.drag{border-color:var(--accent);background:var(--accent-soft)}
 /* 空格子上下分两半：上面拍照、下面相册。**必须是两个 input** ——
    带 capture 的只能单选，带 multiple 的在安卓 Chrome 上没有相机项，
    一个 input 两头占不了。 */
@@ -753,13 +752,6 @@ input,textarea,button,select{font:inherit;color:inherit}
 }
 .pimg.has .pfit{display:block}
 .pimg.cover img{object-fit:cover}
-/* whole-page drop target */
-body.dropping::after{
-  content:"Drop photos to fill empty slots";position:fixed;inset:0;z-index:70;
-  background:color-mix(in srgb,var(--accent) 16%,transparent);
-  border:3px dashed var(--accent);color:var(--accent);
-  display:grid;place-items:center;font-size:17px;font-weight:600;pointer-events:none;
-}
 /* no bottom margin + a definite height: the caption then centres between the
    rule above it and the cell border below, instead of hugging the rule */
 .pcap{
@@ -959,7 +951,6 @@ body.dropping::after{
     font-variant-numeric:tabular-nums;min-height:8.2mm;background:var(--accent-soft)}
   /* #oqc 本身不能整块藏——装柜检验的打印件（.oqsheet）就在它里面。它自己的
      @media print 段落负责把录入屏/记录表/选择器藏掉、只留 .oqsheet。 */
-  body.dropping::after{display:none!important}
   .wrap{padding:0;gap:0;display:block}
   /* Each sheet is exactly one printable page tall and lays itself out as a
      flex column, so the photo grid (p1) and the checklist (p2) absorb the
@@ -5672,15 +5663,8 @@ function slotNode(key,defCap,opts){
     R.photoOps[key]="del"; delete R.serverPhotos[key];
     paintSlot(key); save();
   });
-  box.addEventListener("dragover",e=>{e.preventDefault();box.classList.add("drag");});
-  box.addEventListener("dragleave",()=>box.classList.remove("drag"));
-  box.addEventListener("drop",e=>{
-    e.preventDefault(); e.stopPropagation(); box.classList.remove("drag");
-    document.body.classList.remove("dropping");
-    if(DRAG_INSIDE || !fqcTakesPhotos()) return;   /* 页面里拖起来的图片不算上传 */
-    const fs=e.dataTransfer && e.dataTransfer.files;
-    if(fs && fs.length) distribute(fs,key);
-  });
+  /* 拖拽添加照片已去掉（用户 2026-11-19：成品跟装柜一样只用拍照 / 相册，拖放只留防火那种）。
+     拖到格子上松手由下面 window 那层 preventDefault 兜住，浏览器不会跳去打开图片。 */
   const fl=$(".pflag",s);
   if(fl) fl.addEventListener("click",()=>{ R.flags[key]=!R.flags[key]; paintSlot(key); save(); });
   return s;
@@ -5988,36 +5972,21 @@ async function ingest(key,file,quiet){
   }catch(e){ toast(tr("照片处理失败 —— 再试一次")); }
 }
 
-/* Without these, a photo dropped slightly off-target makes the browser
-   navigate to the image file and abandon the form. */
-/* 2026-10-30 用户报：在网站里点住一张图一拉，就被加进了成品检验的照片格。两个漏洞：
-     · 这几个监听挂在 window 上、不看当前在哪一屏 —— 在结构示意图、别的板块、成品记录表
-       上松手，照样塞进成品当前那份报告（锁定的、观察者的也塞）；
-     · Chrome 里拖页面上的 <img> 也带一个「Files」，跟从文件夹拖进来的分不出来。
-   所以：只有成品报告页开着、没锁、不是观察者才收；页面里自己拖起来的（dragstart 只在
-   页内拖动时触发）一律不当上传。拖到别处松手仍要 preventDefault，免得浏览器跳去打开图片。 */
+/* 拖文件到页面上：**一律不收**，只拦住浏览器默认动作。
+   用户 2026-11-19：成品去掉拖拽添加照片（跟装柜一样），只保留防火格子上的拖放
+   （ftBindPhotoBox 自己的 drop，不经过这里）。原来这里会把拖到页面任意处的照片自动
+   填进成品空格，还盖一层「Drop photos to fill empty slots」。
+   preventDefault 必须留着：少了它，拖偏了松手浏览器会跳去打开那张图，正在填的表单
+   （防火页也一样）整页丢掉。
+   DRAG_INSIDE：页面里自己拖起来的图（dragstart 只在页内拖动时触发）不当上传 —— 防火那段还在用。 */
 let DRAG_INSIDE=false;
 document.addEventListener("dragstart",()=>{ DRAG_INSIDE=true; });
 document.addEventListener("dragend",()=>{ DRAG_INSIDE=false; });
 const fqcTakesPhotos = () => !$("#mod").hidden && !$(".wrap").hidden && !isViewer() && !(R && R.locked);
-let dragDepth=0;
-window.addEventListener("dragenter",e=>{
-  if(DRAG_INSIDE || !fqcTakesPhotos()) return;
-  if(!e.dataTransfer || [...e.dataTransfer.types].indexOf("Files")<0) return;
-  e.preventDefault(); dragDepth++; document.body.classList.add("dropping");
-});
 window.addEventListener("dragover",e=>{
   if(e.dataTransfer && [...e.dataTransfer.types].indexOf("Files")>=0) e.preventDefault();
 });
-window.addEventListener("dragleave",()=>{
-  if(--dragDepth<=0){ dragDepth=0; document.body.classList.remove("dropping"); }
-});
-window.addEventListener("drop",e=>{
-  e.preventDefault(); dragDepth=0; document.body.classList.remove("dropping");
-  if(DRAG_INSIDE || !fqcTakesPhotos()) return;
-  const fs=e.dataTransfer && e.dataTransfer.files;
-  if(fs && fs.length) distribute(fs,null);   // slot-level handler stops propagation
-});
+window.addEventListener("drop",e=>{ e.preventDefault(); });
 
 /* Paste a screenshot or copied image straight into a slot */
 window.addEventListener("paste",e=>{
