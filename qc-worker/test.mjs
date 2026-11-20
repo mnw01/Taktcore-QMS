@@ -71,11 +71,13 @@ console.log("\n— unauthenticated —");
   {
     const { readFileSync } = await import("node:fs");
     const srcPath = new URL("../前端源文件-prestova-inspection-report.html", import.meta.url);
-    const m = /const CO_MARK="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(readFileSync(srcPath, "utf8"));
+    const srcText = readFileSync(srcPath, "utf8");
+    const m = /const CO_MARK="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(srcText);
+    const mi = /const CO_ICON="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(srcText);
     const icon = /<link rel="icon" type="image\/png" href="([^"]+)">/.exec(body);
     ok("登录页带公司标志做标签页图标", !!icon && icon[1].startsWith("data:image/png;base64,"));
-    ok("登录页的标志跟前端 CO_MARK 一致", !!m && !!icon && icon[1] === m[1]);
-    ok("登录卡片上的标志还在", body.includes('class="logo"') && !!m && body.includes(m[1]));
+    ok("登录页的标签页图标跟前端 CO_ICON（圆角那张）一致", !!mi && !!icon && icon[1] === mi[1]);
+    ok("登录卡片上的标志跟前端 CO_MARK 一致", body.includes('class="logo"') && !!m && body.includes(m[1]));
   }
 
   const a = await hit("/api/index");

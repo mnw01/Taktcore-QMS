@@ -58,6 +58,16 @@ if (!coMarkM) {
   process.exit(1);
 }
 const CO_MARK = coMarkM[1];
+// 标签页用削了圆角的那张（CO_ICON，用户 2026-11-20 要跟首页侧边栏那个一样带圆角）；
+// 主屏幕图标（apple-touch-icon）仍用方的 CO_MARK —— iOS / 安卓会自己套圆角遮罩，再削一次角上会露出底色。
+const coIconM = /const CO_ICON="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(body);
+if (!coIconM) {
+  console.error("");
+  console.error("源文件里找不到 CO_ICON（圆角标签页图标），已中断构建");
+  console.error("");
+  process.exit(1);
+}
+const CO_ICON = coIconM[1];
 
 const html = `<!doctype html>
 <html lang="zh-CN">
@@ -77,7 +87,7 @@ const html = `<!doctype html>
    里、第一帧之前就打上 data-theme，不会先闪一下另一种颜色。 */
 try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-theme")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}
 </script>
-<link rel="icon" type="image/png" href="${CO_MARK}">
+<link rel="icon" type="image/png" href="${CO_ICON}">
 <link rel="apple-touch-icon" href="${CO_MARK}">
 <style>
 ${fontFace}
