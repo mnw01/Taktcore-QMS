@@ -503,9 +503,8 @@ input,textarea,button,select{font:inherit;color:inherit}
 .pimg.has{border-style:solid;border-color:var(--hairline);background:var(--paper)}
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
 .pimg.has img{display:block}
-#mod .pimg{transition:border-color .15s,box-shadow .15s}
-#mod .pimg:hover{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-#mod .pimg.drag{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);
+@media (hover:hover){ #mod .pimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+#mod .pimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
   background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
 .pcam{
   position:absolute;inset:0 0 42% 0;border:0;background:transparent;cursor:pointer;
@@ -1422,9 +1421,8 @@ table.frec-table tbody tr.draft .lockdot,
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
-#oqc .oqimg{transition:border-color .15s,box-shadow .15s}
-#oqc .oqimg:hover{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-#oqc .oqimg.drag{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);
+@media (hover:hover){ #oqc .oqimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+#oqc .oqimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
   background:color-mix(in srgb,var(--accent) 16%,var(--accent-soft))}
 #oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
@@ -2406,12 +2404,12 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
 #home .hd-wxw[hidden]{display:none}
 #home .hd-wx{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 6px 0 4px;border:0;border-radius:6px;
-  background:transparent;color:var(--ink-2);font:inherit;font-size:13px;cursor:default;white-space:nowrap}
+  background:transparent;color:var(--ink-3);font:inherit;font-size:13px;font-weight:500;cursor:default;white-space:nowrap}
 #home .hd-wx:hover,#home .hd-wxw.open .hd-wx{background:var(--sunk)}
 #home .hd-wx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block}
+#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block;opacity:.7}
 #home .hd-wx .ic svg{width:100%;height:100%;display:block}
-#home .hd-wx b{font-weight:600;font-variant-numeric:tabular-nums}
+#home .hd-wx b{font-weight:500;font-variant-numeric:tabular-nums}
 #home .hd-wxpop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;width:236px;padding:12px 14px;
   background:var(--card);border:1px solid var(--card-line);border-radius:10px;box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.14));
   color:var(--ink);font-size:12.5px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(-4px);
@@ -10453,16 +10451,17 @@ function wxSvg(kind){
   const defs='<defs><radialGradient id="'+u+'s" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="rgb(255,226,90)"/><stop offset="1" stop-color="rgb(255,140,20)"/></radialGradient>'+
     '<linearGradient id="'+u+'c" x1="0" y1="12" x2="0" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="rgb(255,255,255)"/><stop offset=".55" stop-color="rgb(232,240,252)"/><stop offset="1" stop-color="rgb(176,200,236)"/></linearGradient>'+
     '<linearGradient id="'+u+'m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(255,244,190)"/><stop offset="1" stop-color="rgb(240,190,60)"/></linearGradient></defs>';
+  const up=(s,d)=>'<g transform="translate(0 '+d+')">'+s+'</g>';
   const body={
     sun:       rays(24,24,14,19)+sunDisc(24,24,11),
     moon:      moon(-6,2,1),
     suncloud:  sunDisc(31,16,11)+cloud(-2,4,1),
     mooncloud: moon(2,-4,.9)+cloud(-2,4,1),
-    cloud:     cloud(-1,2,1.05),
-    rain:      cloud(-1,-2,1)+drops,
-    storm:     cloud(-1,-2,1)+bolt,
-    fog:       cloud(-1,-3,1)+fog
-  }[kind]||cloud(-1,2,1.05);
+    cloud:     cloud(-1,-2,1.05),
+    rain:      up(cloud(-1,-2,1)+drops,-3),
+    storm:     up(cloud(-1,-2,1)+bolt,-3),
+    fog:       up(cloud(-1,-3,1)+fog,-3)
+  }[kind]||cloud(-1,-2,1.05);
   return '<svg viewBox="0 0 48 50" aria-hidden="true">'+defs+body+'</svg>';
 }
 function wxDir(deg){

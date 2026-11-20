@@ -630,11 +630,11 @@ input,textarea,button,select{font:inherit;color:inherit}
    lets the photo render at its natural aspect and blow through the cell. */
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
 .pimg.has img{display:block}
-/* 鼠标移上去 / 照片拖进来高亮边框（用户 2026-11-20，跟防火格子一样）。box-shadow 补出 2px
-   的视觉粗细、不改 border 宽度，格子不会跳；打印时没有 hover，不影响纸面。 */
-#mod .pimg{transition:border-color .15s,box-shadow .15s}
-#mod .pimg:hover{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-#mod .pimg.drag{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);
+/* 鼠标移上去 / 照片拖进来高亮**虚线**框（用户 2026-11-20，跟防火格子一样是虚线，不是实线）。
+   用 outline 画在格子内侧，不改 border，格子不会跳；打印时没有 hover，不影响纸面。
+   悬停那条只给有鼠标的设备（hover:hover）：手机上点一下 :hover 会粘住不消失。 */
+@media (hover:hover){ #mod .pimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+#mod .pimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
   background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
 /* 空格子上下分两半：上面拍照、下面相册。**必须是两个 input** ——
    带 capture 的只能单选，带 multiple 的在安卓 Chrome 上没有相机项，
@@ -2012,11 +2012,10 @@ table.frec-table tbody tr.draft .lockdot,
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
-/* 鼠标移上去 / 照片拖进来高亮边框（用户 2026-11-20，跟防火格子一样）。box-shadow 补出 2px
-   的视觉粗细、不改 border 宽度，格子不会跳。拖进来再加一层底色。 */
-#oqc .oqimg{transition:border-color .15s,box-shadow .15s}
-#oqc .oqimg:hover{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-#oqc .oqimg.drag{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);
+/* 鼠标移上去 / 照片拖进来高亮**虚线**框（用户 2026-11-20，跟防火格子一样）。outline 画在格子内侧，
+   不改 border，格子不会跳；拖进来再加一层底色。悬停只给有鼠标的设备，手机上 :hover 会粘住。 */
+@media (hover:hover){ #oqc .oqimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+#oqc .oqimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
   background:color-mix(in srgb,var(--accent) 16%,var(--accent-soft))}
 /* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段 */
 #oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -3595,14 +3594,15 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 /* 巴淡岛天气：日期后面一个小图标 + 温度，悬停 / 键盘聚焦 / 点一下（.open，给触屏）弹出详情 */
 #home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
 #home .hd-wxw[hidden]{display:none}
-/* 图标 / 字号跟旁边的日期（13px 500 灰字）配：图标 20px（原来 28px 用户嫌大），温度 13px */
+/* 图标 / 字跟旁边的日期一样（13px、500、--ink-3 灰字，用户 2026-11-20）：图标 20px，
+   顶栏这一个调暗一点（详情弹窗里那张不调），不抢日期的眼 */
 #home .hd-wx{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 6px 0 4px;border:0;border-radius:6px;
-  background:transparent;color:var(--ink-2);font:inherit;font-size:13px;cursor:default;white-space:nowrap}
+  background:transparent;color:var(--ink-3);font:inherit;font-size:13px;font-weight:500;cursor:default;white-space:nowrap}
 #home .hd-wx:hover,#home .hd-wxw.open .hd-wx{background:var(--sunk)}
 #home .hd-wx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block}
+#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block;opacity:.7}
 #home .hd-wx .ic svg{width:100%;height:100%;display:block}
-#home .hd-wx b{font-weight:600;font-variant-numeric:tabular-nums}
+#home .hd-wx b{font-weight:500;font-variant-numeric:tabular-nums}
 #home .hd-wxpop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;width:236px;padding:12px 14px;
   background:var(--card);border:1px solid var(--card-line);border-radius:10px;box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.14));
   color:var(--ink);font-size:12.5px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(-4px);
@@ -13389,16 +13389,19 @@ function wxSvg(kind){
   const defs='<defs><radialGradient id="'+u+'s" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="rgb(255,226,90)"/><stop offset="1" stop-color="rgb(255,140,20)"/></radialGradient>'+
     '<linearGradient id="'+u+'c" x1="0" y1="12" x2="0" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="rgb(255,255,255)"/><stop offset=".55" stop-color="rgb(232,240,252)"/><stop offset="1" stop-color="rgb(176,200,236)"/></linearGradient>'+
     '<linearGradient id="'+u+'m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(255,244,190)"/><stop offset="1" stop-color="rgb(240,190,60)"/></linearGradient></defs>';
+  /* 每种图案在 50 高的框里**垂直居中**（中心 y≈25），顶栏里图标才跟旁边的温度数字在一条线上
+     （用户 2026-11-20：原来只有云的那几种画得偏下，跟数字错开）。 */
+  const up=(s,d)=>'<g transform="translate(0 '+d+')">'+s+'</g>';
   const body={
     sun:       rays(24,24,14,19)+sunDisc(24,24,11),
     moon:      moon(-6,2,1),
     suncloud:  sunDisc(31,16,11)+cloud(-2,4,1),
     mooncloud: moon(2,-4,.9)+cloud(-2,4,1),
-    cloud:     cloud(-1,2,1.05),
-    rain:      cloud(-1,-2,1)+drops,
-    storm:     cloud(-1,-2,1)+bolt,
-    fog:       cloud(-1,-3,1)+fog
-  }[kind]||cloud(-1,2,1.05);
+    cloud:     cloud(-1,-2,1.05),
+    rain:      up(cloud(-1,-2,1)+drops,-3),
+    storm:     up(cloud(-1,-2,1)+bolt,-3),
+    fog:       up(cloud(-1,-3,1)+fog,-3)
+  }[kind]||cloud(-1,-2,1.05);
   return '<svg viewBox="0 0 48 50" aria-hidden="true">'+defs+body+'</svg>';
 }
 function wxDir(deg){
