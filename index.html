@@ -1090,9 +1090,15 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqsheet th{background:#efefef;font-weight:700;text-align:center}
   #iqc .iqsheet td.k{background:#f6f6f6;font-weight:700;white-space:nowrap}
   #iqc .iqsheet td.c{text-align:center}
-  #iqc .iqsheet td.no{font-weight:700}
-  #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt}
+  #iqc .iqsheet td.no,#iqc .iqsheet span.no{font-weight:700}
+  #iqc .iqsheet small{font-size:7pt;color:#333}
+  #iqc .iqsheet td.iqcat{background:#e4e4e4;font-weight:700;text-align:center;letter-spacing:.2em;font-size:9pt}
+  #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt;vertical-align:top;line-height:1.8}
+  #iqc .iqsheet .iqfoot{text-align:center;font-size:8pt;margin-top:4mm}
 }
+#iqc .iqitop .iqstdh{flex:1 1 100%;margin:0 0 0 24px;font-size:11.5px;line-height:1.45;color:var(--ink-3)}
+#iqc .iqitop .iqstdh[hidden]{display:none}
+#iqc .iqstdf{grid-column:span 2}
 #iqc .iqbadge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
 #iqc .iqbadge.ok{background:var(--okbg);color:var(--ok)}
 #iqc .iqbadge.no{background:var(--nobg);color:var(--no)}
@@ -2922,6 +2928,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <input id="iq-qty" inputmode="decimal"></label>
       <label class="iqfield"><span>检验员</span>
         <input id="iq-inspector"></label>
+      <label class="iqfield"><span>报告编号</span>
+        <input id="iq-no" inputmode="numeric" maxlength="12"></label>
+      <label class="iqfield iqstdf"><span>检验依据</span>
+        <select id="iq-std"></select></label>
     </div>
   </section>
 
@@ -5413,21 +5423,154 @@ function iqcAutoVerdict(rec){
 }
 const iqcVerdict = rec => ((rec.iqc||{}).override || iqcAutoVerdict(rec));
 
+const IQC_STDS=[
+  {k:"sn020", name:"合格证质量检验标准", no:"SN-WI-PZ-020", ver:"B/0", cat:/商标|label|stiker/i, nm:/合格证/,
+   it:{s:["尺寸","长 ±1mm；宽 ±1mm"], ln:["尺寸","±1mm"], lb:["尺寸","±1mm"],
+       ap:["外观","字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印"]}},
+  {k:"sn021", name:"警示标质量检验标准", no:"SN-WI-PZ-021", ver:"A/3", cat:/商标|label|stiker/i, nm:/警示|warning/i,
+   it:{s:["尺寸","长 ±1mm；宽 ±1mm"], ln:["尺寸","±1mm"], lb:["尺寸","±1mm"],
+       ap:["外观","字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印"]}},
+  {k:"sn014", name:"不干胶打印纸质量检验标准", no:"SN-WI-PZ-014", ver:"B/0", cat:/商标|label|stiker/i, nm:/不干胶|打印纸/,
+   it:{s:["尺寸","长 ±1mm；宽 ±1mm"], ln:["尺寸","±1mm"], lb:["尺寸","±1mm"],
+       ap:["外观","表面光滑，无褶皱、破损、污渍杂质"]}},
+  {k:"sn013", name:"标签纸质量检验标准", no:"SN-WI-PZ-013", ver:"B/0", cat:/商标|label|stiker/i, nm:/标签纸|标签/,
+   it:{s:["尺寸","长 ±1mm；宽 ±1mm"], ln:["尺寸","±1mm"], lb:["尺寸","±1mm"],
+       ap:["外观","字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印"]}},
+  {k:"sn027", name:"说明书质量检验标准", no:"SN-WI-PZ-027", ver:"A/3", cat:/说明书|buku|商标|label|stiker/i, nm:/说明书|manual|buku/i,
+   it:{s:["尺寸","长 ±1mm；宽 ±1mm"], ln:["尺寸","±1mm"], lb:["尺寸","±1mm"],
+       ap:["外观","字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印"]}},
+  {k:"sn027c", name:"说明书质量检验标准", no:"SN-WI-PZ-027", ver:"A/3", cat:/说明书|buku/i,
+   it:{s:["尺寸","长 ±1mm；宽 ±1mm"], ln:["尺寸","±1mm"], lb:["尺寸","±1mm"],
+       ap:["外观","字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印"]}},
+  {k:"sn034", name:"商标质量检验标准", no:"SN-WI-PZ-034", ver:"A/0", cat:/商标|label|stiker|trademark/i,
+   it:{s:["尺寸 / GB/T 22848-2009","长宽 ±1mm；厚度 ±0.02mm"], t:["尺寸 / GB/T 22848-2009","±0.02mm"],
+       ap:["外观 / QB/T 1952.2-2011","印刷清晰无模糊重影断线；同批次色差 ≥4级；缝线平直、粘贴牢固无翘边"]}},
+  {k:"sn015", name:"打包带质量检验标准", no:"SN-WI-PZ-015", ver:"A/3", cat:/包装材料|kemasan|packaging/i, nm:/打包带/,
+   it:{s:["尺寸","宽度 ±0.6mm；厚度 ±0.05mm"], lb:["尺寸","宽度 ±0.6mm"], t:["尺寸","厚度 ±0.05mm"],
+       ap:["外观","色泽均匀、花纹清晰，无污染杂质；无开裂、损伤、穿孔"]}},
+  {k:"sn028", name:"双面胶质量检验标准", no:"SN-WI-PZ-028", ver:"A/3", cat:/包装材料|kemasan|packaging/i, nm:/双面胶/,
+   it:{s:["尺寸","宽度 ±1mm"], lb:["尺寸","宽度 ±1mm"],
+       ap:["外观","两侧平整、表面光滑，无毛刺、褶皱、破损；无污渍、溢胶、接头"]}},
+  {k:"sn019", name:"封口胶质量检验标准", no:"SN-WI-PZ-019", ver:"B/0", cat:/包装材料|kemasan|packaging/i, nm:/封口胶|胶带|tape/i,
+   it:{s:["尺寸","宽度 ≤25mm：±0.5mm；>25mm：±1mm"], lb:["尺寸","≤25mm：±0.5mm；>25mm：±1mm"],
+       ap:["外观","卷取均匀，无明显折皱、变形、色差；胶层厚薄均匀连续，无缺胶、分层"]}},
+  {k:"sn025", name:"牛皮袋质量检验标准", no:"SN-WI-PZ-025", ver:"B/0", cat:/包装材料|kemasan|packaging/i, nm:/牛皮袋/,
+   it:{s:["尺寸","长 +15/-10mm；宽 ±10mm"], ln:["尺寸","+15/-10mm"], lb:["尺寸","±10mm"],
+       ap:["外观","无破损、污渍，光泽均匀；印刷清晰不掉色，与工艺要求一致"], od:["异味","无异味"]}},
+  {k:"sn026", name:"牛皮纸质量检验标准", no:"SN-WI-PZ-026", ver:"A/3", cat:/包装材料|kemasan|packaging/i, nm:/牛皮纸/,
+   it:{g:["克重","+10/-5g"], s:["尺寸","长 +15/-10mm；宽 ±10mm"], ln:["尺寸","+15/-10mm"], lb:["尺寸","±10mm"],
+       ap:["外观","无破损、污渍，光泽均匀；印刷清晰不掉色，与工艺要求一致"], od:["异味","无异味"]}},
+  {k:"sn029", name:"松紧带质量检验标准", no:"SN-WI-PZ-029", ver:"A/3", cat:/边带|拉手|pita/i, nm:/松紧/,
+   it:{s:["尺寸","宽度 ≤32mm：±1mm；>32mm：±1.5mm；长度 ≤1%"], lb:["尺寸","≤32mm：±1mm；>32mm：±1.5mm"], ln:["尺寸","≤1%"],
+       ap:["外观","无污渍、破损、霉变；无断边、松档、脱纬、跳纱；与封样色差 3~4级"], od:["异味","无异味"]}},
+  {k:"sn016", name:"涤纶边带质量检验标准", no:"SN-WI-PZ-016", ver:"A/3", cat:/边带|拉手|pita/i,
+   it:{s:["尺寸","宽度 <25mm：±1.0mm；>25mm：偏差率 ≤5%"], lb:["尺寸","<25mm：±1.0mm；>25mm：偏差率 ≤5%"],
+       g:["尺寸","单位长度质量偏差率 ≤5%"], w:["尺寸","单位长度质量偏差率 ≤5%"],
+       ap:["外观","无污渍、破损、霉变、色差、毛边；每卷接头 ≤1个；与封样色差 ≥4级"], od:["异味","无异味"]}},
+  {k:"sn024", name:"拉链质量检验标准", no:"SN-WI-PZ-024", ver:"A/3", cat:/拉链|resleting|zipper/i,
+   it:{s:["尺寸","宽度 ±1mm"], lb:["尺寸","宽度 ±1mm"],
+       ap:["外观","包装完好，手感柔软、啮合良好；无污渍、破损、霉变、色差、起毛毛边；100 米最多两个匹段结头"]}},
+  {k:"sn017", name:"涤纶线、阻燃线、棉线、绣花线质量检验标准", no:"SN-WI-PZ-017", ver:"A/3", cat:/线类|benang|sofa line/i,
+   it:{ln:["尺寸 / GB/T 4743-1995","L≤1000m：≤1%；1000<L≤5000m：≤2%；L>5000m：≤1.5%"],
+       ap:["外观","薄膜包装无污渍；线卷之间无色差，套筒无破损；捻向与样品一致"], od:["异味","无异味"]}},
+  {k:"sn022", name:"迷你弹簧质量检验标准", no:"SN-WI-PZ-022", ver:"A/3", cat:/./, nm:/迷你弹簧|mini ?spring/i,
+   it:{s:["尺寸","长 ±1.5cm；宽 ±1cm；高 ±2cm（测中间部位）"],
+       ap:["外观","无油迹、锈蚀、裂痕；袋网无破损脏污；每颗弹簧单独入袋"]}},
+  {k:"sn035", name:"生物基悬浮芯质量检验标准", no:"SN-WI-PZ-035", ver:"A/0", cat:/./, nm:/悬浮芯/,
+   it:{g:["克重 / GB/T 6343-2009","克重偏差 ≤±5%"],
+       ap:["外观 / GB/T 3920-2008","与标准样品色差 ΔE ≤1.5；无油污、灰尘、金属屑；无直径 >3mm 杂质点"]}},
+  {k:"sn036", name:"3D填充材料质量检验标准", no:"SN-WI-PZ-036", ver:"A/0", cat:/./, nm:/3d|填充/i,
+   it:{t:["表面质量 / GB/T 6342-1996","单层厚度 ±1mm"], g:["克重 / GB/T 6343-2009","密度偏差 ≤±5%"],
+       ap:["外观 / GB/T 3920-2008","色差 ΔE ≤1.5；表面无塌陷扭曲；网格均匀，无断裂粘连变形"]}},
+  {k:"pz012", name:"防火罗纹布质量检验标准", no:"SN-WI-PZ-012", ver:"B/0", cat:/螺纹布|罗纹布|kainulir/i,
+   it:{s:["尺寸","长宽 -2/+3cm"], lb:["尺寸","-2/+3cm"], g:["克重偏差","标准克重 -0/+10g/㎡"],
+       w:["产品重量","单卷重量 > 单卷长度 × 标准克重"],
+       ap:["外观","色泽均匀；表面整洁、厚度均匀、干燥；无分层、颗粒残留、杂物、破洞、烂边"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz03", name:"无纺布质量检验标准", no:"SN-WI-PZ-03", ver:"B/0", cat:/无纺布|non ?woven/i,
+   it:{lb:["幅宽","幅宽 >20cm：±0.5cm；≤20cm：+0.5cm"], g:["克重","15~80g：±3g/㎡；100g：-5/+10g/㎡"],
+       ap:["布面质量","干燥清洁无油污；厚薄均匀；无破洞、撕裂、割口；每卷接头 ≤1个"], od:["异味","无异味"]}},
+  {k:"pz02", name:"面料质量检验标准", no:"SN-WI-PZ-02", ver:"B/0", cat:/布料|面料|kain kain|fabric/i,
+   it:{lb:["产品尺寸","有效幅宽 -0/+5cm"], ln:["产品尺寸","单卷比标识长度短 ≤0.5m，整批不允许负数"],
+       g:["克重","按合同克重：≤70g ±5g；≥250g ±5%"],
+       ap:["产品外观 / GB 250-2008","与确认样无明显差异；颜色色差 ≥4级；布面瑕疵按标准限度"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz04", name:"纸箱质量检验标准", no:"SN-WI-PZ-04", ver:"B/0", cat:/纸箱|kardus|cardboard/i,
+   it:{s:["内空尺寸","长宽高：单瓦楞 ±3mm；双瓦楞 ±5mm"], mo:["含水率","含水率 8~14%"],
+       ap:["外观要求","压痕线居中无破裂；箱面无破损污渍；印刷清晰、位置误差 ≤5mm；不允许潮湿"], od:["异味","不允许异味"]}},
+  {k:"pz01", name:"钢线质量检验标准", no:"SN-WI-PZ-01", ver:"B/1", cat:/钢丝|钢线|kawat/i,
+   it:{w:["重量偏差及要求","架子线 ≥500kg；捆扎线 250kg±1kg"], nw:["重量偏差及要求","架子线 ≥500kg；捆扎线 250kg±1kg"],
+       s:["钢线线径 / 不圆度","线径 ≤φ2.0mm：-0.02/+0.01mm；φ2.0~3.0mm：-0.03/+0.01mm；不圆度 ≤0.2mm"],
+       ap:["表面质量","表面光洁、无粉尘，磷化膜完整；无开裂、裂纹、折迭、结疤、氧化铁皮、锈蚀"]}},
+  {k:"pz010", name:"PE膜质量检验标准", no:"SN-WI-PZ-010", ver:"A/3", cat:/pe卷膜|pe膜|pe ?film/i,
+   it:{lb:["尺寸","<1000mm：±5mm；1000~2000mm：±7mm；>2000mm：±10mm"], s:["尺寸","幅宽 <1000mm：±5mm；1000~2000mm：±7mm；>2000mm：±10mm"],
+       t:["尺寸","±0.005mm（离边 100mm 测 2~3 点取平均）"], ln:["尺寸","薄膜袋 ±10mm"],
+       ap:["外观","光泽均匀，无破损、污渍、异物；晶点 ≤3个/㎡且直径 ≤0.5mm；无皱、刮痕、发粘、接头"], od:["异味","无异味"]}},
+  {k:"pz011", name:"防火喷棉质量检验标准", no:"SN-WI-PZ-011", ver:"B/0", cat:/喷绵|喷棉|pading/i,
+   it:{s:["尺寸","长宽 -2/+3cm"], lb:["尺寸","-2/+3cm"], g:["克重偏差","标准克重 ±5g/㎡"],
+       w:["产品重量","单卷重量 > 单卷长度 × 标准克重"],
+       ap:["外观","色泽均匀；表面整洁、厚度均匀、干燥；无分层、颗粒残留、杂物、破洞、烂边"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz08", name:"棉毡质量检验标准", no:"SN-WI-PZ-08", ver:"B/0", cat:/打底|片绵|片棉|serpihan|kapas hitam|pk\/|棉毡|base layer/i,
+   it:{s:["尺寸","长宽：硬质棉 ±5mm；PK棉/热压棉/白、黑棉毡 -0.5/+1.5cm"], t:["尺寸","硬质棉：≤20mm +2mm；≥30mm ±3mm"],
+       g:["克重偏差","标准克重 -20/+100g/㎡"],
+       ap:["外观","色泽均匀；表面整洁、厚度均匀、干燥；无分层、杂物、破洞、烂边；拍打无明显掉粉"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz05", name:"海绵质量检验标准", no:"SN-WI-PZ-05", ver:"A/3", cat:/海棉|海绵|spons/i,
+   it:{s:["尺寸偏差","长宽：封边绵 ±0.5cm；普通/复合棉 +1cm；记忆棉 +3cm（不允许负公差）"],
+       t:["尺寸偏差","<25mm：+1mm；25~75mm：+2mm；>75mm：+3mm（不允许负公差）"],
+       ap:["外观","无硬块粉末；颜色与工艺要求一致；刀纹、气孔凹凸 ≤2mm；无边皮"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz06", name:"乳胶质量检验标准", no:"SN-WI-PZ-06", ver:"B/0", cat:/乳胶|latex/i,
+   it:{s:["尺寸","长宽：卷材 0/+20mm；片材 ±10mm"], t:["尺寸","<25mm：-1/+2mm；25~75mm：0/+3mm；>75mm：0/+4mm"],
+       ap:["外观","颜色均匀；无脏污破损、起皮脱层、异物硬块"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz07", name:"棕麻类质量检验标准", no:"SN-WI-PZ-07", ver:"B/0", cat:/棕|椰/,
+   it:{s:["尺寸","长宽 ±5mm；对角线差 <20mm"], t:["尺寸","≤20mm：-0/+2mm；≥30mm：±3mm"],
+       ap:["外观","色泽均匀；表面平整，鼓包、凹坑 ≤10mm；无棕梗杂物"], od:["气味检测","无异味，气味等级 ≤2级"]}},
+  {k:"pz09", name:"热熔胶质量检验标准", no:"SN-WI-PZ-09", ver:"A/3", cat:/热熔胶|hot ?melt/i,
+   it:{w:["重量","不低于标准额定值"], nw:["重量","不低于标准额定值"],
+       ap:["外观","批次间无明显色差；无可见异物、脏污、明显气泡"], od:["气味检测","无异味，气味等级 ≤2级"]}}
+];
+const IQC_STD_BY_K=Object.fromEntries(IQC_STDS.map(s=>[s.k,s]));
+function iqcStdAuto(rec){
+  const f=(rec&&rec.fields)||{}, cat=(f.cat||"").trim(), nm=(f.name||"").trim();
+  if(!cat && !nm) return null;
+  return IQC_STDS.find(s=>(s.cat.test(cat) || (s.nm && s.cat.source==="." )) && (!s.nm || s.nm.test(nm))) || null;
+}
+function iqcStdOf(rec){
+  const k=((rec&&rec.iqc)||{}).stdk||"";
+  if(k==="none") return null;
+  if(k && IQC_STD_BY_K[k]) return IQC_STD_BY_K[k];
+  return iqcStdAuto(rec);
+}
+const iqcStdTitle = s => s ? "《"+s.name+"》"+s.no+"（"+s.ver+"）" : "";
+
 function iqcBuildSheet(){
-  const f=IR.fields||{}, items=(IR.iqc||{}).items||{};
-  const v=iqcVerdict(IR), auto=iqcAutoVerdict(IR), ov=(IR.iqc||{}).override||"";
+  const f=IR.fields||{}, q=IR.iqc||{}, items=q.items||{};
+  const s=iqcStdOf(IR);
+  const v=iqcVerdict(IR), auto=iqcAutoVerdict(IR), ov=q.override||"";
   const kv=(a,b,c,d)=>'<tr><td class="k">'+a+'</td><td>'+esc(b||"")+'</td><td class="k">'+c+'</td><td>'+esc(d||"")+'</td></tr>';
   const res=r=>r==="reject"?'<span class="no">不合格</span>':r==="accept"?"合格":"";
+  const W=(...a)=>'<colgroup>'+a.map(x=>'<col style="width:'+x+'%">').join('')+'</colgroup>';
+  const ck=(on,t)=>(on?"☑":"☐")+" "+t;
   let n=0;
   const body=IQC_ITEMS.map(it=>{
     const d=items[it.k]; if(!d || !d.on) return "";
     const rows=(Array.isArray(d.rows)&&d.rows.length) ? d.rows : [iqcBlankRow()];
+    const req=s && s.it[it.k]; 
+    const ref=req ? esc(s.no)+'<br><small>'+esc(req[0])+'</small>' : (s ? esc(s.no) : "—");
+    const tech=std=>{
+      const a=(std||"").trim(), b=req ? req[1] : "";
+      if(a && b) return esc(a)+'<br><small>（'+esc(b)+'）</small>';
+      return esc(a||b) || "—";
+    };
+    const sameStd=rows.every(r=>(r.std||"").trim()===(rows[0].std||"").trim());
+    const span=rows.length;
     n++;
     return rows.map((r,i)=>'<tr>'+
-      (i===0 ? '<td class="c" rowspan="'+rows.length+'">'+n+'</td>'+
-               '<td rowspan="'+rows.length+'">'+esc(it.zh)+'<br><small>'+esc(it.un)+'</small></td>' : '')+
-      '<td class="c">'+esc(r.qty||"")+'</td><td>'+esc(r.std||"")+'</td><td>'+esc(r.actual||"")+'</td>'+
-      '<td class="c">'+res(r.result)+'</td><td>'+esc(r.remark||"")+'</td><td>'+esc(r.action||"")+'</td></tr>').join("");
+      (i===0 ? '<td class="c" rowspan="'+span+'">'+n+'</td>'+
+               '<td rowspan="'+span+'">'+esc(it.zh)+'<br><small>'+esc(it.un)+'</small></td>'+
+               '<td rowspan="'+span+'">'+ref+'</td>'+
+               (sameStd ? '<td rowspan="'+span+'">'+tech(r.std)+'</td>' : '') : '')+
+      (sameStd ? '' : '<td>'+tech(r.std)+'</td>')+
+      '<td class="c">'+esc(r.qty||"")+'</td><td>'+esc(r.actual||"")+'</td>'+
+      '<td class="c">'+res(r.result)+'</td>'+
+      '<td>'+esc(r.remark||"")+(r.action ? (r.remark?'<br>':'')+'处理：'+esc(r.action) : '')+'</td></tr>').join("");
   }).join("");
   $("#isheet").innerHTML=
     '<div class="iqhdr"><div class="lg"><img alt="" src="'+LAB_LOGO+'"></div>'+
@@ -5435,32 +5578,61 @@ function iqcBuildSheet(){
         '<p>Jl. Sei Binti Komp. Latrade Industrial Park Blok E6-E8 Tanjung Uncang, Batam 29422</p>'+
         '<p><b>Tel : 0778 4099975</b></p></div><div class="vb"></div></div>'+
     '<h1>来料检验报告</h1><p class="iqsub">INCOMING MATERIAL INSPECTION REPORT</p>'+
-    '<table><colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup><tbody>'+
-      kv("进料日期",f.date,"供应商名称",f.supplier)+
-      kv("CONTAINER NO.",f.container,"品号",f.code)+
-      kv("物料类别",f.cat,"物料名称",f.name)+
-      kv("规格",f.spec,"单位",f.unit)+
-      kv("进料数量",f.qty,"检验员",f.inspector)+
+    '<table>'+W(15,35,15,35)+'<tbody>'+
+      '<tr><td class="iqcat" colspan="4">一、来 料 信 息</td></tr>'+
+      kv("报告编号",q.no,"进料日期",f.date)+
+      kv("供应商名称",f.supplier,"CONTAINER NO.",f.container)+
+      kv("品号",f.code,"物料类别",f.cat)+
+      kv("物料名称",f.name,"规格",f.spec)+
+      kv("进料数量",[f.qty,f.unit].filter(Boolean).join(" "),"检验员",f.inspector)+
     '</tbody></table>'+
-    '<table><colgroup><col style="width:6%"><col style="width:14%"><col style="width:9%"><col style="width:16%">'+
-      '<col style="width:16%"><col style="width:9%"><col style="width:15%"><col style="width:15%"></colgroup>'+
-      '<thead><tr><th>序号</th><th>检查项</th><th>检查数量</th><th>标准</th><th>实际</th><th>结论</th><th>异常描述</th><th>处理</th></tr></thead><tbody>'+
+    '<table>'+W(100)+'<tbody>'+
+      '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
+      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（这类物料没有对应的大类 / 小类标准）")+'</td></tr>'+
+      '<tr><td>抽样与判定：每个检查项按标准抽检（标准规定抽查数量 5），实际检查数量见下表；'+
+        '接收质量限按标准 —— 致命、严重缺陷 0 收 1 退，轻微缺陷 1 收 2 退。</td></tr>'+
+    '</tbody></table>'+
+    '<table>'+W(5,11,14,22,7,14,8,19)+'<tbody>'+
+      '<tr><td class="iqcat" colspan="8">三、检 验 项 目 及 结 果</td></tr>'+
+      '<tr><th>序号</th><th>检验项目</th><th>参考标准</th><th>技术要求</th><th>检查数量</th><th>实测结果</th><th>结论</th><th>异常描述 / 处理</th></tr>'+
       (body || '<tr><td colspan="8" class="c">（没有勾选检查项）</td></tr>')+
     '</tbody></table>'+
-    '<table><tbody><tr><td>批次判定：'+(v==="reject"?"☐ 合格　　☑ 不合格":v==="accept"?"☑ 合格　　☐ 不合格":"☐ 合格　　☐ 不合格")+
-      (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
-      (ov && ov!==auto && (IR.iqc||{}).why ? '<tr><td>改判理由：'+esc(IR.iqc.why)+'</td></tr>' : '')+
+    '<table>'+W(15,85)+'<tbody>'+
+      '<tr><td class="iqcat" colspan="2">四、结 论</td></tr>'+
+      '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
+        (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
+      (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
     '</tbody></table>'+
-    '<table class="iqsig"><colgroup><col style="width:33%"><col style="width:33%"><col style="width:34%"></colgroup><tbody>'+
-      '<tr><td>检验：____________</td><td>审核：____________</td><td>批准：____________</td></tr></tbody></table>';
+    '<table class="iqsig">'+W(32,32,36)+'<tbody><tr>'+
+      '<td>检验：____________</td><td>审核：____________</td>'+
+      '<td>批准：____________（质量部盖章）<br>日期：　　年　　月　　日</td>'+
+    '</tr></tbody></table>'+
+    '<div class="iqfoot">第 1 页 共 1 页</div>';
+}
+async function iqcEnsureNo(){
+  if(!IR || (IR.iqc.no||"").trim()) return;
+  const d=parseDMY(IR.fields.date) || new Date();
+  const ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+  let max=0;
+  try{
+    const same=(await metaAll()).filter(m=>m.type==="iqc" && m.id!==IR.id && (m.date||"")===(IR.fields.date||""));
+    for(const m of same){
+      const r=await dbGet(m.id); const no=String(((r||{}).iqc||{}).no||"");
+      if(no.startsWith(ymd)){ const k=parseInt(no.slice(ymd.length),10); if(k>max) max=k; }
+    }
+  }catch(e){}
+  IR.iqc.no=ymd+String(max+1).padStart(2,"0");
+  $("#iq-no").value=IR.iqc.no;
+  iqcSave();
 }
 let IQ_TITLE_BEFORE_PRINT="";
-function iqcPrint(){
+async function iqcPrint(){
   if(!IR) return;
+  await iqcEnsureNo();
   iqcBuildSheet();
   IQ_TITLE_BEFORE_PRINT=document.title;
   const f=IR.fields||{};
-  document.title=["来料检验报告",f.code,f.name,(f.date||"").replace(/\//g,"-")].filter(Boolean).join(" ");
+  document.title=["来料检验报告",IR.iqc.no,f.code,f.name].filter(Boolean).join(" ");
   window.print();
 }
 window.addEventListener("afterprint",()=>{ if(IQ_TITLE_BEFORE_PRINT){ document.title=IQ_TITLE_BEFORE_PRINT; IQ_TITLE_BEFORE_PRINT=""; } });
@@ -5490,7 +5662,8 @@ function iqcBuildItems(){
     const row=el("div","iqirow"); row.dataset.k=it.k;
     row.innerHTML=
       '<div class="iqitop"><label class="tg"><input type="checkbox" data-on="'+it.k+'"> '+esc(it.zh)+
-        (it.un?' <small>'+esc(it.un)+'</small>':'')+'</label></div>'+
+        (it.un?' <small>'+esc(it.un)+'</small>':'')+'</label>'+
+        '<span class="iqstdh" data-sh="'+it.k+'" hidden></span></div>'+
       '<div class="iqibody">'+
         '<div class="iqms" data-ms="'+it.k+'"></div>'+
         '<button type="button" class="iqadd" data-add="'+it.k+'">＋ 增加一行</button>'+
@@ -5530,6 +5703,29 @@ function iqcPaintHead(){
   $("#iq-unit").value=IR.fields.unit||"";
   $("#iq-qty").value=IR.fields.qty||"";
   $("#iq-inspector").value=IR.fields.inspector||"";
+  $("#iq-no").value=(IR.iqc||{}).no||"";
+  $("#iq-no").placeholder=tr("打印时自动编号");
+  iqcPaintStd();
+}
+function iqcPaintStd(){
+  const sel=$("#iq-std"); if(!sel || !IR) return;
+  const auto=iqcStdAuto(IR), k=(IR.iqc||{}).stdk||"";
+  const seen=new Set();
+  sel.innerHTML='<option value="">'+esc(auto ? tr("自动：")+"《"+auto.name+"》"+auto.no : tr("自动：没有对应的标准"))+'</option>'+
+    IQC_STDS.filter(s=>{ const key=s.no; if(seen.has(key)) return false; seen.add(key); return true; })
+      .map(s=>'<option value="'+s.k+'">'+esc(s.no+" "+s.name)+'</option>').join('')+
+    '<option value="none">'+esc(tr("不套标准"))+'</option>';
+  sel.value = (k==="none" || IQC_STD_BY_K[k]) ? k : "";
+  iqcPaintStdHints();
+}
+function iqcPaintStdHints(){
+  const s=IR && iqcStdOf(IR);
+  document.querySelectorAll("#iqitems .iqstdh").forEach(h=>{
+    const r=s && s.it[h.dataset.sh];
+    h.hidden=!r;
+    h.textContent = r ? tr("技术要求：")+r[1] : "";
+    h.title = r ? s.no+" "+r[0] : "";
+  });
 }
 function iqcPaintItems(){
   IQC_ITEMS.forEach(it=>{
@@ -5542,6 +5738,7 @@ function iqcPaintItems(){
     $('[data-ms="'+it.k+'"]',row).innerHTML=
       d.rows.map((r,i)=>iqcRowHtml(it.k,i,r,many)).join('');
   });
+  iqcPaintStdHints();
   iqcPaintVerdict();
 }
 function iqcPaintVerdict(){
@@ -5683,8 +5880,13 @@ window.addEventListener("resize",()=>{ if(!$("#ipicklist").hidden) iqcPlacePick(
 $("#iq-date").addEventListener("change",e=>{ IR.fields.date=fromDateInput(e.target.value); iqcSave(); });
 [["iq-supplier","supplier"],["iq-container","container"],["iq-cat","cat"],["iq-name","name"],
  ["iq-spec","spec"],["iq-unit","unit"],["iq-qty","qty"],["iq-inspector","inspector"]].forEach(([id,k])=>{
-  $("#"+id).addEventListener("input",e=>{ IR.fields[k]=e.target.value; iqcSave(); });
+  $("#"+id).addEventListener("input",e=>{
+    IR.fields[k]=e.target.value; iqcSave();
+    if(k==="cat"||k==="name") iqcPaintStd(); 
+  });
 });
+$("#iq-no").addEventListener("input",e=>{ IR.iqc.no=e.target.value.trim(); iqcSave(); });
+$("#iq-std").addEventListener("change",e=>{ IR.iqc.stdk=e.target.value; iqcPaintStdHints(); iqcSave(); });
 $("#iq-code").addEventListener("input",e=>{
   IR.fields.code=e.target.value; iqcSave();
   iqcSuggShow(iqcMatSearch(e.target.value));
@@ -12303,6 +12505,11 @@ const I18N_ID={
   "检查结果": "Hasil Cek",
   "检查项": "Item Cek",
   "检验依据": "Dasar Pemeriksaan",
+  "自动：": "Otomatis: ",
+  "自动：没有对应的标准": "Otomatis: tidak ada standar yang cocok",
+  "不套标准": "Tanpa standar",
+  "技术要求：": "Persyaratan teknis: ",
+  "打印时自动编号": "Nomor otomatis saat dicetak",
   "检验员": "Inspektor",
   "检验员 QC": "QC",
   "检验报告信息": "Info Laporan Pemeriksaan",
