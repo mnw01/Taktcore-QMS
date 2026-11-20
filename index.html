@@ -2421,7 +2421,8 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
   color:var(--ink);font-size:12.5px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(-4px);
   transition:opacity .12s,transform .12s,visibility 0s .12s;pointer-events:none}
 #home .hd-wxw:hover .hd-wxpop,#home .hd-wxw:focus-within .hd-wxpop,#home .hd-wxw.open .hd-wxpop{
-  visibility:visible;opacity:1;transform:none;transition:opacity .12s,transform .12s}
+  visibility:visible;opacity:1;transform:none;transition:opacity .12s,transform .12s;pointer-events:auto}
+#home .hd-wxpop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
 #home .hd-wxpop .wh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #home .hd-wxpop .wh .ic{width:40px;height:40px;flex:none}
 #home .hd-wxpop .wh .ic svg{width:100%;height:100%;display:block}
@@ -10715,7 +10716,8 @@ async function wxFetch(force){
   if(WX_BUSY) return;
   let cached=null;
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
-  if(!force && cached && Date.now()-(cached.at||0) < WX_TTL) return;
+  const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
+  if(!force && !oldShape && Date.now()-(cached.at||0) < WX_TTL) return;
   WX_BUSY=true;
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),20000);
   try{
