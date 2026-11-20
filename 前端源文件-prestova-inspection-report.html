@@ -3595,13 +3595,14 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 /* 巴淡岛天气：日期后面一个小图标 + 温度，悬停 / 键盘聚焦 / 点一下（.open，给触屏）弹出详情 */
 #home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
 #home .hd-wxw[hidden]{display:none}
-#home .hd-wx{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 4px;border:0;border-radius:8px;
-  background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:default;white-space:nowrap}
+/* 图标 / 字号跟旁边的日期（13px 500 灰字）配：图标 20px（原来 28px 用户嫌大），温度 13px */
+#home .hd-wx{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 6px 0 4px;border:0;border-radius:6px;
+  background:transparent;color:var(--ink-2);font:inherit;font-size:13px;cursor:default;white-space:nowrap}
 #home .hd-wx:hover,#home .hd-wxw.open .hd-wx{background:var(--sunk)}
 #home .hd-wx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#home .hd-wx .ic{width:28px;height:28px;flex:none;display:block}
+#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block}
 #home .hd-wx .ic svg{width:100%;height:100%;display:block}
-#home .hd-wx b{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#home .hd-wx b{font-weight:600;font-variant-numeric:tabular-nums}
 #home .hd-wxpop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;width:236px;padding:12px 14px;
   background:var(--card);border:1px solid var(--card-line);border-radius:10px;box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.14));
   color:var(--ink);font-size:12.5px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(-4px);
@@ -7290,8 +7291,8 @@ function iqcBuildSheet(){
     '</tbody></table>'+
     '<table><colgroup><col style="width:6%"><col style="width:14%"><col style="width:9%"><col style="width:16%">'+
       '<col style="width:16%"><col style="width:9%"><col style="width:15%"><col style="width:15%"></colgroup>'+
-      /* 表头跟录入屏上的叫法一致（数量 / 标准 / 实际 / 结论 / 异常描述 / 处理） */
-      '<thead><tr><th>序号</th><th>检查项</th><th>数量</th><th>标准</th><th>实际</th><th>结论</th><th>异常描述</th><th>处理</th></tr></thead><tbody>'+
+      /* 表头跟录入屏上的叫法一致（检查数量 / 标准 / 实际 / 结论 / 异常描述 / 处理） */
+      '<thead><tr><th>序号</th><th>检查项</th><th>检查数量</th><th>标准</th><th>实际</th><th>结论</th><th>异常描述</th><th>处理</th></tr></thead><tbody>'+
       (body || '<tr><td colspan="8" class="c">（没有勾选检查项）</td></tr>')+
     '</tbody></table>'+
     '<table><tbody><tr><td>批次判定：'+(v==="reject"?"☐ 合格　　☑ 不合格":v==="accept"?"☑ 合格　　☐ 不合格":"☐ 合格　　☐ 不合格")+
@@ -7367,7 +7368,7 @@ function iqcRowHtml(k,i,d,many){
   const fixed=IQC_FIXED_STD[k];
   return '<div class="iqm" data-k="'+k+'" data-i="'+i+'">'+
     '<div class="iqmf">'+
-      f("qty","数量",' inputmode="decimal"')+
+      f("qty","检查数量",' inputmode="decimal"')+     /* 原来叫「数量」，用户 2026-11-20 改 */
       (fixed ? f("std","标准",' class="iqfixed" readonly tabindex="-1" title="标准固定，不可修改"',fixed)
              : f("std","标准"))+
       f("actual","实际")+
