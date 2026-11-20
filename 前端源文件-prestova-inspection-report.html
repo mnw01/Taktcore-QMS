@@ -630,6 +630,12 @@ input,textarea,button,select{font:inherit;color:inherit}
    lets the photo render at its natural aspect and blow through the cell. */
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
 .pimg.has img{display:block}
+/* 鼠标移上去 / 照片拖进来高亮边框（用户 2026-11-20，跟防火格子一样）。box-shadow 补出 2px
+   的视觉粗细、不改 border 宽度，格子不会跳；打印时没有 hover，不影响纸面。 */
+#mod .pimg{transition:border-color .15s,box-shadow .15s}
+#mod .pimg:hover{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#mod .pimg.drag{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
 /* 空格子上下分两半：上面拍照、下面相册。**必须是两个 input** ——
    带 capture 的只能单选，带 multiple 的在安卓 Chrome 上没有相机项，
    一个 input 两头占不了。 */
@@ -944,7 +950,9 @@ input,textarea,button,select{font:inherit;color:inherit}
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#iqc,#ipqc,#fdash,#pmpop{display:none!important}
+  .bar,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
+  /* #iqc 不再整块藏（2026-11-20 加了来料检验报告，.iqsheet 在它里面）——跟 #oqc 一样，它自己的
+     @media print 段落藏掉录入屏 / 记录表 / 看板，只留 .iqsheet。不在来料板块时 #iqc 本来就是 hidden。 */
   /* 日期：纸上不要浏览器区域格式，换成存的那份 DD/MM/YYYY */
   .val > input[type="date"]{display:none!important}
   .val > .dpr{display:block;padding:1.4mm 1.8mm;font-size:9.6pt;
@@ -1516,6 +1524,36 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--field-line);
   border-radius:4px;background:var(--field);color:var(--ink)}
 #iqc .iqsum .why{flex:1 1 220px;min-width:0}
+/* 打印按钮靠右；外观走「界面视觉系统」里五个打印按钮那条统一规则 */
+#iqc .iqprt{margin-left:auto}
+
+/* ── 来料检验报告：A4 打印（用户 2026-11-20）────────────────────────────
+   页眉跟装柜 / 实验室同一套（logo + 公司名地址 + 右侧竖条 + 棕线），白纸黑字写死，
+   不跟屏幕主题。只打勾选了的检查项，一个检查项几排实测就几行（检查项名跨行）。 */
+#iqc .iqsheet{display:none}
+@media print{
+  #iqc .bar,#iqc .iqwrap,#iqc #irec,#iqc #idash,#iqc #ipicklist{display:none!important}
+  #iqc .iqsheet{display:block;width:auto;background:#fff;color:#000;
+    font-family:"Microsoft YaHei","PingFang SC","Songti SC",sans-serif;font-size:9pt;padding:6mm 5mm}
+  #iqc .iqsheet .iqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
+    border-bottom:1.1mm solid #6b4a2f;margin-bottom:3mm}
+  #iqc .iqsheet .iqhdr .lg{width:22mm;flex:none}
+  #iqc .iqsheet .iqhdr .lg img{width:100%;display:block}
+  #iqc .iqsheet .iqhdr .tx{flex:1 1 auto;min-width:0;font-family:Arial,"Helvetica Neue",sans-serif}
+  #iqc .iqsheet .iqhdr .tx h2{font-size:16pt;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+  #iqc .iqsheet .iqhdr .tx p{font-size:9pt;margin:.6mm 0 0;line-height:1.25}
+  #iqc .iqsheet .iqhdr .vb{width:3.2mm;height:17mm;background:#949971;flex:none}
+  #iqc .iqsheet h1{font-size:14pt;font-weight:700;text-align:center;margin:0 0 .8mm;letter-spacing:.12em}
+  #iqc .iqsheet .iqsub{text-align:center;font-size:8.5pt;letter-spacing:.08em;margin:0 0 3mm}
+  #iqc .iqsheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:3mm}
+  #iqc .iqsheet th,#iqc .iqsheet td{border:.3mm solid #000;padding:1.2mm 1.5mm;font-size:8.5pt;
+    line-height:1.3;word-break:break-word;vertical-align:middle}
+  #iqc .iqsheet th{background:#efefef;font-weight:700;text-align:center}
+  #iqc .iqsheet td.k{background:#f6f6f6;font-weight:700;white-space:nowrap}
+  #iqc .iqsheet td.c{text-align:center}
+  #iqc .iqsheet td.no{font-weight:700}
+  #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt}
+}
 #iqc .iqbadge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
 #iqc .iqbadge.ok{background:var(--okbg);color:var(--ok)}
 #iqc .iqbadge.no{background:var(--nobg);color:var(--no)}
@@ -1974,6 +2012,12 @@ table.frec-table tbody tr.draft .lockdot,
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
+/* 鼠标移上去 / 照片拖进来高亮边框（用户 2026-11-20，跟防火格子一样）。box-shadow 补出 2px
+   的视觉粗细、不改 border 宽度，格子不会跳。拖进来再加一层底色。 */
+#oqc .oqimg{transition:border-color .15s,box-shadow .15s}
+#oqc .oqimg:hover{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#oqc .oqimg.drag{border-style:solid;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);
+  background:color-mix(in srgb,var(--accent) 16%,var(--accent-soft))}
 /* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段 */
 #oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
@@ -2725,6 +2769,28 @@ table.frec-table tbody tr.draft .lockdot,
      .prtfoot 里只有这一个按钮，不含任何纸上的内容，把屏幕 token 挂上去不会
      波及 .sheet —— .sheet 自己仍然吃 --paper / --ink，纸还是白的。
      @media print 里 .prtfoot 是 display:none，所以打印出来的东西一点不受影响。 */
+
+  /* ── 五个「打印报告 / 存 PDF」统一一个尺寸（用户 2026-11-20）──────────────
+     成品 #prt、装柜 #oprt、实验室 #lrpt-print、阻燃 #ftrpt-print、来料 #iqprt。
+     原来各写各的：字号 12~13px、内边距 5~7px、圆角 4px / --r-ctl 混着，并排看大小不一。
+     统一成 32px 高、12.5px 半粗、--r-ctl 圆角，蓝底白字，hover 提亮。
+     选择器照抄各自原来那条（实验室那条带 :not(.recbtn) 抬特异性），放在最后压住它们。 */
+  .prtfoot > button.key,
+  #oqc .oqprt,
+  #lab .lcard > h2 button.key:not(.recbtn),
+  #cfr1633 .ftcard>h2 .ftprt,
+  #iqc .iqprt{
+    display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;
+    font:inherit;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:normal;white-space:nowrap;
+    border:1px solid var(--accent-fill);border-radius:var(--r-ctl);
+    background:var(--accent-fill);color:var(--accent-on);cursor:pointer;filter:none}
+  .prtfoot > button.key:hover,
+  #oqc .oqprt:hover,
+  #lab .lcard > h2 button.key:not(.recbtn):hover,
+  #cfr1633 .ftcard>h2 .ftprt:hover,
+  #iqc .iqprt:hover{background:var(--accent-fill);color:var(--accent-on);filter:brightness(1.14)}
+  /* 实验室的跟阻燃一样靠右 */
+  #lab .lcard > h2 button.key:not(.recbtn){margin-left:auto}
 
   /* ── 卡片 ───────────────────────────────────────────────────────── */
   #iqc .iqcard,#ipqc .ipcard,#oqc .oqcard,#lab .lcard,#cfr1633 .ftcard,
@@ -3526,6 +3592,32 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-crumb{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home .hd-crumb b{color:var(--ink);font-weight:500}
 #home .hd-date{font-size:13px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 巴淡岛天气：日期后面一个小图标 + 温度，悬停 / 键盘聚焦 / 点一下（.open，给触屏）弹出详情 */
+#home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
+#home .hd-wxw[hidden]{display:none}
+#home .hd-wx{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 8px 0 4px;border:0;border-radius:8px;
+  background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:default;white-space:nowrap}
+#home .hd-wx:hover,#home .hd-wxw.open .hd-wx{background:var(--sunk)}
+#home .hd-wx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#home .hd-wx .ic{width:28px;height:28px;flex:none;display:block}
+#home .hd-wx .ic svg{width:100%;height:100%;display:block}
+#home .hd-wx b{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#home .hd-wxpop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;width:236px;padding:12px 14px;
+  background:var(--card);border:1px solid var(--card-line);border-radius:10px;box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.14));
+  color:var(--ink);font-size:12.5px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(-4px);
+  transition:opacity .12s,transform .12s,visibility 0s .12s;pointer-events:none}
+#home .hd-wxw:hover .hd-wxpop,#home .hd-wxw:focus-within .hd-wxpop,#home .hd-wxw.open .hd-wxpop{
+  visibility:visible;opacity:1;transform:none;transition:opacity .12s,transform .12s}
+#home .hd-wxpop .wh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#home .hd-wxpop .wh .ic{width:40px;height:40px;flex:none}
+#home .hd-wxpop .wh .ic svg{width:100%;height:100%;display:block}
+#home .hd-wxpop .wh b{display:block;font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#home .hd-wxpop .wh span{display:block;color:var(--ink-2);font-size:12.5px}
+#home .hd-wxpop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+#home .hd-wxpop dt{color:var(--ink-3)}
+#home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#home .hd-wxpop .wf{margin-top:8px;padding-top:7px;border-top:1px solid var(--card-line);color:var(--ink-3);font-size:11.5px}
+@media (prefers-reduced-motion:reduce){ #home .hd-wxpop{transition:none} }
 /* 同步状态点（用户 2026-10-17 定的五态）：绿 = 已同步，黄闪 = 同步中，黄 = 有待同步，
    红 = 失败 / 推不上去，灰 = 离线。文字在悬停提示里（手机长按），点一下 = 立即同步 */
 #home .hd-sync{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;
@@ -3740,6 +3832,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <div class="hd-crumb">品质管理系统 / <b>首页看板</b></div>
     <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
     <span class="hd-date" id="hddate"></span>
+    <!-- 巴淡岛实时天气（用户 2026-11-20）：图标 + 温度，鼠标移上去 / 点一下看详情。拿不到就不显示。 -->
+    <span class="hd-wxw" id="hdwxw" hidden>
+      <button type="button" class="hd-wx" id="hdwx" aria-describedby="hdwxpop"><span class="ic" id="hdwxic"></span><b id="hdwxt"></b></button>
+      <span class="hd-wxpop" id="hdwxpop" role="tooltip"></span>
+    </span>
   </div>
   <div class="hd-title"><span class="ic" id="hdtic"></span><h1>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button><span class="hd-scope" id="hdscope" hidden></span></div>
   <!-- 进入卡片撤掉了（进板块走侧边栏 / 手机抽屉），renderCards 还往这里写，留着不显示 -->
@@ -3934,7 +4031,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
        .prtfoot 开了个口子，不然印尼语下这个按钮会一直是中文。
        data-lockok：锁定后 lockGate 会拦掉 .wrap 里的 click，这个口子让已锁的
        报告照样能打印 —— 跟装柜 #oprt、实验室 #lrpt-print 一个道理。 -->
-  <div class="prtfoot"><button type="button" id="prt" class="key" data-lockok>打印 / 存 PDF</button></div>
+  <div class="prtfoot"><button type="button" id="prt" class="key" data-lockok>打印报告 / 存 PDF</button></div>
 </section>
 
 </div>
@@ -4097,6 +4194,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </select>
       <label class="iqfield why" id="iqwhywrap" hidden><span>改判理由</span>
         <input id="iqwhy" placeholder="写清楚为什么跟自动判定不一样"></label>
+      <!-- 来料检验报告（用户 2026-11-20）：跟装柜一样，打印按钮跟着判定走、靠右 -->
+      <button type="button" id="iqprt" class="iqprt" data-lockok>打印报告 / 存 PDF</button>
     </div>
   </section>
 </div>
@@ -4180,6 +4279,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 
 <input type="file" id="iqmatpick" accept=".xlsx" hidden>
+<!-- 来料检验报告的 A4 打印件，只在打印时显示（iqcBuildSheet 现填） -->
+<div class="iqsheet" id="isheet"></div>
 </section>
 
 <!-- ══ 制程检验 ══════════════════════════════════════════════════════ -->
@@ -4377,7 +4478,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <option value="accept">人工改判：合格</option>
         <option value="reject">人工改判：不合格</option>
       </select>
-      <button type="button" id="oprt" class="oqprt" data-lockok>打印 / 存 PDF</button>
+      <button type="button" id="oprt" class="oqprt" data-lockok>打印报告 / 存 PDF</button>
       <label class="oqfield why" id="oq-whywrap" hidden><span>改判理由</span>
         <input id="oq-why" placeholder="写清楚为什么跟自动判定不一样"></label>
     </div>
@@ -4808,17 +4909,16 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <option value="合格">人工改判：合格</option>
         <option value="不合格">人工改判：不合格</option>
       </select>
-      <button type="button" id="lprt" class="lrecbtn" data-lockok>出检验报告</button>
       <label class="lfield why" id="lwhywrap" hidden><span>改判理由</span>
         <input id="lwhy" placeholder="超出公差范围需部门经理签字判定用途"></label>
     </div>
   </section>
 
-  <!-- 只有要出正式报告时才展开：日常记录不需要这些字段 -->
-  <section class="lcard" id="lrpt" hidden>
+  <!-- 检验报告信息常态显示（用户 2026-11-20：去掉「出检验报告」按钮和 ✕，不用再点出来）。
+       打印按钮跟阻燃「报告信息」一样靠右。 -->
+  <section class="lcard" id="lrpt">
     <h2>检验报告信息
-      <button type="button" id="lrpt-print" class="key" data-lockok>打印 / 存 PDF</button>
-      <button type="button" class="plx" id="lrpt-close" title="关闭" data-lockok>✕</button>
+      <button type="button" id="lrpt-print" class="key" data-lockok>打印报告 / 存 PDF</button>
     </h2>
     <div class="lhead">
       <label class="lfield"><span>报告编号</span>
@@ -5287,7 +5387,7 @@ const tr = zh => {
 /* 打印件不翻：那几张 A4 是对外的正式单据，版式里本来就是英文 + 中文两行，
    把中文那半换成印尼语会破坏他们盖章存档的格式。要翻再单独说。 */
 const I18N_SKIP_TAG={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
-const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet";
+const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.iqsheet";
 /* .prtfoot 和 .fe-x 是例外：打印按钮、右上角的 ✕ 虽然长在 .sheet 那张纸上，但它们
    是界面元素、不是单据内容（打印时 display:none），所以照常翻。不开这个口子，印尼语下
    它们会一直显示「打印 / 存 PDF」「关闭」。 */
@@ -5663,8 +5763,19 @@ function slotNode(key,defCap,opts){
     R.photoOps[key]="del"; delete R.serverPhotos[key];
     paintSlot(key); save();
   });
-  /* 拖拽添加照片已去掉（用户 2026-11-19：成品跟装柜一样只用拍照 / 相册，拖放只留防火那种）。
-     拖到格子上松手由下面 window 那层 preventDefault 兜住，浏览器不会跳去打开图片。 */
+  /* 拖照片到格子上（用户 2026-11-20：跟防火一样拖到哪格进哪格；不要整页自动分配 —— 那层
+     遮罩会挡住格子，自动分配也不准）。只收**空格子**：有照片的、正在加载 / 加载失败的格子
+     其实有图，拖上去不当上传，免得把原图盖掉。一次拖几张就从这格往后填空格（distribute）。
+     拖上去 / 鼠标移上去都高亮边框（CSS：#mod .pimg:hover / .pimg.drag）。 */
+  box.addEventListener("dragover",e=>{ if(!fqcDropOk(box)) return; e.preventDefault(); box.classList.add("drag"); });
+  box.addEventListener("dragleave",e=>{ if(!box.contains(e.relatedTarget)) box.classList.remove("drag"); });
+  box.addEventListener("drop",e=>{
+    box.classList.remove("drag");
+    if(!fqcDropOk(box)) return;
+    e.preventDefault();
+    const fs=e.dataTransfer && e.dataTransfer.files;
+    if(fs && fs.length) distribute(fs,key);
+  });
   const fl=$(".pflag",s);
   if(fl) fl.addEventListener("click",()=>{ R.flags[key]=!R.flags[key]; paintSlot(key); save(); });
   return s;
@@ -5972,32 +6083,25 @@ async function ingest(key,file,quiet){
   }catch(e){ toast(tr("照片处理失败 —— 再试一次")); }
 }
 
-/* 拖文件到页面上：**一律不收**，只拦住浏览器默认动作。
-   用户 2026-11-19：成品去掉拖拽添加照片（跟装柜一样），只保留防火格子上的拖放
-   （ftBindPhotoBox 自己的 drop，不经过这里）。原来这里会把拖到页面任意处的照片自动
-   填进成品空格，还盖一层「Drop photos to fill empty slots」。
-   preventDefault 必须留着：少了它，拖偏了松手浏览器会跳去打开那张图，正在填的表单
-   （防火页也一样）整页丢掉。
-   DRAG_INSIDE：页面里自己拖起来的图（dragstart 只在页内拖动时触发）不当上传 —— 防火那段还在用。 */
+/* 拖文件到页面**空白处**：不收，只拦住浏览器默认动作。照片只能拖到格子上（成品 / 装柜 /
+   防火各自格子上的 drop）。原来这里会把拖到页面任意处的照片自动填进成品空格，还盖一层
+   「Drop photos to fill empty slots」—— 那层遮罩挡住了格子，用户 2026-11-20 去掉了。
+   preventDefault 必须留着：少了它，拖偏了松手浏览器会跳去打开那张图，正在填的表单整页丢掉。
+   DRAG_INSIDE：页面里自己拖起来的图（dragstart 只在页内拖动时触发）不当上传。 */
 let DRAG_INSIDE=false;
 document.addEventListener("dragstart",()=>{ DRAG_INSIDE=true; });
 document.addEventListener("dragend",()=>{ DRAG_INSIDE=false; });
 const fqcTakesPhotos = () => !$("#mod").hidden && !$(".wrap").hidden && !isViewer() && !(R && R.locked);
+/* 拖到这一格能不能收：页面里拖的不算；报告锁了 / 观察者不收；格子里已经有图（含加载中、
+   加载失败那种服务器上有图的）不收，免得盖掉原图 */
+const fqcDropOk = box => !DRAG_INSIDE && fqcTakesPhotos() &&
+  !["has","ploading","pmissing"].some(c=>box.classList.contains(c));
 window.addEventListener("dragover",e=>{
   if(e.dataTransfer && [...e.dataTransfer.types].indexOf("Files")>=0) e.preventDefault();
 });
 window.addEventListener("drop",e=>{ e.preventDefault(); });
 
-/* Paste a screenshot or copied image straight into a slot */
-window.addEventListener("paste",e=>{
-  const fs=e.clipboardData && e.clipboardData.files;
-  if(!fs || !fs.length) return;
-  if(!fqcTakesPhotos()) return;   /* 别的屏上粘贴截图，不往成品报告里塞（同上面拖放那段） */
-  if(/^(INPUT|TEXTAREA)$/.test((e.target.tagName||"")) && ![...fs].some(f=>/^image\//.test(f.type))) return;
-  e.preventDefault();
-  const aim = (lastSlot && !R.photos[lastSlot]) ? lastSlot : null;
-  distribute(fs,aim);
-});
+/* 粘贴截图（Ctrl+V）进成品照片格：用户 2026-11-20 去掉了。 */
 async function shrink(file){
   const MAX=1400, Q=0.82;
   let src, w, h;
@@ -7151,6 +7255,65 @@ function iqcAutoVerdict(rec){
 /* 对外的判定 = 有人工改判就用改判的。metaOf / 记录表 / 数据分析都走这个，
    所以改判之后统计口径自动跟着变，不用另外打补丁。 */
 const iqcVerdict = rec => ((rec.iqc||{}).override || iqcAutoVerdict(rec));
+
+/* ── 来料检验报告（A4，用户 2026-11-20）─────────────────────────────────
+   跟装柜那张同一套页眉；内容就是录入屏上的东西：批次信息两列对照，勾了的检查项逐排列出，
+   批次判定（改判了就写改判和理由），底下检验 / 审核 / 批准手签。白纸黑字，不随界面语言变。 */
+function iqcBuildSheet(){
+  const f=IR.fields||{}, items=(IR.iqc||{}).items||{};
+  const v=iqcVerdict(IR), auto=iqcAutoVerdict(IR), ov=(IR.iqc||{}).override||"";
+  const kv=(a,b,c,d)=>'<tr><td class="k">'+a+'</td><td>'+esc(b||"")+'</td><td class="k">'+c+'</td><td>'+esc(d||"")+'</td></tr>';
+  const res=r=>r==="reject"?'<span class="no">不合格</span>':r==="accept"?"合格":"";
+  let n=0;
+  const body=IQC_ITEMS.map(it=>{
+    const d=items[it.k]; if(!d || !d.on) return "";
+    const rows=(Array.isArray(d.rows)&&d.rows.length) ? d.rows : [iqcBlankRow()];
+    n++;
+    return rows.map((r,i)=>'<tr>'+
+      (i===0 ? '<td class="c" rowspan="'+rows.length+'">'+n+'</td>'+
+               '<td rowspan="'+rows.length+'">'+esc(it.zh)+'<br><small>'+esc(it.un)+'</small></td>' : '')+
+      '<td class="c">'+esc(r.qty||"")+'</td><td>'+esc(r.std||"")+'</td><td>'+esc(r.actual||"")+'</td>'+
+      '<td class="c">'+res(r.result)+'</td><td>'+esc(r.remark||"")+'</td><td>'+esc(r.action||"")+'</td></tr>').join("");
+  }).join("");
+  $("#isheet").innerHTML=
+    '<div class="iqhdr"><div class="lg"><img alt="" src="'+LAB_LOGO+'"></div>'+
+      '<div class="tx"><h2>PT. Prestova Home Living Indonesia</h2>'+
+        '<p>Jl. Sei Binti Komp. Latrade Industrial Park Blok E6-E8 Tanjung Uncang, Batam 29422</p>'+
+        '<p><b>Tel : 0778 4099975</b></p></div><div class="vb"></div></div>'+
+    '<h1>来料检验报告</h1><p class="iqsub">INCOMING MATERIAL INSPECTION REPORT</p>'+
+    '<table><colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup><tbody>'+
+      kv("进料日期",f.date,"供应商名称",f.supplier)+
+      kv("CONTAINER NO.",f.container,"品号",f.code)+
+      kv("物料类别",f.cat,"物料名称",f.name)+
+      kv("规格",f.spec,"单位",f.unit)+
+      kv("进料数量",f.qty,"检验员",f.inspector)+
+    '</tbody></table>'+
+    '<table><colgroup><col style="width:6%"><col style="width:14%"><col style="width:9%"><col style="width:16%">'+
+      '<col style="width:16%"><col style="width:9%"><col style="width:15%"><col style="width:15%"></colgroup>'+
+      /* 表头跟录入屏上的叫法一致（数量 / 标准 / 实际 / 结论 / 异常描述 / 处理） */
+      '<thead><tr><th>序号</th><th>检查项</th><th>数量</th><th>标准</th><th>实际</th><th>结论</th><th>异常描述</th><th>处理</th></tr></thead><tbody>'+
+      (body || '<tr><td colspan="8" class="c">（没有勾选检查项）</td></tr>')+
+    '</tbody></table>'+
+    '<table><tbody><tr><td>批次判定：'+(v==="reject"?"☐ 合格　　☑ 不合格":v==="accept"?"☑ 合格　　☐ 不合格":"☐ 合格　　☐ 不合格")+
+      (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
+      (ov && ov!==auto && (IR.iqc||{}).why ? '<tr><td>改判理由：'+esc(IR.iqc.why)+'</td></tr>' : '')+
+    '</tbody></table>'+
+    '<table class="iqsig"><colgroup><col style="width:33%"><col style="width:33%"><col style="width:34%"></colgroup><tbody>'+
+      '<tr><td>检验：____________</td><td>审核：____________</td><td>批准：____________</td></tr></tbody></table>';
+}
+let IQ_TITLE_BEFORE_PRINT="";
+function iqcPrint(){
+  if(!IR) return;
+  iqcBuildSheet();
+  /* 存 PDF 时浏览器拿 document.title 当默认文件名 */
+  IQ_TITLE_BEFORE_PRINT=document.title;
+  const f=IR.fields||{};
+  document.title=["来料检验报告",f.code,f.name,(f.date||"").replace(/\//g,"-")].filter(Boolean).join(" ");
+  window.print();
+}
+window.addEventListener("afterprint",()=>{ if(IQ_TITLE_BEFORE_PRINT){ document.title=IQ_TITLE_BEFORE_PRINT; IQ_TITLE_BEFORE_PRINT=""; } });
+/* 不点按钮、直接 Ctrl+P 也要有内容（同防火那段） */
+window.addEventListener("beforeprint",()=>{ if(IR && !$("#iqc").hidden && !$("#iqcv").hidden) iqcBuildSheet(); });
 let IR=null;             /* the batch currently open */
 let iqcSaveTimer;
 function iqcSave(){
@@ -7260,6 +7423,7 @@ $("#iqoverride").addEventListener("change",e=>{
   iqcPaintVerdict(); iqcSave();
 });
 $("#iqwhy").addEventListener("input",e=>{ IR.iqc.why=e.target.value; iqcSave(); });
+$("#iqprt").addEventListener("click",iqcPrint);
 function iqcPaintAll(){
   iqcPaintHead(); iqcPaintItems(); iqcRelabel();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
@@ -9742,6 +9906,29 @@ async function oqcTakeFiles(e){
 }
 $("#oqpick").addEventListener("change",oqcTakeFiles);   /* 相册，可多选 */
 $("#oqcam").addEventListener("change",oqcTakeFiles);    /* 拍照，capture 只能单张 */
+/* 拖照片到格子上（用户 2026-11-20：跟防火一样拖到哪格进哪格，拖上去 / 鼠标移上去都高亮边框）。
+   跟成品同一个规矩：只收**空格子**（有图的、加载中 / 加载失败的都不收，免得盖掉原图）；
+   一次拖几张就跟「相册」多选一样，从这格往后填空格（oqcTakeFiles）。 */
+function oqDropBox(e){
+  const b=e.target.closest && e.target.closest(".oqimg");
+  if(!b || DRAG_INSIDE || !OR || OR.locked || isViewer()) return null;
+  if(["has","ploading","pmissing"].some(c=>b.classList.contains(c))) return null;
+  return b;
+}
+$("#oq-photos").addEventListener("dragover",e=>{ const b=oqDropBox(e); if(!b) return; e.preventDefault(); b.classList.add("drag"); });
+$("#oq-photos").addEventListener("dragleave",e=>{
+  const b=e.target.closest && e.target.closest(".oqimg");
+  if(b && !b.contains(e.relatedTarget)) b.classList.remove("drag");
+});
+$("#oq-photos").addEventListener("drop",e=>{
+  const hit=e.target.closest && e.target.closest(".oqimg"); if(hit) hit.classList.remove("drag");
+  const b=oqDropBox(e); if(!b) return;
+  e.preventDefault();
+  const files=[...((e.dataTransfer && e.dataTransfer.files)||[])];
+  if(!files.length) return;
+  oqPendingSlot=b.dataset.os;
+  oqcTakeFiles({target:{files, value:""}});
+});
 
 /* 柜选择器 */
 let OQ_OPEN={};
@@ -13148,6 +13335,135 @@ function sideInit(){
   $("#hdtic").innerHTML=sideSvg("home");
   const d=new Date(); $("#hddate").textContent=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   sideRender();
+  wxInit();
+}
+
+/* ── 首页顶栏：巴淡岛实时天气（用户 2026-11-20）──────────────────────────
+   数据：Open-Meteo（免费、不要账号和密钥、允许浏览器跨域直接调）。请求里只有工厂所在的
+   巴淡岛经纬度，不带任何用户 / 记录数据。
+   · 15 分钟刷一次，页面在后台（document.hidden）时不刷，切回来过期了再刷；
+   · 上一次的结果存 localStorage，打开页面先显示它（标着更新时间），慢网下不空着；
+   · 拿不到（断网 / 接口挂了）又没有缓存就整块不显示，不报错。
+   图标是自己画的 SVG（太阳 / 月亮 / 云 / 雨 / 雷 / 雾），不外链图片。 */
+const WX_URL="https://api.open-meteo.com/v1/forecast?latitude=1.0456&longitude=104.0305"+
+  "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m"+
+  "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=Asia%2FJakarta&forecast_days=1";
+const WX_KEY="qc-wx", WX_TTL=15*60*1000;
+let WX_TIMER=null, WX_BUSY=false;
+/* WMO 天气代码 → [图标, 中文, 印尼语] */
+function wxKind(code, day){
+  const c=+code;
+  if(c===0) return [day?"sun":"moon","晴","Cerah"];
+  if(c===1) return [day?"sun":"moon","晴间少云","Cerah berawan"];
+  if(c===2) return [day?"suncloud":"mooncloud","多云","Berawan sebagian"];
+  if(c===3) return ["cloud","阴","Mendung"];
+  if(c===45||c===48) return ["fog","雾","Berkabut"];
+  if(c>=51&&c<=57) return ["rain","毛毛雨","Gerimis"];
+  if(c===61||c===80) return ["rain","小雨","Hujan ringan"];
+  if(c===63||c===81) return ["rain","中雨","Hujan sedang"];
+  if(c===65||c===82||c===66||c===67) return ["rain","大雨","Hujan lebat"];
+  if(c>=71&&c<=77||c===85||c===86) return ["rain","雨夹雪","Hujan es"];
+  if(c>=95) return ["storm","雷阵雨","Hujan petir"];
+  return ["cloud","多云","Berawan"];
+}
+/* 照用户给的样子（Windows 天气那种）：饱满的云 + 后面露出一个橙色太阳。云用几个圆拼，
+   上白下浅蓝的渐变，底下垫一层深一点的同形状当阴影，看着有厚度。
+   颜色写 rgb()：构建里那道 id 检查会把 "#ffb020" 这种字面量当成 id 选择器。 */
+let WX_SVG_N=0;
+function wxSvg(kind){
+  const u="wx"+(++WX_SVG_N);           /* 渐变 id 每张图各一份，同页两张图不会互相借 */
+  const sunDisc=(cx,cy,r)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="url(#'+u+'s)"/>';
+  const rays=(cx,cy,r1,r2)=>'<g stroke="rgb(255,170,30)" stroke-width="2.6" stroke-linecap="round">'+
+    [0,45,90,135,180,225,270,315].map(a=>{ const t=a*Math.PI/180;
+      return '<line x1="'+(cx+Math.cos(t)*r1).toFixed(1)+'" y1="'+(cy+Math.sin(t)*r1).toFixed(1)+
+             '" x2="'+(cx+Math.cos(t)*r2).toFixed(1)+'" y2="'+(cy+Math.sin(t)*r2).toFixed(1)+'"/>'; }).join("")+'</g>';
+  const moon=(dx,dy,s)=>'<path transform="translate('+dx+' '+dy+') scale('+s+')" d="M27 7a14 14 0 1 0 14 19A11 11 0 0 1 27 7z" fill="url(#'+u+'m)"/>';
+  const puffs='<circle cx="15" cy="30" r="8"/><circle cx="25" cy="23" r="11"/><circle cx="36" cy="30" r="7"/><rect x="15" y="27" width="21" height="11"/>';
+  const cloud=(dx,dy,s)=>'<g transform="translate('+dx+' '+dy+') scale('+s+')">'+
+    '<g fill="rgb(120,150,195)" opacity=".45" transform="translate(0 1.6)">'+puffs+'</g>'+
+    '<g fill="url(#'+u+'c)">'+puffs+'</g></g>';
+  const drops='<g stroke="rgb(52,132,224)" stroke-width="2.8" stroke-linecap="round"><line x1="16" y1="41" x2="14" y2="46"/><line x1="24" y1="41" x2="22" y2="46"/><line x1="32" y1="41" x2="30" y2="46"/></g>';
+  const bolt='<path d="M25 36l-6 8h5l-2 6 8-10h-5l3-4z" fill="rgb(255,192,33)" stroke="rgb(214,140,0)" stroke-width=".9" stroke-linejoin="round"/>';
+  const fog='<g stroke="rgb(150,172,205)" stroke-width="2.8" stroke-linecap="round"><line x1="7" y1="42" x2="35" y2="42"/><line x1="13" y1="47" x2="41" y2="47"/></g>';
+  const defs='<defs><radialGradient id="'+u+'s" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="rgb(255,226,90)"/><stop offset="1" stop-color="rgb(255,140,20)"/></radialGradient>'+
+    '<linearGradient id="'+u+'c" x1="0" y1="12" x2="0" y2="38" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="rgb(255,255,255)"/><stop offset=".55" stop-color="rgb(232,240,252)"/><stop offset="1" stop-color="rgb(176,200,236)"/></linearGradient>'+
+    '<linearGradient id="'+u+'m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(255,244,190)"/><stop offset="1" stop-color="rgb(240,190,60)"/></linearGradient></defs>';
+  const body={
+    sun:       rays(24,24,14,19)+sunDisc(24,24,11),
+    moon:      moon(-6,2,1),
+    suncloud:  sunDisc(31,16,11)+cloud(-2,4,1),
+    mooncloud: moon(2,-4,.9)+cloud(-2,4,1),
+    cloud:     cloud(-1,2,1.05),
+    rain:      cloud(-1,-2,1)+drops,
+    storm:     cloud(-1,-2,1)+bolt,
+    fog:       cloud(-1,-3,1)+fog
+  }[kind]||cloud(-1,2,1.05);
+  return '<svg viewBox="0 0 48 50" aria-hidden="true">'+defs+body+'</svg>';
+}
+function wxDir(deg){
+  const zh=["北","东北","东","东南","南","西南","西","西北"], id=["U","TL","T","TG","S","BD","B","BL"];
+  const i=Math.round(((+deg%360)+360)%360/45)%8;
+  return LANG==="id" ? id[i] : zh[i];
+}
+function wxPaint(w){
+  const wrap=$("#hdwxw"); if(!wrap) return;
+  if(!w || !w.current){ wrap.hidden=true; return; }
+  const c=w.current, dly=w.daily||{}, idL=LANG==="id";
+  const [ic,zh,idn]=wxKind(c.weather_code, c.is_day!==0);
+  const name=idL?idn:zh, t=Math.round(c.temperature_2m);
+  const svg=wxSvg(ic);
+  $("#hdwxic").innerHTML=svg;
+  $("#hdwxt").textContent=t+"℃";
+  $("#hdwx").setAttribute("aria-label",(idL?"Cuaca Batam: ":"巴淡岛天气：")+name+" "+t+"℃");
+  const hi=(dly.temperature_2m_max||[])[0], lo=(dly.temperature_2m_min||[])[0];
+  const pp=(dly.precipitation_probability_max||[])[0], uv=(dly.uv_index_max||[])[0];
+  const at=new Date(w.at||Date.now()), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
+  const row=(k,v)=>v==null||v==="" ? "" : '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
+  $("#hdwxpop").innerHTML=
+    '<div class="wh"><span class="ic">'+svg+'</span><div><b>'+t+'℃</b><span>'+esc((idL?"Batam · ":"巴淡岛 Batam · ")+name)+'</span></div></div>'+
+    '<dl>'+
+      row(idL?"Terasa seperti":"体感", Math.round(c.apparent_temperature)+"℃")+
+      row(idL?"Kelembapan":"湿度", Math.round(c.relative_humidity_2m)+"%")+
+      row(idL?"Angin":"风", wxDir(c.wind_direction_10m)+" "+Math.round(c.wind_speed_10m)+" km/h")+
+      (hi!=null&&lo!=null ? row(idL?"Hari ini":"今天", Math.round(lo)+"℃ ~ "+Math.round(hi)+"℃") : "")+
+      (pp!=null ? row(idL?"Peluang hujan":"降雨概率", Math.round(pp)+"%") : "")+
+      (c.precipitation ? row(idL?"Curah hujan":"当前降水", c.precipitation+" mm") : "")+
+      (uv!=null ? row(idL?"Indeks UV":"紫外线", Math.round(uv)) : "")+
+    '</dl>'+
+    '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm+" · Open-Meteo")+'</div>';
+  wrap.hidden=false;
+}
+async function wxFetch(force){
+  if(WX_BUSY) return;
+  let cached=null;
+  try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
+  if(!force && cached && Date.now()-(cached.at||0) < WX_TTL) return;
+  WX_BUSY=true;
+  const ac=new AbortController(), to=setTimeout(()=>ac.abort(),20000);
+  try{
+    const r=await fetch(WX_URL,{signal:ac.signal, credentials:"omit", referrerPolicy:"no-referrer"});
+    if(!r.ok) throw new Error("wx "+r.status);
+    const j=await r.json();
+    if(!j || !j.current) throw new Error("wx shape");
+    const w={at:Date.now(), current:j.current, daily:j.daily};
+    try{ localStorage.setItem(WX_KEY, JSON.stringify(w)); }catch(e){}
+    wxPaint(w);
+  }catch(e){ /* 断网 / 接口不通：留着上一次的，没有就不显示 */ }
+  finally{ clearTimeout(to); WX_BUSY=false; }
+}
+function wxInit(){
+  if(!$("#hdwxw")) return;
+  let cached=null;
+  try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
+  /* 缓存超过 6 小时就不拿出来显示了，免得早上看到昨晚的天气 */
+  if(cached && Date.now()-(cached.at||0) < 6*3600*1000) wxPaint(cached);
+  wxFetch(false);
+  clearInterval(WX_TIMER);
+  WX_TIMER=setInterval(()=>{ if(!document.hidden) wxFetch(false); }, 60*1000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) wxFetch(false); });
+  /* 触屏没有悬停：点一下开 / 关详情，点别处关 */
+  $("#hdwx").addEventListener("click",e=>{ e.stopPropagation(); $("#hdwxw").classList.toggle("open"); });
+  document.addEventListener("click",e=>{ if(!e.target.closest("#hdwxw")) $("#hdwxw").classList.remove("open"); });
 }
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-snmenu]")) sideOpen(true);
@@ -15052,7 +15368,7 @@ function labPaintHead(){
   ["lfat-at","lfat-h","lfat-i"].forEach(id=>{ $("#"+id).disabled=!f.on; });
 }
 function labPaintAll(){
-  labPaintHead(); labPaintGrid(); labRelabel();
+  labPaintHead(); labPaintGrid(); labRelabel(); labPaintRpt();
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
@@ -15327,7 +15643,6 @@ const I18N_ID={
   "写清楚为什么跟自动判定不一样": "Tulis alasan kenapa berbeda dari hasil otomatis",
   "净重": "Berat Bersih",
   "净重(公斤)": "Berat Bersih (kg)",
-  "出检验报告": "Buat Laporan",
   "切换批次": "Ganti Batch",
   "切换报告": "Ganti laporan",
   "切换柜": "Ganti Kontainer",
@@ -15486,7 +15801,6 @@ const I18N_ID={
   "成品是否有严重的异味？": "Apakah barang jadi berbau menyengat?",
   "成品检查报告": "Laporan Pemeriksaan Barang Jadi",
   "成品检验": "Pemeriksaan Barang Jadi",
-  "打印 / 存 PDF": "Print / Simpan PDF",
   "扣布": "Lem Spring",
   "执行标准": "Standar",
   "批": "batch",
@@ -17166,23 +17480,24 @@ const LRPT_FIELDS=[["lr-no","no"],["lr-kind","kind"],["lr-sup","sup"],["lr-mat",
   ["lr-no2","matNo"],["lr-spec","spec"],["lr-qty","qty"],["lr-sdate","sdate"],
   ["lr-basis","basis"],["lr-idate","idate"],["lr-temp","temp"],["lr-rh","rh"],
   ["lr-overall","overall"],["lr-remark","remark"]];
+/* 检验报告信息常态显示（用户 2026-11-20 去掉了「出检验报告」按钮和 ✕），所以每次画这一批
+   都要把它填上 —— labPaintAll 里调。**只显示默认值，不写回 LR.lab.rpt**：原来是点「出检验
+   报告」那一刻才把默认值落进记录，现在每画一次都落的话，一条只是打开看看的批次也会被写成
+   「改过」、默认值（检验日期、总判定）也被冻在打开那一刻。人真的改了某一格，才连同其余默认
+   值一起落进记录（labRptSet），跟原来点开再改的结果一样。 */
 function labPaintRpt(){
+  if(!LR) return;
   const d=labReportDefaults();
-  LR.lab.rpt=d;
-  LRPT_FIELDS.forEach(([id,k])=>{ $("#"+id).value=d[k]; });
+  LRPT_FIELDS.forEach(([id,k])=>{ const el=$("#"+id); if(el && document.activeElement!==el) el.value=d[k]; });
 }
-function labOpenReport(){
-  if(!LR.lab.model){ toast(tr("先选品名")); return; }
-  labShow("entry");          /* the report form lives on the entry screen */
-  $("#lrpt").hidden=false;
-  labPaintRpt();
-  $("#lrpt").scrollIntoView({behavior:"smooth",block:"start"});
+function labRptSet(k,v){
+  if(!LR) return;
+  LR.lab.rpt=labReportDefaults();     /* 已存的值优先、空的补默认值（见 labReportDefaults） */
+  LR.lab.rpt[k]=v; labSave();
 }
-$("#lprt").addEventListener("click",labOpenReport);
-$("#lrpt-close").addEventListener("click",()=>{ $("#lrpt").hidden=true; });
 LRPT_FIELDS.forEach(([id,k])=>{
-  $("#"+id).addEventListener("input",e=>{ LR.lab.rpt[k]=e.target.value; labSave(); });
-  $("#"+id).addEventListener("change",e=>{ LR.lab.rpt[k]=e.target.value; labSave(); });
+  $("#"+id).addEventListener("input",e=>labRptSet(k,e.target.value));
+  $("#"+id).addEventListener("change",e=>labRptSet(k,e.target.value));
 });
 $(".lstep",$("#lrpt")).addEventListener("click",e=>{
   const b=e.target.closest("[data-rno]"); if(!b) return;
@@ -17191,7 +17506,7 @@ $(".lstep",$("#lrpt")).addEventListener("click",e=>{
   if(!m){ toast(tr("报告编号要 8 位：年月日 + 流水")); return; }
   const n=Math.max(1,Math.min(99,parseInt(m[2],10)+(+b.dataset.rno)));
   $("#lr-no").value=m[1]+String(n).padStart(2,"0");
-  LR.lab.rpt.no=$("#lr-no").value; labSave();
+  labRptSet("no", $("#lr-no").value);
 });
 
 /* 模板页眉里的 PRESTOVA 标（word/media/image2.png），312px 64 色，约 12KB */
@@ -17287,7 +17602,11 @@ function labBuildSheet(){
     '<div class="lbfoot">第 1 页 共 1 页</div>'+
   '</div>';
 }
-$("#lrpt-print").addEventListener("click",()=>{ labBuildSheet(); window.print(); });
+$("#lrpt-print").addEventListener("click",()=>{
+  /* 原来「出检验报告」那一步先拦「先选品名」，现在报告区常驻，拦在打印这一步 */
+  if(!LR || !LR.lab.model){ toast(tr("先选品名")); return; }
+  labBuildSheet(); window.print();
+});
 
 /* Paint the right shell synchronously. Waiting for IndexedDB first would leave
    the screen blank for a beat on a slow phone, and flash the home screen when

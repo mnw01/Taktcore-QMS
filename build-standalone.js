@@ -47,6 +47,18 @@ const fontFace = `@font-face{font-family:"Inter Variable";font-style:normal;font
 src:url(data:font/woff2;base64,${INTER}) format("woff2-variations");
 unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`;
 
+// 浏览器标签页图标 = 公司标志（用户 2026-11-20：换成我们自己的 logo，不要原来那个蓝底文档图标）。
+// 直接从源文件里的 CO_MARK（侧边栏左上角那个房子 + 叶子，96px PNG）取，不另存一份，
+// 换 logo 只改一处。取不到就中断构建，别悄悄退回旧图标。
+const coMarkM = /const CO_MARK="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(body);
+if (!coMarkM) {
+  console.error("");
+  console.error("源文件里找不到 CO_MARK（公司标志），网页图标没法生成，已中断构建");
+  console.error("");
+  process.exit(1);
+}
+const CO_MARK = coMarkM[1];
+
 const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -65,7 +77,8 @@ const html = `<!doctype html>
    里、第一帧之前就打上 data-theme，不会先闪一下另一种颜色。 */
 try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-theme")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2317458c'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M9 8h14M9 14h14M9 20h9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="${CO_MARK}">
+<link rel="apple-touch-icon" href="${CO_MARK}">
 <style>
 ${fontFace}
 /* minimal reset — the artifact host normally provides this */

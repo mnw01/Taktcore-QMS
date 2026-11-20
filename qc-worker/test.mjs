@@ -67,6 +67,16 @@ console.log("\n— unauthenticated —");
   const r = await hit("/");
   const body = await r.text();
   ok("GET / serves the passcode gate, not the app", r.status === 200 && body.includes("Passcode") && !body.includes("ASSET_HTML"));
+  /* 登录页标签页图标 = 公司标志，跟前端源文件里的 CO_MARK 是同一张（两边各存一份，这里防走样） */
+  {
+    const { readFileSync } = await import("node:fs");
+    const srcPath = new URL("../前端源文件-prestova-inspection-report.html", import.meta.url);
+    const m = /const CO_MARK="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(readFileSync(srcPath, "utf8"));
+    const icon = /<link rel="icon" type="image\/png" href="([^"]+)">/.exec(body);
+    ok("登录页带公司标志做标签页图标", !!icon && icon[1].startsWith("data:image/png;base64,"));
+    ok("登录页的标志跟前端 CO_MARK 一致", !!m && !!icon && icon[1] === m[1]);
+    ok("登录卡片上的标志还在", body.includes('class="logo"') && !!m && body.includes(m[1]));
+  }
 
   const a = await hit("/api/index");
   ok("GET /api/index → 401", a.status === 401);
