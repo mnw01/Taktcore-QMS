@@ -10690,12 +10690,8 @@ function wxPaint(w){
   $("#hdwxt").textContent=t+"℃";
   $("#hdwx").setAttribute("aria-label",(idL?"Cuaca Batam: ":"巴淡岛天气：")+name+" "+t+"℃");
   const hi=(dly.temperature_2m_max||[])[0], lo=(dly.temperature_2m_min||[])[0];
-  const ppMax=(dly.precipitation_probability_max||[])[0], uvMax=(dly.uv_index_max||[])[0];
-  const today=idL?"maks. hari ini ":"今天最高 ";
-  const pp=c.precipitation_probability==null ? null :
-    Math.round(c.precipitation_probability)+"%"+(ppMax!=null && Math.round(ppMax)>Math.round(c.precipitation_probability) ? "（"+today+Math.round(ppMax)+"%）" : "");
-  const uv=c.uv_index==null || c.is_day===0 ? null :
-    Math.round(c.uv_index)+(uvMax!=null && Math.round(uvMax)>Math.round(c.uv_index) ? "（"+today+Math.round(uvMax)+"）" : "");
+  const pp=c.precipitation_probability==null ? null : Math.round(c.precipitation_probability)+"%";
+  const uv=c.uv_index==null ? null : Math.round(c.uv_index);
   const at=new Date(w.at||Date.now()), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
   const row=(k,v)=>v==null||v==="" ? "" : '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
   $("#hdwxpop").innerHTML=

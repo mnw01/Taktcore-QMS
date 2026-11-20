@@ -13672,15 +13672,11 @@ function wxPaint(w){
   $("#hdwxt").textContent=t+"℃";
   $("#hdwx").setAttribute("aria-label",(idL?"Cuaca Batam: ":"巴淡岛天气：")+name+" "+t+"℃");
   const hi=(dly.temperature_2m_max||[])[0], lo=(dly.temperature_2m_min||[])[0];
-  /* 降雨概率 / 紫外线显示「现在」的值（current），后面括号带今天最高。原来只显示 daily 最高值，
-     用户 2026-11-20：晚上还显示紫外线 4。晚上（is_day=0）紫外线整行不显示；
-     旧缓存里没有 current 这两项，就先不显示这两行，15 分钟内刷新后就有了。 */
-  const ppMax=(dly.precipitation_probability_max||[])[0], uvMax=(dly.uv_index_max||[])[0];
-  const today=idL?"maks. hari ini ":"今天最高 ";
-  const pp=c.precipitation_probability==null ? null :
-    Math.round(c.precipitation_probability)+"%"+(ppMax!=null && Math.round(ppMax)>Math.round(c.precipitation_probability) ? "（"+today+Math.round(ppMax)+"%）" : "");
-  const uv=c.uv_index==null || c.is_day===0 ? null :
-    Math.round(c.uv_index)+(uvMax!=null && Math.round(uvMax)>Math.round(c.uv_index) ? "（"+today+Math.round(uvMax)+"）" : "");
+  /* 降雨概率 / 紫外线只显示「现在」的值（current），不带「今天最高」，晚上紫外线也照样显示（0）
+     ——用户 2026-11-20 定的。原来用的是 daily 最高值，晚上还显示紫外线 4。
+     旧缓存里没有 current 这两项就不显示这两行（wxFetch 发现旧格式会马上重取）。 */
+  const pp=c.precipitation_probability==null ? null : Math.round(c.precipitation_probability)+"%";
+  const uv=c.uv_index==null ? null : Math.round(c.uv_index);
   const at=new Date(w.at||Date.now()), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
   const row=(k,v)=>v==null||v==="" ? "" : '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
   $("#hdwxpop").innerHTML=
