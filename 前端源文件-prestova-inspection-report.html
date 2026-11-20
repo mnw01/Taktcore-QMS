@@ -13595,7 +13595,7 @@ function sideInit(){
    · 拿不到（断网 / 接口挂了）又没有缓存就整块不显示，不报错。
    图标是自己画的 SVG（太阳 / 月亮 / 云 / 雨 / 雷 / 雾），不外链图片。 */
 const WX_URL="https://api.open-meteo.com/v1/forecast?latitude=1.0456&longitude=104.0305"+
-  "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m"+
+  "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,precipitation_probability,uv_index,weather_code,wind_speed_10m,wind_direction_10m"+
   "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max&timezone=Asia%2FJakarta&forecast_days=1";
 const WX_KEY="qc-wx", WX_TTL=15*60*1000;
 let WX_TIMER=null, WX_BUSY=false;
@@ -13668,7 +13668,15 @@ function wxPaint(w){
   $("#hdwxt").textContent=t+"℃";
   $("#hdwx").setAttribute("aria-label",(idL?"Cuaca Batam: ":"巴淡岛天气：")+name+" "+t+"℃");
   const hi=(dly.temperature_2m_max||[])[0], lo=(dly.temperature_2m_min||[])[0];
-  const pp=(dly.precipitation_probability_max||[])[0], uv=(dly.uv_index_max||[])[0];
+  /* 降雨概率 / 紫外线显示「现在」的值（current），后面括号带今天最高。原来只显示 daily 最高值，
+     用户 2026-11-20：晚上还显示紫外线 4。晚上（is_day=0）紫外线整行不显示；
+     旧缓存里没有 current 这两项，就先不显示这两行，15 分钟内刷新后就有了。 */
+  const ppMax=(dly.precipitation_probability_max||[])[0], uvMax=(dly.uv_index_max||[])[0];
+  const today=idL?"maks. hari ini ":"今天最高 ";
+  const pp=c.precipitation_probability==null ? null :
+    Math.round(c.precipitation_probability)+"%"+(ppMax!=null && Math.round(ppMax)>Math.round(c.precipitation_probability) ? "（"+today+Math.round(ppMax)+"%）" : "");
+  const uv=c.uv_index==null || c.is_day===0 ? null :
+    Math.round(c.uv_index)+(uvMax!=null && Math.round(uvMax)>Math.round(c.uv_index) ? "（"+today+Math.round(uvMax)+"）" : "");
   const at=new Date(w.at||Date.now()), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
   const row=(k,v)=>v==null||v==="" ? "" : '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
   $("#hdwxpop").innerHTML=
@@ -13678,9 +13686,9 @@ function wxPaint(w){
       row(idL?"Kelembapan":"湿度", Math.round(c.relative_humidity_2m)+"%")+
       row(idL?"Angin":"风", wxDir(c.wind_direction_10m)+" "+Math.round(c.wind_speed_10m)+" km/h")+
       (hi!=null&&lo!=null ? row(idL?"Hari ini":"今天", Math.round(lo)+"℃ ~ "+Math.round(hi)+"℃") : "")+
-      (pp!=null ? row(idL?"Peluang hujan":"降雨概率", Math.round(pp)+"%") : "")+
+      (pp!=null ? row(idL?"Peluang hujan":"降雨概率", pp) : "")+
       (c.precipitation ? row(idL?"Curah hujan":"当前降水", c.precipitation+" mm") : "")+
-      (uv!=null ? row(idL?"Indeks UV":"紫外线", Math.round(uv)) : "")+
+      (uv!=null ? row(idL?"Indeks UV":"紫外线", uv) : "")+
     '</dl>'+
     '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm+" · Open-Meteo")+'</div>';
   wrap.hidden=false;
