@@ -2396,7 +2396,7 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-btn svg{width:16px;height:16px}
 #sidenav .sn-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:10px 14px;display:flex;flex-direction:column}
 #sidenav .sn-body > *{flex-shrink:0}
-#sidenav .sn-sec{font-size:13px;font-weight:500;color:var(--ink-3);padding:16px 12px 6px;white-space:nowrap;overflow:hidden}
+#sidenav .sn-sec{font-size:13px;font-weight:500;color:var(--ink-3);padding:12px 12px 5px;white-space:nowrap;overflow:hidden}
 #sidenav .sn-sec:first-child{padding-top:4px}
 #sidenav .sn-sys{margin-top:auto;padding-top:8px}
 #sidenav .sn-item{
@@ -2421,6 +2421,24 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-who b{font-size:13px;font-weight:500;color:var(--ink)}
 #sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
 #sidenav .sn-bottom{flex:0 0 48px;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
+#sidenav .sn-lang{flex:0 0 auto;width:auto;margin-left:auto;padding:0 9px;display:flex;align-items:center;gap:6px;
+  font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap}
+#sidenav .sn-me{padding-right:4px}
+#sidenav .sn-me .sn-meb{flex:0 0 28px;width:28px;height:28px}
+#sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
+#sidenav.mini .sn-lang{margin-left:0;padding:0;width:30px;justify-content:center}
+#sidenav.mini .sn-lang span{display:none}
+#sidenav.mini .sn-me{flex-direction:column;align-items:flex-start;height:auto;gap:4px;padding:6px 0 6px 10px}
+#sidenav.mini .sn-me .sn-who{display:none}
+#sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
+#sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sidenav .sn-me .sn-who small{font-size:11.5px}
+@media (max-height:760px){
+  #sidenav .sn-item{height:30px}
+  #sidenav .sn-sec{padding:8px 12px 3px}
+  #sidenav .sn-body{padding:6px 14px}
+  #sidenav .sn-bottom{flex-basis:44px}
+}
 #sidenav .sn-foot{display:none}
 #snshade{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.4)}
 .bar [data-snmenu],#home [data-snmenu]{display:none}
@@ -2666,6 +2684,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="sn-bottom">
     <button type="button" class="sn-btn sn-tog" data-sn="toggle" title="收起 / 展开" aria-label="收起 / 展开"></button>
     <button type="button" class="sn-btn sn-theme" data-sn="theme" title="浅色 / 深色" aria-label="浅色 / 深色"></button>
+    <button type="button" class="sn-btn sn-lang" data-sn="lang"></button>
   </div>
   <div class="sn-foot" id="snfoot"></div>
 </nav>
@@ -10808,15 +10827,23 @@ function sideRender(){
       '<div class="sn-sec">'+esc(tr("系统"))+'</div>'+
       sideItem("notice", sideSvg("bell"), "公告", SIDE_NTC||null, "未读公告", "ng")+
       (isAdmin() ? sideItem("users", sideSvg("users"), "用户管理") : "")+
-      (WHO ? sideItem("pw", sideSvg("key"), "修改密码") : "")+
-      sideItem("lang", sideSvg("lang"), LANG==="id" ? "中文" : "Bahasa Indonesia")+
-      sideItem("logout", sideSvg("out"), "退出登录")+
     '</div>'+
     (WHO
       ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
-          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+'</small></span></div>'
+          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+'</small></span>'
       : '<div class="sn-me" title="'+esc(role)+'"><span class="sn-av">'+av+'</span>'+
-          '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span></div>');
+          '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span>')+
+      (WHO ? '<button type="button" class="sn-btn sn-meb" data-sn="pw" title="'+esc(tr("修改密码"))+'" aria-label="'+esc(tr("修改密码"))+'">'+sideSvg("key")+'</button>' : '')+
+      '<button type="button" class="sn-btn sn-meb" data-sn="logout" title="'+esc(tr("退出登录"))+'" aria-label="'+esc(tr("退出登录"))+'">'+sideSvg("out")+'</button>'+
+    '</div>';
+  sideLangPaint();
+}
+function sideLangPaint(){
+  const b=$("#sidenav .sn-lang"); if(!b) return;
+  const to=LANG==="id" ? "中文" : "Bahasa";
+  b.innerHTML=sideSvg("lang")+'<span>'+esc(to)+'</span>';
+  b.title=LANG==="id" ? "切换到中文" : "Ganti ke Bahasa Indonesia";
+  b.setAttribute("aria-label",b.title);
 }
 function sideInitials(s){
   const t=String(s||"").trim(); if(!t) return "?";

@@ -3569,7 +3569,7 @@ table.frec-table tbody tr.draft .lockdot,
 /* 里面的菜单项不许被压扁：sn-body 是纵向 flex，子项默认 flex-shrink:1，窗口矮
    （笔记本 + 浏览器工具栏）时菜单会挤成一团，而不是让侧边栏自己滚（2026-10-08 发现的） */
 #sidenav .sn-body > *{flex-shrink:0}
-#sidenav .sn-sec{font-size:13px;font-weight:500;color:var(--ink-3);padding:16px 12px 6px;white-space:nowrap;overflow:hidden}
+#sidenav .sn-sec{font-size:13px;font-weight:500;color:var(--ink-3);padding:12px 12px 5px;white-space:nowrap;overflow:hidden}
 #sidenav .sn-sec:first-child{padding-top:4px}
 #sidenav .sn-sys{margin-top:auto;padding-top:8px}
 #sidenav .sn-item{
@@ -3595,6 +3595,30 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
 /* 底部一条：收起按钮（照控制台放左下角，上面一条细线） */
 #sidenav .sn-bottom{flex:0 0 48px;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
+/* 语言按钮靠右，图标 + 字（收起成 64 宽时只剩图标） */
+#sidenav .sn-lang{flex:0 0 auto;width:auto;margin-left:auto;padding:0 9px;display:flex;align-items:center;gap:6px;
+  font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap}
+/* 名字那行右边：修改密码 / 退出登录两个小图标 */
+#sidenav .sn-me{padding-right:4px}
+#sidenav .sn-me .sn-meb{flex:0 0 28px;width:28px;height:28px}
+#sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
+/* 收起成 64 宽：语言按钮只留图标；名字那行改成竖排（头像、钥匙、退出一个一行），退出不会被裁掉 */
+#sidenav.mini .sn-lang{margin-left:0;padding:0;width:30px;justify-content:center}
+#sidenav.mini .sn-lang span{display:none}
+#sidenav.mini .sn-me{flex-direction:column;align-items:flex-start;height:auto;gap:4px;padding:6px 0 6px 10px}
+#sidenav.mini .sn-me .sn-who{display:none}
+/* 名字那行：姓名在上、角色在下两行（右边多了两个图标，挤在一行时角色会被截成「管理」） */
+#sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
+#sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sidenav .sn-me .sn-who small{font-size:11.5px}
+/* 矮屏（笔记本 + 浏览器工具栏）：菜单行和小标题收紧一点，整条侧边栏一屏放下不用滚 */
+@media (max-height:760px){
+  #sidenav .sn-item{height:30px}
+  #sidenav .sn-sec{padding:8px 12px 3px}
+  #sidenav .sn-body{padding:6px 14px}
+  #sidenav .sn-bottom{flex-basis:44px}
+  /* 品牌栏 58 高不动：它要跟右边顶栏的底线接成一条 */
+}
 /* 原来的右上角那组：只做「被点的那个按钮」，不显示 */
 #sidenav .sn-foot{display:none}
 #snshade{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.4)}
@@ -3916,6 +3940,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="sn-bottom">
     <button type="button" class="sn-btn sn-tog" data-sn="toggle" title="收起 / 展开" aria-label="收起 / 展开"></button>
     <button type="button" class="sn-btn sn-theme" data-sn="theme" title="浅色 / 深色" aria-label="浅色 / 深色"></button>
+    <button type="button" class="sn-btn sn-lang" data-sn="lang"></button>
   </div>
   <div class="sn-foot" id="snfoot"></div>
 </nav>
@@ -13795,16 +13820,26 @@ function sideRender(){
       '<div class="sn-sec">'+esc(tr("系统"))+'</div>'+
       sideItem("notice", sideSvg("bell"), "公告", SIDE_NTC||null, "未读公告", "ng")+
       (isAdmin() ? sideItem("users", sideSvg("users"), "用户管理") : "")+
-      (WHO ? sideItem("pw", sideSvg("key"), "修改密码") : "")+
-      sideItem("lang", sideSvg("lang"), LANG==="id" ? "中文" : "Bahasa Indonesia")+
-      sideItem("logout", sideSvg("out"), "退出登录")+
     '</div>'+
-    /* 个人账号登录的：显示姓名（头像是姓名前两个字），下面一行是角色；共用口令照旧显示角色 */
+    /* 语言切换挪到最底下那条（sideLangPaint），修改密码 / 退出登录收成名字那行右边的两个小图标
+       —— 用户 2026-11-21：「语言切换放在下面，最好不要滑动」。少三行，笔记本上一屏放得下。 */
     (WHO
       ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
-          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+'</small></span></div>'
+          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+'</small></span>'
       : '<div class="sn-me" title="'+esc(role)+'"><span class="sn-av">'+av+'</span>'+
-          '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span></div>');
+          '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span>')+
+      (WHO ? '<button type="button" class="sn-btn sn-meb" data-sn="pw" title="'+esc(tr("修改密码"))+'" aria-label="'+esc(tr("修改密码"))+'">'+sideSvg("key")+'</button>' : '')+
+      '<button type="button" class="sn-btn sn-meb" data-sn="logout" title="'+esc(tr("退出登录"))+'" aria-label="'+esc(tr("退出登录"))+'">'+sideSvg("out")+'</button>'+
+    '</div>';
+  sideLangPaint();
+}
+/* 底部那条里的语言按钮：地球图标 + 要切换到的那种语言 */
+function sideLangPaint(){
+  const b=$("#sidenav .sn-lang"); if(!b) return;
+  const to=LANG==="id" ? "中文" : "Bahasa";
+  b.innerHTML=sideSvg("lang")+'<span>'+esc(to)+'</span>';
+  b.title=LANG==="id" ? "切换到中文" : "Ganti ke Bahasa Indonesia";
+  b.setAttribute("aria-label",b.title);
 }
 /* 头像里的两个字：英文 / 印尼名取前两个词的首字母（Agus Salim → AS），中文取前两个字 */
 function sideInitials(s){
