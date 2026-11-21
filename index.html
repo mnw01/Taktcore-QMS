@@ -10706,7 +10706,7 @@ function wxPaint(w){
   const hi=(dly.temperature_2m_max||[])[0], lo=(dly.temperature_2m_min||[])[0];
   const pp=c.precipitation_probability==null ? null : Math.round(c.precipitation_probability)+"%";
   const uv=c.uv_index==null ? null : Math.round(c.uv_index);
-  const at=new Date(w.at||Date.now()), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
+  const at=new Date(wxDataAt(w)), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
   const row=(k,v)=>v==null||v==="" ? "" : '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
   $("#hdwxpop").innerHTML=
     '<div class="wh"><span class="ic">'+svg+'</span><div><b>'+t+'℃</b><span>'+esc((idL?"Batam · ":"巴淡岛 Batam · ")+name)+'</span></div></div>'+
@@ -10722,30 +10722,44 @@ function wxPaint(w){
     '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm+" · Open-Meteo")+'</div>';
   wrap.hidden=false;
 }
+function wxDataAt(w){
+  if(w && w.dataAt) return w.dataAt;
+  return (w && w.at) || Date.now();
+}
+const WX_STALE=45*60*1000; 
+let WX_SEQ=0;
 async function wxFetch(force){
-  if(WX_BUSY) return;
+  if(WX_BUSY && Date.now()-WX_BUSY < 30000) return;
   let cached=null;
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
   const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
-  if(!force && !oldShape && Date.now()-(cached.at||0) < WX_TTL) return;
-  WX_BUSY=true;
+  const now=Date.now();
+  const fresh=cached && !oldShape && now-(cached.at||0) < WX_TTL &&
+    !(now-wxDataAt(cached) > WX_STALE && now-(cached.at||0) > 2*60*1000);
+  if(!force && fresh) return;
+  const seq=++WX_SEQ;
+  WX_BUSY=now;
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),20000);
   try{
-    const r=await fetch(WX_URL,{signal:ac.signal, credentials:"omit", referrerPolicy:"no-referrer"});
+    const r=await fetch(WX_URL,{signal:ac.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
     if(!r.ok) throw new Error("wx "+r.status);
     const j=await r.json();
     if(!j || !j.current) throw new Error("wx shape");
-    const w={at:Date.now(), current:j.current, daily:j.daily};
+    if(seq!==WX_SEQ) return; 
+    const t=Date.parse(String(j.current.time||"")+":00Z");
+    const dataAt=isNaN(t) ? Date.now() : t-(+j.utc_offset_seconds||0)*1000;
+    if(cached && cached.dataAt && dataAt < cached.dataAt && !oldShape) return;
+    const w={at:Date.now(), dataAt, current:j.current, daily:j.daily};
     try{ localStorage.setItem(WX_KEY, JSON.stringify(w)); }catch(e){}
     wxPaint(w);
   }catch(e){  }
-  finally{ clearTimeout(to); WX_BUSY=false; }
+  finally{ clearTimeout(to); if(seq===WX_SEQ) WX_BUSY=false; }
 }
 function wxInit(){
   if(!$("#hdwxw")) return;
   let cached=null;
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
-  if(cached && Date.now()-(cached.at||0) < 6*3600*1000) wxPaint(cached);
+  if(cached && Date.now()-wxDataAt(cached) < 6*3600*1000) wxPaint(cached);
   wxFetch(false);
   clearInterval(WX_TIMER);
   WX_TIMER=setInterval(()=>{ if(!document.hidden) wxFetch(false); }, 60*1000);

@@ -13695,7 +13695,10 @@ function wxPaint(w){
      旧缓存里没有 current 这两项就不显示这两行（wxFetch 发现旧格式会马上重取）。 */
   const pp=c.precipitation_probability==null ? null : Math.round(c.precipitation_probability)+"%";
   const uv=c.uv_index==null ? null : Math.round(c.uv_index);
-  const at=new Date(w.at||Date.now()), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
+  /* 「更新于」写**数据本身的时间**（current.time），不是浏览器收到的时间：
+     用户 2026-11-21 早上 8 点电脑上显示「更新于 08:18」却是夜间图标、紫外线 0（天亮前的数据），
+     手机同时是毛毛雨。收到时间会骗人（睡眠前发出、醒来才处理完的请求），数据时间不会。 */
+  const at=new Date(wxDataAt(w)), hm=String(at.getHours()).padStart(2,"0")+":"+String(at.getMinutes()).padStart(2,"0");
   const row=(k,v)=>v==null||v==="" ? "" : '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
   $("#hdwxpop").innerHTML=
     '<div class="wh"><span class="ic">'+svg+'</span><div><b>'+t+'℃</b><span>'+esc((idL?"Batam · ":"巴淡岛 Batam · ")+name)+'</span></div></div>'+
@@ -13711,32 +13714,51 @@ function wxPaint(w){
     '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm+" · Open-Meteo")+'</div>';
   wrap.hidden=false;
 }
+/* 数据本身对应的时刻（毫秒）。current.time 是巴淡岛当地时间、不带时区（"2026-11-21T08:15"），
+   减去接口给的 utc_offset_seconds 换成绝对时间；旧缓存没有就退回收到时间 at */
+function wxDataAt(w){
+  if(w && w.dataAt) return w.dataAt;
+  return (w && w.at) || Date.now();
+}
+const WX_STALE=45*60*1000;   /* 数据（不是收到时间）超过 45 分钟就算旧，接口本身 15 分钟一格 */
+let WX_SEQ=0;
 async function wxFetch(force){
-  if(WX_BUSY) return;
+  /* 上一个请求卡住超过 30 秒（比如电脑睡眠时发出的）不再挡着新的，直接作废它 */
+  if(WX_BUSY && Date.now()-WX_BUSY < 30000) return;
   let cached=null;
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
   /* 旧格式缓存（2026-11-20 之前存的，current 里没有降雨概率 / 紫外线）当过期，马上重取 */
   const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
-  if(!force && !oldShape && Date.now()-(cached.at||0) < WX_TTL) return;
-  WX_BUSY=true;
+  const now=Date.now();
+  const fresh=cached && !oldShape && now-(cached.at||0) < WX_TTL &&
+    /* 收到不久、但数据本身已经旧了：隔 2 分钟再试一次（不每分钟狂刷） */
+    !(now-wxDataAt(cached) > WX_STALE && now-(cached.at||0) > 2*60*1000);
+  if(!force && fresh) return;
+  const seq=++WX_SEQ;
+  WX_BUSY=now;
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),20000);
   try{
-    const r=await fetch(WX_URL,{signal:ac.signal, credentials:"omit", referrerPolicy:"no-referrer"});
+    const r=await fetch(WX_URL,{signal:ac.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
     if(!r.ok) throw new Error("wx "+r.status);
     const j=await r.json();
     if(!j || !j.current) throw new Error("wx shape");
-    const w={at:Date.now(), current:j.current, daily:j.daily};
+    if(seq!==WX_SEQ) return;   /* 已经有更新的请求发出去了，这个结果不要 */
+    const t=Date.parse(String(j.current.time||"")+":00Z");
+    const dataAt=isNaN(t) ? Date.now() : t-(+j.utc_offset_seconds||0)*1000;
+    /* 新拿到的比手上的还旧（乱序 / 节点数据没更新），不覆盖 */
+    if(cached && cached.dataAt && dataAt < cached.dataAt && !oldShape) return;
+    const w={at:Date.now(), dataAt, current:j.current, daily:j.daily};
     try{ localStorage.setItem(WX_KEY, JSON.stringify(w)); }catch(e){}
     wxPaint(w);
   }catch(e){ /* 断网 / 接口不通：留着上一次的，没有就不显示 */ }
-  finally{ clearTimeout(to); WX_BUSY=false; }
+  finally{ clearTimeout(to); if(seq===WX_SEQ) WX_BUSY=false; }
 }
 function wxInit(){
   if(!$("#hdwxw")) return;
   let cached=null;
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
   /* 缓存超过 6 小时就不拿出来显示了，免得早上看到昨晚的天气 */
-  if(cached && Date.now()-(cached.at||0) < 6*3600*1000) wxPaint(cached);
+  if(cached && Date.now()-wxDataAt(cached) < 6*3600*1000) wxPaint(cached);
   wxFetch(false);
   clearInterval(WX_TIMER);
   WX_TIMER=setInterval(()=>{ if(!document.hidden) wxFetch(false); }, 60*1000);
