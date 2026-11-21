@@ -823,7 +823,7 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   ok("姓名空 → 400", r.status === 400 && (await r.json()).error === "bad_name");
   r = await post("/api/register", { invite: "gj668", username: "Agus", name: "Agus Salim", password: "secret1" });
   const agusCk = ckOf(r);
-  ok("注册成功 → 200、默认观察者、直接登录", r.status === 200 && (await r.json()).role === "viewer" && !!agusCk);
+  ok("注册成功 → 200、默认检验员 QC、直接登录", r.status === 200 && (await r.json()).role === "qc" && !!agusCk);
   ok("  下发 qc_who = 用户名|姓名", cookieVal(r, "qc_who") === "Agus|Agus Salim");
   ok("  密码不存原文", !/secret1/.test(JSON.stringify(db.prepare("SELECT pw FROM users").all())));
   r = await post("/api/register", { invite: "gj668", username: "agus", name: "Other", password: "secret2" });
@@ -838,15 +838,15 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
     body: JSON.stringify({ invite: "", username: "zz", name: "Z", password: "zzzzzz" }) }), { ...envU, QC_INVITE_CODE: "" });
   ok("没配邀请码 = 暂停注册 → 403", r.status === 403);
 
-  /* 观察者只读，但能看自己、能改自己的密码 */
-  r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: agusCk, "content-type": "application/json" },
+  /* 新账号是检验员：能写记录，但管不了用户 */
+  r = await call("/api/report/acc-0", { method: "PUT", headers: { cookie: agusCk, "content-type": "application/json" },
     body: JSON.stringify({ type: "fqc", updatedAt: 1000, payload: {} }) });
-  ok("新账号（观察者）写记录 → 403", r.status === 403);
+  ok("新账号（检验员）写记录 → saved", r.status === 200 && (await r.json()).status === "saved");
   r = await call("/api/me", { headers: { cookie: agusCk } });
   let me = await r.json();
-  ok("/api/me 认得出是谁", me.role === "viewer" && me.user.username === "Agus" && me.user.name === "Agus Salim");
+  ok("/api/me 认得出是谁", me.role === "qc" && me.user.username === "Agus" && me.user.name === "Agus Salim");
   r = await call("/api/users", { headers: { cookie: agusCk } });
-  ok("观察者看不了用户列表 → 403", r.status === 403);
+  ok("检验员看不了用户列表 → 403", r.status === 403);
 
   /* 登录 */
   r = await post("/api/login", { username: "agus", password: "wrong" });
@@ -863,13 +863,21 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   r = await call("/api/users", { headers: { cookie: bossCk } });
   const users = (await r.json()).users;
   const agus = users.find((u) => u.username === "Agus"), budi = users.find((u) => u.username === "budi");
-  ok("管理员看得到用户列表，不含密码", users.length === 2 && !("pw" in agus) && agus.role === "viewer");
+  ok("管理员看得到用户列表，不含密码", users.length === 2 && !("pw" in agus) && agus.role === "qc");
   r = await post("/api/users/" + budi.id, { role: "nope" }, bossCk);
   ok("乱写角色 → 400", r.status === 400);
-  r = await post("/api/users/" + budi.id, { role: "qc" }, bossCk);
-  ok("把 budi 改成检验员 → 200", r.status === 200);
+  r = await post("/api/users/" + budi.id, { role: "viewer" }, bossCk);
+  ok("把 budi 改成观察者 → 200", r.status === 200);
   r = await call("/api/me", { headers: { cookie: budiCk } });
-  ok("  budi 不用重登，下一个请求就是检验员", (await r.json()).role === "qc");
+  ok("  budi 不用重登，下一个请求就是观察者", (await r.json()).role === "viewer");
+  r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: budiCk, "content-type": "application/json" },
+    body: JSON.stringify({ type: "fqc", updatedAt: 1500, payload: {} }) });
+  ok("  观察者写记录 → 403", r.status === 403);
+  r = await post("/api/password", { old: "budipass", new: "budipass2" }, budiCk);
+  budiCk = ckOf(r) || budiCk;
+  ok("  观察者也能改自己的密码", r.status === 200);
+  r = await post("/api/users/" + budi.id, { role: "qc" }, bossCk);
+  ok("再改回检验员 → 200", r.status === 200);
 
   /* 谁建谁改 */
   r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: budiCk, "content-type": "application/json" },
@@ -1025,7 +1033,7 @@ console.log("\n— 用 Google 登录 —");
   r = await join({ invite: "GJ668", name: "Agus Salim" });
   j = await r.json();
   const gck = ck(r, "qc_session");
-  ok("  邀请码对 → 建号并登录（观察者）", r.status === 200 && j.role === "viewer" && j.username === "agus.salim" && !!gck);
+  ok("  邀请码对 → 建号并登录（检验员）", r.status === 200 && j.role === "qc" && j.username === "agus.salim" && !!gck);
   const urow = db.prepare("SELECT username,email,google_sub,pw,role FROM users WHERE google_sub='g-111'").all()[0];
   ok("  存了邮箱和 Google 编号，没有密码", urow && urow.email === "agus.salim@gmail.com" && urow.pw === "!");
   r = await join({ invite: "gj668", name: "Agus Salim" });

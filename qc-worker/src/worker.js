@@ -18,7 +18,7 @@
  * 不会在管理员口令还没设好之前先把所有人锁在门外。
  *
  * ── 个人账号（2026-11-21）──────────────────────────────────────────
- * 用户名 + 密码。凭邀请码（任一个现有口令）自己注册，默认观察者；管理员在
+ * 用户名 + 密码（或 Google 账号）。凭邀请码 QC_INVITE_CODE 自己注册，默认检验员 QC；管理员在
  * 「用户管理」里改角色、停用、重置密码。共用口令照旧能登，两套并行，哪天关口令
  * 由用户决定。账号会话的令牌里只带用户 id 和密码版本号，**角色每次现查**
  * （USER_CACHE 缓存 30 秒），所以改角色 / 停用不用等对方重登。
@@ -133,6 +133,9 @@ const SEEN_EVERY_MS = 60 * 60 * 1000;
 const USER_COLS = "id,username,name,role,disabled,must_change,ver,created_at,last_seen,email,google_sub";
 /* 用 Google 注册、还没设过密码的账号存这个：checkPw 认不出格式，任何密码都对不上 */
 const NO_PW = "!";
+/* 新注册（用户名密码 / Google）的默认角色。用户 2026-11-21 从观察者改成检验员 QC：
+   邀请码只发给自己人，注册完就要能录检验。管理员仍可在「用户管理」里改。 */
+const NEW_ROLE = "qc";
 
 function unb64url(s) {
   const t = String(s).replace(/-/g, "+").replace(/_/g, "/");
@@ -428,7 +431,7 @@ body:not([data-google="1"]) .gwrap{display:none}
     <button type="submit">Create account</button>
     <div class="err"></div>
     <div class="foot">
-      <span>New accounts can view records. An administrator can give you more access.</span>
+      <span>New accounts start as QC Inspector. An administrator can change your role.</span>
       <span>Already have an account? <button type="button" class="lnk" data-tab="in">Sign in</button></span>
     </div>
   </form>
@@ -1063,7 +1066,7 @@ async function apiAccountLogin(env, body, secure) {
    邀请码是单独一个（wrangler.toml 的 QC_INVITE_CODE，用户 2026-11-21 定为 gj668），
    不再拿口令当邀请码。不分大小写、去掉首尾空格 —— 手机输入法常把首字母自动大写。
    没配这个变量就是「暂停注册」，谁也注册不了。
-   新账号一律观察者，注册完直接登录。 */
+   新账号默认检验员 QC（NEW_ROLE），注册完直接登录。 */
 async function apiRegister(env, body, secure) {
   const inv = String(body.invite ?? "").trim().toLowerCase();
   const code = String(env.QC_INVITE_CODE || "").trim().toLowerCase();
@@ -1078,18 +1081,18 @@ async function apiRegister(env, body, secure) {
   if (await env.DB.prepare("SELECT id FROM users WHERE uname_key=?").bind(key).first()) {
     return json({ error: "username_taken" }, 409);
   }
-  const u = { id: newUserId(), username, name, role: "viewer", ver: 1 };
+  const u = { id: newUserId(), username, name, role: NEW_ROLE, ver: 1 };
   try {
     await env.DB.prepare(
       `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen)
        VALUES (?,?,?,?,?,?,1,?,?)`
-    ).bind(u.id, username, key, name, await makePw(pw), "viewer", Date.now(), Date.now()).run();
+    ).bind(u.id, username, key, name, await makePw(pw), NEW_ROLE, Date.now(), Date.now()).run();
   } catch (e) {
     /* 两个人同时抢同一个用户名：上面那句查不出来，UNIQUE 在这里挡 */
     if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "username_taken" }, 409);
     throw e;
   }
-  return json({ status: "ok", role: "viewer" }, 200, {}, await userCookies(env, u, secure));
+  return json({ status: "ok", role: NEW_ROLE }, 200, {}, await userCookies(env, u, secure));
 }
 
 /* GET /api/me —— 当前是谁。口令会话 user 为 null。
@@ -1176,9 +1179,9 @@ async function apiResetPassword(env, id, auth) {
      /api/oauth/google/start     → 发一张 state cookie，跳去 Google 选账号
      /api/oauth/google/callback  → 核对 state，拿授权码 + 客户端密钥向 Google 换 id_token
        · 这个 Google 账号已经绑过 → 直接登录
-       · 没绑过 → 发一张签名的「待注册」cookie（15 分钟），回登录页让他填邀请码
+       · 没绑过 → 发一张签名的「待注册」cookie（15 分钟），回登录页填邀请码
      /api/oauth/google/pending   → 登录页拿「待注册」的邮箱、姓名来显示
-     /api/oauth/google/join      → 邀请码对了就建账号（观察者）并登录
+     /api/oauth/google/join      → 邀请码对了就建账号（检验员 QC）并登录
    id_token 是我们拿客户端密钥、走 TLS 直接从 Google 换来的，按 OpenID 规范这种情况
    不必再验签名，只核对 aud / iss / exp / email_verified。
    国内打不开 Google：这条路走不通时，用户名 + 密码照样能登（Google 注册的人可以在
@@ -1304,18 +1307,18 @@ async function apiGoogleJoin(request, env, secure) {
     return json({ status: "ok", role: had.role }, 200, {}, [clearPend, ...(await userCookies(env, had, secure))]);
   }
   const username = await freeUsername(env, p.email);
-  const u = { id: newUserId(), username, name, role: "viewer", ver: 1 };
+  const u = { id: newUserId(), username, name, role: NEW_ROLE, ver: 1 };
   try {
     await env.DB.prepare(
       `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,email,google_sub)
        VALUES (?,?,?,?,?,?,1,?,?,?,?)`
-    ).bind(u.id, username, username.toLowerCase(), name, NO_PW, "viewer", Date.now(), Date.now(),
+    ).bind(u.id, username, username.toLowerCase(), name, NO_PW, NEW_ROLE, Date.now(), Date.now(),
            p.email, p.sub).run();
   } catch (e) {
     if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "retry" }, 409);
     throw e;
   }
-  return json({ status: "ok", role: "viewer", username }, 200, {}, [clearPend, ...(await userCookies(env, u, secure))]);
+  return json({ status: "ok", role: NEW_ROLE, username }, 200, {}, [clearPend, ...(await userCookies(env, u, secure))]);
 }
 
 /* ── 离线打开：Service Worker ───────────────────────────────────────────

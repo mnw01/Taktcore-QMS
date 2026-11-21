@@ -10571,7 +10571,7 @@ function acctPaintUsers(){
   const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
     esc(tr("把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。"))+'</div>' : '';
   $("#acbody").innerHTML=temp+
-    '<p class="ac-lede">'+esc(tr("新注册的人默认是观察者（只能看）。在这里改角色、停用，或者帮忘了密码的人重置。"))+'</p>'+
+    '<p class="ac-lede">'+esc(tr("新注册的人默认是检验员 QC。在这里改角色、停用，或者帮忘了密码的人重置。"))+'</p>'+
     (ACCT_USERS.length
       ? '<div class="ac-tw"><table><thead><tr><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
@@ -12341,7 +12341,7 @@ const I18N_ID={
   "停用": "Nonaktifkan",
   "临时密码": "Kata sandi sementara",
   "把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。": "Berikan ke orangnya. Setelah masuk dengan ini, dia wajib menggantinya. Kata sandi ini hanya ditampilkan sekali.",
-  "新注册的人默认是观察者（只能看）。在这里改角色、停用，或者帮忘了密码的人重置。": "Pengguna baru otomatis jadi Pengamat (hanya lihat). Di sini Anda bisa mengubah peran, menonaktifkan, atau mereset kata sandi yang lupa.",
+  "新注册的人默认是检验员 QC。在这里改角色、停用，或者帮忘了密码的人重置。": "Pengguna baru otomatis jadi QC. Di sini Anda bisa mengubah peran, menonaktifkan, atau mereset kata sandi yang lupa.",
   "姓名 / 用户名": "Nama / Username",
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
