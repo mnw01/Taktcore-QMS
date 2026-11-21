@@ -252,7 +252,7 @@ try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-
   --sh:none;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;
      background-color:var(--canvas);
      background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);
      background-size:16px 16px;
@@ -295,6 +295,7 @@ button:disabled{opacity:.6;cursor:default}
 .link{display:block;width:auto;height:auto;margin:14px auto 0;padding:2px 6px;background:none;border:0;
   color:var(--accent);font-size:13px;font-weight:500}
 [hidden]{display:none!important}
+.copy{margin:0;font-size:12px;color:var(--ink-3);text-align:center}
 </style></head><body>
 <div class="card">
   <div class="head">
@@ -364,6 +365,7 @@ button:disabled{opacity:.6;cursor:default}
     <button type="button" class="link" id="cout">Sign out</button>
   </form>
 </div>
+<p class="copy">© 2026 PT. Prestova Home Living Indonesia</p>
 <script>
 const $=s=>document.querySelector(s);
 const TAB_KEY="qc-gate-tab";
