@@ -3680,7 +3680,9 @@ table.frec-table tbody tr.draft .lockdot,
   #sidenav.mini .sn-name,#sidenav.mini .sn-tx,#sidenav.mini .sn-badge,#sidenav.mini .sn-who,#sidenav.mini .sn-sec{opacity:0;pointer-events:none}
   #sidenav .sn-tog svg{transition:transform .22s cubic-bezier(.4,0,.2,1)}
   #sidenav.mini .sn-tog svg{transform:scaleX(-1)}
-  #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px}
+  /* 左内衬 19：30 宽的按钮中心落在 x=34，跟上面菜单项的图标同一条竖线（原来 14，偏左 5px，
+     用户 2026-11-21 指出上下对不上） */
+  #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
   /* 板块页：内容跟侧边栏之间留 24px（记录表 1380 宽，1440 的屏上会贴着侧边栏）；
      顶栏用负边距撑回整宽，仍然贴边 */
