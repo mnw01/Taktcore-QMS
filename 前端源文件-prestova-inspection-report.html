@@ -467,7 +467,15 @@ input,textarea,button,select{font:inherit;color:inherit}
 #acctwrap .ac-tw{overflow-x:auto;margin:0 -22px;padding:0 22px}
 #acctwrap table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
 #acctwrap th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;
-  padding:8px 10px;border-bottom:1px solid var(--hairline);white-space:nowrap}
+  padding:8px 10px;white-space:nowrap;
+  /* 表头固定：表格在 .ac-tw 里滚，表头贴在它顶上。合并边框的 border 不跟着 sticky 走，底线改用内阴影 */
+  position:sticky;top:0;z-index:1;background:var(--paper);box-shadow:inset 0 -1px 0 var(--hairline)}
+/* 用户列表那一页：说明 / 临时密码留在上面不动，只有表格那块滚 */
+#acctwrap .ac-body.ac-ulist{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#acctwrap .ac-ulist > *{flex:0 0 auto}
+#acctwrap .ac-ulist > .ac-tw{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px}
+#acctwrap th.sq,#acctwrap td.sq{width:1%;text-align:right;padding-right:4px;white-space:nowrap}
+#acctwrap td.sq{color:var(--ink-3);font-variant-numeric:tabular-nums}
 #acctwrap td{padding:9px 10px;border-bottom:1px solid color-mix(in srgb,var(--hairline) 70%,transparent);vertical-align:middle}
 #acctwrap tr:last-child td{border-bottom:0}
 #acctwrap td.nm b{font-weight:600}
@@ -13451,9 +13459,10 @@ async function acctApi(path, body){
   let j={}; try{ j=await r.json(); }catch(e){}
   return {r,j};
 }
-function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; ACCT_VIEW=""; ACCT_TEMP=null; }
+function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; $("#acbody").classList.remove("ac-ulist"); ACCT_VIEW=""; ACCT_TEMP=null; }
 function acctOpen(view){
   ACCT_VIEW=view; ACCT_TEMP=null;
+  $("#acbody").classList.remove("ac-ulist");
   $("#acctwrap").classList.toggle("wide", view==="users");
   $("#actitle").textContent=tr(view==="users" ? "用户管理" : "修改密码");
   $("#acx").setAttribute("aria-label", tr("关闭"));
@@ -13541,7 +13550,7 @@ function acctFmt(t){
 function acctPaintUsers(){
   if(ACCT_VIEW!=="users") return;
   const me=WHO ? WHO.username.toLowerCase() : "";
-  const rows=ACCT_USERS.map(u=>{
+  const rows=ACCT_USERS.map((u,i)=>{
     const self=String(u.username).toLowerCase()===me;
     /* 主管理员（服务端规则，这里只管按钮摆不摆）：主管理员那一行只有他自己能动；
        管理员的任免、停用、重置只有主管理员能做 —— 别的管理员看到的是锁着的 */
@@ -13551,6 +13560,7 @@ function acctPaintUsers(){
     const roles=(guard && u.role!=="admin") ? ["viewer","qc"] : ["viewer","qc","admin"];
     const opts=roles.map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+esc(tr(ROLE_ZH[r]))+'</option>').join("");
     return '<tr data-uid="'+esc(u.id)+'"'+(u.disabled?' class="off"':'')+'>'+
+      '<td class="sq">'+(i+1)+'</td>'+
       '<td class="nm"><b>'+esc(u.name||"—")+'</b>'+
         (u.owner?'<span class="ac-chip me">'+esc(tr("主管理员"))+'</span>':'')+
         (self?'<span class="ac-chip me">'+esc(tr("你"))+'</span>':'')+
@@ -13569,12 +13579,17 @@ function acctPaintUsers(){
   }).join("");
   const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
     esc(tr("把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。"))+'</div>' : '';
-  $("#acbody").innerHTML=temp+
+  const body=$("#acbody"), old=body.querySelector(".ac-tw");
+  const keep=old ? [old.scrollTop, old.scrollLeft] : null;
+  body.classList.toggle("ac-ulist", ACCT_USERS.length>0);
+  body.innerHTML=temp+
     '<p class="ac-lede">'+esc(tr("新注册的人默认是检验员 QC。在这里改角色、停用，或者帮忘了密码的人重置。"))+'</p>'+
     (ACCT_USERS.length
-      ? '<div class="ac-tw"><table><thead><tr><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
+      ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       : '<p class="ac-lede">'+esc(tr("还没有人注册。"))+'</p>');
+  const tw=body.querySelector(".ac-tw");
+  if(tw && keep){ tw.scrollTop=keep[0]; tw.scrollLeft=keep[1]; }   // 改角色 / 停用后重画，别跳回顶上
 }
 $("#acbody").addEventListener("change",async e=>{
   const s=e.target.closest("[data-acrole]"); if(!s) return;
@@ -13598,7 +13613,7 @@ $("#acbody").addEventListener("click",async e=>{
     let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
     if(!res || !res.r.ok){ rb.disabled=false; alert(acctErr(res)); return; }
     ACCT_TEMP={name:nm, temp:res.j.temp}; u.must_change=true;
-    acctPaintUsers(); $("#acbody").scrollTop=0;
+    acctPaintUsers();   // 临时密码在表格上方那块，不跟表格滚，不用往回滚
     return;
   }
   const off=!u.disabled;
