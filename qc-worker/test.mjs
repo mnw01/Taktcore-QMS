@@ -1048,7 +1048,11 @@ console.log("\n— 用 Google 登录 —");
     } finally { globalThis.fetch = realFetch; }
   };
 
-  let r = await call("/privacy");
+  let r = await call("/login-art/l1.webp");
+  ok("登录页产品图不用登录就能拿到（image/webp）", r.status === 200 && r.headers.get("content-type") === "image/webp" && (await r.arrayBuffer()).byteLength > 1000);
+  r = await call("/login-art/nope.webp");
+  ok("  没有的图 → 404", r.status === 404);
+  r = await call("/privacy");
   ok("隐私说明不用登录就能打开（Google 品牌页要链接）", r.status === 200 && (await r.text()).includes("Privacy Notice"));
   r = await call("/");
   const gateHtml = await r.text();

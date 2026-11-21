@@ -25,6 +25,8 @@
  * 每条记录的 created_by / updated_by 由这里按会话写，见 apiPutReport。
  */
 
+import { LOGIN_ART, LOGIN_ART_VER } from "./login-art.js";
+
 const COOKIE = "qc_session";
 /* 给前端读的角色副本：**不是** HttpOnly，前端拿它决定显示哪些按钮。
    改它只能让自己多看见几个按钮，真正的权限在 qc_session 那张签名 cookie 里。 */
@@ -291,10 +293,10 @@ body{margin:0;min-height:100vh;background:var(--main);color:var(--ink);font-size
   padding:44px 52px 32px;color:var(--b-ink);
   background:radial-gradient(900px 620px at 0% 0%,var(--b-bg-2) 0%,transparent 62%),
              radial-gradient(700px 520px at 100% 100%,rgba(227,207,168,.07) 0%,transparent 60%),var(--b-bg)}
-/* 格子底（用户 2026-11-21「像这样加个底格子」，照第一版蓝色那张）：24px 方格细线，从上往下淡出 */
+/* 格子底（用户 2026-11-21「像这样加个底格子」）：16px 方格细线（跟系统里的格子一样大），从上往下淡出 */
 .brand::before{content:"";position:absolute;inset:0;pointer-events:none;
   background-image:linear-gradient(to right,var(--b-grid) 1px,transparent 1px),linear-gradient(to bottom,var(--b-grid) 1px,transparent 1px);
-  background-size:24px 24px;-webkit-mask-image:linear-gradient(to bottom,#000 30%,transparent);mask-image:linear-gradient(to bottom,#000 30%,transparent)}
+  background-size:16px 16px;-webkit-mask-image:linear-gradient(to bottom,#000 30%,transparent);mask-image:linear-gradient(to bottom,#000 30%,transparent)}
 .brand > *{position:relative}
 .b-top{display:flex;align-items:center;gap:14px}
 .logo{flex:0 0 52px;width:52px;height:52px;border-radius:12px;box-shadow:0 0 0 1px var(--b-line)}
@@ -310,9 +312,12 @@ body{margin:0;min-height:100vh;background:var(--main);color:var(--ink);font-size
 /* 床垫剖面图：每层颜色、弹簧袋、海绵气孔都画在 SVG 里，标注线和字用米色 */
 .b-art{margin:0 0 auto;max-width:540px}
 .b-art svg{display:block;width:100%;height:auto}
-/* 打开页面时各层从叠在一起慢慢拉开（--d 是每层起始的下沉量，写在 SVG 里）；系统设了减少动态效果就直接是拉开的样子 */
-.b-art .ly{animation:lyOpen 1.2s cubic-bezier(.2,.8,.2,1) .2s both}
-@keyframes lyOpen{from{transform:translateY(var(--d))}to{transform:none}}
+/* 产品图（用户 2026-11-21 给的床垫分层图，去掉了标志，切成 7 层）：图片都到齐后，各层从压在一起
+   慢慢拉开到原图的位置（--d 是合拢时每层要往下挪多少）。系统设了减少动态效果就直接显示原图 */
+.b-art .ly{transform-box:view-box}
+.b-art:not(.go) .ly{opacity:0}
+.b-art.go .ly{animation:lyRise 1.5s cubic-bezier(.22,.8,.2,1) .1s both}
+@keyframes lyRise{from{transform:translateY(var(--d))}}
 @media (prefers-reduced-motion:reduce){ .b-art .ly{animation:none} }
 .b-bot{display:flex;justify-content:space-between;gap:16px;padding-top:18px;border-top:1px solid var(--b-line);
   font-size:12px;color:var(--b-ink-2)}
@@ -439,7 +444,7 @@ body:not([data-google="1"]) .gwrap{display:none}
       <p class="b-lede">Inspection, testing and compliance records for every stage of production — from incoming materials to the loaded container.</p>
     </div>
     <figure class="b-art" aria-hidden="true">
-      <svg viewBox="0 0 540 400" preserveAspectRatio="xMinYMid meet"><defs>  <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>  <radialGradient id="glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#e3cfa8" stop-opacity=".16"/><stop offset="1" stop-color="#e3cfa8" stop-opacity="0"/></radialGradient>  <linearGradient id="gTopKnit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c8ce"/><stop offset="1" stop-color="#e6e8eb"/></linearGradient><linearGradient id="gFrontKnit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9cdd2"/><stop offset="1" stop-color="#a9afb6"/></linearGradient>  <linearGradient id="gTopGel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fa9d4"/><stop offset="1" stop-color="#a9cbec"/></linearGradient><linearGradient id="gFrontGel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b0db"/><stop offset="1" stop-color="#6b98c6"/></linearGradient>  <linearGradient id="gTopSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c9a2"/><stop offset="1" stop-color="#efe4c8"/></linearGradient><linearGradient id="gFrontSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d8b4"/><stop offset="1" stop-color="#d3c294"/></linearGradient>  <linearGradient id="gTopGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c8cd"/><stop offset="1" stop-color="#dfe2e5"/></linearGradient><linearGradient id="gFrontGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5cad0"/><stop offset="1" stop-color="#a8aeb5"/></linearGradient><linearGradient id="gSideGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9da4ab"/><stop offset="1" stop-color="#8a9199"/></linearGradient>  <linearGradient id="gTopNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a60"/><stop offset="1" stop-color="#2d4d7a"/></linearGradient><linearGradient id="gFrontNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30507e"/><stop offset="1" stop-color="#22406a"/></linearGradient>  <pattern id="quilt" width="22" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <path d="M0 7L11 0L22 7L11 14Z" fill="none" stroke="#7e858d" stroke-opacity=".5" stroke-width=".8"/>    <circle cx="11" cy="7" r="1" fill="#7e858d" fill-opacity=".6"/>  </pattern>  <pattern id="gel" width="8" height="6" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <circle cx="2.5" cy="2.5" r="1.1" fill="#ffffff" fill-opacity=".55"/>  </pattern>  <pattern id="pores" width="7" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <circle cx="2" cy="2" r=".7" fill="#b8a679" fill-opacity=".6"/>  </pattern>  <pattern id="coils" width="15" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <ellipse cx="7.5" cy="5" rx="5.6" ry="3.7" fill="#f4f5f6" stroke="#868d94" stroke-width=".7"/>    <ellipse cx="7.5" cy="5" rx="2.6" ry="1.7" fill="none" stroke="#a2a8ae" stroke-width=".5"/>  </pattern>  <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">    <rect width="6" height="6" fill="#8e97a1"/><path d="M0 3h6M3 0v6" stroke="#7d8690" stroke-width=".6"/>  </pattern></defs><ellipse cx="270" cy="224" rx="246" ry="170" fill="url(#glow)"/><g class="ly" style="--d:-30px"><polygon points="74,362 374,362 472,304 172,304" fill="#000" class="sh" filter="url(#blur)"/><polygon points="64,336 364,336 476,278 176,278" fill="url(#gTopNavy)"/><polygon points="84.6,336.1 354.6,336.1 455.4,283.9 185.4,283.9" fill="url(#weave)" opacity=".9"/><polygon points="64,336 364,336 364,358 64,358" fill="url(#gFrontNavy)"/><polygon points="364,336 476,278 476,300 364,358" fill="#1a3150"/><path d="M64 356.5H364L476 298.5" stroke="#5b8bdc" stroke-width="2" fill="none"/><path d="M66 336.6H363L474 279.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:0px"><polygon points="74,302 374,302 472,244 172,244" fill="#000" class="sh" filter="url(#blur)"/><polygon points="64,252 364,252 476,194 176,194" fill="url(#gTopGrey)"/><polygon points="72.2,250.8 360.2,250.8 467.8,195.2 179.8,195.2" fill="url(#coils)"/><polygon points="64,252 364,252 364,298 64,298" fill="url(#gFrontGrey)"/><rect x="65.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M67 259L81 261.8L67 264.6L81 267.4L67 270.2L81 273L67 275.8L81 278.6L67 281.4L81 284.2L67 287L81 289.8L67 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="85.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M87 259L101 261.8L87 264.6L101 267.4L87 270.2L101 273L87 275.8L101 278.6L87 281.4L101 284.2L87 287L101 289.8L87 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="105.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M107 259L121 261.8L107 264.6L121 267.4L107 270.2L121 273L107 275.8L121 278.6L107 281.4L121 284.2L107 287L121 289.8L107 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="125.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M127 259L141 261.8L127 264.6L141 267.4L127 270.2L141 273L127 275.8L141 278.6L127 281.4L141 284.2L127 287L141 289.8L127 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="145.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M147 259L161 261.8L147 264.6L161 267.4L147 270.2L161 273L147 275.8L161 278.6L147 281.4L161 284.2L147 287L161 289.8L147 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="165.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M167 259L181 261.8L167 264.6L181 267.4L167 270.2L181 273L167 275.8L181 278.6L167 281.4L181 284.2L167 287L181 289.8L167 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="185.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M187 259L201 261.8L187 264.6L201 267.4L187 270.2L201 273L187 275.8L201 278.6L187 281.4L201 284.2L187 287L201 289.8L187 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="205.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M207 259L221 261.8L207 264.6L221 267.4L207 270.2L221 273L207 275.8L221 278.6L207 281.4L221 284.2L207 287L221 289.8L207 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="225.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M227 259L241 261.8L227 264.6L241 267.4L227 270.2L241 273L227 275.8L241 278.6L227 281.4L241 284.2L227 287L241 289.8L227 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="245.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M247 259L261 261.8L247 264.6L261 267.4L247 270.2L261 273L247 275.8L261 278.6L247 281.4L261 284.2L247 287L261 289.8L247 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="265.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M267 259L281 261.8L267 264.6L281 267.4L267 270.2L281 273L267 275.8L281 278.6L267 281.4L281 284.2L267 287L281 289.8L267 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="285.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M287 259L301 261.8L287 264.6L301 267.4L287 270.2L301 273L287 275.8L301 278.6L287 281.4L301 284.2L287 287L301 289.8L287 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="305.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M307 259L321 261.8L307 264.6L321 267.4L307 270.2L321 273L307 275.8L321 278.6L307 281.4L321 284.2L307 287L321 289.8L307 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="325.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M327 259L341 261.8L327 264.6L341 267.4L327 270.2L341 273L327 275.8L341 278.6L327 281.4L341 284.2L327 287L341 289.8L327 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="345.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M347 259L361 261.8L347 264.6L361 267.4L347 270.2L361 273L347 275.8L361 278.6L347 281.4L361 284.2L347 287L361 289.8L347 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><polygon points="364,252 476,194 476,240 364,298" fill="url(#gSideGrey)"/><path d="M66 252.6H363L474 195.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:36px"><polygon points="74,214 374,214 472,156 172,156" fill="#000" class="sh" filter="url(#blur)"/><polygon points="64,196 364,196 476,138 176,138" fill="url(#gTopSand)"/><polygon points="64,196 364,196 476,138 176,138" fill="url(#pores)"/><polygon points="64,196 364,196 364,210 64,210" fill="url(#gFrontSand)"/><polygon points="364,196 476,138 476,152 364,210" fill="#c9b88f"/><path d="M66 196.6H363L474 139.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:64px"><polygon points="74,166 374,166 472,108 172,108" fill="#000" class="sh" filter="url(#blur)"/><polygon points="64,150 364,150 476,92 176,92" fill="url(#gTopGel)"/><polygon points="64,150 364,150 476,92 176,92" fill="url(#gel)"/><polygon points="64,150 364,150 364,162 64,162" fill="url(#gFrontGel)"/><polygon points="364,150 476,92 476,104 364,162" fill="#5f8fbd"/><path d="M66 150.6H363L474 93.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:96px"><polygon points="74,112 374,112 472,54 172,54" fill="#000" class="sh" filter="url(#blur)"/><polygon points="64,92 364,92 476,34 176,34" fill="url(#gTopKnit)"/><polygon points="64,92 364,92 476,34 176,34" fill="url(#quilt)"/><polygon points="64,92 364,92 364,108 64,108" fill="url(#gFrontKnit)"/><polygon points="364,92 476,34 476,50 364,108" fill="#9aa1a9"/><path d="M64 106.4H364L476 48.4" stroke="#5b8bdc" stroke-width="2.2" fill="none"/><path d="M66 92.6H363L474 35.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g></svg>
+      <svg viewBox="0 0 852.0 671.2" preserveAspectRatio="xMinYMid meet"><image class="ly" data-src="/login-art/l7.webp?v=ad5f16735c" x="0.0" y="360.2" width="852" height="311" style="--d:0px"/><image class="ly" data-src="/login-art/l6.webp?v=ad5f16735c" x="1.1" y="265.6" width="844" height="259" style="--d:8.7px"/><image class="ly" data-src="/login-art/l5.webp?v=ad5f16735c" x="1.1" y="196.6" width="844" height="205" style="--d:44.1px"/><image class="ly" data-src="/login-art/l4.webp?v=ad5f16735c" x="0.6" y="147.3" width="846" height="163" style="--d:74.2px"/><image class="ly" data-src="/login-art/l3.webp?v=ad5f16735c" x="0.6" y="99.7" width="846" height="146" style="--d:107.9px"/><image class="ly" data-src="/login-art/l2.webp?v=ad5f16735c" x="1.1" y="59.1" width="845" height="123" style="--d:141.5px"/><image class="ly" data-src="/login-art/l1.webp?v=ad5f16735c" x="1.7" y="0.0" width="849" height="127" style="--d:169.9px"/></svg>
     </figure>
     <div class="b-bot">
       <p>© 2026 PT. Prestova Home Living Indonesia</p>
@@ -680,6 +685,16 @@ document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",(
   applyLang();
 }));
 applyLang();
+/* 左边产品图：左栏看得见（电脑）才下载 7 张分层图，都到齐后加 .go 开始展开动画；手机上不下载 */
+(function(){
+  const art=document.querySelector(".b-art"); if(!art || !matchMedia("(min-width:901px)").matches) return;
+  const imgs=[...art.querySelectorAll("image[data-src]")]; let left=imgs.length;
+  const done=()=>{ if(--left===0) art.classList.add("go"); };
+  imgs.forEach(im=>{
+    const pre=new Image(); pre.onload=pre.onerror=()=>{ im.setAttribute("href",im.dataset.src); done(); };
+    pre.src=im.dataset.src;
+  });
+})();
 const TAB_KEY="qc-gate-tab";
 function show(t){
   document.querySelectorAll("[data-pane]").forEach(p=>{ p.hidden = p.dataset.pane!==t; });
@@ -812,6 +827,18 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-si
 <p>Ask an administrator of the system to correct your details or to disable your account.</p>
 <footer>© 2026 PT. Prestova Home Living Indonesia · <a href="/">Back to sign in</a></footer>
 </main></body></html>`;
+
+/* 登录页产品图：base64 → 字节，解一次就缓存在内存里 */
+const LOGIN_ART_CACHE = new Map();
+function loginArtBytes(name) {
+  let b = LOGIN_ART_CACHE.get(name);
+  if (!b) {
+    const s = atob(LOGIN_ART[name]); b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    LOGIN_ART_CACHE.set(name, b);
+  }
+  return b;
+}
 
 /* ── API ─────────────────────────────────────────────────────────────── */
 
@@ -1621,6 +1648,15 @@ export default {
       });
     }
 
+    /* 登录页左边的分层产品图：不用登录（登录页要用）。字节在 login-art.js 里，文件名带版本号，长期缓存 */
+    if (p.startsWith("/login-art/")) {
+      const name = p.slice("/login-art/".length);
+      if (!Object.prototype.hasOwnProperty.call(LOGIN_ART, name)) return new Response("not found", { status: 404 });
+      return new Response(loginArtBytes(name), { headers: {
+        "content-type": "image/webp",
+        "cache-control": url.searchParams.get("v") === LOGIN_ART_VER ? "public, max-age=31536000, immutable" : "public, max-age=3600",
+      } });
+    }
     /* 隐私说明：公开页，Google 品牌页要链接到这里 */
     if (p === "/privacy") {
       return new Response(PRIVACY, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
