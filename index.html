@@ -5734,9 +5734,9 @@ function iqcPaintStd(){
   const sel=$("#iq-std"); if(!sel || !IR) return;
   const auto=iqcStdAuto(IR), k=(IR.iqc||{}).stdk||"";
   const seen=new Set();
-  sel.innerHTML='<option value="">'+esc(auto ? tr("自动：")+"《"+tr(auto.name)+"》"+auto.no : tr("自动：没有对应的标准"))+'</option>'+
+  sel.innerHTML='<option value="">'+esc(auto ? tr("自动：")+"《"+auto.name+"》"+auto.no : tr("自动：没有对应的标准"))+'</option>'+
     IQC_STDS.filter(s=>{ const key=s.no; if(seen.has(key)) return false; seen.add(key); return true; })
-      .map(s=>'<option value="'+s.k+'">'+esc(s.no+" "+tr(s.name))+'</option>').join('')+
+      .map(s=>'<option value="'+s.k+'">'+esc(s.no+" "+s.name)+'</option>').join('')+
     '<option value="none">'+esc(tr("不套标准"))+'</option>';
   sel.value = (k==="none" || IQC_STD_BY_K[k]) ? k : "";
   iqcPaintStdHints();
@@ -12888,36 +12888,6 @@ const I18N_ID={
   "两项都超标": "Keduanya melebihi",
   "条未判定（PHRR / THR 没填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
   "条的燃烧时间读不出分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",
-  "合格证质量检验标准": "Standar Inspeksi Mutu Label Lulus QC",
-  "警示标质量检验标准": "Standar Inspeksi Mutu Label Peringatan",
-  "不干胶打印纸质量检验标准": "Standar Inspeksi Mutu Kertas Stiker Cetak",
-  "标签纸质量检验标准": "Standar Inspeksi Mutu Kertas Label",
-  "说明书质量检验标准": "Standar Inspeksi Mutu Buku Petunjuk",
-  "商标质量检验标准": "Standar Inspeksi Mutu Label Merek",
-  "打包带质量检验标准": "Standar Inspeksi Mutu Tali Strapping",
-  "双面胶质量检验标准": "Standar Inspeksi Mutu Selotip Dua Sisi",
-  "封口胶质量检验标准": "Standar Inspeksi Mutu Lakban",
-  "牛皮袋质量检验标准": "Standar Inspeksi Mutu Kantong Kertas Kraft",
-  "牛皮纸质量检验标准": "Standar Inspeksi Mutu Kertas Kraft",
-  "松紧带质量检验标准": "Standar Inspeksi Mutu Karet Elastis",
-  "涤纶边带质量检验标准": "Standar Inspeksi Mutu Pita Tepi Poliester",
-  "拉链质量检验标准": "Standar Inspeksi Mutu Resleting",
-  "涤纶线、阻燃线、棉线、绣花线质量检验标准": "Standar Inspeksi Mutu Benang Poliester, Benang Tahan Api, Benang Katun, Benang Bordir",
-  "迷你弹簧质量检验标准": "Standar Inspeksi Mutu Pegas Mini",
-  "生物基悬浮芯质量检验标准": "Standar Inspeksi Mutu Inti Suspensi Berbasis Bio",
-  "3D填充材料质量检验标准": "Standar Inspeksi Mutu Bahan Pengisi 3D",
-  "防火罗纹布质量检验标准": "Standar Inspeksi Mutu Kain Rib Tahan Api",
-  "无纺布质量检验标准": "Standar Inspeksi Mutu Kain Non-Woven",
-  "面料质量检验标准": "Standar Inspeksi Mutu Kain",
-  "纸箱质量检验标准": "Standar Inspeksi Mutu Kardus",
-  "钢线质量检验标准": "Standar Inspeksi Mutu Kawat Baja",
-  "PE膜质量检验标准": "Standar Inspeksi Mutu Film PE",
-  "防火喷棉质量检验标准": "Standar Inspeksi Mutu Kapas Semprot Tahan Api",
-  "棉毡质量检验标准": "Standar Inspeksi Mutu Felt Kapas",
-  "海绵质量检验标准": "Standar Inspeksi Mutu Spons",
-  "乳胶质量检验标准": "Standar Inspeksi Mutu Lateks",
-  "棕麻类质量检验标准": "Standar Inspeksi Mutu Sabut Kelapa & Serat Rami",
-  "热熔胶质量检验标准": "Standar Inspeksi Mutu Lem Hot Melt",
   "长 ±1mm；宽 ±1mm": "Panjang ±1mm; lebar ±1mm",
   "字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印": "Huruf, bahan, versi dan isi sesuai persyaratan proses; tidak kusut, rusak, atau kotor; tidak salah cetak atau kurang cetak",
   "表面光滑，无褶皱、破损、污渍杂质": "Permukaan halus, tidak kusut, rusak, kotor atau ada kotoran",
