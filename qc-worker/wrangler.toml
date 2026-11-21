@@ -31,6 +31,10 @@ bucket_name = "prestova-photos"
 # 注册账号用的邀请码（用户 2026-11-21 定的）。改了要重新部署；删掉这一行 = 暂停注册。
 [vars]
 QC_INVITE_CODE = "gj668"
+# 「用 Google 登录」：Google Cloud 项目 prestova-qc 里的 OAuth 客户端（Web 应用）。
+# 客户端 ID 不是秘密（会出现在跳转地址里）；客户端密钥是 Worker secret GOOGLE_CLIENT_SECRET，
+# 在 Cloudflare 后台「设置 → 变量和机密」里，不在代码里。两样缺一样，登录页就不显示 Google 按钮。
+GOOGLE_CLIENT_ID = "831065780785-d45g5ptmbic6ika0btre97i4fvfommhe.apps.googleusercontent.com"
 
 [observability]
 enabled = true

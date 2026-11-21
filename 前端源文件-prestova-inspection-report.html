@@ -13419,19 +13419,29 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#acctwrap").
 const acField=(id,label,ac,hint)=>'<div class="ac-f"><label for="'+id+'">'+esc(tr(label))+'</label>'+
   '<input id="'+id+'" data-ac="'+id+'" type="password" autocomplete="'+ac+'">'+
   (hint ? '<p class="ac-hint">'+esc(tr(hint))+'</p>' : '')+'</div>';
-function acctPw(){
+async function acctPw(){
   const b=$("#acbody");
+  /* 先问一下有没有密码：用 Google 注册的人还没有，这一页就变成「设置密码」，不要旧密码 */
+  b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
+  let me=null;
+  try{ const res=await acctApi("/api/me"); if(res.r.ok) me=res.j.user; }catch(x){}
+  if(ACCT_VIEW!=="pw") return;
+  if(!me){ b.innerHTML='<p class="ac-err">'+esc(tr("需要联网才能修改密码。"))+'</p>'; return; }
+  const noPw=!me.hasPassword;
+  if(noPw) $("#actitle").textContent=tr("设置密码");
   /* 那个隐藏的用户名框是给浏览器 / 密码管理器认「这是哪个账号的密码」用的 */
   b.innerHTML='<form id="acpwf">'+
-    '<input type="text" autocomplete="username" value="'+esc(WHO ? WHO.username : "")+'" hidden>'+
-    acField("acold","当前密码","current-password")+
+    '<input type="text" autocomplete="username" value="'+esc(me.username||"")+'" hidden>'+
+    (noPw ? '<p class="ac-lede">'+esc(tr("你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录（比如在国内打不开 Google 的时候）。用户名："))+
+              '<b>'+esc(me.username||"")+'</b></p>'
+          : acField("acold","当前密码","current-password"))+
     acField("acnew","新密码","new-password","至少 6 位")+
     acField("acnew2","再输一次新密码","new-password")+
     '<div class="ac-err" id="acerr"></div>'+
     '<div class="ac-row"><button type="submit" class="ac-btn">'+esc(tr("保存"))+'</button></div></form>';
   /* 这几个框是上面拼出来的，按 data-ac 找（构建的 id 检查只认写死在 HTML 里的 id） */
   const q=n=>b.querySelector('[data-ac="'+n+'"]');
-  q("acold").focus();
+  (q("acold")||q("acnew")).focus();
   $("#acpwf").addEventListener("submit",async e=>{
     e.preventDefault();
     const err=$("#acerr"), btn=b.querySelector(".ac-btn");
@@ -13439,7 +13449,7 @@ function acctPw(){
     if(q("acnew").value!==q("acnew2").value){ err.textContent=tr("两次输入的新密码不一样。"); return; }
     btn.disabled=true;
     let res=null;
-    try{ res=await acctApi("/api/password",{old:q("acold").value, new:q("acnew").value}); }catch(x){}
+    try{ res=await acctApi("/api/password",{old:q("acold") ? q("acold").value : "", new:q("acnew").value}); }catch(x){}
     btn.disabled=false;
     if(!res){ err.textContent=tr("需要联网才能修改密码。"); return; }
     if(res.r.ok){
@@ -13482,7 +13492,8 @@ function acctPaintUsers(){
         (self?'<span class="ac-chip me">'+esc(tr("你"))+'</span>':'')+
         (u.disabled?'<span class="ac-chip off">'+esc(tr("已停用"))+'</span>':'')+
         (u.must_change?'<span class="ac-chip pw">'+esc(tr("待改密码"))+'</span>':'')+
-        '<small>'+esc(u.username)+'</small></td>'+
+        (u.google?'<span class="ac-chip pw">Google</span>':'')+
+        '<small>'+esc(u.username)+(u.email?' · '+esc(u.email):'')+'</small></td>'+
       '<td><select data-acrole aria-label="'+esc(tr("角色"))+'"'+(self?' disabled title="'+esc(tr("不能改自己的角色"))+'"':'')+'>'+opts+'</select>'+
         '<span class="ac-saved" hidden>'+esc(tr("已保存"))+'</span></td>'+
       '<td class="tm">'+acctFmt(u.last_seen)+'</td>'+
@@ -13497,7 +13508,7 @@ function acctPaintUsers(){
   $("#acbody").innerHTML=temp+
     '<p class="ac-lede">'+esc(tr("新注册的人默认是观察者（只能看）。在这里改角色、停用，或者帮忘了密码的人重置。"))+'</p>'+
     (ACCT_USERS.length
-      ? '<div class="ac-tw"><table><thead><tr><th>'+esc(tr("姓名 / 用户名"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
+      ? '<div class="ac-tw"><table><thead><tr><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       : '<p class="ac-lede">'+esc(tr("还没有人注册。"))+'</p>');
 }
@@ -16046,6 +16057,8 @@ const I18N_ID={
   /* ── 个人账号：修改密码 / 用户管理（2026-11-21）── */
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
+  "设置密码": "Buat kata sandi",
+  "你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录（比如在国内打不开 Google 的时候）。用户名：": "Anda masuk dengan akun Google. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi (misalnya saat Google tidak bisa dibuka). Username: ",
   "当前密码": "Kata sandi saat ini",
   "新密码": "Kata sandi baru",
   "再输一次新密码": "Ulangi kata sandi baru",
@@ -16072,6 +16085,7 @@ const I18N_ID={
   "把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。": "Berikan ke orangnya. Setelah masuk dengan ini, dia wajib menggantinya. Kata sandi ini hanya ditampilkan sekali.",
   "新注册的人默认是观察者（只能看）。在这里改角色、停用，或者帮忘了密码的人重置。": "Pengguna baru otomatis jadi Pengamat (hanya lihat). Di sini Anda bisa mengubah peran, menonaktifkan, atau mereset kata sandi yang lupa.",
   "姓名 / 用户名": "Nama / Username",
+  "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
   "注册时间": "Tanggal daftar",
   "还没有人注册。": "Belum ada yang mendaftar.",

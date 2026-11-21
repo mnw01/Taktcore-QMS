@@ -59,6 +59,9 @@ const env = {
   DB, PHOTOS,
   QC_PASSCODE: "test1234",
   QC_INVITE_CODE: "gj668",
+  /* 只为了让本机登录页露出 Google 按钮；密钥是假的，真点了换令牌会失败 */
+  GOOGLE_CLIENT_ID: "831065780785-d45g5ptmbic6ika0btre97i4fvfommhe.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "harness-placeholder",
   QC_COOKIE_SECRET: "harness-secret",
   ASSETS: { fetch: async () => new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }) },
 };

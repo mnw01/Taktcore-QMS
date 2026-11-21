@@ -130,7 +130,9 @@ const PW_MIN = 6, PW_MAX = 128, NAME_MAX = 40;
 const LOCK_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
 const USER_CACHE_MS = 30 * 1000;
 const SEEN_EVERY_MS = 60 * 60 * 1000;
-const USER_COLS = "id,username,name,role,disabled,must_change,ver,created_at,last_seen";
+const USER_COLS = "id,username,name,role,disabled,must_change,ver,created_at,last_seen,email,google_sub";
+/* 用 Google 注册、还没设过密码的账号存这个：checkPw 认不出格式，任何密码都对不上 */
+const NO_PW = "!";
 
 function unb64url(s) {
   const t = String(s).replace(/-/g, "+").replace(/_/g, "/");
@@ -218,6 +220,14 @@ const CO_MARK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+
 /* 浏览器标签页图标：CO_MARK 削圆角的那张，跟前端源文件里的 CO_ICON 同一张（test.mjs 校验） */
 const CO_ICON = "data:image/png;base64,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";
 
+/* 「Continue with Google」按钮：Google 官方的四色 G */
+const GOOGLE_BTN = `<a class="gbtn" href="/api/oauth/google/start"><svg viewBox="0 0 48 48" aria-hidden="true">` +
+  `<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>` +
+  `<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>` +
+  `<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>` +
+  `<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>` +
+  `</svg>Continue with Google</a>`;
+
 const GATE = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PT. Prestova Home Living Indonesia</title>
@@ -252,81 +262,157 @@ try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-
   --sh:none;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;
-     background-color:var(--canvas);
-     background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);
-     background-size:16px 16px;
-     font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
-     color:var(--ink);font-size:14px;letter-spacing:-.01em}
-.card{background:var(--card);border:1px solid var(--card-line);border-radius:12px;
-      padding:36px 40px 38px;width:min(520px,100%);box-shadow:var(--sh);border-radius:16px}
-/* 抬头：左边公司标志、右边公司名 + 系统名（用户要的横排），下面一条细线隔开表单。
-   标志是主应用侧边栏同一张（logo 里的房子 + 叶子，米色底），两个主题都不变 */
-.head{display:flex;align-items:center;gap:18px;padding-bottom:26px;margin-bottom:28px;
-      border-bottom:1px solid var(--card-line)}
-.logo{flex:0 0 68px;width:68px;height:68px;border-radius:15px;box-shadow:0 0 0 1px var(--card-line)}
-h1{font-size:21px;font-weight:650;line-height:1.25;margin:0 0 5px;letter-spacing:-.015em;text-wrap:balance}
-p.sub{margin:0;font-size:14.5px;color:var(--ink-3)}
-label{display:block;font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:7px}
-input,select{width:100%;height:46px;padding:0 14px;font-size:16px;border:1px solid var(--field-line);
-  border-radius:10px;background:var(--field);color:var(--ink);font-family:inherit}
+/* 2026-11-21 改版（用户：「登录页面重新设计一下，去看看其他大型网站是怎么做的」）。
+   照 GitHub / Microsoft / Atlassian / Cloudflare 这类登录页的共同做法：
+     · 电脑上左右分栏：左边品牌区（公司标志、系统名、各检验板块），右边一栏表单；
+     · 一次只做一件事：主页面就是「登录」，注册、口令登录是下面的文字链接，不再是三个切换栏；
+     · 第三方登录（Google）放最上面，下面一条「or」分隔线再是用户名密码；
+     · 字号跟原来一样（用户：「字体大小不变」），只有每一页的大标题是新加的。
+   手机上左边那栏收成表单上方的一行标志 + 公司名。 */
+/* 品牌区配色：深墨蓝底 + 公司标志的米色（不随浅色 / 深色主题变 —— 它本来就是深底）。
+   用户嫌第一版「太土」（蓝渐变 + 格子 + 板块清单），这一版走高端家居品牌的路子：
+   衬线大标题、米色斜体、一张床垫剖面图（像工艺单上的结构示意，逐层细线标注）。 */
+:root{ --main:#ffffff;
+  --b-bg:#0e1a27; --b-bg-2:#1b3149; --b-ink:#f3eee5; --b-ink-2:rgba(243,238,229,.62);
+  --b-sand:#e3cfa8; --b-sand-2:#c9b48c; --b-line:rgba(227,207,168,.22) }
+:root[data-theme="dark"]{ --main:#262624 }
+body{margin:0;min-height:100vh;background:var(--main);color:var(--ink);font-size:14px;letter-spacing:-.01em;
+     font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif}
+.shell{min-height:100vh;display:grid;grid-template-columns:minmax(400px,44%) 1fr}
+
+/* ── 左：品牌区 ── */
+.brand{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:40px;
+  padding:44px 52px 32px;color:var(--b-ink);
+  background:radial-gradient(900px 620px at 0% 0%,var(--b-bg-2) 0%,transparent 62%),
+             radial-gradient(700px 520px at 100% 100%,rgba(227,207,168,.07) 0%,transparent 60%),var(--b-bg)}
+.b-top{display:flex;align-items:center;gap:14px}
+.logo{flex:0 0 52px;width:52px;height:52px;border-radius:12px;box-shadow:0 0 0 1px rgba(227,207,168,.28)}
+.b-co{display:block;font-size:15px;font-weight:600;line-height:1.3;letter-spacing:.01em}
+.b-mid{margin-top:auto;max-width:31em}
+.b-eyebrow{display:flex;align-items:center;gap:12px;margin:0 0 22px;font-size:11px;font-weight:600;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--b-sand)}
+.b-eyebrow::before{content:"";width:28px;height:1px;background:var(--b-sand)}
+.b-claim{margin:0 0 22px;font-family:Georgia,"Times New Roman","Noto Serif","Songti SC",serif;font-size:44px;
+  font-weight:400;line-height:1.08;letter-spacing:-.015em}
+.b-claim em{display:block;font-style:italic;color:var(--b-sand)}
+.b-lede{margin:0;font-size:14.5px;line-height:1.65;color:var(--b-ink-2);max-width:27em}
+/* 床垫剖面图：每层颜色、弹簧袋、海绵气孔都画在 SVG 里，标注线和字用米色 */
+.b-art{margin:0 0 auto;max-width:540px}
+.b-art svg{display:block;width:100%;height:auto}
+/* 打开页面时各层从叠在一起慢慢拉开（--d 是每层起始的下沉量，写在 SVG 里）；系统设了减少动态效果就直接是拉开的样子 */
+.b-art .ly{animation:lyOpen 1.2s cubic-bezier(.2,.8,.2,1) .2s both}
+@keyframes lyOpen{from{transform:translateY(var(--d))}to{transform:none}}
+@media (prefers-reduced-motion:reduce){ .b-art .ly{animation:none} }
+.b-bot{display:flex;justify-content:space-between;gap:16px;padding-top:18px;border-top:1px solid var(--b-line);
+  font-size:12px;color:var(--b-ink-2)}
+.b-bot p{margin:0}
+.b-bot a{color:var(--b-sand);text-decoration:none}
+.b-bot a:hover{text-decoration:underline}
+.m-copy a{color:inherit}
+
+/* ── 右：表单 ── */
+.main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px}
+.box{width:min(380px,100%)}
+.m-head{display:none}
+h2{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+.sub2{margin:0 0 24px;font-size:13.5px;color:var(--ink-3);line-height:1.5}
+label{display:block;font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:6px}
+input,select{width:100%;height:40px;padding:0 12px;font-size:16px;border:1px solid var(--field-line);
+  border-radius:8px;background:var(--field);color:var(--ink);font-family:inherit}
 select{margin-bottom:16px}
 input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);
   outline-offset:1px;border-color:var(--accent)}
-button{width:100%;height:48px;margin-top:24px;font-size:15.5px;font-weight:600;color:var(--accent-on);
-       background:var(--accent-fill);border:1px solid var(--accent-fill);border-radius:10px;cursor:pointer;font-family:inherit}
+button{width:100%;height:40px;margin-top:20px;font-size:14px;font-weight:600;color:var(--accent-on);
+       background:var(--accent-fill);border:1px solid var(--accent-fill);border-radius:8px;cursor:pointer;font-family:inherit}
 button:hover:not(:disabled){filter:brightness(1.1)}
 button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
 button:disabled{opacity:.6;cursor:default}
 .err{margin-top:10px;font-size:13px;color:var(--no);min-height:1.2em}
-.err:empty{margin:0;min-height:0}   /* 没出错时不占地方，卡片上下留白才对称 */
-/* 三种进入方式的切换（账号登录 / 注册 / 口令）：一条分段控件，选中的那段是白底 */
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px;margin-bottom:26px;
-  border:1px solid var(--card-line);border-radius:11px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.tabs button{margin:0;height:38px;font-size:14.5px;font-weight:500;color:var(--ink-2);background:transparent;
-  border:1px solid transparent;border-radius:8px}
-.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);font-weight:600;
-  border-color:var(--card-line);box-shadow:var(--sh)}
-.tabs button:hover:not([aria-selected="true"]){filter:none;color:var(--ink)}
-.f + .f{margin-top:18px}
-.hint{margin:7px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.45}
-.note{margin:16px 0 0;font-size:13.5px;color:var(--ink-3);line-height:1.5}
-.lead{margin:0 0 20px;font-size:14.5px;color:var(--ink-2);line-height:1.5}
-.link{display:block;width:auto;height:auto;margin:14px auto 0;padding:2px 6px;background:none;border:0;
-  color:var(--accent);font-size:13px;font-weight:500}
+.err:empty{margin:0;min-height:0}
+.f + .f{margin-top:14px}
+.hint{margin:6px 0 0;font-size:12px;color:var(--ink-3);line-height:1.45}
+.lead{margin:0 0 20px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+/* 表单下面那几行：「还没有账号？注册」这种 */
+.foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--card-line);display:grid;gap:8px;
+  font-size:13px;color:var(--ink-3);line-height:1.5}
+.lnk{display:inline;width:auto;height:auto;margin:0;padding:0;background:none;border:0;border-radius:3px;
+  color:var(--accent);font-size:inherit;font-weight:600;cursor:pointer}
+.lnk:hover:not(:disabled){filter:none;text-decoration:underline}
 [hidden]{display:none!important}
-.copy{margin:0;font-size:13px;color:var(--ink-3);text-align:center}
-/* 手机：卡片内边距和标志收一点，不然一屏放不下注册那一栏 */
-@media (max-width:520px){
-  .card{padding:26px 22px 28px;border-radius:14px}
-  .head{gap:14px;padding-bottom:20px;margin-bottom:22px}
-  .logo{flex-basis:54px;width:54px;height:54px;border-radius:12px}
-  h1{font-size:18px}
-  p.sub{font-size:13.5px}
+.copy{margin:0;font-size:12px;color:var(--ink-3);text-align:center}
+.m-copy{display:none;margin-top:28px}
+/* 用 Google 登录：白底按钮 + 彩色 G（Google 品牌规范的样子，深色主题下也是白底）。
+   服务端没配好 Google 时 body 的 data-google 是空的，整块藏起来。 */
+body:not([data-google="1"]) .gwrap{display:none}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:8px;
+  border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-size:14px;font-weight:500;text-decoration:none}
+.gbtn:hover{background:#f7f8f8}
+.gbtn:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.gbtn svg{width:18px;height:18px;flex:0 0 18px}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0 16px;font-size:12px;color:var(--ink-3)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--card-line)}
+.who{font-weight:600;color:var(--ink)}
+
+/* 平板 / 手机：不分栏，品牌区收成表单上方一行 */
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .brand{display:none}
+  .main{justify-content:flex-start;padding:28px 20px 24px}
+  .m-head{display:flex;align-items:center;gap:12px;width:min(380px,100%);margin:0 0 28px}
+  .m-head .logo{flex-basis:40px;width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px var(--card-line)}
+  .m-head b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+  .m-head span{display:block;font-size:12px;color:var(--ink-3)}
+  .m-copy{display:block}
 }
-</style></head><body>
-<div class="card">
-  <div class="head">
-    <img class="logo" alt="Prestova Home Living" src="${CO_MARK}">
-    <div><h1>PT. Prestova Home Living Indonesia</h1><p class="sub">Quality Management System</p></div>
-  </div>
-  <div class="tabs" role="tablist" id="tabs">
-    <button type="button" role="tab" data-tab="in">Sign in</button>
-    <button type="button" role="tab" data-tab="reg">Register</button>
-    <button type="button" role="tab" data-tab="pc">Passcode</button>
-  </div>
+</style></head><body data-google="">
+<div class="shell">
+  <aside class="brand">
+    <div class="b-top">
+      <img class="logo" alt="Prestova Home Living" src="${CO_MARK}">
+      <span class="b-co">PT. Prestova Home Living Indonesia</span>
+    </div>
+    <div class="b-mid">
+      <p class="b-eyebrow">Quality Management System</p>
+      <h1 class="b-claim">Crafted for comfort.<em>Verified for quality.</em></h1>
+      <p class="b-lede">Inspection, testing and compliance records for every stage of production — from incoming materials to the loaded container.</p>
+    </div>
+    <figure class="b-art" aria-hidden="true">
+      <svg viewBox="0 0 540 400"><defs>  <filter id="blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>  <radialGradient id="glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#e3cfa8" stop-opacity=".16"/><stop offset="1" stop-color="#e3cfa8" stop-opacity="0"/></radialGradient>  <linearGradient id="gTopKnit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c8ce"/><stop offset="1" stop-color="#e6e8eb"/></linearGradient><linearGradient id="gFrontKnit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9cdd2"/><stop offset="1" stop-color="#a9afb6"/></linearGradient>  <linearGradient id="gTopGel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fa9d4"/><stop offset="1" stop-color="#a9cbec"/></linearGradient><linearGradient id="gFrontGel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86b0db"/><stop offset="1" stop-color="#6b98c6"/></linearGradient>  <linearGradient id="gTopSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c9a2"/><stop offset="1" stop-color="#efe4c8"/></linearGradient><linearGradient id="gFrontSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d8b4"/><stop offset="1" stop-color="#d3c294"/></linearGradient>  <linearGradient id="gTopGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3c8cd"/><stop offset="1" stop-color="#dfe2e5"/></linearGradient><linearGradient id="gFrontGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5cad0"/><stop offset="1" stop-color="#a8aeb5"/></linearGradient><linearGradient id="gSideGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9da4ab"/><stop offset="1" stop-color="#8a9199"/></linearGradient>  <linearGradient id="gTopNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a60"/><stop offset="1" stop-color="#2d4d7a"/></linearGradient><linearGradient id="gFrontNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30507e"/><stop offset="1" stop-color="#22406a"/></linearGradient>  <pattern id="quilt" width="22" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <path d="M0 7L11 0L22 7L11 14Z" fill="none" stroke="#7e858d" stroke-opacity=".5" stroke-width=".8"/>    <circle cx="11" cy="7" r="1" fill="#7e858d" fill-opacity=".6"/>  </pattern>  <pattern id="gel" width="8" height="6" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <circle cx="2.5" cy="2.5" r="1.1" fill="#ffffff" fill-opacity=".55"/>  </pattern>  <pattern id="pores" width="7" height="5" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <circle cx="2" cy="2" r=".7" fill="#b8a679" fill-opacity=".6"/>  </pattern>  <pattern id="coils" width="15" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-62.6)">    <ellipse cx="7.5" cy="5" rx="5.6" ry="3.7" fill="#f4f5f6" stroke="#868d94" stroke-width=".7"/>    <ellipse cx="7.5" cy="5" rx="2.6" ry="1.7" fill="none" stroke="#a2a8ae" stroke-width=".5"/>  </pattern>  <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse">    <rect width="6" height="6" fill="#8e97a1"/><path d="M0 3h6M3 0v6" stroke="#7d8690" stroke-width=".6"/>  </pattern></defs><ellipse cx="270" cy="224" rx="246" ry="170" fill="url(#glow)"/><g class="ly" style="--d:-30px"><polygon points="74,362 374,362 472,304 172,304" fill="#000" opacity=".38" filter="url(#blur)"/><polygon points="64,336 364,336 476,278 176,278" fill="url(#gTopNavy)"/><polygon points="84.6,336.1 354.6,336.1 455.4,283.9 185.4,283.9" fill="url(#weave)" opacity=".9"/><polygon points="64,336 364,336 364,358 64,358" fill="url(#gFrontNavy)"/><polygon points="364,336 476,278 476,300 364,358" fill="#1a3150"/><path d="M64 356.5H364L476 298.5" stroke="#5b8bdc" stroke-width="2" fill="none"/><path d="M66 336.6H363L474 279.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:0px"><polygon points="74,302 374,302 472,244 172,244" fill="#000" opacity=".38" filter="url(#blur)"/><polygon points="64,252 364,252 476,194 176,194" fill="url(#gTopGrey)"/><polygon points="72.2,250.8 360.2,250.8 467.8,195.2 179.8,195.2" fill="url(#coils)"/><polygon points="64,252 364,252 364,298 64,298" fill="url(#gFrontGrey)"/><rect x="65.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M67 259L81 261.8L67 264.6L81 267.4L67 270.2L81 273L67 275.8L81 278.6L67 281.4L81 284.2L67 287L81 289.8L67 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="85.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M87 259L101 261.8L87 264.6L101 267.4L87 270.2L101 273L87 275.8L101 278.6L87 281.4L101 284.2L87 287L101 289.8L87 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="105.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M107 259L121 261.8L107 264.6L121 267.4L107 270.2L121 273L107 275.8L121 278.6L107 281.4L121 284.2L107 287L121 289.8L107 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="125.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M127 259L141 261.8L127 264.6L141 267.4L127 270.2L141 273L127 275.8L141 278.6L127 281.4L141 284.2L127 287L141 289.8L127 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="145.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M147 259L161 261.8L147 264.6L161 267.4L147 270.2L161 273L147 275.8L161 278.6L147 281.4L161 284.2L147 287L161 289.8L147 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="165.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M167 259L181 261.8L167 264.6L181 267.4L167 270.2L181 273L167 275.8L181 278.6L167 281.4L181 284.2L167 287L181 289.8L167 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="185.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M187 259L201 261.8L187 264.6L201 267.4L187 270.2L201 273L187 275.8L201 278.6L187 281.4L201 284.2L187 287L201 289.8L187 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="205.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M207 259L221 261.8L207 264.6L221 267.4L207 270.2L221 273L207 275.8L221 278.6L207 281.4L221 284.2L207 287L221 289.8L207 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="225.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M227 259L241 261.8L227 264.6L241 267.4L227 270.2L241 273L227 275.8L241 278.6L227 281.4L241 284.2L227 287L241 289.8L227 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="245.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M247 259L261 261.8L247 264.6L261 267.4L247 270.2L261 273L247 275.8L261 278.6L247 281.4L261 284.2L247 287L261 289.8L247 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="265.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M267 259L281 261.8L267 264.6L281 267.4L267 270.2L281 273L267 275.8L281 278.6L267 281.4L281 284.2L267 287L281 289.8L267 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="285.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M287 259L301 261.8L287 264.6L301 267.4L287 270.2L301 273L287 275.8L301 278.6L287 281.4L301 284.2L287 287L301 289.8L287 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="305.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M307 259L321 261.8L307 264.6L321 267.4L307 270.2L321 273L307 275.8L321 278.6L307 281.4L321 284.2L307 287L321 289.8L307 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="325.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M327 259L341 261.8L327 264.6L341 267.4L327 270.2L341 273L327 275.8L341 278.6L327 281.4L341 284.2L327 287L341 289.8L327 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><rect x="345.4" y="255" width="17.2" height="40" rx="8.6" fill="#f1f2f3" fill-opacity=".55" stroke="#8a9198" stroke-opacity=".45" stroke-width=".6"/><path d="M347 259L361 261.8L347 264.6L361 267.4L347 270.2L361 273L347 275.8L361 278.6L347 281.4L361 284.2L347 287L361 289.8L347 292.6" fill="none" stroke="#6f777f" stroke-width=".7" stroke-opacity=".8"/><polygon points="364,252 476,194 476,240 364,298" fill="url(#gSideGrey)"/><path d="M66 252.6H363L474 195.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:36px"><polygon points="74,214 374,214 472,156 172,156" fill="#000" opacity=".38" filter="url(#blur)"/><polygon points="64,196 364,196 476,138 176,138" fill="url(#gTopSand)"/><polygon points="64,196 364,196 476,138 176,138" fill="url(#pores)"/><polygon points="64,196 364,196 364,210 64,210" fill="url(#gFrontSand)"/><polygon points="364,196 476,138 476,152 364,210" fill="#c9b88f"/><path d="M66 196.6H363L474 139.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:64px"><polygon points="74,166 374,166 472,108 172,108" fill="#000" opacity=".38" filter="url(#blur)"/><polygon points="64,150 364,150 476,92 176,92" fill="url(#gTopGel)"/><polygon points="64,150 364,150 476,92 176,92" fill="url(#gel)"/><polygon points="64,150 364,150 364,162 64,162" fill="url(#gFrontGel)"/><polygon points="364,150 476,92 476,104 364,162" fill="#5f8fbd"/><path d="M66 150.6H363L474 93.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g><g class="ly" style="--d:96px"><polygon points="74,112 374,112 472,54 172,54" fill="#000" opacity=".38" filter="url(#blur)"/><polygon points="64,92 364,92 476,34 176,34" fill="url(#gTopKnit)"/><polygon points="64,92 364,92 476,34 176,34" fill="url(#quilt)"/><polygon points="64,92 364,92 364,108 64,108" fill="url(#gFrontKnit)"/><polygon points="364,92 476,34 476,50 364,108" fill="#9aa1a9"/><path d="M64 106.4H364L476 48.4" stroke="#5b8bdc" stroke-width="2.2" fill="none"/><path d="M66 92.6H363L474 35.4" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/></g></svg>
+    </figure>
+    <div class="b-bot">
+      <p>© 2026 PT. Prestova Home Living Indonesia</p>
+      <p>Batam · Indonesia · <a href="/privacy">Privacy</a></p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="m-head">
+      <img class="logo" alt="" src="${CO_MARK}">
+      <div><b>PT. Prestova Home Living Indonesia</b><span>Quality Management System</span></div>
+    </div>
+    <div class="box">
 
   <form data-pane="in" id="fin" hidden>
+    <h2>Sign in</h2>
+    <p class="sub2">Welcome back. Sign in to continue.</p>
+    <div class="gwrap">${GOOGLE_BTN}<div class="or">or</div></div>
     <div class="f"><label for="iu">Username</label>
       <input id="iu" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <div class="f"><label for="ip">Password</label>
       <input id="ip" type="password" autocomplete="current-password"></div>
     <button type="submit">Sign in</button>
     <div class="err"></div>
-    <p class="note">Forgot your password? Ask an administrator to reset it.</p>
+    <div class="foot">
+      <span>New here? <button type="button" class="lnk" data-tab="reg">Create an account</button></span>
+      <span>Forgot your password? Ask an administrator to reset it.</span>
+      <span>Shared device? <button type="button" class="lnk" data-tab="pc">Sign in with a Passcode</button></span>
+    </div>
   </form>
 
   <form data-pane="reg" id="freg" hidden>
+    <h2>Create your account</h2>
+    <p class="sub2">You'll need the invite code from your supervisor.</p>
+    <div class="gwrap">${GOOGLE_BTN}<div class="or">or create a username and password</div></div>
     <div class="f"><label for="ru">Username</label>
       <input id="ru" autocomplete="username" autocapitalize="none" spellcheck="false">
       <p class="hint">2–32 letters or digits, no spaces. You sign in with this.</p></div>
@@ -338,14 +424,18 @@ button:disabled{opacity:.6;cursor:default}
     <div class="f"><label for="rp2">Confirm password</label>
       <input id="rp2" type="password" autocomplete="new-password"></div>
     <div class="f"><label for="ri">Invite code</label>
-      <input id="ri" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <p class="hint">Ask your supervisor for the invite code.</p></div>
+      <input id="ri" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
     <button type="submit">Create account</button>
     <div class="err"></div>
-    <p class="note">New accounts can view records. An administrator can give you more access.</p>
+    <div class="foot">
+      <span>New accounts can view records. An administrator can give you more access.</span>
+      <span>Already have an account? <button type="button" class="lnk" data-tab="in">Sign in</button></span>
+    </div>
   </form>
 
   <form data-pane="pc" id="f" hidden>
+    <h2>Sign in with a Passcode</h2>
+    <p class="sub2">The shared passcode for your role.</p>
     <label for="r">Role</label>
     <select id="r" name="r">
       <option value="qc">QC Inspector</option>
@@ -356,9 +446,28 @@ button:disabled{opacity:.6;cursor:default}
     <input id="p" name="p" type="password" autocomplete="current-password">
     <button type="submit">Enter</button>
     <div class="err"></div>
+    <div class="foot">
+      <span>Have your own account? <button type="button" class="lnk" data-tab="in">Sign in</button></span>
+    </div>
+  </form>
+
+  <form data-pane="join" id="fjoin" hidden>
+    <h2>Finish creating your account</h2>
+    <p class="lead">Signed in with Google as <span class="who" id="jemail"></span>.
+      Enter the invite code from your supervisor to finish.</p>
+    <div class="f"><label for="jn">Full name</label>
+      <input id="jn" autocomplete="name"></div>
+    <div class="f"><label for="ji">Invite code</label>
+      <input id="ji" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <button type="submit">Create account</button>
+    <div class="err"></div>
+    <div class="foot">
+      <span><button type="button" class="lnk" id="jback">Cancel</button></span>
+    </div>
   </form>
 
   <form data-pane="chg" id="fchg" hidden>
+    <h2>Set a new password</h2>
     <p class="lead">Your password was reset. Set a new password to continue.</p>
     <div class="f"><label for="co">Current password</label>
       <input id="co" type="password" autocomplete="current-password">
@@ -370,18 +479,22 @@ button:disabled{opacity:.6;cursor:default}
       <input id="cn2" type="password" autocomplete="new-password"></div>
     <button type="submit">Save and continue</button>
     <div class="err"></div>
-    <button type="button" class="link" id="cout">Sign out</button>
+    <div class="foot">
+      <span><button type="button" class="lnk" id="cout">Sign out</button></span>
+    </div>
   </form>
+
+    </div>
+    <p class="copy m-copy">© 2026 PT. Prestova Home Living Indonesia · <a href="/privacy">Privacy</a></p>
+  </main>
 </div>
-<p class="copy">© 2026 PT. Prestova Home Living Indonesia</p>
 <script>
 const $=s=>document.querySelector(s);
 const TAB_KEY="qc-gate-tab";
 function show(t){
   document.querySelectorAll("[data-pane]").forEach(p=>{ p.hidden = p.dataset.pane!==t; });
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.tab===t)));
-  $("#tabs").hidden = t==="chg";
-  if(t!=="chg"){ try{ localStorage.setItem(TAB_KEY,t); }catch(_){} }
+  if(t!=="chg" && t!=="join"){ try{ localStorage.setItem(TAB_KEY,t); }catch(_){} }
   const first=document.querySelector('[data-pane="'+t+'"] input, [data-pane="'+t+'"] select');
   if(first && t!=="pc") first.focus(); else if(t==="pc") $("#p").focus();
 }
@@ -437,11 +550,78 @@ $("#cout").addEventListener("click",async()=>{
   try{ await fetch("/api/logout",{method:"POST"}); }catch(_){}
   show("in");
 });
+/* Google 账号第一次进来：填邀请码（和姓名）建号 */
+wire($("#fjoin"), async()=>{
+  const {r,j}=await post("/api/oauth/google/join",{invite:v("ji"),name:v("jn").trim()});
+  if(r.ok){ location.replace("/"); return ""; }
+  return ({bad_invite:"Wrong invite code.", bad_name:"Enter your full name.",
+           disabled:"This account has been disabled. Ask an administrator.",
+           expired:"This took too long. Click Cancel and continue with Google again."})[j.error]
+         || "Could not create the account.";
+});
+$("#jback").addEventListener("click",()=>{ show("in"); });
 let start="in"; try{ const t=localStorage.getItem(TAB_KEY); if(t==="reg"||t==="pc") start=t; }catch(_){}
+const qs=new URLSearchParams(location.search);
+const gerr=qs.get("gerr"), gjoin=qs.get("google")==="join";
+if(gerr || gjoin) history.replaceState(null,"","/");
 show(start);
+if(gerr){
+  show("in");
+  $("#fin .err").textContent=({
+    disabled:"This account has been disabled. Ask an administrator.",
+    denied:"Google sign-in was cancelled.",
+    unverified:"This Google account's email is not verified.",
+    off:"Google sign-in is not available right now."})[gerr] || "Google sign-in failed. Try again.";
+}
+if(gjoin){
+  fetch("/api/oauth/google/pending").then(r=>r.ok?r.json():null).then(j=>{
+    if(!j){ show("in"); $("#fin .err").textContent="Google sign-in expired. Try again."; return; }
+    $("#jemail").textContent=j.email||"";
+    $("#jn").value=j.name||"";
+    show("join");
+    $("#ji").focus();
+  }).catch(()=>{});
+}
 /* 被管理员重置过密码、已经登进来的会话：服务端给的还是这一页，直接显示改密码 */
 fetch("/api/me").then(r=>r.ok?r.json():null).then(j=>{ if(j && j.user && j.user.mustChange) show("chg"); }).catch(()=>{});
 </script></body></html>`;
+
+/* ── 隐私说明（公开页，不用登录）──────────────────────────────────────
+   Google 要求「用 Google 登录」的应用正式发布前，在品牌页填一个隐私权政策链接。
+   内容只写这套系统实际做的事；不放任何个人邮箱（公开网页）。 */
+const PRIVACY = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · Prestova QMS</title>
+<link rel="icon" type="image/png" href="${CO_ICON}">
+<style>
+:root{--ink:#18181b;--ink-2:#525252;--bg:#ffffff;--line:rgba(10,10,10,.1);--accent:#005FB8}
+@media (prefers-color-scheme:dark){:root{--ink:#e3e1d9;--ink-2:#bcbab1;--bg:#262624;--line:#3e3d39;--accent:#4CC2FF}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:680px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--ink-2);margin:0 0 32px;font-size:14px}
+h2{font-size:16px;margin:28px 0 6px}
+p,li{color:var(--ink-2)} ul{padding-left:20px}
+a{color:var(--accent)}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+</style></head><body><main>
+<h1>Privacy Notice</h1>
+<p class="sub">Prestova Quality Management System · PT. Prestova Home Living Indonesia · Last updated 21 November 2026</p>
+<p>This system is an internal tool used by employees of PT. Prestova Home Living Indonesia to record quality inspections. It is not a public service.</p>
+<h2>What we collect</h2>
+<ul>
+<li>Account details you enter when you register: username, full name and a password (stored only as a one-way hash).</li>
+<li>If you choose “Continue with Google”: your name, email address and Google account ID, received from Google when you sign in. We do not access your Gmail, contacts, files or any other Google data.</li>
+<li>Which account created or last changed each inspection record, and basic request logs (time, approximate location and device type) kept by our hosting provider for security.</li>
+</ul>
+<h2>How we use it</h2>
+<p>Only to let you sign in, to control what each account may see or change, and to keep a record of who created or changed inspection data.</p>
+<h2>Sharing</h2>
+<p>We do not sell or share this information. It is stored with our hosting provider (Cloudflare) and is visible only to the system’s administrators.</p>
+<h2>Your choices</h2>
+<p>Ask an administrator of the system to correct your details or to disable your account.</p>
+<footer>© 2026 PT. Prestova Home Living Indonesia · <a href="/">Back to sign in</a></footer>
+</main></body></html>`;
 
 /* ── API ─────────────────────────────────────────────────────────────── */
 
@@ -912,14 +1092,19 @@ async function apiRegister(env, body, secure) {
   return json({ status: "ok", role: "viewer" }, 200, {}, await userCookies(env, u, secure));
 }
 
-/* GET /api/me —— 当前是谁。口令会话 user 为 null。 */
-function apiMe(auth) {
+/* GET /api/me —— 当前是谁。口令会话 user 为 null。
+   hasPassword：用 Google 注册、还没设过密码的是 false（「修改密码」那里变成「设置密码」）。 */
+async function apiMe(env, auth) {
   const u = auth.user;
+  if (!u) return json({ status: "ok", role: auth.role, user: null });
+  const row = await env.DB.prepare("SELECT pw FROM users WHERE id=?").bind(u.id).first();
   return json({ status: "ok", role: auth.role,
-                user: u ? { username: u.username, name: u.name, mustChange: !!u.must_change } : null });
+                user: { username: u.username, name: u.name, email: u.email || "", google: !!u.google_sub,
+                        mustChange: !!u.must_change, hasPassword: !!row && row.pw !== NO_PW } });
 }
 
 /* POST /api/password {old, new} —— 改自己的密码（被重置后第一次登录也走这里）。
+   还没有密码的（Google 注册的）不用填旧密码，直接设一个 —— 设好之后用户名 + 密码也能登。
    改完 ver +1：别的设备上的旧会话作废，这台设备拿新 cookie 继续用。 */
 async function apiChangePassword(request, env, auth, secure) {
   if (!auth.user) return json({ error: "no_account" }, 400);
@@ -927,7 +1112,7 @@ async function apiChangePassword(request, env, auth, secure) {
   if (!body) return json({ error: "bad_json" }, 400);
   const row = await env.DB.prepare(`SELECT ${USER_COLS},pw FROM users WHERE id=?`).bind(auth.user.id).first();
   if (!row) return json({ error: "unauthorized" }, 401);
-  if (!(await checkPw(String(body.old || ""), row.pw))) return json({ error: "bad_password" }, 403);
+  if (row.pw !== NO_PW && !(await checkPw(String(body.old || ""), row.pw))) return json({ error: "bad_password" }, 403);
   const pw = String(body.new || "");
   if (pw.length < PW_MIN || pw.length > PW_MAX) return json({ error: "weak_password", min: PW_MIN }, 400);
   const ver = Number(row.ver) + 1;
@@ -943,7 +1128,9 @@ async function apiListUsers(env) {
   const rows = (await env.DB.prepare(
     `SELECT ${USER_COLS} FROM users ORDER BY created_at DESC`
   ).all()).results || [];
-  return json({ users: rows.map(({ ver, ...r }) => ({ ...r, disabled: !!r.disabled, must_change: !!r.must_change })) });
+  /* google_sub 不往外给，只给「是不是 Google 账号」 */
+  return json({ users: rows.map(({ ver, google_sub, ...r }) =>
+    ({ ...r, google: !!google_sub, disabled: !!r.disabled, must_change: !!r.must_change })) });
 }
 
 /* POST /api/users/:id {role?, disabled?, name?} —— 改角色 / 停用 / 改姓名。
@@ -982,6 +1169,153 @@ async function apiResetPassword(env, id, auth) {
   ).bind(await makePw(temp), id).run();
   forgetUser(id);
   return json({ status: "ok", temp });
+}
+
+/* ── 用 Google 登录（2026-11-21）──────────────────────────────────────
+   标准的「授权码」流程，全在服务端：
+     /api/oauth/google/start     → 发一张 state cookie，跳去 Google 选账号
+     /api/oauth/google/callback  → 核对 state，拿授权码 + 客户端密钥向 Google 换 id_token
+       · 这个 Google 账号已经绑过 → 直接登录
+       · 没绑过 → 发一张签名的「待注册」cookie（15 分钟），回登录页让他填邀请码
+     /api/oauth/google/pending   → 登录页拿「待注册」的邮箱、姓名来显示
+     /api/oauth/google/join      → 邀请码对了就建账号（观察者）并登录
+   id_token 是我们拿客户端密钥、走 TLS 直接从 Google 换来的，按 OpenID 规范这种情况
+   不必再验签名，只核对 aud / iss / exp / email_verified。
+   国内打不开 Google：这条路走不通时，用户名 + 密码照样能登（Google 注册的人可以在
+   「修改密码」里给自己设一个密码）。 */
+const googleOn = (env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+const GSTATE_COOKIE = "qc_gstate", GPEND_COOKIE = "qc_gpend", GPEND_MS = 15 * 60 * 1000;
+const googleRedirect = (url) => `${url.origin}/api/oauth/google/callback`;
+const redirect = (to, cookies = []) => {
+  const h = new Headers({ location: to, "cache-control": "no-store" });
+  for (const c of cookies) h.append("set-cookie", c);
+  return new Response(null, { status: 302, headers: h });
+};
+const gCookie = (name, value, maxAgeSec, secure, path = "/") =>
+  `${name}=${value}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure ? "; Secure" : ""}`;
+
+/* 「待注册」cookie：JSON 打成 base64url 再签名，客户端改不了里面的 Google 账号 */
+async function packSigned(env, obj) {
+  const body = b64url(enc.encode(JSON.stringify(obj)));
+  return `${body}.${await sign(env.QC_COOKIE_SECRET, "gpend." + body)}`;
+}
+async function unpackSigned(env, raw) {
+  if (!raw) return null;
+  const dot = raw.lastIndexOf(".");
+  if (dot < 1) return null;
+  const body = raw.slice(0, dot), sig = raw.slice(dot + 1);
+  if (!safeEqual(sig, await sign(env.QC_COOKIE_SECRET, "gpend." + body))) return null;
+  try {
+    const o = JSON.parse(new TextDecoder().decode(unb64url(body)));
+    return o && Number(o.exp) > Date.now() && o.sub ? o : null;
+  } catch (_) { return null; }
+}
+
+function apiGoogleStart(url, env, secure) {
+  if (!googleOn(env)) return redirect("/?gerr=off");
+  const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const q = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID, redirect_uri: googleRedirect(url), response_type: "code",
+    scope: "openid email profile", state, prompt: "select_account",
+  });
+  return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + q.toString(),
+                  [gCookie(GSTATE_COOKIE, state, 600, secure, "/api/oauth/google")]);
+}
+
+/* 用 Google 账号的邮箱前半截生成用户名（不许 @、空格这些），撞了就加 2、3… */
+async function freeUsername(env, email) {
+  let base = String(email || "").split("@")[0].toLowerCase().replace(/[^\p{L}\p{N}._-]/gu, "").slice(0, 28);
+  if (base.length < 2) base = "user";
+  for (let i = 1; i < 1000; i++) {
+    const cand = i === 1 ? base : base + i;
+    if (!(await env.DB.prepare("SELECT id FROM users WHERE uname_key=?").bind(cand).first())) return cand;
+  }
+  return base + "-" + newUserId().slice(0, 6);
+}
+
+async function apiGoogleCallback(request, url, env, secure) {
+  const clearState = gCookie(GSTATE_COOKIE, "", 0, secure, "/api/oauth/google");
+  const fail = (why) => redirect("/?gerr=" + why, [clearState]);
+  if (!googleOn(env)) return fail("off");
+  if (url.searchParams.get("error")) return fail("denied");
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  const want = readCookie(request, GSTATE_COOKIE) || "";
+  if (!code || !state || !want || !safeEqual(state, want)) return fail("state");
+
+  let tok;
+  try {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: googleRedirect(url), grant_type: "authorization_code",
+      }).toString(),
+    });
+    if (!r.ok) { console.warn("google token exchange failed", r.status); return fail("failed"); }
+    tok = await r.json();
+  } catch (e) { console.warn("google token exchange error", String(e)); return fail("failed"); }
+
+  let claims = null;
+  try { claims = JSON.parse(new TextDecoder().decode(unb64url(String(tok.id_token || "").split(".")[1] || ""))); }
+  catch (_) {}
+  if (!claims || claims.aud !== env.GOOGLE_CLIENT_ID ||
+      !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) ||
+      Number(claims.exp) * 1000 < Date.now() || !claims.sub) return fail("failed");
+  if (claims.email_verified === false) return fail("unverified");
+
+  const sub = String(claims.sub), email = String(claims.email || "");
+  const row = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE google_sub=?`).bind(sub).first();
+  if (row) {
+    if (row.disabled) return fail("disabled");
+    const now = Date.now();
+    await env.DB.prepare("UPDATE users SET last_seen=?, email=? WHERE id=?").bind(now, email || row.email, row.id).run();
+    forgetUser(row.id);
+    return redirect("/", [clearState, ...(await userCookies(env, row, secure))]);
+  }
+  const pend = await packSigned(env, { sub, email, name: String(claims.name || "").slice(0, NAME_MAX),
+                                       exp: Date.now() + GPEND_MS });
+  return redirect("/?google=join", [clearState, gCookie(GPEND_COOKIE, pend, GPEND_MS / 1000, secure)]);
+}
+
+async function apiGooglePending(request, env) {
+  const p = await unpackSigned(env, readCookie(request, GPEND_COOKIE));
+  if (!p) return json({ error: "none" }, 404);
+  return json({ email: p.email, name: p.name });
+}
+
+/* POST /api/oauth/google/join {invite, name} —— Google 账号第一次进来：邀请码对了就建号 */
+async function apiGoogleJoin(request, env, secure) {
+  const p = await unpackSigned(env, readCookie(request, GPEND_COOKIE));
+  if (!p) return json({ error: "expired" }, 400);
+  const body = await readJson(request);
+  if (!body) return json({ error: "bad_json" }, 400);
+  const inv = String(body.invite ?? "").trim().toLowerCase();
+  const code = String(env.QC_INVITE_CODE || "").trim().toLowerCase();
+  if (!code || !inv || !safeEqual(inv, code)) return json({ error: "bad_invite" }, 403);
+  const name = String(body.name || "").trim();
+  if (!name || name.length > NAME_MAX) return json({ error: "bad_name" }, 400);
+  const clearPend = gCookie(GPEND_COOKIE, "", 0, secure);
+  /* 同一个 Google 账号在两个标签里同时点了注册：第二个直接登录，不建第二个号 */
+  const had = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE google_sub=?`).bind(p.sub).first();
+  if (had) {
+    if (had.disabled) return json({ error: "disabled" }, 403);
+    return json({ status: "ok", role: had.role }, 200, {}, [clearPend, ...(await userCookies(env, had, secure))]);
+  }
+  const username = await freeUsername(env, p.email);
+  const u = { id: newUserId(), username, name, role: "viewer", ver: 1 };
+  try {
+    await env.DB.prepare(
+      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,email,google_sub)
+       VALUES (?,?,?,?,?,?,1,?,?,?,?)`
+    ).bind(u.id, username, username.toLowerCase(), name, NO_PW, "viewer", Date.now(), Date.now(),
+           p.email, p.sub).run();
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "retry" }, 409);
+    throw e;
+  }
+  return json({ status: "ok", role: "viewer", username }, 200, {}, [clearPend, ...(await userCookies(env, u, secure))]);
 }
 
 /* ── 离线打开：Service Worker ───────────────────────────────────────────
@@ -1070,6 +1404,11 @@ export default {
       });
     }
 
+    /* 隐私说明：公开页，Google 品牌页要链接到这里 */
+    if (p === "/privacy") {
+      return new Response(PRIVACY, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+    }
+
     // login / register / logout are the only routes reachable without a session
     if (p === "/api/register") {
       if (request.method !== "POST") return json({ error: "method" }, 405);
@@ -1119,6 +1458,11 @@ export default {
     if (p === "/api/logout") {
       return json({ status: "ok" }, 200, {}, clearCookie(secure));
     }
+    /* 用 Google 登录的四个接口都不需要会话（本来就是来建会话的） */
+    if (p === "/api/oauth/google/start" && request.method === "GET") return apiGoogleStart(url, env, secure);
+    if (p === "/api/oauth/google/callback" && request.method === "GET") return apiGoogleCallback(request, url, env, secure);
+    if (p === "/api/oauth/google/pending" && request.method === "GET") return apiGooglePending(request, env);
+    if (p === "/api/oauth/google/join" && request.method === "POST") return apiGoogleJoin(request, env, secure);
 
     const auth = await tokenAuth(env, readCookie(request, COOKIE), ctx);
     let role = auth ? auth.role : null;
@@ -1140,7 +1484,8 @@ export default {
     const mustChange = !!(auth && auth.user && auth.user.must_change);
     if (!role || (mustChange && !p.startsWith("/api/"))) {
       if (p.startsWith("/api/")) return json({ error: "unauthorized" }, 401);
-      return new Response(GATE, {
+      /* 登录页上的 Google 按钮：客户端 ID 和密钥都配好了才露出来 */
+      return new Response(GATE.replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`), {
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
       });
@@ -1151,7 +1496,7 @@ export default {
       const m = request.method;
 
       /* 自己的账号：观察者也要能改自己的密码，所以放在下面那道「观察者只读」之前 */
-      if (seg[1] === "me" && !seg[2] && m === "GET") return apiMe(auth);
+      if (seg[1] === "me" && !seg[2] && m === "GET") return apiMe(env, auth);
       if (seg[1] === "password" && !seg[2] && m === "POST") return apiChangePassword(request, env, auth, secure);
       if (mustChange) return json({ error: "must_change" }, 403);
 

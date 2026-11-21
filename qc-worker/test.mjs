@@ -951,6 +951,127 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   ok("改令牌里的用户 id → 401（签名不对）", r.status === 401);
 }
 
+console.log("\n— 用 Google 登录 —");
+{
+  const envG = { ...env, QC_INVITE_CODE: "gj668", GOOGLE_CLIENT_ID: "cid.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "gsecret" };
+  const call = (path, opts = {}, e = envG) => worker.fetch(new Request("https://qc.example.com" + path, opts), e);
+  const cookiesOf = (r) => (r.headers.getSetCookie ? r.headers.getSetCookie() : []);
+  const ck = (r, name) => (cookiesOf(r).find((c) => c.startsWith(name + "=")) || "").split(";")[0];
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const realFetch = globalThis.fetch;
+  let tokenReq = null;
+  const fakeGoogle = (claims) => {
+    globalThis.fetch = async (u, init) => {
+      if (String(u).startsWith("https://oauth2.googleapis.com/token")) {
+        tokenReq = { url: String(u), body: String(init.body) };
+        return new Response(JSON.stringify({ id_token: "e30." + b64u(claims) + ".sig", access_token: "x" }),
+                            { headers: { "content-type": "application/json" } });
+      }
+      return realFetch(u, init);
+    };
+  };
+  const claimsFor = (sub, email, extra = {}) => ({ iss: "https://accounts.google.com", aud: envG.GOOGLE_CLIENT_ID,
+    sub, email, email_verified: true, name: "Agus Salim", exp: Math.floor(Date.now() / 1000) + 600, ...extra });
+  /* 走一遍 start → callback，返回 callback 的响应 */
+  const roundTrip = async (claims) => {
+    const s = await call("/api/oauth/google/start");
+    const st = ck(s, "qc_gstate");
+    const state = new URL(s.headers.get("location")).searchParams.get("state");
+    fakeGoogle(claims);
+    try {
+      return await call("/api/oauth/google/callback?code=abc&state=" + encodeURIComponent(state), { headers: { cookie: st } });
+    } finally { globalThis.fetch = realFetch; }
+  };
+
+  let r = await call("/privacy");
+  ok("隐私说明不用登录就能打开（Google 品牌页要链接）", r.status === 200 && (await r.text()).includes("Privacy Notice"));
+  r = await call("/");
+  ok("配好 Google → 登录页显示 Google 按钮", (await r.text()).includes('data-google="1"'));
+  r = await call("/", {}, { ...envG, GOOGLE_CLIENT_SECRET: "" });
+  ok("没配密钥 → 不显示 Google 按钮", (await r.text()).includes('data-google=""'));
+  r = await call("/api/oauth/google/start", {}, { ...envG, GOOGLE_CLIENT_SECRET: "" });
+  ok("没配密钥时点了也只是回登录页报错", r.status === 302 && r.headers.get("location") === "/?gerr=off");
+
+  r = await call("/api/oauth/google/start");
+  const loc = new URL(r.headers.get("location"));
+  ok("start → 跳 Google，带客户端 ID、回调地址、state", r.status === 302 && loc.host === "accounts.google.com" &&
+     loc.searchParams.get("client_id") === envG.GOOGLE_CLIENT_ID &&
+     loc.searchParams.get("redirect_uri") === "https://qc.example.com/api/oauth/google/callback" &&
+     loc.searchParams.get("scope") === "openid email profile" && !!loc.searchParams.get("state"));
+  ok("  state cookie 是 HttpOnly", /HttpOnly/.test(cookiesOf(r).join(";")) && !!ck(r, "qc_gstate"));
+
+  r = await call("/api/oauth/google/callback?code=abc&state=zzz");
+  ok("callback 没有 state cookie → 回登录页 gerr=state", r.status === 302 && r.headers.get("location") === "/?gerr=state");
+  r = await call("/api/oauth/google/callback?error=access_denied&state=zzz");
+  ok("在 Google 那边点了取消 → gerr=denied", r.headers.get("location") === "/?gerr=denied");
+
+  r = await roundTrip(claimsFor("g-111", "agus.salim@gmail.com", { aud: "someone-else" }));
+  ok("id_token 的 aud 不是我们的客户端 → gerr=failed", r.headers.get("location") === "/?gerr=failed");
+  ok("  换令牌时带上了客户端密钥和回调地址", /client_secret=gsecret/.test(tokenReq.body) &&
+     tokenReq.body.includes(encodeURIComponent("https://qc.example.com/api/oauth/google/callback")));
+
+  r = await roundTrip(claimsFor("g-111", "agus.salim@gmail.com"));
+  const pend = ck(r, "qc_gpend");
+  ok("没绑过的 Google 账号 → 回登录页填邀请码", r.headers.get("location") === "/?google=join" && !!pend && !ck(r, "qc_session"));
+  r = await call("/api/oauth/google/pending", { headers: { cookie: pend } });
+  let j = await r.json();
+  ok("  pending 拿得到邮箱和姓名", j.email === "agus.salim@gmail.com" && j.name === "Agus Salim");
+  r = await call("/api/oauth/google/pending", { headers: { cookie: pend.replace(/.$/, (c) => (c === "A" ? "B" : "A")) } });
+  ok("  改过的待注册 cookie 不认", r.status === 404);
+  const join = (body, c = pend) => call("/api/oauth/google/join", { method: "POST",
+    headers: { "content-type": "application/json", cookie: c }, body: JSON.stringify(body) });
+  r = await join({ invite: "nope", name: "Agus Salim" });
+  ok("  邀请码不对 → 403", r.status === 403);
+  r = await join({ invite: "GJ668", name: "Agus Salim" });
+  j = await r.json();
+  const gck = ck(r, "qc_session");
+  ok("  邀请码对 → 建号并登录（观察者）", r.status === 200 && j.role === "viewer" && j.username === "agus.salim" && !!gck);
+  const urow = db.prepare("SELECT username,email,google_sub,pw,role FROM users WHERE google_sub='g-111'").all()[0];
+  ok("  存了邮箱和 Google 编号，没有密码", urow && urow.email === "agus.salim@gmail.com" && urow.pw === "!");
+  r = await join({ invite: "gj668", name: "Agus Salim" });
+  ok("  同一个 Google 账号再点一次注册 → 直接登录，不建第二个号",
+     r.status === 200 && db.prepare("SELECT COUNT(*) n FROM users WHERE google_sub='g-111'").all()[0].n === 1);
+
+  r = await call("/api/me", { headers: { cookie: gck } });
+  j = await r.json();
+  ok("/api/me：Google 账号、还没有密码", j.user.google === true && j.user.hasPassword === false && j.user.email === "agus.salim@gmail.com");
+  r = await call("/api/login", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "agus.salim", password: "" }) });
+  ok("没设密码的 Google 账号，用户名 + 空密码登不进", r.status === 401);
+
+  r = await roundTrip(claimsFor("g-111", "agus.salim@gmail.com"));
+  ok("已绑的 Google 账号再来 → 直接进系统", r.headers.get("location") === "/" && !!ck(r, "qc_session"));
+
+  r = await call("/api/password", { method: "POST", headers: { "content-type": "application/json", cookie: gck },
+    body: JSON.stringify({ new: "batam2026" }) });
+  const gck2 = ck(r, "qc_session");
+  ok("没有密码的人设密码不用填旧密码", r.status === 200 && !!gck2);
+  r = await call("/api/login", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "agus.salim", password: "batam2026" }) });
+  ok("  设好之后用户名 + 密码也能登（国内打不开 Google 时用）", r.status === 200);
+  r = await call("/api/password", { method: "POST", headers: { "content-type": "application/json", cookie: gck2 },
+    body: JSON.stringify({ new: "other123" }) });
+  ok("  有了密码之后再改，就要旧密码了", r.status === 403);
+
+  r = await roundTrip(claimsFor("g-222", "agus.salim@company.co.id", { name: "Agus Two" }));
+  r = await join({ invite: "gj668", name: "Agus Two" }, ck(r, "qc_gpend"));
+  ok("邮箱前半截撞名 → 用户名自动加 2", (await r.json()).username === "agus.salim2");
+
+  db.prepare("UPDATE users SET disabled=1 WHERE google_sub='g-111'").run();
+  const uid = db.prepare("SELECT id FROM users WHERE google_sub='g-111'").all()[0].id;
+  r = await roundTrip(claimsFor("g-111", "agus.salim@gmail.com"));
+  ok("停用的 Google 账号 → gerr=disabled", r.headers.get("location") === "/?gerr=disabled");
+  r = await roundTrip(claimsFor("g-333", "x@gmail.com", { email_verified: false }));
+  ok("邮箱没验证过的 Google 账号 → 不收", r.headers.get("location") === "/?gerr=unverified");
+
+  r = await call("/api/login", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ passcode: "test1234" }) });
+  r = await call("/api/users", { headers: { cookie: ck(r, "qc_session") } });
+  const lst = (await r.json()).users;
+  const gu = lst.find((u) => u.id === uid);
+  ok("用户列表带邮箱、标出 Google 账号，不给 google_sub", gu && gu.email === "agus.salim@gmail.com" && gu.google === true && !("google_sub" in gu));
+}
+
 console.log("\n— missing server config —");
 {
   const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_PASSCODE: "" });
