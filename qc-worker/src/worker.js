@@ -358,13 +358,25 @@ body:not([data-google="1"]) .gwrap{display:none}
 .or{display:flex;align-items:center;gap:12px;margin:18px 0 16px;font-size:12px;color:var(--ink-3)}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--card-line)}
 .who{font-weight:600;color:var(--ink)}
-/* 右上角语言切换：EN / 中文 / ID，选中的那个实底 */
+/* 右上角语言：地球 + 当前语言 + 小箭头，点开一个小菜单（各语言用它自己的文字写）。
+   用户嫌上一版 EN / 中文 / ID 分段按钮不好看，改成大网站常见的这种。 */
 .main{position:relative}
-.langs{position:absolute;top:18px;right:20px;display:flex;gap:2px;padding:3px;border:1px solid var(--card-line);border-radius:8px;z-index:2}
-.langs button{width:auto;height:26px;margin:0;padding:0 10px;font-size:12.5px;font-weight:500;color:var(--ink-2);
-  background:transparent;border:1px solid transparent;border-radius:6px}
-.langs button:hover:not([aria-pressed="true"]){filter:none;color:var(--ink)}
-.langs button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-weight:600}
+.lang{position:absolute;top:16px;right:18px;z-index:3}
+.lang-btn{display:flex;align-items:center;gap:7px;width:auto;height:32px;margin:0;padding:0 10px;border:0;border-radius:8px;
+  background:transparent;color:var(--ink-2);font-size:13px;font-weight:500}
+.lang-btn:hover:not(:disabled){filter:none;color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.lang-btn svg{width:16px;height:16px;flex:0 0 16px}
+.lang-btn .chev{width:11px;height:11px;flex-basis:11px;opacity:.7;transition:transform .15s}
+.lang-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.lang-menu{position:absolute;top:38px;right:0;min-width:190px;padding:5px;border-radius:10px;background:var(--card);
+  border:1px solid var(--card-line);box-shadow:0 12px 32px -10px rgba(0,0,0,.28)}
+.lang-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;margin:0;padding:0 12px;
+  border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:13.5px;font-weight:500;text-align:left}
+.lang-menu button:hover:not(:disabled){filter:none;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.lang-menu button[aria-checked="true"]{font-weight:600}
+.lang-menu button[aria-checked="true"]::after{content:"";width:14px;height:14px;background:var(--accent);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 14 14%27%3E%3Cpath d=%27M3 7.5l2.6 2.6L11 4.6%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/14px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 14 14%27%3E%3Cpath d=%27M3 7.5l2.6 2.6L11 4.6%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/14px no-repeat}
 
 /* 右边表单不再居中，靠左、离中线留 clamp(48px,6vw,112px)（用户 2026-11-21「中间空太多了」）。
    左边内容曾经一起往中线靠，用户又要回原位（靠左），只保留右边这一半。只管电脑（≥901）。 */
@@ -403,7 +415,8 @@ body:not([data-google="1"]) .gwrap{display:none}
   .m-head span{display:block;font-size:12px;color:var(--ink-3)}
   .m-copy{display:block}
   /* 手机：语言切换不浮在右上角（会压住公司名），放在最上面一行靠右 */
-  .langs{position:static;align-self:flex-end;margin:0 0 14px}
+  .lang{position:static;align-self:flex-end;margin:0 0 10px}
+  .lang{position:relative}
 }
 </style></head><body data-google="">
 <div class="shell">
@@ -427,7 +440,14 @@ body:not([data-google="1"]) .gwrap{display:none}
   </aside>
 
   <main class="main">
-    <div class="langs" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button><button type="button" data-lang="id">ID</button></div>
+    <div class="lang" id="lang">
+      <button type="button" class="lang-btn" id="langbtn" aria-haspopup="menu" aria-expanded="false" aria-label="Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5s-1.2 6.1-3.6 8.5M12 3.5C9.6 5.9 8.4 8.8 8.4 12s1.2 6.1 3.6 8.5"/></svg><span id="langcur">English</span><svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+      <div class="lang-menu" id="langmenu" role="menu" hidden>
+        <button type="button" role="menuitemradio" data-lang="en">English</button>
+        <button type="button" role="menuitemradio" data-lang="zh">中文</button>
+        <button type="button" role="menuitemradio" data-lang="id">Bahasa Indonesia</button>
+      </div>
+    </div>
     <div class="m-head">
       <img class="logo" alt="" src="${CO_MARK}">
       <div><b>PT. Prestova Home Living Indonesia</b><span>Quality Management System</span></div>
@@ -630,11 +650,19 @@ function applyLang(){
     const lead=raw.slice(0, raw.length-raw.trimStart().length), trail=raw.slice(raw.trimEnd().length);
     n.nodeValue = (lead?" ":"") + t(key) + (trail?" ":"");
   }
-  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===GL)));
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-checked", String(b.dataset.lang===GL)));
+  const cur=document.getElementById("langcur"); if(cur) cur.textContent = GL==="zh" ? "中文" : GL==="id" ? "Bahasa Indonesia" : "English";
   /* 报错文字是上一种语言的，清掉，免得混着两种语言 */
   document.querySelectorAll(".err").forEach(e=>{ e.textContent=""; });
 }
+/* 菜单开关：点按钮开 / 关，点别处或按 Esc 关 */
+const langBtn=document.getElementById("langbtn"), langMenu=document.getElementById("langmenu");
+const langOpen=on=>{ langMenu.hidden=!on; langBtn.setAttribute("aria-expanded",String(on)); };
+langBtn.addEventListener("click",e=>{ e.stopPropagation(); langOpen(langMenu.hidden); });
+document.addEventListener("click",e=>{ if(!langMenu.hidden && !e.target.closest("#lang")) langOpen(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !langMenu.hidden){ langOpen(false); langBtn.focus(); } });
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>{
+  langOpen(false);
   GL=b.dataset.lang;
   try{
     localStorage.setItem(GL_KEY,GL);
