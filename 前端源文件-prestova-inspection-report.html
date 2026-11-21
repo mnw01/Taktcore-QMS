@@ -425,6 +425,76 @@ input,textarea,button,select{font:inherit;color:inherit}
   padding:8px 9px;border:1px solid var(--hairline);border-radius:5px;
   background:var(--paper);color:var(--ink);resize:vertical}
 .ntcrow{display:flex;justify-content:flex-end;margin-top:8px}
+/* ── 账号浮层：修改密码 / 用户管理（2026-11-21）──────────────────────────
+   外壳照公告浮层的样子（同样的底、边、圆角、投影），但类名自己一套、全部限定在
+   #acctwrap 底下，不往外漏也不吃别处的规则。 */
+#acctwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
+  display:flex;align-items:center;justify-content:center;padding:16px}
+#acctwrap[hidden]{display:none}
+#acctwrap .ac-box{background:var(--paper);color:var(--ink);border:1px solid var(--hairline);border-radius:10px;
+  width:min(440px,100%);max-height:min(86vh,860px);max-height:min(86dvh,860px);
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px -14px rgba(20,26,36,.5)}
+#acctwrap.wide .ac-box{width:min(980px,100%)}
+#acctwrap .ac-head{display:flex;align-items:center;gap:8px;padding:13px 16px 13px 22px;flex:0 0 auto;
+  border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
+#acctwrap .ac-t{flex:1 1 auto}
+#acctwrap .ac-x{border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:15px;
+  width:28px;height:28px;border-radius:6px}
+#acctwrap .ac-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#acctwrap .ac-body{flex:1 1 auto;min-height:0;overflow:auto;padding:18px 22px 20px}
+#acctwrap .ac-f{display:grid;gap:6px;margin-bottom:14px}
+#acctwrap .ac-f label{font-size:13px;font-weight:500;color:var(--ink-2)}
+#acctwrap input,#acctwrap select{font:inherit;font-size:14px;color:var(--ink);background:var(--paper);
+  border:1px solid var(--rule-2);border-radius:6px;height:36px;padding:0 10px;box-sizing:border-box;width:100%}
+#acctwrap input:focus,#acctwrap select:focus{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);
+  outline-offset:1px;border-color:var(--accent)}
+#acctwrap .ac-hint{font-size:12px;color:var(--ink-3);margin:0}
+#acctwrap .ac-err{font-size:13px;color:var(--fail);min-height:1.2em}
+#acctwrap .ac-err:empty{min-height:0}
+#acctwrap .ac-ok{font-size:13.5px;color:var(--pass);line-height:1.6}
+#acctwrap .ac-row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#acctwrap .ac-btn{font:inherit;font-size:13px;font-weight:600;height:34px;padding:0 16px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--accent);background:var(--accent);color:#fff}
+@media screen{:root[data-theme="dark"] #acctwrap .ac-btn{color:#08202e}}
+@media print{#acctwrap{display:none!important}}
+#acctwrap .ac-btn:disabled{opacity:.6;cursor:default}
+#acctwrap .ac-lnk{font:inherit;font-size:12.5px;font-weight:500;height:28px;padding:0 9px;border-radius:5px;cursor:pointer;
+  border:1px solid var(--rule-2);background:transparent;color:var(--ink-2);white-space:nowrap}
+#acctwrap .ac-lnk:hover{border-color:var(--accent);color:var(--accent)}
+#acctwrap .ac-lnk.danger:hover{border-color:var(--fail);color:var(--fail)}
+/* 用户表：窄屏横向滚，页面本身不横滚 */
+#acctwrap .ac-lede{margin:0 0 14px;font-size:13px;color:var(--ink-2);line-height:1.55}
+#acctwrap .ac-tw{overflow-x:auto;margin:0 -22px;padding:0 22px}
+#acctwrap table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+#acctwrap th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;
+  padding:8px 10px;border-bottom:1px solid var(--hairline);white-space:nowrap}
+#acctwrap td{padding:9px 10px;border-bottom:1px solid color-mix(in srgb,var(--hairline) 70%,transparent);vertical-align:middle}
+#acctwrap tr:last-child td{border-bottom:0}
+#acctwrap td.nm b{font-weight:600}
+#acctwrap td.nm small{display:block;color:var(--ink-3);font-size:12px;margin-top:1px}
+#acctwrap td.tm{color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+#acctwrap td.ops{white-space:nowrap;text-align:right}
+#acctwrap td.ops .ac-lnk + .ac-lnk{margin-left:6px}
+#acctwrap td select{height:30px;width:auto;min-width:118px;font-size:13px;padding:0 6px}
+#acctwrap tr.off td{color:var(--ink-3)}
+#acctwrap tr.off td.nm b{text-decoration:line-through}
+#acctwrap .ac-chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;
+  vertical-align:1px;border:1px solid currentColor}
+#acctwrap .ac-chip.off{color:var(--fail)}
+#acctwrap .ac-chip.me{color:var(--accent)}
+#acctwrap .ac-chip.pw{color:var(--ink-3)}
+#acctwrap .ac-saved{color:var(--pass);font-size:12px;margin-left:6px}
+/* 重置密码后显示临时密码的那一块 */
+#acctwrap .ac-temp{margin:0 0 16px;padding:12px 14px;border-radius:8px;border:1px solid var(--accent);
+  background:color-mix(in srgb,var(--accent) 7%,transparent);font-size:13px;line-height:1.6}
+#acctwrap .ac-temp code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:17px;font-weight:700;
+  letter-spacing:.06em;color:var(--ink);user-select:all}
+@media (max-width:560px){
+  #acctwrap{padding:8px}
+  #acctwrap .ac-box{max-height:92vh;max-height:92dvh}
+  #acctwrap .ac-body{padding:14px 14px 16px}
+  #acctwrap .ac-tw{margin:0 -14px;padding:0 14px}
+}
 /* 首页那颗喇叭按钮。图标按 MICONS 那套（24 视框 / currentColor），所以
    hover 时整枚跟着字色变，不用另配一份图标颜色。
    position:relative 是给角标定位用的；.hcorner 没有 overflow:hidden，
@@ -3920,6 +3990,18 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
 </div>
 
+<!-- 个人账号（2026-11-21）：「修改密码」和「用户管理」共用这一个浮层，内容由 acctOpen() 画。
+     样式全部限定在 #acctwrap 底下（见「── 账号浮层」那段 CSS）。 -->
+<div id="acctwrap" hidden>
+  <div class="ac-box" role="dialog" aria-modal="true" aria-labelledby="actitle">
+    <div class="ac-head">
+      <span class="ac-t" id="actitle"></span>
+      <button type="button" class="ac-x" id="acx" aria-label="关闭">✕</button>
+    </div>
+    <div class="ac-body" id="acbody"></div>
+  </div>
+</div>
+
 <div id="mod" hidden>
 <div class="bar">
   <span class="grp">
@@ -5519,6 +5601,13 @@ function readCookie(name){
 const _role = readCookie("qc_role");
 const ROLE = _role==="admin" ? "admin" : _role==="viewer" ? "viewer" : "qc";
 const isAdmin = () => ROLE==="admin";
+/* 个人账号（2026-11-21）：服务端发一张可读的 qc_who =「用户名|姓名」，只用来在侧边栏
+   显示是谁、决定给不给「修改密码」。共用口令登录的没有这张，WHO 是 null。 */
+const WHO=(()=>{
+  const v=readCookie("qc_who"); if(!v) return null;
+  const i=v.indexOf("|"); if(i<1) return null;
+  return {username:v.slice(0,i), name:v.slice(i+1)};
+})();
 /* 观察者：只看不写。前端这一层只管别把「点了会写」的东西摆出来 ——
    真正的闸门在 worker.js 路由最前面那句「viewer 且非 GET → 403」。
    只读是靠**复用锁定态**实现的：paintLockUI 给表单根节点强制加 .locked
@@ -13298,6 +13387,149 @@ $("#logout").addEventListener("click",async()=>{
   location.reload();
 });
 
+/* ── 个人账号：修改密码 / 用户管理（2026-11-21）──────────────────────────
+   两样都要联网：密码和用户列表只在服务端，不进本地库、不走同步。
+   权限在 worker.js（/api/users* 只认管理员、/api/password 只认个人账号），
+   这里只管不把入口摆给不该看的人（入口在侧边栏「系统」那组，见 sideRender）。 */
+const ROLE_ZH={viewer:"观察者", qc:"检验员 QC", admin:"管理员"};
+let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null;
+async function acctApi(path, body){
+  const r=await fetch(path, body===undefined ? {credentials:"same-origin"} :
+    {method:"POST", credentials:"same-origin", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  return {r,j};
+}
+function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; ACCT_VIEW=""; ACCT_TEMP=null; }
+function acctOpen(view){
+  ACCT_VIEW=view; ACCT_TEMP=null;
+  $("#acctwrap").classList.toggle("wide", view==="users");
+  $("#actitle").textContent=tr(view==="users" ? "用户管理" : "修改密码");
+  $("#acx").setAttribute("aria-label", tr("关闭"));
+  $("#acctwrap").hidden=false;
+  if(view==="users") acctUsers(); else acctPw();
+}
+$("#acx").addEventListener("click",acctClose);
+$("#acctwrap").addEventListener("click",e=>{ if(e.target.id==="acctwrap") acctClose(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("#acctwrap").hidden) acctClose(); });
+
+const acField=(id,label,ac,hint)=>'<div class="ac-f"><label for="'+id+'">'+esc(tr(label))+'</label>'+
+  '<input id="'+id+'" data-ac="'+id+'" type="password" autocomplete="'+ac+'">'+
+  (hint ? '<p class="ac-hint">'+esc(tr(hint))+'</p>' : '')+'</div>';
+function acctPw(){
+  const b=$("#acbody");
+  /* 那个隐藏的用户名框是给浏览器 / 密码管理器认「这是哪个账号的密码」用的 */
+  b.innerHTML='<form id="acpwf">'+
+    '<input type="text" autocomplete="username" value="'+esc(WHO ? WHO.username : "")+'" hidden>'+
+    acField("acold","当前密码","current-password")+
+    acField("acnew","新密码","new-password","至少 6 位")+
+    acField("acnew2","再输一次新密码","new-password")+
+    '<div class="ac-err" id="acerr"></div>'+
+    '<div class="ac-row"><button type="submit" class="ac-btn">'+esc(tr("保存"))+'</button></div></form>';
+  /* 这几个框是上面拼出来的，按 data-ac 找（构建的 id 检查只认写死在 HTML 里的 id） */
+  const q=n=>b.querySelector('[data-ac="'+n+'"]');
+  q("acold").focus();
+  $("#acpwf").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const err=$("#acerr"), btn=b.querySelector(".ac-btn");
+    err.textContent="";
+    if(q("acnew").value!==q("acnew2").value){ err.textContent=tr("两次输入的新密码不一样。"); return; }
+    btn.disabled=true;
+    let res=null;
+    try{ res=await acctApi("/api/password",{old:q("acold").value, new:q("acnew").value}); }catch(x){}
+    btn.disabled=false;
+    if(!res){ err.textContent=tr("需要联网才能修改密码。"); return; }
+    if(res.r.ok){
+      b.innerHTML='<p class="ac-ok">'+esc(tr("密码已修改。其他设备上要用新密码重新登录。"))+'</p>'+
+        '<div class="ac-row"><button type="button" class="ac-btn" id="acdone">'+esc(tr("完成"))+'</button></div>';
+      $("#acdone").addEventListener("click",acctClose);
+      return;
+    }
+    err.textContent = res.j.error==="bad_password" ? tr("当前密码不对。")
+                    : res.j.error==="weak_password" ? tr("新密码至少 6 位。")
+                    : res.r.status===401 ? tr("登录已过期，请重新登录。")
+                    : tr("没改成，稍后再试。");
+  });
+}
+
+async function acctUsers(){
+  const b=$("#acbody");
+  b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
+  let res=null;
+  try{ res=await acctApi("/api/users"); }catch(x){}
+  if(ACCT_VIEW!=="users") return;
+  if(!res){ b.innerHTML='<p class="ac-err">'+esc(tr("需要联网才能管理用户。"))+'</p>'; return; }
+  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(tr("读不到用户列表。"))+'</p>'; return; }
+  ACCT_USERS=res.j.users||[];
+  acctPaintUsers();
+}
+function acctFmt(t){
+  if(!t) return "—";
+  const d=new Date(t), p=n=>String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function acctPaintUsers(){
+  if(ACCT_VIEW!=="users") return;
+  const me=WHO ? WHO.username.toLowerCase() : "";
+  const rows=ACCT_USERS.map(u=>{
+    const self=String(u.username).toLowerCase()===me;
+    const opts=["viewer","qc","admin"].map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+esc(tr(ROLE_ZH[r]))+'</option>').join("");
+    return '<tr data-uid="'+esc(u.id)+'"'+(u.disabled?' class="off"':'')+'>'+
+      '<td class="nm"><b>'+esc(u.name||"—")+'</b>'+
+        (self?'<span class="ac-chip me">'+esc(tr("你"))+'</span>':'')+
+        (u.disabled?'<span class="ac-chip off">'+esc(tr("已停用"))+'</span>':'')+
+        (u.must_change?'<span class="ac-chip pw">'+esc(tr("待改密码"))+'</span>':'')+
+        '<small>'+esc(u.username)+'</small></td>'+
+      '<td><select data-acrole aria-label="'+esc(tr("角色"))+'"'+(self?' disabled title="'+esc(tr("不能改自己的角色"))+'"':'')+'>'+opts+'</select>'+
+        '<span class="ac-saved" hidden>'+esc(tr("已保存"))+'</span></td>'+
+      '<td class="tm">'+acctFmt(u.last_seen)+'</td>'+
+      '<td class="tm">'+acctFmt(u.created_at)+'</td>'+
+      '<td class="ops">'+(self ? '' :
+        '<button type="button" class="ac-lnk" data-acreset>'+esc(tr("重置密码"))+'</button>'+
+        '<button type="button" class="ac-lnk'+(u.disabled?'':' danger')+'" data-acoff>'+esc(tr(u.disabled?"启用":"停用"))+'</button>')+
+      '</td></tr>';
+  }).join("");
+  const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
+    esc(tr("把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。"))+'</div>' : '';
+  $("#acbody").innerHTML=temp+
+    '<p class="ac-lede">'+esc(tr("新注册的人默认是观察者（只能看）。在这里改角色、停用，或者帮忘了密码的人重置。"))+'</p>'+
+    (ACCT_USERS.length
+      ? '<div class="ac-tw"><table><thead><tr><th>'+esc(tr("姓名 / 用户名"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
+          esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      : '<p class="ac-lede">'+esc(tr("还没有人注册。"))+'</p>');
+}
+$("#acbody").addEventListener("change",async e=>{
+  const s=e.target.closest("[data-acrole]"); if(!s) return;
+  const row=s.closest("tr"), u=ACCT_USERS.find(x=>x.id===row.dataset.uid); if(!u) return;
+  const prev=u.role; s.disabled=true;
+  let ok=false;
+  try{ ok=(await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value})).r.ok; }catch(x){}
+  s.disabled=false;
+  if(!ok){ s.value=prev; alert(tr("没保存上，检查网络后再试。")); return; }
+  u.role=s.value;
+  const f=row.querySelector(".ac-saved"); if(f){ f.hidden=false; setTimeout(()=>{ f.hidden=true; },1600); }
+});
+$("#acbody").addEventListener("click",async e=>{
+  const rb=e.target.closest("[data-acreset]"), ob=e.target.closest("[data-acoff]");
+  if(!rb && !ob) return;
+  const u=ACCT_USERS.find(x=>x.id===e.target.closest("tr").dataset.uid); if(!u) return;
+  const nm=u.name||u.username;
+  if(rb){
+    if(!confirm(tr("重置「{n}」的密码？对方现在的登录会失效，要用临时密码重新登录。").replace("{n}",nm))) return;
+    rb.disabled=true;
+    let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
+    if(!res || !res.r.ok){ rb.disabled=false; alert(tr("没保存上，检查网络后再试。")); return; }
+    ACCT_TEMP={name:nm, temp:res.j.temp}; u.must_change=true;
+    acctPaintUsers(); $("#acbody").scrollTop=0;
+    return;
+  }
+  const off=!u.disabled;
+  if(off && !confirm(tr("停用「{n}」？对方会马上退出，之后登录不了。随时可以再启用。").replace("{n}",nm))) return;
+  ob.disabled=true;
+  let ok=false; try{ ok=(await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off})).r.ok; }catch(x){}
+  if(!ok){ ob.disabled=false; alert(tr("没保存上，检查网络后再试。")); return; }
+  u.disabled=off; acctPaintUsers();
+});
+
 /* ── 公告 ──────────────────────────────────────────────────────────────
    一条 type:"notice" 的配置记录（跟基础资料 / 标准表同一路数），payload 里
    是一个数组。这么存的代价：两个管理员同时发会 last-write-wins 覆盖掉一条。
@@ -13502,6 +13734,9 @@ const SIDE_IC={
   bell:'<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   lang:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.4 8.8 8.4 12s1.2 6.1 3.6 8.5"/>',
   out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
+  /* 修改密码（钥匙）/ 用户管理（两个人） */
+  key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M18.5 4.5 21 7"/>',
+  users:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.2a6.5 6.5 0 0 1 4 5.8"/>',
   doc:'<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5A.5.5 0 0 1 6.5 20V4a.5.5 0 0 1 .5-.5Z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>',
   warn:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',
   ok:'<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.5 2.5 5-5.2"/>',
@@ -13544,11 +13779,24 @@ function sideRender(){
     '<div class="sn-sys">'+
       '<div class="sn-sec">'+esc(tr("系统"))+'</div>'+
       sideItem("notice", sideSvg("bell"), "公告", SIDE_NTC||null, "未读公告", "ng")+
+      (isAdmin() ? sideItem("users", sideSvg("users"), "用户管理") : "")+
+      (WHO ? sideItem("pw", sideSvg("key"), "修改密码") : "")+
       sideItem("lang", sideSvg("lang"), LANG==="id" ? "中文" : "Bahasa Indonesia")+
       sideItem("logout", sideSvg("out"), "退出登录")+
     '</div>'+
-    '<div class="sn-me" title="'+esc(role)+'"><span class="sn-av">'+av+'</span>'+
-      '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span></div>';
+    /* 个人账号登录的：显示姓名（头像是姓名前两个字），下面一行是角色；共用口令照旧显示角色 */
+    (WHO
+      ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
+          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+'</small></span></div>'
+      : '<div class="sn-me" title="'+esc(role)+'"><span class="sn-av">'+av+'</span>'+
+          '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span></div>');
+}
+/* 头像里的两个字：英文 / 印尼名取前两个词的首字母（Agus Salim → AS），中文取前两个字 */
+function sideInitials(s){
+  const t=String(s||"").trim(); if(!t) return "?";
+  const w=t.split(/\s+/);
+  if(/^[A-Za-z]/.test(t)) return (w.length>1 ? w[0][0]+w[1][0] : t.slice(0,2)).toUpperCase();
+  return Array.from(t).slice(0,2).join("");
 }
 function sideSetNotice(n){ if(SIDE_NTC===n) return; SIDE_NTC=n; sideSafeRender(); }
 /* 这三个会被 showHome / enterModule / renderHeat / 公告角标调用 —— 侧边栏画不出来
@@ -13813,6 +14061,8 @@ $("#sidenav").addEventListener("click",e=>{
   if(k==="notice"){ $("#ntcbtn").click(); return; }
   if(k==="lang"){ const b=$('#langsw [data-lang="'+(LANG==="id"?"zh":"id")+'"]'); if(b) b.click(); return; }
   if(k==="logout"){ $("#logout").click(); return; }
+  if(k==="pw"){ acctOpen("pw"); return; }
+  if(k==="users"){ acctOpen("users"); return; }
   if(k==="cal"){
     /* 日历顺手选中角标那一天，右边分布就是那天各板块的不合格 */
     if(!$("#home").hidden){ if(SIDE_NG_DAY && HEAT_LAST_ROWS){ HEAT_SEL=SIDE_NG_DAY; renderHeat(HEAT_LAST_ROWS); } $("#hheat").scrollIntoView({behavior:"smooth",block:"center"}); return; }
@@ -15789,6 +16039,41 @@ async function labLoad(id){
    界面纹丝不动，而这种问题很难往「重复键」上想。
    同一个中文串在不同板块要不同措辞的话，这张表表达不了，得先改键的结构。 */
 const I18N_ID={
+  /* ── 个人账号：修改密码 / 用户管理（2026-11-21）── */
+  "用户管理": "Kelola pengguna",
+  "修改密码": "Ganti kata sandi",
+  "当前密码": "Kata sandi saat ini",
+  "新密码": "Kata sandi baru",
+  "再输一次新密码": "Ulangi kata sandi baru",
+  "至少 6 位": "Minimal 6 karakter",
+  "两次输入的新密码不一样。": "Kedua kata sandi baru tidak sama.",
+  "需要联网才能修改密码。": "Perlu internet untuk mengganti kata sandi.",
+  "密码已修改。其他设备上要用新密码重新登录。": "Kata sandi sudah diganti. Di perangkat lain, masuk lagi dengan kata sandi baru.",
+  "当前密码不对。": "Kata sandi saat ini salah.",
+  "新密码至少 6 位。": "Kata sandi baru minimal 6 karakter.",
+  "登录已过期，请重新登录。": "Sesi sudah habis, silakan masuk lagi.",
+  "没改成，稍后再试。": "Gagal diganti, coba lagi nanti.",
+  "正在加载…": "Memuat…",
+  "需要联网才能管理用户。": "Perlu internet untuk mengelola pengguna.",
+  "读不到用户列表。": "Daftar pengguna tidak bisa dibaca.",
+  "你": "Anda",
+  "已停用": "Nonaktif",
+  "待改密码": "Harus ganti sandi",
+  "角色": "Peran",
+  "不能改自己的角色": "Tidak bisa mengubah peran sendiri",
+  "重置密码": "Reset kata sandi",
+  "启用": "Aktifkan",
+  "停用": "Nonaktifkan",
+  "临时密码": "Kata sandi sementara",
+  "把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。": "Berikan ke orangnya. Setelah masuk dengan ini, dia wajib menggantinya. Kata sandi ini hanya ditampilkan sekali.",
+  "新注册的人默认是观察者（只能看）。在这里改角色、停用，或者帮忘了密码的人重置。": "Pengguna baru otomatis jadi Pengamat (hanya lihat). Di sini Anda bisa mengubah peran, menonaktifkan, atau mereset kata sandi yang lupa.",
+  "姓名 / 用户名": "Nama / Username",
+  "最近使用": "Terakhir dipakai",
+  "注册时间": "Tanggal daftar",
+  "还没有人注册。": "Belum ada yang mendaftar.",
+  "没保存上，检查网络后再试。": "Gagal disimpan, periksa internet lalu coba lagi.",
+  "重置「{n}」的密码？对方现在的登录会失效，要用临时密码重新登录。": "Reset kata sandi \"{n}\"? Sesi yang sedang dipakai akan keluar dan harus masuk lagi dengan kata sandi sementara.",
+  "停用「{n}」？对方会马上退出，之后登录不了。随时可以再启用。": "Nonaktifkan \"{n}\"? Dia langsung keluar dan tidak bisa masuk lagi. Bisa diaktifkan kembali kapan saja.",
   /* ── toast / confirm 的提示语 ──────────────────────────────────────
      这一批以前是「英文（成品）+ 裸中文（其余五个板块）」混着的，印尼语下
      一句都不翻。2026-09-08 统一：英文改中文、调用点全包 tr()、词条补这里。

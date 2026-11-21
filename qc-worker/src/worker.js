@@ -16,6 +16,13 @@
  *
  * 没配 QC_ADMIN_PASSCODE 时，QC_PASSCODE 仍然给 admin —— 这样这一版部署上去
  * 不会在管理员口令还没设好之前先把所有人锁在门外。
+ *
+ * ── 个人账号（2026-11-21）──────────────────────────────────────────
+ * 用户名 + 密码。凭邀请码（任一个现有口令）自己注册，默认观察者；管理员在
+ * 「用户管理」里改角色、停用、重置密码。共用口令照旧能登，两套并行，哪天关口令
+ * 由用户决定。账号会话的令牌里只带用户 id 和密码版本号，**角色每次现查**
+ * （USER_CACHE 缓存 30 秒），所以改角色 / 停用不用等对方重登。
+ * 每条记录的 created_by / updated_by 由这里按会话写，见 apiPutReport。
  */
 
 const COOKIE = "qc_session";
@@ -74,21 +81,99 @@ async function makeToken(env, role) {
   return `${msg}.${await sign(env.QC_COOKIE_SECRET, msg)}`;
 }
 
-/** 验签并取出角色；签不过、过期、格式不对都返回 null。
+/* 个人账号的令牌：第二段是 `u~<用户 id>~<密码版本>`，不带角色 —— 角色每次现查。
+   改密码 / 重置密码时 ver +1，旧令牌就对不上了。 */
+async function makeUserToken(env, u) {
+  const exp = String(Date.now() + TTL_MS);
+  const msg = `${exp}.u~${u.id}~${Number(u.ver) || 1}`;
+  return `${msg}.${await sign(env.QC_COOKIE_SECRET, msg)}`;
+}
+
+/** 验签并认出是谁；签不过、过期、格式不对、账号停用或密码已改都返回 null。
+ *  返回 { role, who, user }：who 是写进记录 created_by / updated_by 的那个值，
+ *  共用口令是 "@qc" 这种，个人账号是用户名；user 只有个人账号才有。
  *  老版本的 cookie 是 `exp.sig` 两段、不带角色，这里认不了 —— 换版之后所有人
- *  重登一次，正好让现场那几台重新用 QC 口令进来。 */
-async function tokenRole(env, token) {
+ *  重登一次，正好让现场那几台重新用 QC 口令进来。
+ *  先验签再查库：乱填的 cookie 不会打到数据库上。 */
+async function tokenAuth(env, token, ctx) {
   if (!token) return null;
   const dot = token.lastIndexOf(".");
   if (dot < 1) return null;
   const msg = token.slice(0, dot), sig = token.slice(dot + 1);
   const parts = msg.split(".");
   if (parts.length !== 2) return null;
-  const [exp, role] = parts;
+  const [exp, who] = parts;
   if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
-  if (!ROLES.has(role)) return null;
-  return safeEqual(sig, await sign(env.QC_COOKIE_SECRET, msg)) ? role : null;
+  if (!ROLES.has(who) && !/^u~[0-9a-f]{16}~\d+$/.test(who)) return null;
+  if (!safeEqual(sig, await sign(env.QC_COOKIE_SECRET, msg))) return null;
+  if (ROLES.has(who)) return { role: who, who: "@" + who, user: null };
+  const [, id, ver] = who.split("~");
+  const u = await userById(env, id);
+  if (!u || u.disabled || Number(u.ver) !== Number(ver) || !ROLES.has(u.role)) return null;
+  /* 「最近使用」一小时最多写一次，不是每个请求都写 */
+  const now = Date.now();
+  if (now - Number(u.last_seen || 0) > SEEN_EVERY_MS) {
+    u.last_seen = now;
+    const p = env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(now, id).run();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(Promise.resolve(p).catch(() => {}));
+    else await p;
+  }
+  return { role: u.role, who: u.username, user: u };
 }
+
+/* ── 个人账号：密码、查用户 ──────────────────────────────────────────── */
+
+const WHO_COOKIE = "qc_who";          // 前端读：「用户名|姓名」，只用来显示，不是权限
+const PBKDF2_ITER = 100000;           // Workers 的 PBKDF2 上限就是 10 万次
+const UNAME_RE = /^[\p{L}\p{N}._-]{2,32}$/u;   // 不许 @ 开头，跟 "@qc" 这类口令标记分开
+const PW_MIN = 6, PW_MAX = 128, NAME_MAX = 40;
+const LOCK_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
+const USER_CACHE_MS = 30 * 1000;
+const SEEN_EVERY_MS = 60 * 60 * 1000;
+const USER_COLS = "id,username,name,role,disabled,must_change,ver,created_at,last_seen";
+
+function unb64url(s) {
+  const t = String(s).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(t + "===".slice((t.length + 3) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function pbkdf2(pw, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return b64url(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+async function makePw(pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2-sha256$${PBKDF2_ITER}$${b64url(salt)}$${await pbkdf2(pw, salt, PBKDF2_ITER)}`;
+}
+async function checkPw(pw, stored) {
+  const [alg, iter, salt, hash] = String(stored || "").split("$");
+  if (alg !== "pbkdf2-sha256" || !/^\d+$/.test(iter || "") || !salt || !hash) return false;
+  return safeEqual(await pbkdf2(String(pw), unb64url(salt), Number(iter)), hash);
+}
+/* 用户名不存在时也算一遍哈希，免得靠响应快慢试出哪些用户名存在 */
+const DUMMY_PW = `pbkdf2-sha256$${PBKDF2_ITER}$AAAAAAAAAAAAAAAAAAAAAA$x`;
+const newUserId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+/* 重置用的临时密码：去掉 0/o/1/l/i 这些容易看错的字 */
+function tempPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const r = crypto.getRandomValues(new Uint8Array(10));
+  return Array.from(r, (b) => abc[b % abc.length]).join("");
+}
+
+/* 每个请求都要认人，不能每次都查库：缓存 30 秒。本 isolate 里改了用户就当场作废；
+   别的 isolate 最多晚 30 秒生效 —— 停用 / 改角色「半分钟内」起作用。 */
+const USER_CACHE = new Map();
+async function userById(env, id) {
+  const c = USER_CACHE.get(id);
+  if (c && Date.now() - c.at < USER_CACHE_MS) return c.u;
+  const u = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE id=?`).bind(id).first();
+  USER_CACHE.set(id, { u, at: Date.now() });
+  return u;
+}
+const forgetUser = (id) => USER_CACHE.delete(id);
 
 function readCookie(request, name) {
   const raw = request.headers.get("cookie") || "";
@@ -107,10 +192,22 @@ const setRoleCookie = (role, secure) =>
   `${ROLE_COOKIE}=${role}; Path=/; SameSite=Lax; Max-Age=${
     Math.floor(TTL_MS / 1000)}${secure ? "; Secure" : ""}`;
 
+/* 「用户名|姓名」副本，给前端显示「当前登录：谁」。共用口令会话没有这张（Max-Age=0 清掉，
+   免得这台设备上次用账号登过、换口令登进来还显示上一个人的名字）。 */
+const setWhoCookie = (u, secure) => u
+  ? `${WHO_COOKIE}=${encodeURIComponent(u.username + "|" + (u.name || ""))}; Path=/; SameSite=Lax; Max-Age=${
+      Math.floor(TTL_MS / 1000)}${secure ? "; Secure" : ""}`
+  : `${WHO_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`;
+
 const clearCookie = (secure) => [
   `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`,
   `${ROLE_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`,
+  setWhoCookie(null, secure),
 ];
+
+/* 个人账号登录成功（登录 / 注册 / 改密码之后）下发的三张 cookie */
+const userCookies = async (env, u, secure) =>
+  [setCookie(await makeUserToken(env, u), secure), setRoleCookie(u.role, secure), setWhoCookie(u, secure)];
 
 /* ── passcode gate page ──────────────────────────────────────────────── */
 
@@ -183,37 +280,157 @@ button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,trans
 button:disabled{opacity:.6;cursor:default}
 .err{margin-top:10px;font-size:13px;color:var(--no);min-height:1.2em}
 .err:empty{margin:0;min-height:0}   /* 没出错时不占地方，卡片上下留白才对称 */
+/* 三种进入方式的切换（账号登录 / 注册 / 口令）：一条分段控件，选中的那段是白底 */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;margin-bottom:20px;
+  border:1px solid var(--card-line);border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.tabs button{margin:0;height:32px;font-size:13px;font-weight:500;color:var(--ink-2);background:transparent;
+  border:1px solid transparent;border-radius:6px}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);font-weight:600;
+  border-color:var(--card-line);box-shadow:var(--sh)}
+.tabs button:hover:not([aria-selected="true"]){filter:none;color:var(--ink)}
+.f + .f{margin-top:14px}
+.hint{margin:6px 0 0;font-size:12px;color:var(--ink-3);line-height:1.45}
+.note{margin:14px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.5}
+.lead{margin:0 0 16px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+.link{display:block;width:auto;height:auto;margin:14px auto 0;padding:2px 6px;background:none;border:0;
+  color:var(--accent);font-size:13px;font-weight:500}
+[hidden]{display:none!important}
 </style></head><body>
-<form class="card" id="f">
+<div class="card">
   <div class="head">
     <img class="logo" alt="Prestova Home Living" src="${CO_MARK}">
     <div><h1>PT. Prestova Home Living Indonesia</h1><p class="sub">Quality Management System</p></div>
   </div>
-  <label for="r">Role</label>
-  <select id="r" name="r">
-    <option value="qc">QC Inspector</option>
-    <option value="viewer">Viewer</option>
-    <option value="admin">Administrator</option>
-  </select>
-  <label for="p">Passcode</label>
-  <input id="p" name="p" type="password" autocomplete="current-password" autofocus>
-  <button type="submit" id="b">Enter</button>
-  <div class="err" id="e"></div>
-</form>
+  <div class="tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" data-tab="in">Sign in</button>
+    <button type="button" role="tab" data-tab="reg">Register</button>
+    <button type="button" role="tab" data-tab="pc">Passcode</button>
+  </div>
+
+  <form data-pane="in" id="fin" hidden>
+    <div class="f"><label for="iu">Username</label>
+      <input id="iu" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+    <div class="f"><label for="ip">Password</label>
+      <input id="ip" type="password" autocomplete="current-password"></div>
+    <button type="submit">Sign in</button>
+    <div class="err"></div>
+    <p class="note">Forgot your password? Ask an administrator to reset it.</p>
+  </form>
+
+  <form data-pane="reg" id="freg" hidden>
+    <div class="f"><label for="ri">Invite code</label>
+      <input id="ri" type="password" autocomplete="off">
+      <p class="hint">Ask your supervisor for the invite code.</p></div>
+    <div class="f"><label for="ru">Username</label>
+      <input id="ru" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <p class="hint">2–32 letters or digits, no spaces. You sign in with this.</p></div>
+    <div class="f"><label for="rn">Full name</label>
+      <input id="rn" autocomplete="name"></div>
+    <div class="f"><label for="rp">Password</label>
+      <input id="rp" type="password" autocomplete="new-password">
+      <p class="hint">At least 6 characters.</p></div>
+    <div class="f"><label for="rp2">Confirm password</label>
+      <input id="rp2" type="password" autocomplete="new-password"></div>
+    <button type="submit">Create account</button>
+    <div class="err"></div>
+    <p class="note">New accounts can view records. An administrator can give you more access.</p>
+  </form>
+
+  <form data-pane="pc" id="f" hidden>
+    <label for="r">Role</label>
+    <select id="r" name="r">
+      <option value="qc">QC Inspector</option>
+      <option value="viewer">Viewer</option>
+      <option value="admin">Administrator</option>
+    </select>
+    <label for="p">Passcode</label>
+    <input id="p" name="p" type="password" autocomplete="current-password">
+    <button type="submit">Enter</button>
+    <div class="err"></div>
+  </form>
+
+  <form data-pane="chg" id="fchg" hidden>
+    <p class="lead">Your password was reset. Set a new password to continue.</p>
+    <div class="f"><label for="co">Current password</label>
+      <input id="co" type="password" autocomplete="current-password">
+      <p class="hint">The temporary password from your administrator.</p></div>
+    <div class="f"><label for="cn">New password</label>
+      <input id="cn" type="password" autocomplete="new-password">
+      <p class="hint">At least 6 characters.</p></div>
+    <div class="f"><label for="cn2">Confirm new password</label>
+      <input id="cn2" type="password" autocomplete="new-password"></div>
+    <button type="submit">Save and continue</button>
+    <div class="err"></div>
+    <button type="button" class="link" id="cout">Sign out</button>
+  </form>
+</div>
 <script>
-const f=document.getElementById("f"),b=document.getElementById("b"),e=document.getElementById("e");
-f.addEventListener("submit",async ev=>{
-  ev.preventDefault(); b.disabled=true; e.textContent="";
-  try{
-    const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},
-      body:JSON.stringify({passcode:document.getElementById("p").value,
-                           role:document.getElementById("r").value})});
-    if(r.ok){ location.replace("/"); return; }
-    e.textContent = r.status===429 ? "Too many attempts. Wait a moment."
-                  : "Wrong passcode for the selected role.";
-  }catch(_){ e.textContent="Network error. Try again."; }
-  b.disabled=false;
+const $=s=>document.querySelector(s);
+const TAB_KEY="qc-gate-tab";
+function show(t){
+  document.querySelectorAll("[data-pane]").forEach(p=>{ p.hidden = p.dataset.pane!==t; });
+  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.tab===t)));
+  $("#tabs").hidden = t==="chg";
+  if(t!=="chg"){ try{ localStorage.setItem(TAB_KEY,t); }catch(_){} }
+  const first=document.querySelector('[data-pane="'+t+'"] input, [data-pane="'+t+'"] select');
+  if(first && t!=="pc") first.focus(); else if(t==="pc") $("#p").focus();
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+async function post(url, body){
+  const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  let j={}; try{ j=await r.json(); }catch(_){}
+  return {r, j};
+}
+/* 每个表单一样的套路：按钮变灰、清掉上次的错，跑 fn；fn 返回字符串就是要显示的错 */
+function wire(form, fn){
+  form.addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const b=form.querySelector('button[type="submit"]'), e=form.querySelector(".err");
+    b.disabled=true; e.textContent="";
+    try{ const msg=await fn(); if(msg) e.textContent=msg; }
+    catch(_){ e.textContent="Network error. Try again."; }
+    b.disabled=false;
+  });
+}
+const v=id=>document.getElementById(id).value;
+wire($("#fin"), async()=>{
+  const {r,j}=await post("/api/login",{username:v("iu").trim(),password:v("ip")});
+  if(r.ok){ if(j.mustChange){ show("chg"); return ""; } location.replace("/"); return ""; }
+  if(r.status===429) return "Too many wrong attempts. Try again in "+Math.max(1,Math.ceil((j.retryAfter||60)/60))+" min.";
+  if(j.error==="disabled") return "This account has been disabled. Ask an administrator.";
+  return "Wrong username or password.";
 });
+wire($("#freg"), async()=>{
+  if(v("rp")!==v("rp2")) return "The two passwords don't match.";
+  const {r,j}=await post("/api/register",{invite:v("ri"),username:v("ru").trim(),name:v("rn").trim(),password:v("rp")});
+  if(r.ok){ location.replace("/"); return ""; }
+  return ({bad_invite:"Wrong invite code.",
+           bad_username:"Username must be 2–32 letters or digits (. _ - allowed), no spaces.",
+           username_taken:"That username is already taken.",
+           bad_name:"Enter your full name.",
+           bad_password:"Password must be at least 6 characters."})[j.error] || "Could not create the account.";
+});
+wire($("#f"), async()=>{
+  const {r}=await post("/api/login",{passcode:v("p"),role:v("r")});
+  if(r.ok){ location.replace("/"); return ""; }
+  return r.status===429 ? "Too many attempts. Wait a moment." : "Wrong passcode for the selected role.";
+});
+wire($("#fchg"), async()=>{
+  if(v("cn")!==v("cn2")) return "The two passwords don't match.";
+  const {r,j}=await post("/api/password",{old:v("co"),new:v("cn")});
+  if(r.ok){ location.replace("/"); return ""; }
+  if(j.error==="bad_password") return "Current password is wrong.";
+  if(j.error==="weak_password") return "New password must be at least 6 characters.";
+  return "Could not change the password.";
+});
+$("#cout").addEventListener("click",async()=>{
+  try{ await fetch("/api/logout",{method:"POST"}); }catch(_){}
+  show("in");
+});
+let start="in"; try{ const t=localStorage.getItem(TAB_KEY); if(t==="reg"||t==="pc") start=t; }catch(_){}
+show(start);
+/* 被管理员重置过密码、已经登进来的会话：服务端给的还是这一页，直接显示改密码 */
+fetch("/api/me").then(r=>r.ok?r.json():null).then(j=>{ if(j && j.user && j.user.mustChange) show("chg"); }).catch(()=>{});
 </script></body></html>`;
 
 /* ── API ─────────────────────────────────────────────────────────────── */
@@ -328,7 +545,7 @@ async function apiGetReports(env, raw) {
   });
 }
 
-async function apiPutReport(request, env, id, role) {
+async function apiPutReport(request, env, id, role, who) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
   const updatedAt = Number(body.updatedAt) || Date.now();
@@ -378,30 +595,36 @@ async function apiPutReport(request, env, id, role) {
   }
 
   const locked = payload.locked ? 1 : 0;   // 真源在 payload，这里只是抽出来存一列
+  /* 谁建的 / 谁改的：created_by、created_at 只在第一次插入时写（服务器时间），之后不动；
+     updated_by 每次保存都换成这次的人。值来自会话（tokenAuth 的 who），客户端改不了。
+     注意「建」是指**服务器第一次收到**：离线建的记录要等那台设备同步上来才有这一行。 */
   await env.DB.prepare(
-    `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload)
-     VALUES (?,?,?,?,?,0,?,?)
+    `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by)
+     VALUES (?,?,?,?,?,0,?,?,?,?,?)
      ON CONFLICT(id) DO UPDATE SET
        type=excluded.type, item_no=excluded.item_no, po=excluded.po,
        updated_at=excluded.updated_at, deleted=0,
-       locked=excluded.locked, payload=excluded.payload`
+       locked=excluded.locked, payload=excluded.payload,
+       updated_by=excluded.updated_by`
   ).bind(
     id, type,
     String(f.itemNo || "").trim(),
     String(f.po || "").trim(),
     updatedAt,
     locked,
-    JSON.stringify(payload)
+    JSON.stringify(payload),
+    String(who || ""), Date.now(), String(who || "")
   ).run();
 
   return json({ status: "saved", updatedAt });
 }
 
-async function apiDeleteReport(env, id) {
+async function apiDeleteReport(env, id, who) {
   const now = Date.now();
+  /* 删除也记一笔是谁删的（updated_by），created_by 留着 */
   await env.DB.prepare(
-    "UPDATE reports SET deleted=1, updated_at=?, payload='{}' WHERE id=?"
-  ).bind(now, id).run();
+    "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=? WHERE id=?"
+  ).bind(now, String(who || ""), id).run();
   await env.DB.prepare(
     "UPDATE photos SET deleted=1, updated_at=?, size=0 WHERE report_id=?"
   ).bind(now, id).run();
@@ -606,6 +829,149 @@ async function apiDeletePhoto(env, id, slot) {
   return json({ status: "deleted", updatedAt: now });
 }
 
+/* ── 个人账号接口 ─────────────────────────────────────────────────────
+   注册 / 登录不需要会话（在路由的鉴权之前处理）；/api/me、/api/password 要会话；
+   /api/users* 只给管理员（管理员口令或管理员账号都行）。 */
+
+async function readJson(request) {
+  try { return await request.json(); } catch (_) { return null; }
+}
+
+/* POST /api/login 带 username 时走这里。
+   连续输错 LOCK_FAILS 次锁 LOCK_MS（按账号锁，不按 IP —— 厂里一个出口 IP 大家共用）。 */
+async function apiAccountLogin(env, body, secure) {
+  const uname = String(body.username || "").trim();
+  const pw = String(body.password || "");
+  const row = uname
+    ? await env.DB.prepare(`SELECT ${USER_COLS},pw,fails,lock_until FROM users WHERE uname_key=?`)
+        .bind(uname.toLowerCase()).first()
+    : null;
+  const now = Date.now();
+  if (row && Number(row.lock_until) > now) {
+    return json({ error: "locked", retryAfter: Math.ceil((Number(row.lock_until) - now) / 1000) }, 429);
+  }
+  const good = await checkPw(pw, row ? row.pw : DUMMY_PW);
+  if (!row || !good) {
+    if (row) {
+      const fails = Number(row.fails) + 1;
+      if (fails >= LOCK_FAILS) {
+        await env.DB.prepare("UPDATE users SET fails=0, lock_until=? WHERE id=?").bind(now + LOCK_MS, row.id).run();
+      } else {
+        await env.DB.prepare("UPDATE users SET fails=? WHERE id=?").bind(fails, row.id).run();
+      }
+    }
+    return json({ error: "bad_login" }, 401);
+  }
+  if (row.disabled) return json({ error: "disabled" }, 403);
+  await env.DB.prepare("UPDATE users SET fails=0, lock_until=0, last_seen=? WHERE id=?").bind(now, row.id).run();
+  forgetUser(row.id);
+  return json({ status: "ok", role: row.role, mustChange: !!row.must_change }, 200, {},
+              await userCookies(env, row, secure));
+}
+
+/* POST /api/register {invite, username, name, password}
+   邀请码 = 现有任一个口令（观察者 / QC / 管理员）：员工本来就知道，外人拿到网址也注册不了。
+   新账号一律观察者，注册完直接登录。 */
+async function apiRegister(env, body, secure) {
+  const inv = String(body.invite ?? "");
+  const codes = [env.QC_VIEWER_PASSCODE, env.QC_PASSCODE, env.QC_ADMIN_PASSCODE].filter(Boolean);
+  if (!inv || !codes.some((c) => safeEqual(inv, c))) return json({ error: "bad_invite" }, 403);
+  const username = String(body.username || "").trim();
+  const name = String(body.name || "").trim();
+  const pw = String(body.password || "");
+  if (!UNAME_RE.test(username)) return json({ error: "bad_username" }, 400);
+  if (!name || name.length > NAME_MAX) return json({ error: "bad_name" }, 400);
+  if (pw.length < PW_MIN || pw.length > PW_MAX) return json({ error: "bad_password", min: PW_MIN }, 400);
+  const key = username.toLowerCase();
+  if (await env.DB.prepare("SELECT id FROM users WHERE uname_key=?").bind(key).first()) {
+    return json({ error: "username_taken" }, 409);
+  }
+  const u = { id: newUserId(), username, name, role: "viewer", ver: 1 };
+  try {
+    await env.DB.prepare(
+      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen)
+       VALUES (?,?,?,?,?,?,1,?,?)`
+    ).bind(u.id, username, key, name, await makePw(pw), "viewer", Date.now(), Date.now()).run();
+  } catch (e) {
+    /* 两个人同时抢同一个用户名：上面那句查不出来，UNIQUE 在这里挡 */
+    if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "username_taken" }, 409);
+    throw e;
+  }
+  return json({ status: "ok", role: "viewer" }, 200, {}, await userCookies(env, u, secure));
+}
+
+/* GET /api/me —— 当前是谁。口令会话 user 为 null。 */
+function apiMe(auth) {
+  const u = auth.user;
+  return json({ status: "ok", role: auth.role,
+                user: u ? { username: u.username, name: u.name, mustChange: !!u.must_change } : null });
+}
+
+/* POST /api/password {old, new} —— 改自己的密码（被重置后第一次登录也走这里）。
+   改完 ver +1：别的设备上的旧会话作废，这台设备拿新 cookie 继续用。 */
+async function apiChangePassword(request, env, auth, secure) {
+  if (!auth.user) return json({ error: "no_account" }, 400);
+  const body = await readJson(request);
+  if (!body) return json({ error: "bad_json" }, 400);
+  const row = await env.DB.prepare(`SELECT ${USER_COLS},pw FROM users WHERE id=?`).bind(auth.user.id).first();
+  if (!row) return json({ error: "unauthorized" }, 401);
+  if (!(await checkPw(String(body.old || ""), row.pw))) return json({ error: "bad_password" }, 403);
+  const pw = String(body.new || "");
+  if (pw.length < PW_MIN || pw.length > PW_MAX) return json({ error: "weak_password", min: PW_MIN }, 400);
+  const ver = Number(row.ver) + 1;
+  await env.DB.prepare(
+    "UPDATE users SET pw=?, must_change=0, ver=?, fails=0, lock_until=0 WHERE id=?"
+  ).bind(await makePw(pw), ver, row.id).run();
+  forgetUser(row.id);
+  return json({ status: "ok" }, 200, {}, await userCookies(env, { ...row, ver }, secure));
+}
+
+/* GET /api/users —— 用户列表（不含密码），新注册的排前面 */
+async function apiListUsers(env) {
+  const rows = (await env.DB.prepare(
+    `SELECT ${USER_COLS} FROM users ORDER BY created_at DESC`
+  ).all()).results || [];
+  return json({ users: rows.map(({ ver, ...r }) => ({ ...r, disabled: !!r.disabled, must_change: !!r.must_change })) });
+}
+
+/* POST /api/users/:id {role?, disabled?, name?} —— 改角色 / 停用 / 改姓名。
+   不许对自己降级或停用：管理员一手滑就把自己（可能是唯一的管理员账号）锁在外面。 */
+async function apiUpdateUser(request, env, id, auth) {
+  const body = await readJson(request);
+  if (!body) return json({ error: "bad_json" }, 400);
+  const row = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE id=?`).bind(id).first();
+  if (!row) return json({ error: "not_found" }, 404);
+  const self = !!(auth.user && auth.user.id === id);
+  const role = body.role == null ? null : String(body.role);
+  if (role != null && !ROLES.has(role)) return json({ error: "bad_role" }, 400);
+  const disabled = body.disabled == null ? null : (body.disabled ? 1 : 0);
+  let name = null;
+  if (body.name != null) {
+    name = String(body.name).trim();
+    if (!name || name.length > NAME_MAX) return json({ error: "bad_name" }, 400);
+  }
+  if (self && ((role != null && role !== "admin") || disabled === 1)) return json({ error: "self" }, 400);
+  await env.DB.prepare(
+    "UPDATE users SET role=COALESCE(?,role), disabled=COALESCE(?,disabled), name=COALESCE(?,name) WHERE id=?"
+  ).bind(role, disabled, name, id).run();
+  forgetUser(id);
+  return json({ status: "ok" });
+}
+
+/* POST /api/users/:id/reset —— 重置密码：生成临时密码（只在这次响应里出现一次），
+   对方用它登录后必须先改密码才能用。旧会话一并作废。 */
+async function apiResetPassword(env, id, auth) {
+  if (auth.user && auth.user.id === id) return json({ error: "self" }, 400);
+  const row = await env.DB.prepare("SELECT id FROM users WHERE id=?").bind(id).first();
+  if (!row) return json({ error: "not_found" }, 404);
+  const temp = tempPassword();
+  await env.DB.prepare(
+    "UPDATE users SET pw=?, must_change=1, ver=ver+1, fails=0, lock_until=0 WHERE id=?"
+  ).bind(await makePw(temp), id).run();
+  forgetUser(id);
+  return json({ status: "ok", temp });
+}
+
 /* ── 离线打开：Service Worker ───────────────────────────────────────────
    数据早就离线存在 IndexedDB 里了，但页面本身没缓存 —— 手机没网时**重新打开**
    页面就是浏览器的断网页，只有一直开着没关的那个标签还能用。
@@ -674,7 +1040,7 @@ self.addEventListener("fetch", function (e) {
 /* ── router ──────────────────────────────────────────────────────────── */
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
     const secure = url.protocol === "https:";
@@ -692,11 +1058,19 @@ export default {
       });
     }
 
-    // login / logout are the only routes reachable without a session
+    // login / register / logout are the only routes reachable without a session
+    if (p === "/api/register") {
+      if (request.method !== "POST") return json({ error: "method" }, 405);
+      const body = await readJson(request);
+      if (!body) return json({ error: "bad_json" }, 400);
+      return apiRegister(env, body, secure);
+    }
     if (p === "/api/login") {
       if (request.method !== "POST") return json({ error: "method" }, 405);
       let body;
       try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+      /* 带 username 的是个人账号登录，否则是原来的口令登录 */
+      if (body && body.username != null) return apiAccountLogin(env, body, secure);
       const pc = body.passcode ?? "";
       const want = ROLES.has(body.role) ? body.role : null;
       const isAdminPc = !!env.QC_ADMIN_PASSCODE && safeEqual(pc, env.QC_ADMIN_PASSCODE);
@@ -727,13 +1101,16 @@ export default {
       }
       if (!role) return json({ error: "bad_passcode" }, 401);
       return json({ status: "ok", role }, 200, {},
-                  [setCookie(await makeToken(env, role), secure), setRoleCookie(role, secure)]);
+                  [setCookie(await makeToken(env, role), secure), setRoleCookie(role, secure),
+                   setWhoCookie(null, secure)]);
     }
     if (p === "/api/logout") {
       return json({ status: "ok" }, 200, {}, clearCookie(secure));
     }
 
-    let role = await tokenRole(env, readCookie(request, COOKIE));
+    const auth = await tokenAuth(env, readCookie(request, COOKIE), ctx);
+    let role = auth ? auth.role : null;
+    let who = auth ? auth.who : "";
     /* 画图服务（管理员电脑上的 tools/struct-agent）不走口令登录：带
        「Authorization: Bearer <QC_AGENT_TOKEN>」。密钥只在 Worker secret 和那台电脑
        的配置文件里；没配这个 secret 就没有 agent 这个角色。它只能调 /api，能写什么
@@ -743,9 +1120,13 @@ export default {
       if (bm && safeEqual(bm[1], env.QC_AGENT_TOKEN)) {
         if (!p.startsWith("/api/")) return json({ error: "not_found" }, 404);
         role = "agent";
+        who = "@agent";
       }
     }
-    if (!role) {
+    /* 管理员重置过密码的账号：登进来之后什么都不能做，先改密码。页面给登录页
+       （它会问 /api/me，发现要改密码就直接显示改密码那一栏）。 */
+    const mustChange = !!(auth && auth.user && auth.user.must_change);
+    if (!role || (mustChange && !p.startsWith("/api/"))) {
       if (p.startsWith("/api/")) return json({ error: "unauthorized" }, 401);
       return new Response(GATE, {
         status: 200,
@@ -757,6 +1138,11 @@ export default {
       const seg = p.split("/").filter(Boolean); // ["api", ...]
       const m = request.method;
 
+      /* 自己的账号：观察者也要能改自己的密码，所以放在下面那道「观察者只读」之前 */
+      if (seg[1] === "me" && !seg[2] && m === "GET") return apiMe(auth);
+      if (seg[1] === "password" && !seg[2] && m === "POST") return apiChangePassword(request, env, auth, secure);
+      if (mustChange) return json({ error: "must_change" }, 403);
+
       /* 观察者：只读，一句话拦在路由最前面。
          **故意不逐条加判断** —— qc 那种「挡特定几样」（配置记录、删除）的写法
          每加一个新接口都要记得补一次，漏一次就是个洞。观察者的语义是「所有写
@@ -765,6 +1151,20 @@ export default {
          不受影响。 */
       if (role === "viewer" && m !== "GET") {
         return json({ error: "forbidden", need: "qc", role: "viewer" }, 403);
+      }
+
+      /* 用户管理：只给管理员 */
+      if (seg[1] === "users") {
+        if (role !== "admin") return json({ error: "forbidden", need: "admin" }, 403);
+        if (!seg[2]) {
+          if (m === "GET") return apiListUsers(env);
+          return json({ error: "method" }, 405);
+        }
+        const uid = decodeURIComponent(seg[2]);
+        if (!/^[0-9a-f]{16}$/.test(uid)) return json({ error: "bad_id" }, 400);
+        if (!seg[3] && m === "POST") return apiUpdateUser(request, env, uid, auth);
+        if (seg[3] === "reset" && !seg[4] && m === "POST") return apiResetPassword(env, uid, auth);
+        return json({ error: "not_found" }, 404);
       }
 
       if (seg[1] === "index" && m === "GET")
@@ -782,7 +1182,7 @@ export default {
         if (m === "PUT") {
           const jg = await jobGateReport(request, env, id, role);
           if (jg) return jg;
-          return apiPutReport(request, env, id, role);
+          return apiPutReport(request, env, id, role, who);
         }
         /* 删除是**不可恢复**的：payload 清空、R2 里的照片直接删掉，只留墓碑。
            所以这一条只给管理员，前端藏按钮只是顺带。 */
@@ -803,7 +1203,7 @@ export default {
           if (isConfigRecord(id)) {
             return json({ error: "forbidden", reason: "config_record" }, 403);
           }
-          return apiDeleteReport(env, id);
+          return apiDeleteReport(env, id, who);
         }
         return json({ error: "method" }, 405);
       }
@@ -845,6 +1245,7 @@ export default {
       /* 每次发页面都把角色副本 cookie 重写一遍：前端只读这个决定显示哪些按钮，
          刷一次就不会出现"session 还在、角色 cookie 被清掉"导致按钮乱掉。 */
       h.append("set-cookie", setRoleCookie(role, secure));
+      h.append("set-cookie", setWhoCookie(auth && auth.user, secure));
       return new Response(asset.body, { status: asset.status, headers: h });
     }
     return asset;

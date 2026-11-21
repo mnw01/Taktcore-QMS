@@ -789,6 +789,162 @@ console.log("\n— 离线打开：/sw.js 和缓存脚本的行为 —");
   }
 }
 
+console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
+{
+  const envU = { ...env, QC_ADMIN_PASSCODE: "boss7777", QC_VIEWER_PASSCODE: "look7777" };
+  const call = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envU);
+  const post = (path, body, ck) => call(path, { method: "POST",
+    headers: { "content-type": "application/json", ...(ck ? { cookie: ck } : {}) }, body: JSON.stringify(body) });
+  const ckOf = (r) => {
+    const all = r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""];
+    const s = all.find((c) => c.startsWith("qc_session=")) || "";
+    return s.split(";")[0];
+  };
+  const cookieVal = (r, name) => {
+    const all = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+    const s = all.find((c) => c.startsWith(name + "=")) || "";
+    return decodeURIComponent(s.split(";")[0].slice(name.length + 1));
+  };
+  const row = (id) => db.prepare("SELECT created_by, updated_by, created_at FROM reports WHERE id=?").all(id)[0];
+
+  const g = await (await call("/")).text();
+  ok("登录页有账号登录 / 注册 / 口令三栏", g.includes('data-tab="in"') && g.includes('data-tab="reg"') && g.includes('data-tab="pc"'));
+
+  /* 注册 */
+  let r = await post("/api/register", { invite: "nope", username: "agus", name: "Agus", password: "secret1" });
+  ok("邀请码不对 → 403 bad_invite", r.status === 403 && (await r.json()).error === "bad_invite");
+  r = await post("/api/register", { invite: "look7777", username: "a b", name: "Agus", password: "secret1" });
+  ok("用户名带空格 → 400", r.status === 400 && (await r.json()).error === "bad_username");
+  r = await post("/api/register", { invite: "look7777", username: "@qc", name: "X", password: "secret1" });
+  ok("用户名不许 @ 开头（跟口令标记分开）", r.status === 400);
+  r = await post("/api/register", { invite: "look7777", username: "agus", name: "Agus", password: "123" });
+  ok("密码太短 → 400", r.status === 400 && (await r.json()).error === "bad_password");
+  r = await post("/api/register", { invite: "look7777", username: "agus", name: "", password: "secret1" });
+  ok("姓名空 → 400", r.status === 400 && (await r.json()).error === "bad_name");
+  r = await post("/api/register", { invite: "look7777", username: "Agus", name: "Agus Salim", password: "secret1" });
+  const agusCk = ckOf(r);
+  ok("注册成功 → 200、默认观察者、直接登录", r.status === 200 && (await r.json()).role === "viewer" && !!agusCk);
+  ok("  下发 qc_who = 用户名|姓名", cookieVal(r, "qc_who") === "Agus|Agus Salim");
+  ok("  密码不存原文", !/secret1/.test(JSON.stringify(db.prepare("SELECT pw FROM users").all())));
+  r = await post("/api/register", { invite: "test1234", username: "agus", name: "Other", password: "secret2" });
+  ok("用户名不分大小写，重复 → 409", r.status === 409);
+  r = await post("/api/register", { invite: "test1234", username: "budi", name: "Budi", password: "budipass" });
+  let budiCk = ckOf(r);
+  ok("QC 口令也能当邀请码", r.status === 200 && !!budiCk);
+
+  /* 观察者只读，但能看自己、能改自己的密码 */
+  r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: agusCk, "content-type": "application/json" },
+    body: JSON.stringify({ type: "fqc", updatedAt: 1000, payload: {} }) });
+  ok("新账号（观察者）写记录 → 403", r.status === 403);
+  r = await call("/api/me", { headers: { cookie: agusCk } });
+  let me = await r.json();
+  ok("/api/me 认得出是谁", me.role === "viewer" && me.user.username === "Agus" && me.user.name === "Agus Salim");
+  r = await call("/api/users", { headers: { cookie: agusCk } });
+  ok("观察者看不了用户列表 → 403", r.status === 403);
+
+  /* 登录 */
+  r = await post("/api/login", { username: "agus", password: "wrong" });
+  ok("密码错 → 401", r.status === 401 && !ckOf(r));
+  r = await post("/api/login", { username: "nobody", password: "whatever" });
+  ok("没这个用户 → 同样 401", r.status === 401 && (await r.json()).error === "bad_login");
+  r = await post("/api/login", { username: "AGUS", password: "secret1" });
+  ok("用户名不分大小写登录 → 200", r.status === 200 && !!ckOf(r));
+
+  /* 管理员（口令）分配权限 */
+  r = await post("/api/login", { passcode: "boss7777", role: "admin" });
+  const bossCk = ckOf(r);
+  ok("口令登录清掉 qc_who（免得显示上一个账号的名字）", cookieVal(r, "qc_who") === "");
+  r = await call("/api/users", { headers: { cookie: bossCk } });
+  const users = (await r.json()).users;
+  const agus = users.find((u) => u.username === "Agus"), budi = users.find((u) => u.username === "budi");
+  ok("管理员看得到用户列表，不含密码", users.length === 2 && !("pw" in agus) && agus.role === "viewer");
+  r = await post("/api/users/" + budi.id, { role: "nope" }, bossCk);
+  ok("乱写角色 → 400", r.status === 400);
+  r = await post("/api/users/" + budi.id, { role: "qc" }, bossCk);
+  ok("把 budi 改成检验员 → 200", r.status === 200);
+  r = await call("/api/me", { headers: { cookie: budiCk } });
+  ok("  budi 不用重登，下一个请求就是检验员", (await r.json()).role === "qc");
+
+  /* 谁建谁改 */
+  r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: budiCk, "content-type": "application/json" },
+    body: JSON.stringify({ type: "fqc", updatedAt: 2000, payload: { fields: { itemNo: "X" } } }) });
+  ok("检验员账号写记录 → saved", r.status === 200 && (await r.json()).status === "saved");
+  let rw = row("acc-1");
+  ok("  created_by / updated_by = 用户名", rw.created_by === "budi" && rw.updated_by === "budi" && rw.created_at > 0);
+  r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: bossCk, "content-type": "application/json" },
+    body: JSON.stringify({ type: "fqc", updatedAt: 3000, payload: { fields: { itemNo: "X2" } } }) });
+  rw = row("acc-1");
+  ok("  管理员口令再改：updated_by=@admin，created_by 不变", rw.created_by === "budi" && rw.updated_by === "@admin");
+  r = await call("/api/report/acc-1", { method: "DELETE", headers: { cookie: bossCk } });
+  ok("  删除也记 updated_by", r.status === 200 && row("acc-1").updated_by === "@admin" && row("acc-1").created_by === "budi");
+  r = await call("/api/report/acc-2", { method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ type: "fqc", updatedAt: 4000, payload: {} }) });
+  ok("共用口令写的记录 created_by=@admin（这里 QC 口令兼管理员）", /^@(qc|admin)$/.test(row("acc-2").created_by));
+
+  /* 重置密码 → 必须先改 */
+  r = await post("/api/users/" + budi.id + "/reset", {}, bossCk);
+  const temp = (await r.json()).temp;
+  ok("重置密码返回临时密码", r.status === 200 && typeof temp === "string" && temp.length === 10);
+  r = await call("/api/me", { headers: { cookie: budiCk } });
+  ok("  重置后旧会话作废 → 401", r.status === 401);
+  r = await post("/api/login", { username: "budi", password: temp });
+  const j = await r.json();
+  budiCk = ckOf(r);
+  ok("  用临时密码登录 → 200 + mustChange", r.status === 200 && j.mustChange === true);
+  r = await call("/api/index", { headers: { cookie: budiCk } });
+  ok("  没改密码之前别的接口 → 403 must_change", r.status === 403 && (await r.json()).error === "must_change");
+  r = await call("/", { headers: { cookie: budiCk } });
+  ok("  页面给的是登录页（显示改密码）", (await r.text()).includes('data-pane="chg"'));
+  r = await post("/api/password", { old: "wrong", new: "newpass1" }, budiCk);
+  ok("  旧密码不对 → 403", r.status === 403);
+  r = await post("/api/password", { old: temp, new: "123" }, budiCk);
+  ok("  新密码太短 → 400", r.status === 400);
+  r = await post("/api/password", { old: temp, new: "newpass1" }, budiCk);
+  const budiCk2 = ckOf(r);
+  ok("  改好 → 200 并换新 cookie", r.status === 200 && !!budiCk2 && budiCk2 !== budiCk);
+  r = await call("/api/index", { headers: { cookie: budiCk2 } });
+  ok("  改完正常用", r.status === 200);
+  r = await call("/api/index", { headers: { cookie: budiCk } });
+  ok("  改密码前那张 cookie 作废", r.status === 401);
+
+  /* 停用 */
+  r = await post("/api/users/" + agus.id, { disabled: true }, bossCk);
+  ok("停用 agus → 200", r.status === 200);
+  r = await call("/api/me", { headers: { cookie: agusCk } });
+  ok("  停用后马上进不来", r.status === 401);
+  r = await post("/api/login", { username: "agus", password: "secret1" });
+  ok("  停用的账号登录 → 403 disabled", r.status === 403 && (await r.json()).error === "disabled");
+  await post("/api/users/" + agus.id, { disabled: false }, bossCk);
+
+  /* 管理员账号不能把自己降级 / 停用 / 自己重置 */
+  await post("/api/users/" + agus.id, { role: "admin" }, bossCk);
+  r = await post("/api/login", { username: "agus", password: "secret1" });
+  const agusAdm = ckOf(r);
+  r = await call("/api/users", { headers: { cookie: agusAdm } });
+  ok("管理员账号也能管用户", r.status === 200);
+  r = await post("/api/users/" + agus.id, { role: "viewer" }, agusAdm);
+  ok("  不能把自己降级", r.status === 400 && (await r.json()).error === "self");
+  r = await post("/api/users/" + agus.id, { disabled: true }, agusAdm);
+  ok("  不能停用自己", r.status === 400);
+  r = await post("/api/users/" + agus.id + "/reset", {}, agusAdm);
+  ok("  不能重置自己（自己的用改密码）", r.status === 400);
+  r = await post("/api/users/" + budi.id, { name: "Budi Santoso" }, agusAdm);
+  ok("  能改别人的姓名", r.status === 200);
+
+  /* 连续输错锁定 */
+  for (let i = 0; i < 5; i++) await post("/api/login", { username: "budi", password: "bad" + i });
+  r = await post("/api/login", { username: "budi", password: "newpass1" });
+  ok("连续输错 5 次 → 锁定，密码对也 429", r.status === 429 && (await r.json()).retryAfter > 0);
+  db.prepare("UPDATE users SET lock_until=0").run();
+  r = await post("/api/login", { username: "budi", password: "newpass1" });
+  ok("  过了锁定时间就能登", r.status === 200);
+
+  /* 伪造令牌 */
+  const forged = agusAdm.replace(/u~([0-9a-f]{16})/, "u~" + budi.id);
+  r = await call("/api/me", { headers: { cookie: forged } });
+  ok("改令牌里的用户 id → 401（签名不对）", r.status === 401);
+}
+
 console.log("\n— missing server config —");
 {
   const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_PASSCODE: "" });

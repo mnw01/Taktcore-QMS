@@ -5,6 +5,8 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const qs = new URLSearchParams(location.search);
   const phase = qs.get("phase");
+  /* ?manual：人工看页面（比如看登录页长什么样），不自动登录 */
+  if (qs.has("manual")) return;
 
   // Passcode page → log in, then come back keeping ?phase
   if (document.getElementById("f") && document.getElementById("p")) {
