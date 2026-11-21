@@ -277,11 +277,11 @@ try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-
    衬线大标题、米色斜体、一张床垫剖面图（像工艺单上的结构示意，逐层细线标注）。 */
 :root{ --main:#ffffff;
   --b-bg:#e8ecf1; --b-bg-2:#f8fafc; --b-ink:#14233a; --b-ink-2:rgba(20,35,58,.66);
-  --b-sand:#8c6a36; --b-sand-2:#b39567; --b-line:rgba(20,35,58,.12); --b-sh:.16 }
+  --b-sand:#8c6a36; --b-sand-2:#b39567; --b-line:rgba(20,35,58,.12); --b-sh:.16; --b-grid:rgba(20,35,58,.06) }
 /* 深色：左边用暖调炭灰，比右边那块（应用原来的 #262624）深一档，同一个色调 */
 :root[data-theme="dark"]{ --main:#262624;
   --b-bg:#1b1b19; --b-bg-2:#2f2e2b; --b-ink:#ece8df; --b-ink-2:rgba(236,232,223,.62);
-  --b-sand:#dcc59b; --b-sand-2:#c9b48c; --b-line:rgba(220,197,155,.16); --b-sh:.42 }
+  --b-sand:#dcc59b; --b-sand-2:#c9b48c; --b-line:rgba(220,197,155,.16); --b-sh:.42; --b-grid:rgba(255,255,255,.045) }
 body{margin:0;min-height:100vh;background:var(--main);color:var(--ink);font-size:14px;letter-spacing:-.01em;
      font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif}
 .shell{min-height:100vh;display:grid;grid-template-columns:minmax(400px,44%) 1fr}
@@ -291,6 +291,11 @@ body{margin:0;min-height:100vh;background:var(--main);color:var(--ink);font-size
   padding:44px 52px 32px;color:var(--b-ink);
   background:radial-gradient(900px 620px at 0% 0%,var(--b-bg-2) 0%,transparent 62%),
              radial-gradient(700px 520px at 100% 100%,rgba(227,207,168,.07) 0%,transparent 60%),var(--b-bg)}
+/* 格子底（用户 2026-11-21「像这样加个底格子」，照第一版蓝色那张）：24px 方格细线，从上往下淡出 */
+.brand::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(to right,var(--b-grid) 1px,transparent 1px),linear-gradient(to bottom,var(--b-grid) 1px,transparent 1px);
+  background-size:24px 24px;-webkit-mask-image:linear-gradient(to bottom,#000 30%,transparent);mask-image:linear-gradient(to bottom,#000 30%,transparent)}
+.brand > *{position:relative}
 .b-top{display:flex;align-items:center;gap:14px}
 .logo{flex:0 0 52px;width:52px;height:52px;border-radius:12px;box-shadow:0 0 0 1px var(--b-line)}
 .b-co{display:block;font-size:15px;font-weight:600;line-height:1.3;letter-spacing:.01em}
