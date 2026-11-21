@@ -358,12 +358,17 @@ body:not([data-google="1"]) .gwrap{display:none}
 .or{display:flex;align-items:center;gap:12px;margin:18px 0 16px;font-size:12px;color:var(--ink-3)}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--card-line)}
 .who{font-weight:600;color:var(--ink)}
+/* 右上角语言切换：EN / 中文 / ID，选中的那个实底 */
+.main{position:relative}
+.langs{position:absolute;top:18px;right:20px;display:flex;gap:2px;padding:3px;border:1px solid var(--card-line);border-radius:8px;z-index:2}
+.langs button{width:auto;height:26px;margin:0;padding:0 10px;font-size:12.5px;font-weight:500;color:var(--ink-2);
+  background:transparent;border:1px solid transparent;border-radius:6px}
+.langs button:hover:not([aria-pressed="true"]){filter:none;color:var(--ink)}
+.langs button[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-weight:600}
 
-/* 左右往中间靠（用户 2026-11-21「中间空太多了」）：左边内容整块靠右贴近中线（字仍是左对齐），
-   右边表单不再居中，靠左、离中线留 clamp(48px,6vw,112px)。只管电脑（≥901），手机是单栏。 */
+/* 右边表单不再居中，靠左、离中线留 clamp(48px,6vw,112px)（用户 2026-11-21「中间空太多了」）。
+   左边内容曾经一起往中线靠，用户又要回原位（靠左），只保留右边这一半。只管电脑（≥901）。 */
 @media (min-width:901px){
-  .brand{align-items:flex-end}
-  .brand > *{width:min(100%,460px)}
   .main{align-items:flex-start;padding-left:clamp(48px,6vw,112px)}
 }
 /* 左右之间一条细线（浅色时左右都是浅底，靠它分开） */
@@ -397,6 +402,8 @@ body:not([data-google="1"]) .gwrap{display:none}
   .m-head b{display:block;font-size:14px;font-weight:600;line-height:1.3}
   .m-head span{display:block;font-size:12px;color:var(--ink-3)}
   .m-copy{display:block}
+  /* 手机：语言切换不浮在右上角（会压住公司名），放在最上面一行靠右 */
+  .langs{position:static;align-self:flex-end;margin:0 0 14px}
 }
 </style></head><body data-google="">
 <div class="shell">
@@ -420,6 +427,7 @@ body:not([data-google="1"]) .gwrap{display:none}
   </aside>
 
   <main class="main">
+    <div class="langs" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh">中文</button><button type="button" data-lang="id">ID</button></div>
     <div class="m-head">
       <img class="logo" alt="" src="${CO_MARK}">
       <div><b>PT. Prestova Home Living Indonesia</b><span>Quality Management System</span></div>
@@ -524,6 +532,118 @@ body:not([data-google="1"]) .gwrap{display:none}
 </div>
 <script>
 const $=s=>document.querySelector(s);
+/* 登录页语言（用户 2026-11-21：「登录页增加中文、印尼语切换，默认英语」）。
+   页面上的字都写英文，这里按英文原句查表换成中文 / 印尼语 —— 跟应用里的 DOM 词典同一个思路，
+   原句存在节点上，切回英文时还原。选了中文 / 印尼语的，顺手把应用自己的语言（qc-lang）也设成一样，
+   登进去就是同一种语言；选英文不动应用的设置（应用只有中文 / 印尼语）。 */
+const GL_KEY="qc-gate-lang";
+const WS=new RegExp(String.fromCharCode(92)+"s+","g");   /* 「连续空白」的正则，用 fromCharCode 拼反斜杠，理由见 applyLang */
+const DICT={
+  "Quality Management System":["品质管理系统","Sistem Manajemen Mutu"],
+  "Crafted for comfort.":["为舒适而造。","Dibuat untuk kenyamanan."],
+  "Verified for quality.":["为品质把关。","Teruji untuk kualitas."],
+  "Inspection, testing and compliance records for every stage of production — from incoming materials to the loaded container.":
+    ["从来料到装柜，每一道工序的检验、测试与合规记录。","Catatan inspeksi, pengujian, dan kepatuhan untuk setiap tahap produksi — dari bahan masuk hingga kontainer dimuat."],
+  "Privacy":["隐私","Privasi"],
+  "Sign in":["登录","Masuk"],
+  "Welcome back. Sign in to continue.":["欢迎回来，请登录。","Selamat datang kembali. Silakan masuk."],
+  "Continue with Google":["使用 Google 继续","Lanjutkan dengan Google"],
+  "or":["或","atau"],
+  "Username":["用户名","Nama pengguna"],
+  "Password":["密码","Kata sandi"],
+  "New here?":["还没有账号？","Belum punya akun?"],
+  "Create an account":["注册账号","Buat akun"],
+  "Forgot your password? Ask an administrator to reset it.":["忘记密码？请联系管理员重置。","Lupa kata sandi? Minta administrator untuk meresetnya."],
+  "Shared device?":["共用设备？","Perangkat bersama?"],
+  "Sign in with a Passcode":["用口令登录","Masuk dengan kode akses"],
+  "Create your account":["注册账号","Buat akun Anda"],
+  "You'll need the invite code from your supervisor.":["需要向主管索取邀请码。","Anda memerlukan kode undangan dari atasan."],
+  "or create a username and password":["或设置用户名和密码","atau buat nama pengguna dan kata sandi"],
+  "2–32 letters or digits, no spaces. You sign in with this.":["2–32 个字母或数字，不能有空格，登录时用。","2–32 huruf atau angka, tanpa spasi. Dipakai untuk masuk."],
+  "Full name":["姓名","Nama lengkap"],
+  "At least 6 characters.":["至少 6 位。","Minimal 6 karakter."],
+  "Confirm password":["再输一次密码","Ulangi kata sandi"],
+  "Invite code":["邀请码","Kode undangan"],
+  "Create account":["注册","Buat akun"],
+  "New accounts start as QC Inspector. An administrator can change your role.":["新账号默认是检验员 QC，管理员可以修改角色。","Akun baru otomatis menjadi Inspektur QC. Administrator dapat mengubah peran Anda."],
+  "Already have an account?":["已有账号？","Sudah punya akun?"],
+  "The shared passcode for your role.":["输入你所属角色的共用口令。","Kode akses bersama untuk peran Anda."],
+  "Role":["角色","Peran"],
+  "QC Inspector":["检验员 QC","Inspektur QC"],
+  "Viewer":["观察者","Pengamat"],
+  "Administrator":["管理员","Administrator"],
+  "Passcode":["口令","Kode akses"],
+  "Enter":["进入","Masuk"],
+  "Have your own account?":["有自己的账号？","Punya akun sendiri?"],
+  "Finish creating your account":["完成注册","Selesaikan pembuatan akun"],
+  "Signed in with Google as":["已用 Google 账号","Masuk dengan Google sebagai"],
+  ". Enter the invite code from your supervisor to finish.":[" 登录。填写主管给的邀请码即可完成注册。",". Masukkan kode undangan dari atasan untuk menyelesaikan."],
+  "Cancel":["取消","Batal"],
+  "Set a new password":["设置新密码","Buat kata sandi baru"],
+  "Your password was reset. Set a new password to continue.":["你的密码已被重置，请设置新密码后继续。","Kata sandi Anda telah direset. Buat kata sandi baru untuk melanjutkan."],
+  "Current password":["当前密码","Kata sandi saat ini"],
+  "The temporary password from your administrator.":["管理员给你的临时密码。","Kata sandi sementara dari administrator."],
+  "New password":["新密码","Kata sandi baru"],
+  "Confirm new password":["再输一次新密码","Ulangi kata sandi baru"],
+  "Save and continue":["保存并继续","Simpan dan lanjutkan"],
+  "Sign out":["退出登录","Keluar"],
+  /* 报错 */
+  "Network error. Try again.":["网络错误，请重试。","Kesalahan jaringan. Coba lagi."],
+  "This account has been disabled. Ask an administrator.":["该账号已被停用，请联系管理员。","Akun ini telah dinonaktifkan. Hubungi administrator."],
+  "Wrong username or password.":["用户名或密码错误。","Nama pengguna atau kata sandi salah."],
+  "The two passwords don't match.":["两次输入的密码不一致。","Kedua kata sandi tidak sama."],
+  "Wrong invite code.":["邀请码不对。","Kode undangan salah."],
+  "Username must be 2–32 letters or digits (. _ - allowed), no spaces.":["用户名需为 2–32 个字母或数字（可用 . _ -），不能有空格。","Nama pengguna harus 2–32 huruf atau angka (boleh . _ -), tanpa spasi."],
+  "That username is already taken.":["该用户名已被占用。","Nama pengguna sudah dipakai."],
+  "Enter your full name.":["请填写姓名。","Isi nama lengkap Anda."],
+  "Password must be at least 6 characters.":["密码至少 6 位。","Kata sandi minimal 6 karakter."],
+  "Could not create the account.":["注册失败。","Gagal membuat akun."],
+  "Too many attempts. Wait a moment.":["尝试次数太多，请稍后再试。","Terlalu banyak percobaan. Tunggu sebentar."],
+  "Wrong passcode for the selected role.":["所选角色的口令不对。","Kode akses untuk peran ini salah."],
+  "Current password is wrong.":["当前密码不对。","Kata sandi saat ini salah."],
+  "New password must be at least 6 characters.":["新密码至少 6 位。","Kata sandi baru minimal 6 karakter."],
+  "Could not change the password.":["修改密码失败。","Gagal mengganti kata sandi."],
+  "This took too long. Click Cancel and continue with Google again.":["等待时间过长，请点「取消」后重新用 Google 登录。","Terlalu lama. Klik Batal lalu lanjutkan dengan Google lagi."],
+  "Google sign-in was cancelled.":["已取消 Google 登录。","Masuk dengan Google dibatalkan."],
+  "This Google account's email is not verified.":["该 Google 账号的邮箱未验证。","Email akun Google ini belum diverifikasi."],
+  "Google sign-in is not available right now.":["暂时无法使用 Google 登录。","Masuk dengan Google sedang tidak tersedia."],
+  "Google sign-in failed. Try again.":["Google 登录失败，请重试。","Masuk dengan Google gagal. Coba lagi."],
+  "Google sign-in expired. Try again.":["Google 登录已过期，请重试。","Sesi Google kedaluwarsa. Coba lagi."]
+};
+let GL="en";
+try{ const g=localStorage.getItem(GL_KEY); if(g==="zh"||g==="id") GL=g; }catch(_){}
+const t=s=>{ if(GL==="en") return s; const d=DICT[s]; return d ? d[GL==="zh"?0:1] : s; };
+/* 输错锁定那句带分钟数，按语言拼 */
+const tLocked=n=> GL==="zh" ? "输错次数太多，请 "+n+" 分钟后再试。"
+               : GL==="id" ? "Terlalu banyak percobaan salah. Coba lagi dalam "+n+" menit."
+               : "Too many wrong attempts. Try again in "+n+" min.";
+function applyLang(){
+  document.documentElement.lang = GL==="zh" ? "zh-CN" : GL;
+  const w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode:n=>
+    (n.parentElement && /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for(let n=w.nextNode(); n; n=w.nextNode()){
+    if(n.__en==null) n.__en=n.nodeValue;
+    /* 注意：这段脚本在 worker.js 的模板字符串里，反斜杠会被吃掉（反斜杠 + s 到浏览器就只剩 s），
+       所以空白不用正则写，用 trim / split 处理 */
+    const raw=n.__en, key=raw.trim().split(WS).join(" ");
+    if(!key || !DICT[key]) continue;
+    const lead=raw.slice(0, raw.length-raw.trimStart().length), trail=raw.slice(raw.trimEnd().length);
+    n.nodeValue = (lead?" ":"") + t(key) + (trail?" ":"");
+  }
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===GL)));
+  /* 报错文字是上一种语言的，清掉，免得混着两种语言 */
+  document.querySelectorAll(".err").forEach(e=>{ e.textContent=""; });
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>{
+  GL=b.dataset.lang;
+  try{
+    localStorage.setItem(GL_KEY,GL);
+    if(GL==="zh") localStorage.setItem("qc-lang","zh");
+    if(GL==="id") localStorage.setItem("qc-lang","id");
+  }catch(_){}
+  applyLang();
+}));
+applyLang();
 const TAB_KEY="qc-gate-tab";
 function show(t){
   document.querySelectorAll("[data-pane]").forEach(p=>{ p.hidden = p.dataset.pane!==t; });
@@ -545,7 +665,7 @@ function wire(form, fn){
     const b=form.querySelector('button[type="submit"]'), e=form.querySelector(".err");
     b.disabled=true; e.textContent="";
     try{ const msg=await fn(); if(msg) e.textContent=msg; }
-    catch(_){ e.textContent="Network error. Try again."; }
+    catch(_){ e.textContent=t("Network error. Try again."); }
     b.disabled=false;
   });
 }
@@ -553,32 +673,32 @@ const v=id=>document.getElementById(id).value;
 wire($("#fin"), async()=>{
   const {r,j}=await post("/api/login",{username:v("iu").trim(),password:v("ip")});
   if(r.ok){ if(j.mustChange){ show("chg"); return ""; } location.replace("/"); return ""; }
-  if(r.status===429) return "Too many wrong attempts. Try again in "+Math.max(1,Math.ceil((j.retryAfter||60)/60))+" min.";
-  if(j.error==="disabled") return "This account has been disabled. Ask an administrator.";
-  return "Wrong username or password.";
+  if(r.status===429) return tLocked(Math.max(1,Math.ceil((j.retryAfter||60)/60)));
+  if(j.error==="disabled") return t("This account has been disabled. Ask an administrator.");
+  return t("Wrong username or password.");
 });
 wire($("#freg"), async()=>{
-  if(v("rp")!==v("rp2")) return "The two passwords don't match.";
+  if(v("rp")!==v("rp2")) return t("The two passwords don't match.");
   const {r,j}=await post("/api/register",{invite:v("ri"),username:v("ru").trim(),name:v("rn").trim(),password:v("rp")});
   if(r.ok){ location.replace("/"); return ""; }
-  return ({bad_invite:"Wrong invite code.",
-           bad_username:"Username must be 2–32 letters or digits (. _ - allowed), no spaces.",
-           username_taken:"That username is already taken.",
-           bad_name:"Enter your full name.",
-           bad_password:"Password must be at least 6 characters."})[j.error] || "Could not create the account.";
+  return ({bad_invite:t("Wrong invite code."),
+           bad_username:t("Username must be 2–32 letters or digits (. _ - allowed), no spaces."),
+           username_taken:t("That username is already taken."),
+           bad_name:t("Enter your full name."),
+           bad_password:t("Password must be at least 6 characters.")})[j.error] || t("Could not create the account.");
 });
 wire($("#f"), async()=>{
   const {r}=await post("/api/login",{passcode:v("p"),role:v("r")});
   if(r.ok){ location.replace("/"); return ""; }
-  return r.status===429 ? "Too many attempts. Wait a moment." : "Wrong passcode for the selected role.";
+  return r.status===429 ? t("Too many attempts. Wait a moment.") : t("Wrong passcode for the selected role.");
 });
 wire($("#fchg"), async()=>{
-  if(v("cn")!==v("cn2")) return "The two passwords don't match.";
+  if(v("cn")!==v("cn2")) return t("The two passwords don't match.");
   const {r,j}=await post("/api/password",{old:v("co"),new:v("cn")});
   if(r.ok){ location.replace("/"); return ""; }
-  if(j.error==="bad_password") return "Current password is wrong.";
-  if(j.error==="weak_password") return "New password must be at least 6 characters.";
-  return "Could not change the password.";
+  if(j.error==="bad_password") return t("Current password is wrong.");
+  if(j.error==="weak_password") return t("New password must be at least 6 characters.");
+  return t("Could not change the password.");
 });
 $("#cout").addEventListener("click",async()=>{
   try{ await fetch("/api/logout",{method:"POST"}); }catch(_){}
@@ -588,10 +708,10 @@ $("#cout").addEventListener("click",async()=>{
 wire($("#fjoin"), async()=>{
   const {r,j}=await post("/api/oauth/google/join",{invite:v("ji"),name:v("jn").trim()});
   if(r.ok){ location.replace("/"); return ""; }
-  return ({bad_invite:"Wrong invite code.", bad_name:"Enter your full name.",
-           disabled:"This account has been disabled. Ask an administrator.",
-           expired:"This took too long. Click Cancel and continue with Google again."})[j.error]
-         || "Could not create the account.";
+  return ({bad_invite:t("Wrong invite code."), bad_name:t("Enter your full name."),
+           disabled:t("This account has been disabled. Ask an administrator."),
+           expired:t("This took too long. Click Cancel and continue with Google again.")})[j.error]
+         || t("Could not create the account.");
 });
 $("#jback").addEventListener("click",()=>{ show("in"); });
 let start="in"; try{ const t=localStorage.getItem(TAB_KEY); if(t==="reg"||t==="pc") start=t; }catch(_){}
@@ -602,14 +722,14 @@ show(start);
 if(gerr){
   show("in");
   $("#fin .err").textContent=({
-    disabled:"This account has been disabled. Ask an administrator.",
-    denied:"Google sign-in was cancelled.",
-    unverified:"This Google account's email is not verified.",
-    off:"Google sign-in is not available right now."})[gerr] || "Google sign-in failed. Try again.";
+    disabled:t("This account has been disabled. Ask an administrator."),
+    denied:t("Google sign-in was cancelled."),
+    unverified:t("This Google account's email is not verified."),
+    off:t("Google sign-in is not available right now.")})[gerr] || t("Google sign-in failed. Try again.");
 }
 if(gjoin){
   fetch("/api/oauth/google/pending").then(r=>r.ok?r.json():null).then(j=>{
-    if(!j){ show("in"); $("#fin .err").textContent="Google sign-in expired. Try again."; return; }
+    if(!j){ show("in"); $("#fin .err").textContent=t("Google sign-in expired. Try again."); return; }
     $("#jemail").textContent=j.email||"";
     $("#jn").value=j.name||"";
     show("join");

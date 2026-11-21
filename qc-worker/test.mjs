@@ -994,7 +994,17 @@ console.log("\n— 用 Google 登录 —");
   let r = await call("/privacy");
   ok("隐私说明不用登录就能打开（Google 品牌页要链接）", r.status === 200 && (await r.text()).includes("Privacy Notice"));
   r = await call("/");
-  ok("配好 Google → 登录页显示 Google 按钮", (await r.text()).includes('data-google="1"'));
+  const gateHtml = await r.text();
+  ok("配好 Google → 登录页显示 Google 按钮", gateHtml.includes('data-google="1"'));
+  ok("登录页有 EN / 中文 / ID 切换", ['data-lang="en"', 'data-lang="zh"', 'data-lang="id"'].every((s) => gateHtml.includes(s)));
+  /* 登录页脚本写在 worker.js 的模板字符串里，反斜杠会被吃掉：发到浏览器的脚本里不能出现
+     被吃坏的正则（2026-11-21 出过：/\s+/ 变成 /s+/，带字母 s 的句子全翻不过去） */
+  {
+    const js = (gateHtml.match(/<script>([\s\S]*?)<\/script>/g) || []).join("\n");
+    ok("登录页脚本里没有被吃掉反斜杠的 /s+/ 正则", !/\/\^?s[+*]/.test(js));
+    let syntaxOk = true; try { new Function(js.replace(/<\/?script>/g, "")); } catch (_) { syntaxOk = false; }
+    ok("登录页脚本语法正确", syntaxOk);
+  }
   r = await call("/", {}, { ...envG, GOOGLE_CLIENT_SECRET: "" });
   ok("没配密钥 → 不显示 Google 按钮", (await r.text()).includes('data-google=""'));
   r = await call("/api/oauth/google/start", {}, { ...envG, GOOGLE_CLIENT_SECRET: "" });

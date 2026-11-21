@@ -3605,8 +3605,15 @@ table.frec-table tbody tr.draft .lockdot,
 /* 收起成 64 宽：语言按钮只留图标；名字那行改成竖排（头像、钥匙、退出一个一行），退出不会被裁掉 */
 #sidenav.mini .sn-lang{margin-left:0;padding:0;width:30px;justify-content:center}
 #sidenav.mini .sn-lang span{display:none}
-#sidenav.mini .sn-me{flex-direction:column;align-items:flex-start;height:auto;gap:4px;padding:6px 0 6px 10px}
+/* 竖排的头像 / 钥匙 / 退出居中在 x=34，跟上面菜单项的图标（左内衬 14 + 12、宽 16）对齐 */
+#sidenav.mini .sn-me{flex-direction:column;align-items:center;height:auto;gap:4px;width:40px;padding:6px 0}
 #sidenav.mini .sn-me .sn-who{display:none}
+/* 收起时小标题的字本来就看不见，却还占着一行高 —— 收成一条细分隔线，省出的高度
+   正好放下竖排的头像 / 钥匙 / 退出，侧边栏不用滚（用户 2026-11-21） */
+#sidenav.mini .sn-body .sn-sec{font-size:0;line-height:0;height:0;padding:0;margin:5px 8px 4px 0;border-top:1px solid var(--card-line);opacity:1}
+/* 收起时头像圆圈不显示（只是装饰，名字本来就看不见），留钥匙和退出两个能点的 */
+#sidenav.mini .sn-me .sn-av{display:none}
+#sidenav.mini .sn-body .sn-sec:first-child{margin-top:2px;border-top:0}
 /* 名字那行：姓名在上、角色在下两行（右边多了两个图标，挤在一行时角色会被截成「管理」） */
 #sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
 #sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
