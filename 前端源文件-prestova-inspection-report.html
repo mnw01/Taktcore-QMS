@@ -13480,7 +13480,7 @@ async function acctPw(){
   /* 那个隐藏的用户名框是给浏览器 / 密码管理器认「这是哪个账号的密码」用的 */
   b.innerHTML='<form id="acpwf">'+
     '<input type="text" autocomplete="username" value="'+esc(me.username||"")+'" hidden>'+
-    (noPw ? '<p class="ac-lede">'+esc(tr("你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录（比如在国内打不开 Google 的时候）。用户名："))+
+    (noPw ? '<p class="ac-lede">'+esc(tr("你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名："))+
               '<b>'+esc(me.username||"")+'</b></p>'
           : acField("acold","当前密码","current-password"))+
     acField("acnew","新密码","new-password","至少 6 位")+
@@ -16163,7 +16163,7 @@ const I18N_ID={
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
   "设置密码": "Buat kata sandi",
-  "你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录（比如在国内打不开 Google 的时候）。用户名：": "Anda masuk dengan akun Google. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi (misalnya saat Google tidak bisa dibuka). Username: ",
+  "你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名：": "Anda masuk dengan akun Google. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi. Username: ",
   "当前密码": "Kata sandi saat ini",
   "新密码": "Kata sandi baru",
   "再输一次新密码": "Ulangi kata sandi baru",
