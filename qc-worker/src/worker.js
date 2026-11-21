@@ -418,7 +418,10 @@ body:not([data-google="1"]) .gwrap{display:none}
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
   .brand{display:none}
-  .main{justify-content:flex-start;padding:28px 20px 24px}
+  /* 整块竖直居中，再整体往下压一点：上边距大、下边距小，看起来偏下（原来贴顶，用户 2026-11-21：
+     「手机登录页面太靠上了」，居中后又说「还要往下，要看起来偏下」）。
+     内容比屏幕高时（注册表单）min-height 跟着撑开，不会被裁 */
+  .main{justify-content:center;min-height:100vh;min-height:100dvh;padding:88px 20px 20px}
   .m-head{display:flex;align-items:center;gap:12px;width:min(380px,100%);margin:0 0 28px}
   .m-head .logo{flex-basis:40px;width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px var(--card-line)}
   .m-head b{display:block;font-size:14px;font-weight:600;line-height:1.3}

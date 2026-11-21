@@ -2427,15 +2427,12 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-who b{font-size:13px;font-weight:500;color:var(--ink)}
 #sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
 #sidenav .sn-bottom{flex:0 0 48px;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
-#sidenav .sn-lang{flex:0 0 auto;width:auto;margin-left:auto;padding:0 9px;display:flex;align-items:center;gap:6px;
-  font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap}
 #sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
 #sidenav .sn-me .sn-meb{flex:0 0 28px;width:28px;height:28px}
 #sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
-#sidenav.mini .sn-lang{margin-left:0;padding:0;width:30px;justify-content:center}
-#sidenav.mini .sn-lang span,#sidenav.mini .sn-lang .chev{display:none}
-#sidenav .sn-lang .chev{width:10px;height:10px;opacity:.7;transition:transform .15s}
-#sidenav .sn-lang[aria-expanded="true"] .chev{transform:rotate(180deg)}
+#sidenav .sn-item .chev{flex:0 0 10px;width:10px;height:10px;color:var(--ink-3);transition:transform .15s}
+#sidenav .sn-item[aria-expanded="true"] .chev{transform:rotate(180deg)}
+#sidenav.mini .sn-item .chev{display:none}
 #sidenav .sn-langmenu{position:fixed;z-index:90;min-width:180px;padding:5px;border-radius:10px;background:var(--card);
   border:1px solid var(--card-line);box-shadow:0 12px 32px -10px rgba(0,0,0,.35)}
 #sidenav .sn-langmenu[hidden]{display:none}
@@ -2705,7 +2702,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="sn-bottom">
     <button type="button" class="sn-btn sn-tog" data-sn="toggle" title="收起 / 展开" aria-label="收起 / 展开"></button>
     <button type="button" class="sn-btn sn-theme" data-sn="theme" title="浅色 / 深色" aria-label="浅色 / 深色"></button>
-    <button type="button" class="sn-btn sn-lang" data-sn="lang"></button>
   </div>
   <div class="sn-foot" id="snfoot"></div>
 </nav>
@@ -10497,7 +10493,7 @@ function paintLangSw(){
   $("#rolename").textContent = isAdmin() ? tr("管理员") : isViewer() ? tr("观察者") : tr("检验员 QC");
 }
 $("#logout").addEventListener("click",async()=>{
-  if(!confirm(tr("退出登录？换个口令进来可以切换身份。"))) return;
+  if(!confirm(tr("确定退出登录？"))) return;
   try{ await fetch("/api/logout",{method:"POST",credentials:"same-origin"}); }catch(e){}
   try{ if(window.caches) await caches.delete(SHELL_CACHE); }catch(e){}
   location.reload();
@@ -10868,6 +10864,9 @@ function sideRender(){
       '<div class="sn-sec">'+esc(tr("系统"))+'</div>'+
       sideItem("notice", sideSvg("bell"), "公告", SIDE_NTC||null, "未读公告", "ng")+
       (isAdmin() ? sideItem("users", sideSvg("users"), "用户管理") : "")+
+      '<button type="button" class="sn-item" data-sn="lang" aria-haspopup="menu" aria-expanded="false" title="'+(LANG==="id" ? "Bahasa" : "语言")+'">'+
+        '<span class="sn-ic">'+sideSvg("lang")+'</span>'+
+        '<span class="sn-tx">'+(LANG==="id" ? "Bahasa Indonesia" : "中文")+'</span>'+SN_CHEV+'</button>'+
     '</div>'+
     (WHO
       ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
@@ -10877,16 +10876,9 @@ function sideRender(){
       (WHO ? '<button type="button" class="sn-btn sn-meb" data-sn="pw" title="'+esc(tr("修改密码"))+'" aria-label="'+esc(tr("修改密码"))+'">'+sideSvg("key")+'</button>' : '')+
       '<button type="button" class="sn-btn sn-meb" data-sn="logout" title="'+esc(tr("退出登录"))+'" aria-label="'+esc(tr("退出登录"))+'">'+sideSvg("out")+'</button>'+
     '</div>';
-  sideLangPaint();
+  try{ if(SN_LANG_MENU) SN_LANG_MENU.hidden=true; }catch(e){} 
 }
 const SN_CHEV='<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
-function sideLangPaint(){
-  const b=$("#sidenav .sn-lang"); if(!b) return;
-  b.innerHTML=sideSvg("lang")+'<span>'+(LANG==="id" ? "Bahasa" : "中文")+'</span>'+SN_CHEV;
-  b.title=LANG==="id" ? "Bahasa" : "语言";
-  b.setAttribute("aria-label",b.title);
-  b.setAttribute("aria-haspopup","menu");
-}
 let SN_LANG_MENU=null;
 function sideLangMenu(on){
   let m=SN_LANG_MENU;
@@ -10900,16 +10892,16 @@ function sideLangMenu(on){
       sideLangMenu(false);
       if(b.dataset.setlang!==LANG){ const sw=$('#langsw [data-lang="'+b.dataset.setlang+'"]'); if(sw) sw.click(); }
     });
-    document.addEventListener("click",e=>{ if(!m.hidden && !e.target.closest(".sn-langmenu,#sidenav .sn-lang")) sideLangMenu(false); });
+    document.addEventListener("click",e=>{ if(!m.hidden && !e.target.closest('.sn-langmenu,#sidenav [data-sn="lang"]')) sideLangMenu(false); });
     document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !m.hidden) sideLangMenu(false); });
   }
-  const btn=$("#sidenav .sn-lang");
+  const btn=document.querySelector('#sidenav [data-sn="lang"]');
   m.querySelectorAll("[data-setlang]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.setlang===LANG)));
   if(on && btn){
     const r=btn.getBoundingClientRect(), mini=$("#sidenav").classList.contains("mini");
     m.hidden=false;
     if(mini){ m.style.left=Math.round(r.right+8)+"px"; m.style.right="auto"; m.style.bottom=Math.round(innerHeight-r.bottom)+"px"; }
-    else { m.style.left="auto"; m.style.right=Math.round(innerWidth-r.right)+"px"; m.style.bottom=Math.round(innerHeight-r.top+6)+"px"; }
+    else { m.style.left=Math.round(r.left)+"px"; m.style.right="auto"; m.style.bottom=Math.round(innerHeight-r.top+4)+"px"; }
   } else m.hidden=true;
   if(btn) btn.setAttribute("aria-expanded",String(!m.hidden));
 }
@@ -13068,7 +13060,7 @@ const I18N_ID={
   "进料数量": "Jumlah Masuk",
   "进料日期": "Tanggal Barang Masuk",
   "退出": "Keluar",
-  "退出登录？换个口令进来可以切换身份。": "Keluar dari akun? Masuk lagi dengan kode lain untuk ganti peran.",
+  "确定退出登录？": "Yakin ingin keluar?",
   "选品号自动带出，也可手填": "Terisi otomatis saat pilih kode barang, bisa juga diketik manual",
   "选填": "Opsional",
   "选择批次": "Pilih Batch",
