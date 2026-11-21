@@ -414,9 +414,12 @@ body:not([data-google="1"]) .gwrap{display:none}
   .m-head b{display:block;font-size:14px;font-weight:600;line-height:1.3}
   .m-head span{display:block;font-size:12px;color:var(--ink-3)}
   .m-copy{display:block}
-  /* 手机：语言切换不浮在右上角（会压住公司名），放在最上面一行靠右 */
-  .lang{position:static;align-self:flex-end;margin:0 0 10px}
-  .lang{position:relative}
+  /* 手机：语言切换放到表单下面、版权行上面居中（放顶上会贴着公司名，用户 2026-11-21 嫌挤），
+     菜单往上弹 */
+  .m-head{order:0} .box{order:1} .lang{order:2} .m-copy{order:3}
+  .lang{position:relative;top:auto;right:auto;align-self:center;margin:26px 0 0}
+  .lang-menu{top:auto;bottom:38px;right:auto;left:50%;transform:translateX(-50%)}
+  .m-copy{margin-top:14px}
 }
 </style></head><body data-google="">
 <div class="shell">

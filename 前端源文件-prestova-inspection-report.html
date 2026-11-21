@@ -3604,7 +3604,20 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
 /* 收起成 64 宽：语言按钮只留图标；名字那行改成竖排（头像、钥匙、退出一个一行），退出不会被裁掉 */
 #sidenav.mini .sn-lang{margin-left:0;padding:0;width:30px;justify-content:center}
-#sidenav.mini .sn-lang span{display:none}
+#sidenav.mini .sn-lang span,#sidenav.mini .sn-lang .chev{display:none}
+#sidenav .sn-lang .chev{width:10px;height:10px;opacity:.7;transition:transform .15s}
+#sidenav .sn-lang[aria-expanded="true"] .chev{transform:rotate(180deg)}
+/* 语言菜单（sideLangMenu 摆位置）：卡片底、圆角、当前项打勾 */
+#sidenav .sn-langmenu{position:fixed;z-index:90;min-width:180px;padding:5px;border-radius:10px;background:var(--card);
+  border:1px solid var(--card-line);box-shadow:0 12px 32px -10px rgba(0,0,0,.35)}
+#sidenav .sn-langmenu[hidden]{display:none}
+#sidenav .sn-langmenu button{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;padding:0 12px;
+  border:0;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left}
+#sidenav .sn-langmenu button:hover{background:var(--sunk)}
+#sidenav .sn-langmenu button[aria-checked="true"]{font-weight:600}
+#sidenav .sn-langmenu button[aria-checked="true"]::after{content:"";width:14px;height:14px;background:var(--accent);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 /* 竖排的头像 / 钥匙 / 退出居中在 x=34，跟上面菜单项的图标（左内衬 14 + 12、宽 16）对齐 */
 #sidenav.mini .sn-me{flex-direction:column;align-items:center;height:auto;gap:4px;width:40px;padding:6px 0}
 #sidenav.mini .sn-me .sn-who{display:none}
@@ -13842,13 +13855,43 @@ function sideRender(){
     '</div>';
   sideLangPaint();
 }
-/* 底部那条里的语言按钮：地球图标 + 要切换到的那种语言 */
+/* 底部那条里的语言按钮：地球 + **当前**语言 + 小箭头，点开菜单选（用户 2026-11-21：
+   「显示的语言就是当下选择的，而不是反过来」，跟登录页右上角同一个逻辑） */
+const SN_CHEV='<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
 function sideLangPaint(){
   const b=$("#sidenav .sn-lang"); if(!b) return;
-  const to=LANG==="id" ? "中文" : "Bahasa";
-  b.innerHTML=sideSvg("lang")+'<span>'+esc(to)+'</span>';
-  b.title=LANG==="id" ? "切换到中文" : "Ganti ke Bahasa Indonesia";
+  b.innerHTML=sideSvg("lang")+'<span>'+(LANG==="id" ? "Bahasa" : "中文")+'</span>'+SN_CHEV;
+  b.title=LANG==="id" ? "Bahasa" : "语言";
   b.setAttribute("aria-label",b.title);
+  b.setAttribute("aria-haspopup","menu");
+}
+/* 菜单：放在 #sidenav 里、position:fixed，按按钮位置摆 —— 展开时在按钮上方，
+   收起成 64 宽时在按钮右边（侧边栏 overflow:hidden，absolute 会被裁掉） */
+let SN_LANG_MENU=null;
+function sideLangMenu(on){
+  let m=SN_LANG_MENU;
+  if(!m){
+    m=SN_LANG_MENU=document.createElement("div"); m.className="sn-langmenu"; m.setAttribute("role","menu"); m.hidden=true;
+    m.innerHTML=[["zh","中文"],["id","Bahasa Indonesia"]].map(([v,n])=>
+      '<button type="button" role="menuitemradio" data-setlang="'+v+'">'+n+'</button>').join("");
+    $("#sidenav").appendChild(m);
+    m.addEventListener("click",e=>{
+      const b=e.target.closest("[data-setlang]"); if(!b) return;
+      sideLangMenu(false);
+      if(b.dataset.setlang!==LANG){ const sw=$('#langsw [data-lang="'+b.dataset.setlang+'"]'); if(sw) sw.click(); }
+    });
+    document.addEventListener("click",e=>{ if(!m.hidden && !e.target.closest(".sn-langmenu,#sidenav .sn-lang")) sideLangMenu(false); });
+    document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !m.hidden) sideLangMenu(false); });
+  }
+  const btn=$("#sidenav .sn-lang");
+  m.querySelectorAll("[data-setlang]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.setlang===LANG)));
+  if(on && btn){
+    const r=btn.getBoundingClientRect(), mini=$("#sidenav").classList.contains("mini");
+    m.hidden=false;
+    if(mini){ m.style.left=Math.round(r.right+8)+"px"; m.style.right="auto"; m.style.bottom=Math.round(innerHeight-r.bottom)+"px"; }
+    else { m.style.left="auto"; m.style.right=Math.round(innerWidth-r.right)+"px"; m.style.bottom=Math.round(innerHeight-r.top+6)+"px"; }
+  } else m.hidden=true;
+  if(btn) btn.setAttribute("aria-expanded",String(!m.hidden));
 }
 /* 头像里的两个字：英文 / 印尼名取前两个词的首字母（Agus Salim → AS），中文取前两个字 */
 function sideInitials(s){
@@ -14108,6 +14151,8 @@ $("#sidenav").addEventListener("click",e=>{
   const b=e.target.closest("[data-sn]"); if(!b) return;
   const k=b.dataset.sn;
   if(k==="theme"){ themeSet(themeNow()==="dark"?"light":"dark"); return; }
+  /* 语言：打开一个小菜单（不关抽屉，菜单就长在侧边栏里） */
+  if(k==="lang"){ sideLangMenu(!SN_LANG_MENU || SN_LANG_MENU.hidden); return; }
   if(k==="toggle"){
     try{ localStorage.setItem(SIDE_MINI_KEY, sideMini()?"0":"1"); }catch(err){}
     sideRender();
@@ -14118,7 +14163,6 @@ $("#sidenav").addEventListener("click",e=>{
   sideOpen(false);
   /* 「系统」那几项点的是原来首页右上角那组按钮（藏在侧边栏底部），逻辑一行不改 */
   if(k==="notice"){ $("#ntcbtn").click(); return; }
-  if(k==="lang"){ const b=$('#langsw [data-lang="'+(LANG==="id"?"zh":"id")+'"]'); if(b) b.click(); return; }
   if(k==="logout"){ $("#logout").click(); return; }
   if(k==="pw"){ acctOpen("pw"); return; }
   if(k==="users"){ acctOpen("users"); return; }
