@@ -493,6 +493,8 @@ input,textarea,button,select{font:inherit;color:inherit}
 .tick.no input:checked + .box::after{border-color:var(--fail)}
 .tick .t2{display:flex;flex-direction:column}
 
+input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([readonly]):not(:disabled){cursor:pointer}
+
 .pg{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);border-left:1px solid var(--rule);margin-top:4mm}
 .pg.three{grid-template-columns:repeat(3,1fr);margin-top:0}
 .slot{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;flex-direction:column}
@@ -504,6 +506,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
 .pimg.has img{display:block}
 @media (hover:hover){ #mod .pimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+@media (hover:hover){ #mod .pimg.has:hover{outline-style:solid} }
 #mod .pimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
   background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
 .pcam{
@@ -1428,6 +1431,7 @@ table.frec-table tbody tr.draft .lockdot,
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
 @media (hover:hover){ #oqc .oqimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+@media (hover:hover){ #oqc .oqimg.has:hover{outline-style:solid} }
 #oqc .oqimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
   background:color-mix(in srgb,var(--accent) 16%,var(--accent-soft))}
 #oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -5730,9 +5734,9 @@ function iqcPaintStd(){
   const sel=$("#iq-std"); if(!sel || !IR) return;
   const auto=iqcStdAuto(IR), k=(IR.iqc||{}).stdk||"";
   const seen=new Set();
-  sel.innerHTML='<option value="">'+esc(auto ? tr("自动：")+"《"+auto.name+"》"+auto.no : tr("自动：没有对应的标准"))+'</option>'+
+  sel.innerHTML='<option value="">'+esc(auto ? tr("自动：")+"《"+tr(auto.name)+"》"+auto.no : tr("自动：没有对应的标准"))+'</option>'+
     IQC_STDS.filter(s=>{ const key=s.no; if(seen.has(key)) return false; seen.add(key); return true; })
-      .map(s=>'<option value="'+s.k+'">'+esc(s.no+" "+s.name)+'</option>').join('')+
+      .map(s=>'<option value="'+s.k+'">'+esc(s.no+" "+tr(s.name))+'</option>').join('')+
     '<option value="none">'+esc(tr("不套标准"))+'</option>';
   sel.value = (k==="none" || IQC_STD_BY_K[k]) ? k : "";
   iqcPaintStdHints();
@@ -5742,8 +5746,8 @@ function iqcPaintStdHints(){
   document.querySelectorAll("#iqitems .iqstdh").forEach(h=>{
     const r=s && s.it[h.dataset.sh];
     h.hidden=!r;
-    h.textContent = r ? tr("技术要求：")+r[1] : "";
-    h.title = r ? s.no+" "+r[0] : "";
+    h.textContent = r ? tr("技术要求：")+tr(r[1]) : "";
+    h.title = r ? s.no+" "+tr(r[0]) : "";
   });
 }
 function iqcPaintItems(){
@@ -10770,6 +10774,12 @@ function wxInit(){
 document.addEventListener("click",e=>{
   if(e.target.closest("[data-snmenu]")) sideOpen(true);
 });
+document.addEventListener("click",e=>{
+  const el=e.target;
+  if(!(el instanceof HTMLInputElement) || !/^(date|month|week|time|datetime-local)$/.test(el.type)) return;
+  if(el.readOnly || el.disabled || typeof el.showPicker!=="function") return;
+  try{ el.showPicker(); }catch(err){}
+});
 $("#snshade").addEventListener("click",()=>sideOpen(false));
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("#sidenav").classList.contains("open")) sideOpen(false); });
 $("#sidenav").addEventListener("click",e=>{
@@ -12874,6 +12884,140 @@ const I18N_ID={
   "两项都超标": "Keduanya melebihi",
   "条未判定（PHRR / THR 没填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
   "条的燃烧时间读不出分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",
+  "合格证质量检验标准": "Standar Inspeksi Mutu Label Lulus QC",
+  "警示标质量检验标准": "Standar Inspeksi Mutu Label Peringatan",
+  "不干胶打印纸质量检验标准": "Standar Inspeksi Mutu Kertas Stiker Cetak",
+  "标签纸质量检验标准": "Standar Inspeksi Mutu Kertas Label",
+  "说明书质量检验标准": "Standar Inspeksi Mutu Buku Petunjuk",
+  "商标质量检验标准": "Standar Inspeksi Mutu Label Merek",
+  "打包带质量检验标准": "Standar Inspeksi Mutu Tali Strapping",
+  "双面胶质量检验标准": "Standar Inspeksi Mutu Selotip Dua Sisi",
+  "封口胶质量检验标准": "Standar Inspeksi Mutu Lakban",
+  "牛皮袋质量检验标准": "Standar Inspeksi Mutu Kantong Kertas Kraft",
+  "牛皮纸质量检验标准": "Standar Inspeksi Mutu Kertas Kraft",
+  "松紧带质量检验标准": "Standar Inspeksi Mutu Karet Elastis",
+  "涤纶边带质量检验标准": "Standar Inspeksi Mutu Pita Tepi Poliester",
+  "拉链质量检验标准": "Standar Inspeksi Mutu Resleting",
+  "涤纶线、阻燃线、棉线、绣花线质量检验标准": "Standar Inspeksi Mutu Benang Poliester, Benang Tahan Api, Benang Katun, Benang Bordir",
+  "迷你弹簧质量检验标准": "Standar Inspeksi Mutu Pegas Mini",
+  "生物基悬浮芯质量检验标准": "Standar Inspeksi Mutu Inti Suspensi Berbasis Bio",
+  "3D填充材料质量检验标准": "Standar Inspeksi Mutu Bahan Pengisi 3D",
+  "防火罗纹布质量检验标准": "Standar Inspeksi Mutu Kain Rib Tahan Api",
+  "无纺布质量检验标准": "Standar Inspeksi Mutu Kain Non-Woven",
+  "面料质量检验标准": "Standar Inspeksi Mutu Kain",
+  "纸箱质量检验标准": "Standar Inspeksi Mutu Kardus",
+  "钢线质量检验标准": "Standar Inspeksi Mutu Kawat Baja",
+  "PE膜质量检验标准": "Standar Inspeksi Mutu Film PE",
+  "防火喷棉质量检验标准": "Standar Inspeksi Mutu Kapas Semprot Tahan Api",
+  "棉毡质量检验标准": "Standar Inspeksi Mutu Felt Kapas",
+  "海绵质量检验标准": "Standar Inspeksi Mutu Spons",
+  "乳胶质量检验标准": "Standar Inspeksi Mutu Lateks",
+  "棕麻类质量检验标准": "Standar Inspeksi Mutu Sabut Kelapa & Serat Rami",
+  "热熔胶质量检验标准": "Standar Inspeksi Mutu Lem Hot Melt",
+  "尺寸 / GB/T 22848-2009": "Ukuran / GB/T 22848-2009",
+  "外观 / QB/T 1952.2-2011": "Tampilan / QB/T 1952.2-2011",
+  "异味": "Bau",
+  "尺寸 / GB/T 4743-1995": "Ukuran / GB/T 4743-1995",
+  "克重 / GB/T 6343-2009": "Gramasi / GB/T 6343-2009",
+  "外观 / GB/T 3920-2008": "Tampilan / GB/T 3920-2008",
+  "表面质量 / GB/T 6342-1996": "Kualitas Permukaan / GB/T 6342-1996",
+  "克重偏差 / GB/T 4669-2008": "Deviasi Gramasi / GB/T 4669-2008",
+  "产品重量": "Berat Produk",
+  "氧指数 / GB/T 5454-1997": "Indeks Oksigen / GB/T 5454-1997",
+  "成分检测（含水率）": "Uji Komposisi (Kadar Air)",
+  "气味检测": "Uji Bau",
+  "布面质量": "Kualitas Permukaan Kain",
+  "产品尺寸": "Ukuran Produk",
+  "产品外观 / GB 250-2008": "Tampilan Produk / GB 250-2008",
+  "内空尺寸": "Ukuran Dalam",
+  "含水率": "Kadar Air",
+  "外观要求": "Persyaratan Tampilan",
+  "重量偏差及要求": "Deviasi & Persyaratan Berat",
+  "钢线线径 / 不圆度": "Diameter Kawat Baja / Ketidakbulatan",
+  "表面质量": "Kualitas Permukaan",
+  "尺寸（厚度）": "Ukuran (Ketebalan)",
+  "克重偏差": "Deviasi Gramasi",
+  "极限耗氧量 / GB/T 5454-1997": "Indeks Oksigen Batas / GB/T 5454-1997",
+  "尺寸偏差": "Deviasi Ukuran",
+  "回潮率": "Regain Kelembapan",
+  "长 ±1mm；宽 ±1mm": "Panjang ±1mm; lebar ±1mm",
+  "字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印": "Huruf, bahan, versi dan isi sesuai persyaratan proses; tidak kusut, rusak, atau kotor; tidak salah cetak atau kurang cetak",
+  "表面光滑，无褶皱、破损、污渍杂质": "Permukaan halus, tidak kusut, rusak, kotor atau ada kotoran",
+  "长宽 ±1mm；厚度 ±0.02mm": "Panjang & lebar ±1mm; tebal ±0.02mm",
+  "印刷清晰无模糊重影断线；同批次色差 ≥4级；缝线平直、粘贴牢固无翘边": "Cetakan jelas, tidak buram, berbayang atau putus garis; beda warna dalam satu batch ≥ grade 4; jahitan lurus, tempelan kuat tanpa tepi terangkat",
+  "宽度 ±0.6mm；厚度 ±0.05mm": "Lebar ±0.6mm; tebal ±0.05mm",
+  "宽度 ±0.6mm": "Lebar ±0.6mm",
+  "厚度 ±0.05mm": "Tebal ±0.05mm",
+  "色泽均匀、花纹清晰，无污染杂质；无开裂、损伤、穿孔": "Warna merata, motif jelas, tidak tercemar kotoran; tidak retak, rusak, atau berlubang",
+  "宽度 ±1mm": "Lebar ±1mm",
+  "两侧平整、表面光滑，无毛刺、褶皱、破损；无污渍、溢胶、接头": "Kedua sisi rata, permukaan halus, tanpa serabut, kerutan, atau kerusakan; tanpa noda, lem meluber, atau sambungan",
+  "宽度 ≤25mm：±0.5mm；>25mm：±1mm": "Lebar ≤25mm: ±0.5mm; >25mm: ±1mm",
+  "卷取均匀，无明显折皱、变形、色差；胶层厚薄均匀连续，无缺胶、分层": "Gulungan rata, tanpa lipatan, perubahan bentuk, atau beda warna yang jelas; lapisan lem rata dan menyambung, tanpa bagian kosong lem atau terkelupas",
+  "长 +15/-10mm；宽 ±10mm": "Panjang +15/-10mm; lebar ±10mm",
+  "无破损、污渍，光泽均匀；印刷清晰不掉色，与工艺要求一致": "Tidak rusak atau kotor, kilap merata; cetakan jelas tidak luntur, sesuai persyaratan proses",
+  "无异味": "Tidak berbau",
+  "宽度 ≤32mm：±1mm；>32mm：±1.5mm；长度 ≤1%": "Lebar ≤32mm: ±1mm; >32mm: ±1.5mm; panjang ≤1%",
+  "无污渍、破损、霉变；无断边、松档、脱纬、跳纱；与封样色差 3~4级": "Tanpa noda, kerusakan, atau jamur; tanpa tepi putus, anyaman longgar, pakan lepas, atau benang loncat; beda warna dengan sampel segel grade 3~4",
+  "宽度 <25mm：±1.0mm；>25mm：偏差率 ≤5%": "Lebar <25mm: ±1.0mm; >25mm: deviasi ≤5%",
+  "<25mm：±1.0mm；>25mm：偏差率 ≤5%": "<25mm: ±1.0mm; >25mm: deviasi ≤5%",
+  "单位长度质量偏差率 ≤5%": "Deviasi berat per satuan panjang ≤5%",
+  "无污渍、破损、霉变、色差、毛边；每卷接头 ≤1个；与封样色差 ≥4级": "Tanpa noda, kerusakan, jamur, beda warna, atau tepi berserabut; sambungan per gulung ≤1; beda warna dengan sampel segel ≥ grade 4",
+  "包装完好，手感柔软、啮合良好；无污渍、破损、霉变、色差、起毛毛边；100 米最多两个匹段结头": "Kemasan utuh, terasa lembut, gigi mengunci dengan baik; tanpa noda, kerusakan, jamur, beda warna, atau tepi berserabut; maksimal dua sambungan per 100 meter",
+  "L≤1000m：≤1%；1000<L≤5000m：≤2%；L>5000m：≤1.5%": "L≤1000m: ≤1%; 1000<L≤5000m: ≤2%; L>5000m: ≤1.5%",
+  "薄膜包装无污渍；线卷之间无色差，套筒无破损；捻向与样品一致": "Kemasan plastik tidak kotor; tidak ada beda warna antar gulungan benang, tabung tidak rusak; arah pilinan sama dengan sampel",
+  "长 ±1.5cm；宽 ±1cm；高 ±2cm（测中间部位）": "Panjang ±1.5cm; lebar ±1cm; tinggi ±2cm (diukur di bagian tengah)",
+  "无油迹、锈蚀、裂痕；袋网无破损脏污；每颗弹簧单独入袋": "Tanpa bekas minyak, karat, atau retak; kantong jaring tidak rusak atau kotor; setiap pegas di kantong sendiri",
+  "克重偏差 ≤±5%": "Deviasi gramasi ≤±5%",
+  "与标准样品色差 ΔE ≤1.5；无油污、灰尘、金属屑；无直径 >3mm 杂质点": "Beda warna dengan sampel standar ΔE ≤1.5; tanpa minyak, debu, atau serpihan logam; tanpa titik kotoran berdiameter >3mm",
+  "单层厚度 ±1mm": "Tebal per lapis ±1mm",
+  "密度偏差 ≤±5%": "Deviasi densitas ≤±5%",
+  "色差 ΔE ≤1.5；表面无塌陷扭曲；网格均匀，无断裂粘连变形": "Beda warna ΔE ≤1.5; permukaan tidak amblas atau terpuntir; jaring rata, tidak putus, lengket, atau berubah bentuk",
+  "长宽 -2/+3cm": "Panjang & lebar -2/+3cm",
+  "单卷重量 > 单卷长度 × 标准克重": "Berat per gulung > panjang per gulung × gramasi standar",
+  "含水率 ≤5%（含水率测试仪接触测试）": "Kadar air ≤5% (diuji kontak dengan alat ukur kadar air)",
+  "色泽均匀；表面整洁、厚度均匀、干燥；无分层、颗粒残留、杂物、破洞、烂边": "Warna merata; permukaan bersih, tebal rata, kering; tanpa lapisan terpisah, sisa butiran, kotoran, lubang, atau tepi rusak",
+  "无异味，气味等级 ≤2级": "Tidak berbau, tingkat bau ≤ level 2",
+  "幅宽 >20cm：±0.5cm；≤20cm：+0.5cm": "Lebar >20cm: ±0.5cm; ≤20cm: +0.5cm",
+  "15~80g：±3g/㎡；100g：-5/+10g/㎡": "15~80g: ±3g/㎡; 100g: -5/+10g/㎡",
+  "≤25mm：±0.5mm；>25mm：±1mm": "≤25mm: ±0.5mm; >25mm: ±1mm",
+  "≤32mm：±1mm；>32mm：±1.5mm": "≤32mm: ±1mm; >32mm: ±1.5mm",
+  "300g：300~330g/㎡；220g：220~240g/㎡": "300g: 300~330g/㎡; 220g: 220~240g/㎡",
+  "干燥清洁无油污；厚薄均匀；无破洞、撕裂、割口；每卷接头 ≤1个": "Kering, bersih, tanpa minyak; tebal rata; tanpa lubang, sobek, atau sayatan; sambungan per gulung ≤1",
+  "有效幅宽 -0/+5cm": "Lebar efektif -0/+5cm",
+  "单卷比标识长度短 ≤0.5m，整批不允许负数": "Per gulung kurang dari panjang label ≤0.5m; total satu batch tidak boleh kurang",
+  "按合同克重：≤70g ±5g；≥250g ±5%": "Menurut gramasi kontrak: ≤70g ±5g; ≥250g ±5%",
+  "与确认样无明显差异；颜色色差 ≥4级；布面瑕疵按标准限度": "Tidak berbeda jelas dengan sampel acuan; beda warna ≥ grade 4; cacat permukaan kain sesuai batas standar",
+  "长宽高：单瓦楞 ±3mm；双瓦楞 ±5mm": "Panjang, lebar, tinggi: single wall ±3mm; double wall ±5mm",
+  "含水率 8~14%": "Kadar air 8~14%",
+  "压痕线居中无破裂；箱面无破损污渍；印刷清晰、位置误差 ≤5mm；不允许潮湿": "Garis lipatan di tengah dan tidak pecah; permukaan kardus tidak rusak atau kotor; cetakan jelas, selisih posisi ≤5mm; tidak boleh lembap",
+  "不允许异味": "Tidak boleh berbau",
+  "架子线 ≥500kg；捆扎线 250kg±1kg": "Kawat rangka ≥500kg; kawat pengikat 250kg±1kg",
+  "线径 ≤φ2.0mm：-0.02/+0.01mm；φ2.0~3.0mm：-0.03/+0.01mm；不圆度 ≤0.2mm": "Diameter ≤φ2.0mm: -0.02/+0.01mm; φ2.0~3.0mm: -0.03/+0.01mm; ketidakbulatan ≤0.2mm",
+  "表面光洁、无粉尘，磷化膜完整；无开裂、裂纹、折迭、结疤、氧化铁皮、锈蚀": "Permukaan bersih mengilap, tanpa debu, lapisan fosfat utuh; tanpa retak, rekahan, lipatan, bekas luka, kerak oksida, atau karat",
+  "<1000mm：±5mm；1000~2000mm：±7mm；>2000mm：±10mm": "<1000mm: ±5mm; 1000~2000mm: ±7mm; >2000mm: ±10mm",
+  "幅宽 <1000mm：±5mm；1000~2000mm：±7mm；>2000mm：±10mm": "Lebar <1000mm: ±5mm; 1000~2000mm: ±7mm; >2000mm: ±10mm",
+  "±0.005mm（离边 100mm 测 2~3 点取平均）": "±0.005mm (ukur 2~3 titik 100mm dari tepi, ambil rata-rata)",
+  "薄膜袋 ±10mm": "Kantong plastik ±10mm",
+  "光泽均匀，无破损、污渍、异物；晶点 ≤3个/㎡且直径 ≤0.5mm；无皱、刮痕、发粘、接头": "Kilap merata, tanpa kerusakan, noda, atau benda asing; titik kristal ≤3/㎡ dan diameter ≤0.5mm; tanpa kerutan, goresan, lengket, atau sambungan",
+  "5 片 30×30cm 叠放，平均厚度 35±5mm": "5 lembar 30×30cm ditumpuk, tebal rata-rata 35±5mm",
+  "单卷重量 > 单卷长度 × 标准克重（265g）": "Berat per gulung > panjang per gulung × gramasi standar (265g)",
+  "原材料阻燃粘胶氧指数 ≥28%": "Indeks oksigen viskosa tahan api (bahan baku) ≥28%",
+  "长宽：硬质棉 ±5mm；PK棉/热压棉/白、黑棉毡 -0.5/+1.5cm": "Panjang & lebar: kapas keras ±5mm; kapas PK / kapas hot press / felt putih & hitam -0.5/+1.5cm",
+  "硬质棉：≤20mm +2mm；≥30mm ±3mm": "Kapas keras: ≤20mm +2mm; ≥30mm ±3mm",
+  "标准克重 -20/+100g/㎡": "Gramasi standar -20/+100g/㎡",
+  "色泽均匀；表面整洁、厚度均匀、干燥；无分层、杂物、破洞、烂边；拍打无明显掉粉": "Warna merata; permukaan bersih, tebal rata, kering; tanpa lapisan terpisah, kotoran, lubang, atau tepi rusak; ditepuk tidak rontok bubuk yang jelas",
+  "长宽：封边绵 ±0.5cm；普通/复合棉 +1cm；记忆棉 +3cm（不允许负公差）": "Panjang & lebar: spons tepi ±0.5cm; spons biasa / komposit +1cm; memory foam +3cm (tidak boleh toleransi minus)",
+  "<25mm：+1mm；25~75mm：+2mm；>75mm：+3mm（不允许负公差）": "<25mm: +1mm; 25~75mm: +2mm; >75mm: +3mm (tidak boleh toleransi minus)",
+  "无硬块粉末；颜色与工艺要求一致；刀纹、气孔凹凸 ≤2mm；无边皮": "Tanpa gumpalan keras atau bubuk; warna sesuai persyaratan proses; bekas pisau, pori cekung/cembung ≤2mm; tanpa kulit tepi",
+  "长宽：卷材 0/+20mm；片材 ±10mm": "Panjang & lebar: gulungan 0/+20mm; lembaran ±10mm",
+  "<25mm：-1/+2mm；25~75mm：0/+3mm；>75mm：0/+4mm": "<25mm: -1/+2mm; 25~75mm: 0/+3mm; >75mm: 0/+4mm",
+  "颜色均匀；无脏污破损、起皮脱层、异物硬块": "Warna merata; tanpa kotor, rusak, mengelupas, terpisah lapisan, benda asing, atau gumpalan keras",
+  "长宽 ±5mm；对角线差 <20mm": "Panjang & lebar ±5mm; selisih diagonal <20mm",
+  "≤20mm：-0/+2mm；≥30mm：±3mm": "≤20mm: -0/+2mm; ≥30mm: ±3mm",
+  "回潮率 ≤14%": "Regain kelembapan ≤14%",
+  "色泽均匀；表面平整，鼓包、凹坑 ≤10mm；无棕梗杂物": "Warna merata; permukaan rata, gelembung atau cekungan ≤10mm; tanpa batang sabut atau kotoran",
+  "不低于标准额定值": "Tidak di bawah nilai standar",
+  "批次间无明显色差；无可见异物、脏污、明显气泡": "Tidak ada beda warna yang jelas antar batch; tanpa benda asing, kotoran, atau gelembung yang terlihat",
 };
 function i18nPhotoBtns(){
   if(LANG!=="id") return;
