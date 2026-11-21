@@ -58,6 +58,7 @@ const PHOTOS = {
 const env = {
   DB, PHOTOS,
   QC_PASSCODE: "test1234",
+  QC_INVITE_CODE: "gj668",
   QC_COOKIE_SECRET: "harness-secret",
   ASSETS: { fetch: async () => new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }) },
 };

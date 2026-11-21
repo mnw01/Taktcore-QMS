@@ -791,7 +791,7 @@ console.log("\n— 离线打开：/sw.js 和缓存脚本的行为 —");
 
 console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
 {
-  const envU = { ...env, QC_ADMIN_PASSCODE: "boss7777", QC_VIEWER_PASSCODE: "look7777" };
+  const envU = { ...env, QC_ADMIN_PASSCODE: "boss7777", QC_VIEWER_PASSCODE: "look7777", QC_INVITE_CODE: "gj668" };
   const call = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envU);
   const post = (path, body, ck) => call(path, { method: "POST",
     headers: { "content-type": "application/json", ...(ck ? { cookie: ck } : {}) }, body: JSON.stringify(body) });
@@ -813,24 +813,30 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   /* 注册 */
   let r = await post("/api/register", { invite: "nope", username: "agus", name: "Agus", password: "secret1" });
   ok("邀请码不对 → 403 bad_invite", r.status === 403 && (await r.json()).error === "bad_invite");
-  r = await post("/api/register", { invite: "look7777", username: "a b", name: "Agus", password: "secret1" });
+  r = await post("/api/register", { invite: "gj668", username: "a b", name: "Agus", password: "secret1" });
   ok("用户名带空格 → 400", r.status === 400 && (await r.json()).error === "bad_username");
-  r = await post("/api/register", { invite: "look7777", username: "@qc", name: "X", password: "secret1" });
+  r = await post("/api/register", { invite: "gj668", username: "@qc", name: "X", password: "secret1" });
   ok("用户名不许 @ 开头（跟口令标记分开）", r.status === 400);
-  r = await post("/api/register", { invite: "look7777", username: "agus", name: "Agus", password: "123" });
+  r = await post("/api/register", { invite: "gj668", username: "agus", name: "Agus", password: "123" });
   ok("密码太短 → 400", r.status === 400 && (await r.json()).error === "bad_password");
-  r = await post("/api/register", { invite: "look7777", username: "agus", name: "", password: "secret1" });
+  r = await post("/api/register", { invite: "gj668", username: "agus", name: "", password: "secret1" });
   ok("姓名空 → 400", r.status === 400 && (await r.json()).error === "bad_name");
-  r = await post("/api/register", { invite: "look7777", username: "Agus", name: "Agus Salim", password: "secret1" });
+  r = await post("/api/register", { invite: "gj668", username: "Agus", name: "Agus Salim", password: "secret1" });
   const agusCk = ckOf(r);
   ok("注册成功 → 200、默认观察者、直接登录", r.status === 200 && (await r.json()).role === "viewer" && !!agusCk);
   ok("  下发 qc_who = 用户名|姓名", cookieVal(r, "qc_who") === "Agus|Agus Salim");
   ok("  密码不存原文", !/secret1/.test(JSON.stringify(db.prepare("SELECT pw FROM users").all())));
-  r = await post("/api/register", { invite: "test1234", username: "agus", name: "Other", password: "secret2" });
+  r = await post("/api/register", { invite: "gj668", username: "agus", name: "Other", password: "secret2" });
   ok("用户名不分大小写，重复 → 409", r.status === 409);
   r = await post("/api/register", { invite: "test1234", username: "budi", name: "Budi", password: "budipass" });
+  ok("口令不能再当邀请码 → 403", r.status === 403 && (await r.json()).error === "bad_invite");
+  r = await post("/api/register", { invite: " GJ668 ", username: "budi", name: "Budi", password: "budipass" });
   let budiCk = ckOf(r);
-  ok("QC 口令也能当邀请码", r.status === 200 && !!budiCk);
+  ok("邀请码不分大小写、去首尾空格", r.status === 200 && !!budiCk);
+  r = await worker.fetch(new Request("https://qc.example.com/api/register", { method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ invite: "", username: "zz", name: "Z", password: "zzzzzz" }) }), { ...envU, QC_INVITE_CODE: "" });
+  ok("没配邀请码 = 暂停注册 → 403", r.status === 403);
 
   /* 观察者只读，但能看自己、能改自己的密码 */
   r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: agusCk, "content-type": "application/json" },

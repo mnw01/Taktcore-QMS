@@ -28,6 +28,10 @@ migrations_dir = "migrations"
 binding = "PHOTOS"
 bucket_name = "prestova-photos"
 
+# 注册账号用的邀请码（用户 2026-11-21 定的）。改了要重新部署；删掉这一行 = 暂停注册。
+[vars]
+QC_INVITE_CODE = "gj668"
+
 [observability]
 enabled = true
 

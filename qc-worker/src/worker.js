@@ -259,43 +259,51 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:ce
      font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
      color:var(--ink);font-size:14px;letter-spacing:-.01em}
 .card{background:var(--card);border:1px solid var(--card-line);border-radius:12px;
-      padding:26px 28px 28px;width:min(440px,100%);box-shadow:var(--sh)}
+      padding:36px 40px 38px;width:min(520px,100%);box-shadow:var(--sh);border-radius:16px}
 /* 抬头：左边公司标志、右边公司名 + 系统名（用户要的横排），下面一条细线隔开表单。
    标志是主应用侧边栏同一张（logo 里的房子 + 叶子，米色底），两个主题都不变 */
-.head{display:flex;align-items:center;gap:14px;padding-bottom:20px;margin-bottom:22px;
+.head{display:flex;align-items:center;gap:18px;padding-bottom:26px;margin-bottom:28px;
       border-bottom:1px solid var(--card-line)}
-.logo{flex:0 0 52px;width:52px;height:52px;border-radius:12px;box-shadow:0 0 0 1px var(--card-line)}
-h1{font-size:17px;font-weight:600;line-height:1.3;margin:0 0 3px;text-wrap:balance}
-p.sub{margin:0;font-size:13px;color:var(--ink-3)}
-label{display:block;font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:6px}
-input,select{width:100%;height:40px;padding:0 12px;font-size:16px;border:1px solid var(--field-line);
-  border-radius:8px;background:var(--field);color:var(--ink);font-family:inherit}
+.logo{flex:0 0 68px;width:68px;height:68px;border-radius:15px;box-shadow:0 0 0 1px var(--card-line)}
+h1{font-size:21px;font-weight:650;line-height:1.25;margin:0 0 5px;letter-spacing:-.015em;text-wrap:balance}
+p.sub{margin:0;font-size:14.5px;color:var(--ink-3)}
+label{display:block;font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:7px}
+input,select{width:100%;height:46px;padding:0 14px;font-size:16px;border:1px solid var(--field-line);
+  border-radius:10px;background:var(--field);color:var(--ink);font-family:inherit}
 select{margin-bottom:16px}
 input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);
   outline-offset:1px;border-color:var(--accent)}
-button{width:100%;height:40px;margin-top:18px;font-size:14px;font-weight:600;color:var(--accent-on);
-       background:var(--accent-fill);border:1px solid var(--accent-fill);border-radius:8px;cursor:pointer;font-family:inherit}
+button{width:100%;height:48px;margin-top:24px;font-size:15.5px;font-weight:600;color:var(--accent-on);
+       background:var(--accent-fill);border:1px solid var(--accent-fill);border-radius:10px;cursor:pointer;font-family:inherit}
 button:hover:not(:disabled){filter:brightness(1.1)}
 button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
 button:disabled{opacity:.6;cursor:default}
 .err{margin-top:10px;font-size:13px;color:var(--no);min-height:1.2em}
 .err:empty{margin:0;min-height:0}   /* 没出错时不占地方，卡片上下留白才对称 */
 /* 三种进入方式的切换（账号登录 / 注册 / 口令）：一条分段控件，选中的那段是白底 */
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;margin-bottom:20px;
-  border:1px solid var(--card-line);border-radius:9px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.tabs button{margin:0;height:32px;font-size:13px;font-weight:500;color:var(--ink-2);background:transparent;
-  border:1px solid transparent;border-radius:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:4px;margin-bottom:26px;
+  border:1px solid var(--card-line);border-radius:11px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.tabs button{margin:0;height:38px;font-size:14.5px;font-weight:500;color:var(--ink-2);background:transparent;
+  border:1px solid transparent;border-radius:8px}
 .tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);font-weight:600;
   border-color:var(--card-line);box-shadow:var(--sh)}
 .tabs button:hover:not([aria-selected="true"]){filter:none;color:var(--ink)}
-.f + .f{margin-top:14px}
-.hint{margin:6px 0 0;font-size:12px;color:var(--ink-3);line-height:1.45}
-.note{margin:14px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.5}
-.lead{margin:0 0 16px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+.f + .f{margin-top:18px}
+.hint{margin:7px 0 0;font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.note{margin:16px 0 0;font-size:13.5px;color:var(--ink-3);line-height:1.5}
+.lead{margin:0 0 20px;font-size:14.5px;color:var(--ink-2);line-height:1.5}
 .link{display:block;width:auto;height:auto;margin:14px auto 0;padding:2px 6px;background:none;border:0;
   color:var(--accent);font-size:13px;font-weight:500}
 [hidden]{display:none!important}
-.copy{margin:0;font-size:12px;color:var(--ink-3);text-align:center}
+.copy{margin:0;font-size:13px;color:var(--ink-3);text-align:center}
+/* 手机：卡片内边距和标志收一点，不然一屏放不下注册那一栏 */
+@media (max-width:520px){
+  .card{padding:26px 22px 28px;border-radius:14px}
+  .head{gap:14px;padding-bottom:20px;margin-bottom:22px}
+  .logo{flex-basis:54px;width:54px;height:54px;border-radius:12px}
+  h1{font-size:18px}
+  p.sub{font-size:13.5px}
+}
 </style></head><body>
 <div class="card">
   <div class="head">
@@ -319,9 +327,6 @@ button:disabled{opacity:.6;cursor:default}
   </form>
 
   <form data-pane="reg" id="freg" hidden>
-    <div class="f"><label for="ri">Invite code</label>
-      <input id="ri" type="password" autocomplete="off">
-      <p class="hint">Ask your supervisor for the invite code.</p></div>
     <div class="f"><label for="ru">Username</label>
       <input id="ru" autocomplete="username" autocapitalize="none" spellcheck="false">
       <p class="hint">2–32 letters or digits, no spaces. You sign in with this.</p></div>
@@ -332,6 +337,9 @@ button:disabled{opacity:.6;cursor:default}
       <p class="hint">At least 6 characters.</p></div>
     <div class="f"><label for="rp2">Confirm password</label>
       <input id="rp2" type="password" autocomplete="new-password"></div>
+    <div class="f"><label for="ri">Invite code</label>
+      <input id="ri" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <p class="hint">Ask your supervisor for the invite code.</p></div>
     <button type="submit">Create account</button>
     <div class="err"></div>
     <p class="note">New accounts can view records. An administrator can give you more access.</p>
@@ -872,12 +880,14 @@ async function apiAccountLogin(env, body, secure) {
 }
 
 /* POST /api/register {invite, username, name, password}
-   邀请码 = 现有任一个口令（观察者 / QC / 管理员）：员工本来就知道，外人拿到网址也注册不了。
+   邀请码是单独一个（wrangler.toml 的 QC_INVITE_CODE，用户 2026-11-21 定为 gj668），
+   不再拿口令当邀请码。不分大小写、去掉首尾空格 —— 手机输入法常把首字母自动大写。
+   没配这个变量就是「暂停注册」，谁也注册不了。
    新账号一律观察者，注册完直接登录。 */
 async function apiRegister(env, body, secure) {
-  const inv = String(body.invite ?? "");
-  const codes = [env.QC_VIEWER_PASSCODE, env.QC_PASSCODE, env.QC_ADMIN_PASSCODE].filter(Boolean);
-  if (!inv || !codes.some((c) => safeEqual(inv, c))) return json({ error: "bad_invite" }, 403);
+  const inv = String(body.invite ?? "").trim().toLowerCase();
+  const code = String(env.QC_INVITE_CODE || "").trim().toLowerCase();
+  if (!code || !inv || !safeEqual(inv, code)) return json({ error: "bad_invite" }, 403);
   const username = String(body.username || "").trim();
   const name = String(body.name || "").trim();
   const pw = String(body.password || "");
