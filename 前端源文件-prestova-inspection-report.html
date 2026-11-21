@@ -7660,7 +7660,7 @@ function iqcPaintStdHints(){
     const r=s && s.it[h.dataset.sh];
     h.hidden=!r;
     h.textContent = r ? tr("技术要求：")+tr(r[1]) : "";
-    h.title = r ? s.no+" "+tr(r[0]) : "";
+    h.title = r ? s.no+" "+r[0] : "";   /* 参考条款不翻（用户 2026-11-21） */
   });
 }
 function iqcPaintItems(){
@@ -13781,11 +13781,18 @@ document.addEventListener("click",e=>{
 });
 /* 日期框点哪儿都弹日期选择（用户 2026-11-21：原来只有点右边那个小日历图标才弹，太难点）。
    全页一处挂在 document 上，各板块 36 个日期框不用一个个改；只读 / 禁用的不弹。
-   showPicker 要求是用户点击触发的，这里正是；老浏览器没有就照旧。 */
-document.addEventListener("click",e=>{
+   用 mousedown + preventDefault：不让光标进到「年 / 月 / 日」数字段里（用户：一点就选中
+   2026 去改数字，跟旁边的下拉框不一样），只弹日历。键盘 Tab 进去照样能直接打字。
+   只管**鼠标**：手机点日期框系统本来就弹选择器，触屏之后补发的那个 mousedown 不拦，
+   不然安卓上会弹两次——靠紧挨着的 pointerdown 记下是不是鼠标。 */
+let PT_LAST="";
+document.addEventListener("pointerdown",e=>{ PT_LAST=e.pointerType||""; },true);
+document.addEventListener("mousedown",e=>{
   const el=e.target;
+  if(e.button!==0 || PT_LAST!=="mouse") return;
   if(!(el instanceof HTMLInputElement) || !/^(date|month|week|time|datetime-local)$/.test(el.type)) return;
   if(el.readOnly || el.disabled || typeof el.showPicker!=="function") return;
+  e.preventDefault();
   try{ el.showPicker(); }catch(err){}
 });
 $("#snshade").addEventListener("click",()=>sideOpen(false));
@@ -16617,7 +16624,7 @@ const I18N_ID={
   "两项都超标": "Keduanya melebihi",
   "条未判定（PHRR / THR 没填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
   "条的燃烧时间读不出分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",
-  /* 来料检验依据：标准名称 / 参考条款 / 技术要求（用户 2026-11-21：印尼语下没翻过去）。
+  /* 来料检验依据：标准名称 / 技术要求（参考条款不翻，用户 2026-11-21；用户 2026-11-21：印尼语下没翻过去）。
      改了 IQC_STDS 里的文字要同步改这里，原文对不上就会退回中文 */
   "合格证质量检验标准": "Standar Inspeksi Mutu Label Lulus QC",
   "警示标质量检验标准": "Standar Inspeksi Mutu Label Peringatan",
@@ -16649,32 +16656,6 @@ const I18N_ID={
   "乳胶质量检验标准": "Standar Inspeksi Mutu Lateks",
   "棕麻类质量检验标准": "Standar Inspeksi Mutu Sabut Kelapa & Serat Rami",
   "热熔胶质量检验标准": "Standar Inspeksi Mutu Lem Hot Melt",
-  "尺寸 / GB/T 22848-2009": "Ukuran / GB/T 22848-2009",
-  "外观 / QB/T 1952.2-2011": "Tampilan / QB/T 1952.2-2011",
-  "异味": "Bau",
-  "尺寸 / GB/T 4743-1995": "Ukuran / GB/T 4743-1995",
-  "克重 / GB/T 6343-2009": "Gramasi / GB/T 6343-2009",
-  "外观 / GB/T 3920-2008": "Tampilan / GB/T 3920-2008",
-  "表面质量 / GB/T 6342-1996": "Kualitas Permukaan / GB/T 6342-1996",
-  "克重偏差 / GB/T 4669-2008": "Deviasi Gramasi / GB/T 4669-2008",
-  "产品重量": "Berat Produk",
-  "氧指数 / GB/T 5454-1997": "Indeks Oksigen / GB/T 5454-1997",
-  "成分检测（含水率）": "Uji Komposisi (Kadar Air)",
-  "气味检测": "Uji Bau",
-  "布面质量": "Kualitas Permukaan Kain",
-  "产品尺寸": "Ukuran Produk",
-  "产品外观 / GB 250-2008": "Tampilan Produk / GB 250-2008",
-  "内空尺寸": "Ukuran Dalam",
-  "含水率": "Kadar Air",
-  "外观要求": "Persyaratan Tampilan",
-  "重量偏差及要求": "Deviasi & Persyaratan Berat",
-  "钢线线径 / 不圆度": "Diameter Kawat Baja / Ketidakbulatan",
-  "表面质量": "Kualitas Permukaan",
-  "尺寸（厚度）": "Ukuran (Ketebalan)",
-  "克重偏差": "Deviasi Gramasi",
-  "极限耗氧量 / GB/T 5454-1997": "Indeks Oksigen Batas / GB/T 5454-1997",
-  "尺寸偏差": "Deviasi Ukuran",
-  "回潮率": "Regain Kelembapan",
   "长 ±1mm；宽 ±1mm": "Panjang ±1mm; lebar ±1mm",
   "字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印": "Huruf, bahan, versi dan isi sesuai persyaratan proses; tidak kusut, rusak, atau kotor; tidak salah cetak atau kurang cetak",
   "表面光滑，无褶皱、破损、污渍杂质": "Permukaan halus, tidak kusut, rusak, kotor atau ada kotoran",
