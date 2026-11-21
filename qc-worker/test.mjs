@@ -959,6 +959,63 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   ok("改令牌里的用户 id → 401（签名不对）", r.status === 401);
 }
 
+console.log("\n— 主管理员 —");
+{
+  const envO = { ...env, QC_ADMIN_PASSCODE: "boss5555", QC_INVITE_CODE: "gj668", QC_OWNER: "Owner1" };
+  const call = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envO);
+  const post = (path, body, ck) => call(path, { method: "POST",
+    headers: { "content-type": "application/json", ...(ck ? { cookie: ck } : {}) }, body: JSON.stringify(body) });
+  const ckOf = (r) => ((r.headers.getSetCookie ? r.headers.getSetCookie() : []).find((c) => c.startsWith("qc_session=")) || "").split(";")[0];
+  const reg = async (u) => ckOf(await post("/api/register", { invite: "gj668", username: u, name: u, password: "pass" + u }));
+  const ownerCk = await reg("owner1"), a2Ck = await reg("admin2"), q3Ck = await reg("qc3");
+  const boss = ckOf(await post("/api/login", { passcode: "boss5555", role: "admin" }));
+  const list = async (ck) => (await (await call("/api/users", { headers: { cookie: ck } })).json());
+  let L = await list(boss);
+  const id = (u) => L.users.find((x) => x.username === u).id;
+  ok("列表标出主管理员（用户名不分大小写）", L.ownerSet && L.users.find((x) => x.username === "owner1").owner === true);
+  ok("  口令管理员不是主管理员", L.meOwner === false);
+  /* 先用口令管理员把 owner1 升成管理员 —— 规则 ② 下口令管理员不能任免管理员 */
+  let r = await post("/api/users/" + id("owner1"), { role: "admin" }, boss);
+  ok("口令管理员不能动主管理员 → 403 owner", r.status === 403 && (await r.json()).error === "owner");
+  /* 测试库里直接把 owner1 设成管理员（线上是 manianwei 本来就是管理员） */
+  db.prepare("UPDATE users SET role='admin' WHERE username='owner1'").run();
+  r = await post("/api/users/" + id("admin2"), { role: "admin" }, boss);
+  ok("口令管理员不能把人设成管理员 → 403 owner_only", r.status === 403 && (await r.json()).error === "owner_only");
+  r = await post("/api/users/" + id("admin2"), { role: "admin" }, ownerCk);
+  ok("主管理员能把人设成管理员", r.status === 200);
+  L = await list(ownerCk);
+  ok("  主管理员看列表时 meOwner=true", L.meOwner === true);
+  const a2 = ckOf(await post("/api/login", { username: "admin2", password: "passadmin2" }));
+  r = await post("/api/users/" + id("owner1"), { disabled: true }, a2);
+  ok("别的管理员停用主管理员 → 403 owner", r.status === 403);
+  r = await post("/api/users/" + id("owner1"), { role: "qc" }, a2);
+  ok("别的管理员降级主管理员 → 403", r.status === 403);
+  r = await post("/api/users/" + id("owner1") + "/reset", {}, a2);
+  ok("别的管理员重置主管理员密码 → 403", r.status === 403);
+  r = await post("/api/users/" + id("owner1") + "/reset", {}, boss);
+  ok("口令管理员也重置不了主管理员", r.status === 403);
+  r = await post("/api/users/" + id("qc3"), { role: "admin" }, a2);
+  ok("别的管理员不能提拔管理员", r.status === 403 && (await r.json()).error === "owner_only");
+  r = await post("/api/users/" + id("qc3"), { role: "viewer" }, a2);
+  ok("别的管理员能在检验员 / 观察者之间调整普通账号", r.status === 200);
+  r = await post("/api/users/" + id("qc3"), { disabled: true }, a2);
+  ok("  也能停用普通账号", r.status === 200);
+  r = await post("/api/users/" + id("qc3") + "/reset", {}, a2);
+  ok("  也能重置普通账号密码", r.status === 200);
+  r = await post("/api/users/" + id("admin2"), { disabled: true }, boss);
+  ok("口令管理员不能停用管理员账号", r.status === 403);
+  r = await post("/api/users/" + id("admin2") + "/reset", {}, boss);
+  ok("口令管理员不能重置管理员密码", r.status === 403);
+  r = await post("/api/users/" + id("admin2"), { role: "qc" }, ownerCk);
+  ok("主管理员能撤掉管理员", r.status === 200);
+  r = await post("/api/users/" + id("owner1"), { role: "qc" }, ownerCk);
+  ok("主管理员也不能把自己降级（self）", r.status === 400);
+  /* 没配 QC_OWNER：回到原来管理员之间都能改 */
+  r = await worker.fetch(new Request("https://qc.example.com/api/users/" + id("qc3"), { method: "POST",
+    headers: { "content-type": "application/json", cookie: boss }, body: JSON.stringify({ role: "admin" }) }), { ...envO, QC_OWNER: "" });
+  ok("没配主管理员时口令管理员照旧能任免", r.status === 200);
+}
+
 console.log("\n— 用 Google 登录 —");
 {
   const envG = { ...env, QC_INVITE_CODE: "gj668", GOOGLE_CLIENT_ID: "cid.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "gsecret" };

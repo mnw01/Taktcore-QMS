@@ -3599,7 +3599,8 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-lang{flex:0 0 auto;width:auto;margin-left:auto;padding:0 9px;display:flex;align-items:center;gap:6px;
   font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap}
 /* 名字那行右边：修改密码 / 退出登录两个小图标 */
-#sidenav .sn-me{padding-right:4px}
+/* 头像中心对齐上面菜单图标、姓名对齐菜单文字（原来整行偏右 3px，用户 2026-11-21 指出） */
+#sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
 #sidenav .sn-me .sn-meb{flex:0 0 28px;width:28px;height:28px}
 #sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
 /* 收起成 64 宽：语言按钮只留图标；名字那行改成竖排（头像、钥匙、退出一个一行），退出不会被裁掉 */
@@ -13443,7 +13444,7 @@ $("#logout").addEventListener("click",async()=>{
    权限在 worker.js（/api/users* 只认管理员、/api/password 只认个人账号），
    这里只管不把入口摆给不该看的人（入口在侧边栏「系统」那组，见 sideRender）。 */
 const ROLE_ZH={viewer:"观察者", qc:"检验员 QC", admin:"管理员"};
-let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null;
+let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null, ACCT_META={ownerSet:false, meOwner:false};
 async function acctApi(path, body){
   const r=await fetch(path, body===undefined ? {credentials:"same-origin"} :
     {method:"POST", credentials:"same-origin", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
@@ -13521,7 +13522,16 @@ async function acctUsers(){
   if(!res){ b.innerHTML='<p class="ac-err">'+esc(tr("需要联网才能管理用户。"))+'</p>'; return; }
   if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(tr("读不到用户列表。"))+'</p>'; return; }
   ACCT_USERS=res.j.users||[];
+  ACCT_META={ownerSet:!!res.j.ownerSet, meOwner:!!res.j.meOwner};
   acctPaintUsers();
+}
+/* 服务端拒绝时说清楚原因；没响应才是网络问题 */
+function acctErr(res){
+  const e=res && res.j && res.j.error;
+  if(e==="owner") return tr("主管理员只有他自己能修改");
+  if(e==="owner_only") return tr("只有主管理员能调整管理员");
+  if(e==="self") return tr("不能改自己的角色");
+  return tr("没保存上，检查网络后再试。");
 }
 function acctFmt(t){
   if(!t) return "—";
@@ -13533,19 +13543,26 @@ function acctPaintUsers(){
   const me=WHO ? WHO.username.toLowerCase() : "";
   const rows=ACCT_USERS.map(u=>{
     const self=String(u.username).toLowerCase()===me;
-    const opts=["viewer","qc","admin"].map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+esc(tr(ROLE_ZH[r]))+'</option>').join("");
+    /* 主管理员（服务端规则，这里只管按钮摆不摆）：主管理员那一行只有他自己能动；
+       管理员的任免、停用、重置只有主管理员能做 —— 别的管理员看到的是锁着的 */
+    const guard=ACCT_META.ownerSet && !ACCT_META.meOwner;
+    const locked=self || (guard && (u.owner || u.role==="admin"));
+    const lockTip=self ? tr("不能改自己的角色") : u.owner ? tr("主管理员只有他自己能修改") : tr("只有主管理员能调整管理员");
+    const roles=(guard && u.role!=="admin") ? ["viewer","qc"] : ["viewer","qc","admin"];
+    const opts=roles.map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+esc(tr(ROLE_ZH[r]))+'</option>').join("");
     return '<tr data-uid="'+esc(u.id)+'"'+(u.disabled?' class="off"':'')+'>'+
       '<td class="nm"><b>'+esc(u.name||"—")+'</b>'+
+        (u.owner?'<span class="ac-chip me">'+esc(tr("主管理员"))+'</span>':'')+
         (self?'<span class="ac-chip me">'+esc(tr("你"))+'</span>':'')+
         (u.disabled?'<span class="ac-chip off">'+esc(tr("已停用"))+'</span>':'')+
         (u.must_change?'<span class="ac-chip pw">'+esc(tr("待改密码"))+'</span>':'')+
         (u.google?'<span class="ac-chip pw">Google</span>':'')+
         '<small>'+esc(u.username)+(u.email?' · '+esc(u.email):'')+'</small></td>'+
-      '<td><select data-acrole aria-label="'+esc(tr("角色"))+'"'+(self?' disabled title="'+esc(tr("不能改自己的角色"))+'"':'')+'>'+opts+'</select>'+
+      '<td><select data-acrole aria-label="'+esc(tr("角色"))+'"'+(locked?' disabled title="'+esc(lockTip)+'"':'')+'>'+opts+'</select>'+
         '<span class="ac-saved" hidden>'+esc(tr("已保存"))+'</span></td>'+
       '<td class="tm">'+acctFmt(u.last_seen)+'</td>'+
       '<td class="tm">'+acctFmt(u.created_at)+'</td>'+
-      '<td class="ops">'+(self ? '' :
+      '<td class="ops">'+(locked ? '' :
         '<button type="button" class="ac-lnk" data-acreset>'+esc(tr("重置密码"))+'</button>'+
         '<button type="button" class="ac-lnk'+(u.disabled?'':' danger')+'" data-acoff>'+esc(tr(u.disabled?"启用":"停用"))+'</button>')+
       '</td></tr>';
@@ -13563,10 +13580,10 @@ $("#acbody").addEventListener("change",async e=>{
   const s=e.target.closest("[data-acrole]"); if(!s) return;
   const row=s.closest("tr"), u=ACCT_USERS.find(x=>x.id===row.dataset.uid); if(!u) return;
   const prev=u.role; s.disabled=true;
-  let ok=false;
-  try{ ok=(await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value})).r.ok; }catch(x){}
+  let res=null;
+  try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value}); }catch(x){}
   s.disabled=false;
-  if(!ok){ s.value=prev; alert(tr("没保存上，检查网络后再试。")); return; }
+  if(!res || !res.r.ok){ s.value=prev; alert(acctErr(res)); return; }
   u.role=s.value;
   const f=row.querySelector(".ac-saved"); if(f){ f.hidden=false; setTimeout(()=>{ f.hidden=true; },1600); }
 });
@@ -13579,7 +13596,7 @@ $("#acbody").addEventListener("click",async e=>{
     if(!confirm(tr("重置「{n}」的密码？对方现在的登录会失效，要用临时密码重新登录。").replace("{n}",nm))) return;
     rb.disabled=true;
     let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
-    if(!res || !res.r.ok){ rb.disabled=false; alert(tr("没保存上，检查网络后再试。")); return; }
+    if(!res || !res.r.ok){ rb.disabled=false; alert(acctErr(res)); return; }
     ACCT_TEMP={name:nm, temp:res.j.temp}; u.must_change=true;
     acctPaintUsers(); $("#acbody").scrollTop=0;
     return;
@@ -13587,8 +13604,8 @@ $("#acbody").addEventListener("click",async e=>{
   const off=!u.disabled;
   if(off && !confirm(tr("停用「{n}」？对方会马上退出，之后登录不了。随时可以再启用。").replace("{n}",nm))) return;
   ob.disabled=true;
-  let ok=false; try{ ok=(await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off})).r.ok; }catch(x){}
-  if(!ok){ ob.disabled=false; alert(tr("没保存上，检查网络后再试。")); return; }
+  let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off}); }catch(x){}
+  if(!res || !res.r.ok){ ob.disabled=false; alert(acctErr(res)); return; }
   u.disabled=off; acctPaintUsers();
 });
 
@@ -16166,6 +16183,9 @@ const I18N_ID={
   "待改密码": "Harus ganti sandi",
   "角色": "Peran",
   "不能改自己的角色": "Tidak bisa mengubah peran sendiri",
+  "主管理员": "Admin utama",
+  "主管理员只有他自己能修改": "Admin utama hanya bisa diubah oleh dirinya sendiri",
+  "只有主管理员能调整管理员": "Hanya admin utama yang bisa mengatur administrator",
   "重置密码": "Reset kata sandi",
   "启用": "Aktifkan",
   "停用": "Nonaktifkan",
