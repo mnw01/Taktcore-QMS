@@ -402,6 +402,12 @@ input,textarea,button,select{font:inherit;color:inherit}
 #acctwrap td select{height:30px;width:auto;min-width:118px;font-size:13px;padding:0 6px}
 #acctwrap tr.off td{color:var(--ink-3)}
 #acctwrap tr.off td.nm b{text-decoration:line-through}
+#acctwrap tr.ac-offhd td{padding:12px 6px 6px;border-bottom:1px solid var(--hairline)}
+#acctwrap .ac-offtog{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-3);background:transparent;border:0;
+  display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:5px;cursor:pointer}
+#acctwrap .ac-offtog:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#acctwrap .ac-offtog svg{width:12px;height:12px;transition:transform .15s}
+#acctwrap .ac-offtog[aria-expanded="true"] svg{transform:rotate(90deg)}
 #acctwrap .ac-chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;
   vertical-align:1px;border:1px solid currentColor}
 #acctwrap .ac-chip.off{color:var(--fail)}
@@ -10500,7 +10506,7 @@ $("#logout").addEventListener("click",async()=>{
 });
 
 const ROLE_ZH={viewer:"观察者", qc:"检验员 QC", admin:"管理员"};
-let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null, ACCT_META={ownerSet:false, meOwner:false};
+let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null, ACCT_META={ownerSet:false, meOwner:false}, ACCT_SHOW_OFF=false;
 async function acctApi(path, body){
   const r=await fetch(path, body===undefined ? {credentials:"same-origin"} :
     {method:"POST", credentials:"same-origin", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
@@ -10509,7 +10515,7 @@ async function acctApi(path, body){
 }
 function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; $("#acbody").classList.remove("ac-ulist"); ACCT_VIEW=""; ACCT_TEMP=null; }
 function acctOpen(view){
-  ACCT_VIEW=view; ACCT_TEMP=null;
+  ACCT_VIEW=view; ACCT_TEMP=null; ACCT_SHOW_OFF=false;
   $("#acbody").classList.remove("ac-ulist");
   $("#acctwrap").classList.toggle("wide", view==="users");
   $("#actitle").textContent=tr(view==="users" ? "用户管理" : "修改密码");
@@ -10594,14 +10600,15 @@ function acctFmt(t){
 function acctPaintUsers(){
   if(ACCT_VIEW!=="users") return;
   const me=WHO ? WHO.username.toLowerCase() : "";
-  const rows=ACCT_USERS.map((u,i)=>{
+  const live=ACCT_USERS.filter(u=>!u.disabled), offs=ACCT_USERS.filter(u=>u.disabled);
+  const rowOf=(u,i,hide)=>{
     const self=String(u.username).toLowerCase()===me;
     const guard=ACCT_META.ownerSet && !ACCT_META.meOwner;
     const locked=self || (guard && (u.owner || u.role==="admin"));
     const lockTip=self ? tr("不能改自己的角色") : u.owner ? tr("主管理员只有他自己能修改") : tr("只有主管理员能调整管理员");
     const roles=(guard && u.role!=="admin") ? ["viewer","qc"] : ["viewer","qc","admin"];
     const opts=roles.map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+esc(tr(ROLE_ZH[r]))+'</option>').join("");
-    return '<tr data-uid="'+esc(u.id)+'"'+(u.disabled?' class="off"':'')+'>'+
+    return '<tr data-uid="'+esc(u.id)+'"'+(u.disabled?' class="off"':'')+(hide?' hidden':'')+'>'+
       '<td class="sq">'+(i+1)+'</td>'+
       '<td class="nm"><b>'+esc(u.name||"—")+'</b>'+
         (u.owner?'<span class="ac-chip me">'+esc(tr("主管理员"))+'</span>':'')+
@@ -10618,7 +10625,14 @@ function acctPaintUsers(){
         '<button type="button" class="ac-lnk" data-acreset>'+esc(tr("重置密码"))+'</button>'+
         '<button type="button" class="ac-lnk'+(u.disabled?'':' danger')+'" data-acoff>'+esc(tr(u.disabled?"启用":"停用"))+'</button>')+
       '</td></tr>';
-  }).join("");
+  };
+  const rows=live.map((u,i)=>rowOf(u,i,false)).join("")+
+    (offs.length
+      ? '<tr class="ac-offhd"><td colspan="6"><button type="button" class="ac-offtog" data-acofftog aria-expanded="'+ACCT_SHOW_OFF+'">'+
+          '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+          esc(tr("已停用（{n}）").replace("{n}",offs.length))+'</button></td></tr>'+
+        offs.map((u,i)=>rowOf(u,live.length+i,!ACCT_SHOW_OFF)).join("")
+      : '');
   const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
     esc(tr("把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。"))+'</div>' : '';
   const body=$("#acbody"), old=body.querySelector(".ac-tw");
@@ -10645,6 +10659,7 @@ $("#acbody").addEventListener("change",async e=>{
   const f=row.querySelector(".ac-saved"); if(f){ f.hidden=false; setTimeout(()=>{ f.hidden=true; },1600); }
 });
 $("#acbody").addEventListener("click",async e=>{
+  if(e.target.closest("[data-acofftog]")){ ACCT_SHOW_OFF=!ACCT_SHOW_OFF; acctPaintUsers(); return; }
   const rb=e.target.closest("[data-acreset]"), ob=e.target.closest("[data-acoff]");
   if(!rb && !ob) return;
   const u=ACCT_USERS.find(x=>x.id===e.target.closest("tr").dataset.uid); if(!u) return;
@@ -12420,6 +12435,7 @@ const I18N_ID={
   "读不到用户列表。": "Daftar pengguna tidak bisa dibaca.",
   "你": "Anda",
   "已停用": "Nonaktif",
+  "已停用（{n}）": "Nonaktif ({n})",
   "待改密码": "Harus ganti sandi",
   "角色": "Peran",
   "不能改自己的角色": "Tidak bisa mengubah peran sendiri",
