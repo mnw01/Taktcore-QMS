@@ -57,7 +57,9 @@ const PHOTOS = {
 
 const env = {
   DB, PHOTOS,
-  QC_PASSCODE: "test1234",
+  /* 检验员 / 管理员共用口令 2026-11-23 起取消；本机只留观察者口令。
+     driver.js 自动登录用下面启动时建的管理员账号 harness / test1234 */
+  QC_VIEWER_PASSCODE: "look1234",
   QC_INVITE_CODE: "gj668",
   QC_OWNER: "nianwei",
   /* 只为了让本机登录页露出 Google 按钮；密钥是假的，真点了换令牌会失败 */
@@ -71,6 +73,16 @@ const env = {
    driver script also runs on the Worker-generated passcode page. Nothing here
    exists in the deployed Worker. */
 const TEST_JS = readFileSync("./driver.js");
+
+/* 启动时建一个管理员账号给 driver.js 自动登录（库是内存的，每次启动都是空的） */
+{
+  const reg = await worker.fetch(new Request("http://localhost:" + PORT + "/api/register", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ invite: env.QC_INVITE_CODE, username: "harness", name: "Harness Admin", password: "test1234" }),
+  }), env);
+  db.exec("UPDATE users SET role='admin' WHERE username='harness'");
+  console.log("harness admin account:", reg.status);
+}
 
 createServer(async (req, res) => {
   if (req.url.split("?")[0] === "/__test.js") {

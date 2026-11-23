@@ -13,7 +13,7 @@
     fetch("/api/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ passcode: "test1234" }),
+      body: JSON.stringify({ username: "harness", password: "test1234" }),
     }).then((r) => {
       if (r.ok) location.replace("/" + location.search);
       else beacon("phase=" + phase + "&FAIL=login-" + r.status);

@@ -6,21 +6,23 @@
  * `updated_at`, which is what a per-container form actually wants — two people
  * rarely edit the same container, and when they do the later save should stand.
  *
- * ── 两个口令 / 两个角色 ──────────────────────────────────────────────
- * QC_PASSCODE        → role "qc"     现场检验员
- * QC_ADMIN_PASSCODE  → role "admin"  管理员
+ * ── 共用口令：只剩观察者（2026-11-23）────────────────────────────────
+ * 原来 QC_PASSCODE（检验员）、QC_ADMIN_PASSCODE（管理员）、QC_VIEWER_PASSCODE（观察者）
+ * 三个共用口令。用户 2026-11-23：「把共用口令全部踢出去，删除 QC 和管理员共享口令登录，
+ * 只保留一个观察者，并修改密码」。现在：
+ *   · 检验员、管理员只能用个人账号（用户名密码 / Google）登录；QC / 管理员口令一律 401，
+ *     那两个 secret 已经不读了，可以从 Cloudflare 删掉。
+ *   · 以前用 QC / 管理员口令登进来的会话，令牌一律不认（下一个请求 401，页面回登录页）。
+ *   · 观察者口令保留。观察者会话的签名把**当前观察者口令**也算进去：改了口令，
+ *     所有旧的观察者会话自动失效，不用另外踢人。
  *
- * 角色写进那张 HMAC 签名的 cookie 里，**客户端伪造不了**，所以这不是"前端藏
- * 个按钮"的把戏：qc 角色发来的删除请求、写基础资料/标准表的请求，服务端这一层
- * 直接 403。前端也按角色藏按钮，但那只是不碍眼，真正的闸门在这里。
- *
- * 没配 QC_ADMIN_PASSCODE 时，QC_PASSCODE 仍然给 admin —— 这样这一版部署上去
- * 不会在管理员口令还没设好之前先把所有人锁在门外。
+ * 角色写进那张 HMAC 签名的 cookie 里（个人账号是每次现查），**客户端伪造不了**：
+ * qc 角色发来的删除请求、写基础资料/标准表的请求，服务端这一层直接 403。
+ * 前端也按角色藏按钮，但那只是不碍眼，真正的闸门在这里。
  *
  * ── 个人账号（2026-11-21）──────────────────────────────────────────
  * 用户名 + 密码（或 Google 账号）。凭邀请码 QC_INVITE_CODE 自己注册，默认检验员 QC；管理员在
- * 「用户管理」里改角色、停用、重置密码。共用口令照旧能登，两套并行，哪天关口令
- * 由用户决定。账号会话的令牌里只带用户 id 和密码版本号，**角色每次现查**
+ * 「用户管理」里改角色、停用、重置密码。账号会话的令牌里只带用户 id 和密码版本号，**角色每次现查**
  * （USER_CACHE 缓存 30 秒），所以改角色 / 停用不用等对方重登。
  * 每条记录的 created_by / updated_by 由这里按会话写，见 apiPutReport。
  */
@@ -77,10 +79,16 @@ async function sign(secret, msg) {
    漏了这处，结果令牌发得出去、下一个请求验签就被打回，整个角色静默失效。 */
 const ROLES = new Set(["qc", "admin", "viewer"]);
 
+/* 观察者口令会话的签名密钥：Cookie 密钥 + 当前观察者口令。改了口令 = 换了密钥，
+   旧的观察者会话一个都验不过，不用另外踢人。 */
+const viewerKey = (env) => `${env.QC_COOKIE_SECRET}|viewer|${env.QC_VIEWER_PASSCODE}`;
+
+/* 共用口令会话的令牌：只剩观察者一种（QC / 管理员口令 2026-11-23 取消） */
 async function makeToken(env, role) {
+  if (role !== "viewer") throw new Error("shared passcode sessions are viewer-only");
   const exp = String(Date.now() + TTL_MS);
   const msg = `${exp}.${role}`;
-  return `${msg}.${await sign(env.QC_COOKIE_SECRET, msg)}`;
+  return `${msg}.${await sign(viewerKey(env), msg)}`;
 }
 
 /* 个人账号的令牌：第二段是 `u~<用户 id>~<密码版本>`，不带角色 —— 角色每次现查。
@@ -107,8 +115,14 @@ async function tokenAuth(env, token, ctx) {
   const [exp, who] = parts;
   if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
   if (!ROLES.has(who) && !/^u~[0-9a-f]{16}~\d+$/.test(who)) return null;
+  if (ROLES.has(who)) {
+    /* 共用口令会话：只认观察者，而且要跟当前观察者口令对得上。
+       以前 QC / 管理员口令登进来的会话（who = qc / admin）一律不认 —— 2026-11-23 起全部踢出去。 */
+    if (who !== "viewer" || !env.QC_VIEWER_PASSCODE) return null;
+    if (!safeEqual(sig, await sign(viewerKey(env), msg))) return null;
+    return { role: who, who: "@" + who, user: null };
+  }
   if (!safeEqual(sig, await sign(env.QC_COOKIE_SECRET, msg))) return null;
-  if (ROLES.has(who)) return { role: who, who: "@" + who, user: null };
   const [, id, ver] = who.split("~");
   const u = await userById(env, id);
   if (!u || u.disabled || Number(u.ver) !== Number(ver) || !ROLES.has(u.role)) return null;
@@ -483,7 +497,7 @@ body:not([data-google="1"]) .gwrap{display:none}
     <div class="foot">
       <span>New here? <button type="button" class="lnk" data-tab="reg">Create an account</button></span>
       <span>Forgot your password? Ask an administrator to reset it.</span>
-      <span>Shared device? <button type="button" class="lnk" data-tab="pc">Sign in with a Passcode</button></span>
+      <span>View only? <button type="button" class="lnk" data-tab="pc">Sign in with the Viewer Passcode</button></span>
     </div>
   </form>
 
@@ -512,14 +526,8 @@ body:not([data-google="1"]) .gwrap{display:none}
   </form>
 
   <form data-pane="pc" id="f" hidden>
-    <h2>Sign in with a Passcode</h2>
-    <p class="sub2">The shared passcode for your role.</p>
-    <label for="r">Role</label>
-    <select id="r" name="r">
-      <option value="qc">QC Inspector</option>
-      <option value="viewer">Viewer</option>
-      <option value="admin">Administrator</option>
-    </select>
+    <h2>Viewer Passcode</h2>
+    <p class="sub2">Read-only access. Ask an administrator for the passcode.</p>
     <label for="p">Passcode</label>
     <input id="p" name="p" type="password" autocomplete="current-password">
     <button type="submit">Enter</button>
@@ -590,8 +598,11 @@ const DICT={
   "New here?":["还没有账号？","Belum punya akun?"],
   "Create an account":["注册账号","Buat akun"],
   "Forgot your password? Ask an administrator to reset it.":["忘记密码？请联系管理员重置。","Lupa kata sandi? Minta administrator untuk meresetnya."],
-  "Shared device?":["共用设备？","Perangkat bersama?"],
-  "Sign in with a Passcode":["用口令登录","Masuk dengan kode akses"],
+  "View only?":["只看不改？","Hanya melihat?"],
+  "Sign in with the Viewer Passcode":["用观察者口令登录","Masuk dengan kode akses pengamat"],
+  "Viewer Passcode":["观察者口令","Kode akses pengamat"],
+  "Read-only access. Ask an administrator for the passcode.":["只能查看，不能修改。口令向管理员要。","Hanya bisa melihat. Minta kode akses ke administrator."],
+  "Wrong passcode.":["口令不对。","Kode akses salah."],
   "Create your account":["注册账号","Buat akun Anda"],
   "You'll need the invite code from your supervisor.":["需要向主管索取邀请码。","Anda memerlukan kode undangan dari atasan."],
   "or create a username and password":["或设置用户名和密码","atau buat nama pengguna dan kata sandi"],
@@ -603,8 +614,6 @@ const DICT={
   "Create account":["注册","Buat akun"],
   "New accounts start as QC Inspector. An administrator can change your role.":["新账号默认是检验员 QC，管理员可以修改角色。","Akun baru otomatis menjadi Inspektur QC. Administrator dapat mengubah peran Anda."],
   "Already have an account?":["已有账号？","Sudah punya akun?"],
-  "The shared passcode for your role.":["输入你所属角色的共用口令。","Kode akses bersama untuk peran Anda."],
-  "Role":["角色","Peran"],
   "QC Inspector":["检验员 QC","Inspektur QC"],
   "Viewer":["观察者","Pengamat"],
   "Administrator":["管理员","Administrator"],
@@ -635,7 +644,6 @@ const DICT={
   "Password must be at least 6 characters.":["密码至少 6 位。","Kata sandi minimal 6 karakter."],
   "Could not create the account.":["注册失败。","Gagal membuat akun."],
   "Too many attempts. Wait a moment.":["尝试次数太多，请稍后再试。","Terlalu banyak percobaan. Tunggu sebentar."],
-  "Wrong passcode for the selected role.":["所选角色的口令不对。","Kode akses untuk peran ini salah."],
   "Current password is wrong.":["当前密码不对。","Kata sandi saat ini salah."],
   "New password must be at least 6 characters.":["新密码至少 6 位。","Kata sandi baru minimal 6 karakter."],
   "Could not change the password.":["修改密码失败。","Gagal mengganti kata sandi."],
@@ -742,9 +750,9 @@ wire($("#freg"), async()=>{
            bad_password:t("Password must be at least 6 characters.")})[j.error] || t("Could not create the account.");
 });
 wire($("#f"), async()=>{
-  const {r}=await post("/api/login",{passcode:v("p"),role:v("r")});
+  const {r}=await post("/api/login",{passcode:v("p"),role:"viewer"});
   if(r.ok){ location.replace("/"); return ""; }
-  return r.status===429 ? t("Too many attempts. Wait a moment.") : t("Wrong passcode for the selected role.");
+  return r.status===429 ? t("Too many attempts. Wait a moment.") : t("Wrong passcode.");
 });
 wire($("#fchg"), async()=>{
   if(v("cn")!==v("cn2")) return t("The two passwords don't match.");
@@ -1638,9 +1646,9 @@ export default {
     const p = url.pathname;
     const secure = url.protocol === "https:";
 
-    if (!env.QC_PASSCODE || !env.QC_COOKIE_SECRET) {
+    if (!env.QC_COOKIE_SECRET) {
       return json({ error: "server_not_configured",
-                    hint: "set QC_PASSCODE and QC_COOKIE_SECRET as Worker secrets" }, 500);
+                    hint: "set QC_COOKIE_SECRET as a Worker secret" }, 500);
     }
 
     /* 缓存脚本不需要会话：里面没有任何数据，而浏览器后台检查它有没有更新时，
@@ -1678,34 +1686,13 @@ export default {
       try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
       /* 带 username 的是个人账号登录，否则是原来的口令登录 */
       if (body && body.username != null) return apiAccountLogin(env, body, secure);
-      const pc = body.passcode ?? "";
-      const want = ROLES.has(body.role) ? body.role : null;
-      const isAdminPc = !!env.QC_ADMIN_PASSCODE && safeEqual(pc, env.QC_ADMIN_PASSCODE);
-      const isQcPc = safeEqual(pc, env.QC_PASSCODE);
-      const isViewerPc = !!env.QC_VIEWER_PASSCODE && safeEqual(pc, env.QC_VIEWER_PASSCODE);
-
-      /* 登录页那个下拉**不是**权限，口令才是。下拉只决定"拿哪个口令来比"：
-         **选哪个身份就必须给出那个身份的口令，一一对应，不互相顶替。**
-         唯一的例外是还没配 QC_ADMIN_PASSCODE 的时候，原来那个口令仍然能当
-         管理员用 —— 不然这一版上线到管理员口令设好之间没人进得去。 */
-      let role = null;
-      if (want === "admin") {
-        if (isAdminPc || (!env.QC_ADMIN_PASSCODE && isQcPc)) role = "admin";
-      } else if (want === "qc") {
-        if (isQcPc) role = "qc";
-      } else if (want === "viewer") {
-        /* 观察者有自己的口令，**不回退到 QC 口令** —— 回退的话「只读」就变成
-           「知道 QC 口令的人自愿降级」，防不住任何人：真想写的人不选这个角色
-           就是了。没配 QC_VIEWER_PASSCODE 就谁也进不来，这是想要的行为：
-           免得漏配一个 secret 就等于把全部检验数据对着网址公开。 */
-        if (isViewerPc) role = "viewer";
-      } else {
-        /* 没带 role（老客户端 / 脚本）：按口令自动判。观察者口令排最前，免得
-           跟另外两个撞了之后被判成权限更大的那个。 */
-        if (isViewerPc) role = "viewer";
-        else if (isAdminPc) role = "admin";
-        else if (isQcPc) role = env.QC_ADMIN_PASSCODE ? "qc" : "admin";
-      }
+      /* 共用口令只剩观察者（2026-11-23）。QC / 管理员口令、选了别的角色，一律当口令不对 ——
+         不另给「已停用」之类的提示，免得替猜口令的人确认哪个口令曾经是对的。
+         没配 QC_VIEWER_PASSCODE 就谁也进不来，这是想要的行为：免得漏配一个 secret
+         就等于把全部检验数据对着网址公开。 */
+      const pc = String(body.passcode ?? "");
+      const want = body.role == null || body.role === "" ? "viewer" : body.role;
+      const role = want === "viewer" && !!env.QC_VIEWER_PASSCODE && safeEqual(pc, env.QC_VIEWER_PASSCODE) ? "viewer" : null;
       if (!role) return json({ error: "bad_passcode" }, 401);
       return json({ status: "ok", role }, 200, {},
                   [setCookie(await makeToken(env, role), secure), setRoleCookie(role, secure),

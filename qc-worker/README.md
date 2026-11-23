@@ -8,7 +8,8 @@
 - R2:     `prestova-photos` （APAC，必须从 Cloudflare 后台建才能指定区域，
           命令行的 --location 是 best-effort，实测四次都被放到 ENAM。
           桶的区域建完不可改。）
-- 秘钥:   QC_PASSCODE / QC_ADMIN_PASSCODE / QC_VIEWER_PASSCODE / QC_COOKIE_SECRET
+- 秘钥:   QC_COOKIE_SECRET / QC_VIEWER_PASSCODE（观察者口令）/ GOOGLE_CLIENT_SECRET / QC_AGENT_TOKEN
+          （QC_PASSCODE、QC_ADMIN_PASSCODE 2026-11-23 起不再使用：检验员和管理员只能用个人账号登录）
           （用 wrangler secret 管理，不在代码里，也读不回来 —— 丢了只能重设）
 
 ## 常用命令
@@ -16,7 +17,7 @@
     npm run migrate:list                             # 有无未应用的迁移
     npm run migrate                                  # 应用迁移到线上
     npm test                                         # 后端单元测试（161 项）
-    npx wrangler secret put QC_PASSCODE --name qc    # 改访问口令
+    npx wrangler secret put QC_VIEWER_PASSCODE --name qc    # 改观察者口令（旧的观察者会话会自动失效）
     npx wrangler tail                                # 实时日志
     npx wrangler deploy                              # 手动部署（平时不用，走 CI）
 

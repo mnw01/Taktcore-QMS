@@ -62,6 +62,31 @@ const ok = (name, cond, extra = "") => {
   else { fail++; console.log("  FAIL", name, extra); }
 };
 
+/* 2026-11-23 起检验员 / 管理员没有共用口令了（只剩观察者口令）。测试里要 QC / 管理员会话，
+   就建一个个人账号（用户名 acct… 开头，好在用户列表里认出来排除）、在库里改好角色再登录。 */
+let acctN = 0;
+async function acctCookie(envX, role) {
+  const u = "acct" + (++acctN) + role;
+  const e = { ...envX, QC_INVITE_CODE: "gj668" };
+  const req = (path, body) => worker.fetch(new Request("https://qc.example.com" + path, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), e);
+  const reg = await req("/api/register", { invite: "gj668", username: u, name: u, password: "pass-" + u });
+  if (reg.status !== 200) throw new Error("acctCookie register " + reg.status);
+  db.prepare("UPDATE users SET role=? WHERE username=?").run(role, u);
+  const r = await req("/api/login", { username: u, password: "pass-" + u });
+  const cs = r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie")];
+  const m = cs.map((c) => /qc_session=([^;]+)/.exec(c || "")).find(Boolean);
+  if (!m) throw new Error("acctCookie login " + r.status);
+  return "qc_session=" + m[1];
+}
+/* 按 worker 的格式自己签一张口令会话令牌（模拟以前 QC / 管理员口令登进来、还留在浏览器里的那张） */
+async function oldPasscodeToken(secret, role) {
+  const msg = String(Date.now() + 86400000) + "." + role;
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = Buffer.from(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))).toString("base64url");
+  return "qc_session=" + msg + "." + sig;
+}
+
 console.log("\n— unauthenticated —");
 {
   const r = await hit("/");
@@ -91,10 +116,19 @@ console.log("\n— unauthenticated —");
 console.log("\n— login —");
 let cookie = "";
 {
-  const r = await hit("/api/login", { method: "POST", body: JSON.stringify({ passcode: "test1234" }), headers: { "content-type": "application/json" } });
-  const sc = r.headers.get("set-cookie") || "";
+  /* QC 共用口令已取消（2026-11-23）：口令就算对，也是 401、不发会话 */
+  const old = await hit("/api/login", { method: "POST", body: JSON.stringify({ passcode: "test1234" }), headers: { "content-type": "application/json" } });
+  ok("旧的 QC 共用口令 → 401（已取消）", old.status === 401 && !(old.headers.get("set-cookie") || "").includes("qc_session="));
+  /* 默认会话：一个管理员个人账号（原来这里用 QC 口令，基础 env 没配管理员口令时它兼管理员，
+     后面删除记录等用例靠的就是这层权限） */
+  const eI = { ...env, QC_INVITE_CODE: "gj668" };
+  await worker.fetch(new Request("https://qc.example.com/api/register", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ invite: "gj668", username: "acct-base", name: "acct base", password: "pass-base" }) }), eI);
+  db.prepare("UPDATE users SET role='admin' WHERE username='acct-base'").run();
+  const r = await hit("/api/login", { method: "POST", body: JSON.stringify({ username: "acct-base", password: "pass-base" }), headers: { "content-type": "application/json" } });
+  const sc = (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""]).find((c) => c.startsWith("qc_session=")) || "";
   cookie = sc.split(";")[0];
-  ok("correct passcode → 200", r.status === 200);
+  ok("account login → 200", r.status === 200);
   ok("sets HttpOnly cookie", /HttpOnly/i.test(sc));
   ok("sets SameSite=Lax", /SameSite=Lax/i.test(sc));
   ok("sets Secure on https", /Secure/i.test(sc));
@@ -329,8 +363,8 @@ console.log("\n— 提交锁定：只有管理员能改已锁的记录 —");
     const m = cs.map((c) => /qc_session=([^;]+)/.exec(c || "")).find(Boolean);
     return "qc_session=" + (m && m[1]);
   };
-  const qcC = await loginAs("test1234");
-  const adC = await loginAs("boss9999");
+  const qcC = await acctCookie(envL, "qc");
+  const adC = await acctCookie(envL, "admin");
   const as = (c, extra = {}) => ({ headers: { cookie: c, ...extra } });
   const put = (c, id, locked, at) =>
     hitL("/api/report/" + id, {
@@ -458,11 +492,8 @@ console.log("\n— 批量拉取 /api/reports?ids= —");
   ok("观察者能批量拉", vr.status === 200 && (await vr.json()).reports.length === 1);
 
   /* 管理员同样能拉（上面默认 cookie 是 QC） */
-  const envA = { ...env, QC_ADMIN_PASSCODE: "boss2222" };
-  const la = await worker.fetch(new Request("https://qc.example.com/api/login", { method: "POST",
-    body: JSON.stringify({ passcode: "boss2222", role: "admin" }), headers: { "content-type": "application/json" } }), envA);
-  const ack = (la.headers.getSetCookie ? la.headers.getSetCookie() : [la.headers.get("set-cookie")])
-    .map((c) => c.split(";")[0]).join("; ");
+  const envA = { ...env };
+  const ack = await acctCookie(envA, "admin");
   const ar = await worker.fetch(new Request("https://qc.example.com/api/reports?ids=bat-1,bat-2", { headers: { cookie: ack } }), envA);
   ok("管理员能批量拉", ar.status === 200 && (await ar.json()).reports.length === 2);
 }
@@ -494,11 +525,12 @@ console.log("\n— 角色：QC / 管理员 —");
              hdr: sess ? { headers: { cookie: "qc_session=" + sess[1] } } : {} };
   };
 
-  const qc = await login("test1234");
-  const ad = await login("boss9999");
-  ok("QC 口令 → role qc", qc.status === 200 && qc.body.role === "qc", JSON.stringify(qc.body));
-  ok("管理员口令 → role admin", ad.status === 200 && ad.body.role === "admin", JSON.stringify(ad.body));
-  ok("角色副本 cookie 一起下发", qc.roleCookie === "qc" && ad.roleCookie === "admin");
+  const qc = { hdr: { headers: { cookie: await acctCookie(env2, "qc") } } };
+  const ad = { hdr: { headers: { cookie: await acctCookie(env2, "admin") } } };
+  /* 2026-11-23 起 QC / 管理员共用口令登录取消：口令再对也是 401，不发会话 */
+  const qcPc = await login("test1234"), adPc = await login("boss9999");
+  ok("QC 共用口令 → 401（已取消）", qcPc.status === 401 && !qcPc.token, JSON.stringify(qcPc.body));
+  ok("管理员共用口令 → 401（已取消）", adPc.status === 401 && !adPc.token, JSON.stringify(adPc.body));
   ok("错口令仍然 401", (await login("nope")).status === 401);
 
 
@@ -613,16 +645,12 @@ console.log("\n— 角色：QC / 管理员 —");
     });
     return { status: r.status, body: r.status === 200 ? await r.json() : null };
   };
-  ok("选管理员 + 管理员口令 → admin",
-     (await loginAs("boss9999", "admin")).body?.role === "admin");
-  ok("选管理员 + QC 口令 → 401（下拉挡不住，口令才算数）",
-     (await loginAs("test1234", "admin")).status === 401);
-  ok("选检验员 + QC 口令 → qc",
-     (await loginAs("test1234", "qc")).body?.role === "qc");
-  ok("选检验员 + 管理员口令 → 401（一一对应，不互相顶替）",
-     (await loginAs("boss9999", "qc")).status === 401);
-  ok("下拉传了乱七八糟的值 → 退回按口令自动判",
-     (await loginAs("boss9999", "superuser")).body?.role === "admin");
+  /* 口令登录只能当观察者：带别的角色一律 401，哪怕口令是观察者口令 */
+  ok("选管理员 + 旧管理员口令 → 401", (await loginAs("boss9999", "admin")).status === 401);
+  ok("选检验员 + 旧 QC 口令 → 401", (await loginAs("test1234", "qc")).status === 401);
+  ok("选管理员 + 观察者口令 → 401（口令登录只能当观察者）", (await loginAs("look0000", "admin")).status === 401);
+  ok("传了乱七八糟的角色 → 401", (await loginAs("look0000", "superuser")).status === 401);
+  ok("不带角色 + 观察者口令 → viewer", (await loginAs("look0000")).body?.role === "viewer");
 
   ok("whoami 带出角色",
      (await (await hit2("/api/whoami", qc.hdr)).json()).role === "qc");
@@ -632,12 +660,15 @@ console.log("\n— 角色：QC / 管理员 —");
      (await hit2("/", { headers: { cookie: "qc_session=9999999999999.abcdef" } })).status === 200 &&
      (await (await hit2("/", { headers: { cookie: "qc_session=9999999999999.abcdef" } })).text()).includes("Passcode"));
 
-  /* 没配管理员口令时，原来那个口令仍然是管理员 —— 部署当天不会把人锁在门外 */
-  const env3 = { ...env };
-  const r3 = await worker.fetch(new Request("https://qc.example.com/api/login", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ passcode: "test1234" }) }), env3);
-  ok("没配管理员口令时 QC_PASSCODE 仍给 admin", (await r3.json()).role === "admin");
+  /* 以前 QC / 管理员口令登进来、还留在浏览器里的会话：一律不认（2026-11-23 全部踢出去） */
+  ok("旧的 QC 口令会话 → 401", (await hit2("/api/index", { headers: { cookie: await oldPasscodeToken(env.QC_COOKIE_SECRET, "qc") } })).status === 401);
+  ok("旧的管理员口令会话 → 401", (await hit2("/api/index", { headers: { cookie: await oldPasscodeToken(env.QC_COOKIE_SECRET, "admin") } })).status === 401);
+  ok("只用 Cookie 密钥签的观察者会话（上线前的老令牌）→ 401", (await hit2("/api/index", { headers: { cookie: await oldPasscodeToken(env.QC_COOKIE_SECRET, "viewer") } })).status === 401);
+  /* 改观察者口令：旧的观察者会话自动失效，不用另外踢人 */
+  ok("观察者会话在口令没改时好好的", (await hit2("/api/index", vw.hdr)).status === 200);
+  const env4 = { ...env2, QC_VIEWER_PASSCODE: "look-new" };
+  ok("改了观察者口令 → 旧观察者会话 401", (await worker.fetch(new Request("https://qc.example.com/api/index", vw.hdr), env4)).status === 401);
+  ok("没配观察者口令 → 观察者会话 401", (await worker.fetch(new Request("https://qc.example.com/api/index", vw.hdr), { ...env2, QC_VIEWER_PASSCODE: "" })).status === 401);
 }
 
 console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）—");
@@ -652,7 +683,7 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     const sess = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map(c => /qc_session=([^;]+)/.exec(c)).find(Boolean);
     return { cookie: "qc_session=" + sess[1] };
   };
-  const QC = await loginJ("test1234", "qc"), AD = await loginJ("boss9999", "admin"), VW = await loginJ("look0000", "viewer");
+  const QC = { cookie: await acctCookie(envJ, "qc") }, AD = { cookie: await acctCookie(envJ, "admin") }, VW = await loginJ("look0000", "viewer");
   const AG = { authorization: "Bearer agent-secret-123" };
   const job = (status) => ({ fields: { itemNo: "a.xlsx" }, structjob: { status } });
   let t = Date.now();
@@ -856,12 +887,12 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   r = await post("/api/login", { username: "AGUS", password: "secret1" });
   ok("用户名不分大小写登录 → 200", r.status === 200 && !!ckOf(r));
 
-  /* 管理员（口令）分配权限 */
-  r = await post("/api/login", { passcode: "boss7777", role: "admin" });
-  const bossCk = ckOf(r);
-  ok("口令登录清掉 qc_who（免得显示上一个账号的名字）", cookieVal(r, "qc_who") === "");
+  /* 管理员分配权限 */
+  r = await post("/api/login", { passcode: "look7777", role: "viewer" });
+  ok("观察者口令登录清掉 qc_who（免得显示上一个账号的名字）", cookieVal(r, "qc_who") === "");
+  const bossCk = await acctCookie(envU, "admin");
   r = await call("/api/users", { headers: { cookie: bossCk } });
-  const users = (await r.json()).users;
+  const users = (await r.json()).users.filter((u) => !u.username.startsWith("acct"));
   const agus = users.find((u) => u.username === "Agus"), budi = users.find((u) => u.username === "budi");
   ok("管理员看得到用户列表，不含密码", users.length === 2 && !("pw" in agus) && agus.role === "qc");
   r = await post("/api/users/" + budi.id, { role: "nope" }, bossCk);
@@ -888,12 +919,12 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
   r = await call("/api/report/acc-1", { method: "PUT", headers: { cookie: bossCk, "content-type": "application/json" },
     body: JSON.stringify({ type: "fqc", updatedAt: 3000, payload: { fields: { itemNo: "X2" } } }) });
   rw = row("acc-1");
-  ok("  管理员口令再改：updated_by=@admin，created_by 不变", rw.created_by === "budi" && rw.updated_by === "@admin");
+  ok("  管理员账号再改：updated_by=管理员用户名，created_by 不变", rw.created_by === "budi" && /^acct\d+admin$/.test(rw.updated_by));
   r = await call("/api/report/acc-1", { method: "DELETE", headers: { cookie: bossCk } });
-  ok("  删除也记 updated_by", r.status === 200 && row("acc-1").updated_by === "@admin" && row("acc-1").created_by === "budi");
+  ok("  删除也记 updated_by", r.status === 200 && /^acct\d+admin$/.test(row("acc-1").updated_by) && row("acc-1").created_by === "budi");
   r = await call("/api/report/acc-2", { method: "PUT", headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ type: "fqc", updatedAt: 4000, payload: {} }) });
-  ok("共用口令写的记录 created_by=@admin（这里 QC 口令兼管理员）", /^@(qc|admin)$/.test(row("acc-2").created_by));
+  ok("默认会话（管理员账号）写的记录 created_by=它的用户名", row("acc-2").created_by === "acct-base");
 
   /* 重置密码 → 必须先改 */
   r = await post("/api/users/" + budi.id + "/reset", {}, bossCk);
@@ -968,19 +999,19 @@ console.log("\n— 主管理员 —");
   const ckOf = (r) => ((r.headers.getSetCookie ? r.headers.getSetCookie() : []).find((c) => c.startsWith("qc_session=")) || "").split(";")[0];
   const reg = async (u) => ckOf(await post("/api/register", { invite: "gj668", username: u, name: u, password: "pass" + u }));
   const ownerCk = await reg("owner1"), a2Ck = await reg("admin2"), q3Ck = await reg("qc3");
-  const boss = ckOf(await post("/api/login", { passcode: "boss5555", role: "admin" }));
+  const boss = await acctCookie(envO, "admin");      // 不是主管理员的管理员
   const list = async (ck) => (await (await call("/api/users", { headers: { cookie: ck } })).json());
   let L = await list(boss);
   const id = (u) => L.users.find((x) => x.username === u).id;
   ok("列表标出主管理员（用户名不分大小写）", L.ownerSet && L.users.find((x) => x.username === "owner1").owner === true);
-  ok("  口令管理员不是主管理员", L.meOwner === false);
+  ok("  普通管理员不是主管理员", L.meOwner === false);
   /* 先用口令管理员把 owner1 升成管理员 —— 规则 ② 下口令管理员不能任免管理员 */
   let r = await post("/api/users/" + id("owner1"), { role: "admin" }, boss);
-  ok("口令管理员不能动主管理员 → 403 owner", r.status === 403 && (await r.json()).error === "owner");
+  ok("普通管理员不能动主管理员 → 403 owner", r.status === 403 && (await r.json()).error === "owner");
   /* 测试库里直接把 owner1 设成管理员（线上是 manianwei 本来就是管理员） */
   db.prepare("UPDATE users SET role='admin' WHERE username='owner1'").run();
   r = await post("/api/users/" + id("admin2"), { role: "admin" }, boss);
-  ok("口令管理员不能把人设成管理员 → 403 owner_only", r.status === 403 && (await r.json()).error === "owner_only");
+  ok("普通管理员不能把人设成管理员 → 403 owner_only", r.status === 403 && (await r.json()).error === "owner_only");
   r = await post("/api/users/" + id("admin2"), { role: "admin" }, ownerCk);
   ok("主管理员能把人设成管理员", r.status === 200);
   L = await list(ownerCk);
@@ -993,7 +1024,7 @@ console.log("\n— 主管理员 —");
   r = await post("/api/users/" + id("owner1") + "/reset", {}, a2);
   ok("别的管理员重置主管理员密码 → 403", r.status === 403);
   r = await post("/api/users/" + id("owner1") + "/reset", {}, boss);
-  ok("口令管理员也重置不了主管理员", r.status === 403);
+  ok("普通管理员也重置不了主管理员", r.status === 403);
   r = await post("/api/users/" + id("qc3"), { role: "admin" }, a2);
   ok("别的管理员不能提拔管理员", r.status === 403 && (await r.json()).error === "owner_only");
   r = await post("/api/users/" + id("qc3"), { role: "viewer" }, a2);
@@ -1143,9 +1174,7 @@ console.log("\n— 用 Google 登录 —");
   r = await roundTrip(claimsFor("g-333", "x@gmail.com", { email_verified: false }));
   ok("邮箱没验证过的 Google 账号 → 不收", r.headers.get("location") === "/?gerr=unverified");
 
-  r = await call("/api/login", { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ passcode: "test1234" }) });
-  r = await call("/api/users", { headers: { cookie: ck(r, "qc_session") } });
+  r = await call("/api/users", { headers: { cookie: await acctCookie(envG, "admin") } });
   const lst = (await r.json()).users;
   const gu = lst.find((u) => u.id === uid);
   ok("用户列表带邮箱、标出 Google 账号，不给 google_sub", gu && gu.email === "agus.salim@gmail.com" && gu.google === true && !("google_sub" in gu));
@@ -1153,8 +1182,10 @@ console.log("\n— 用 Google 登录 —");
 
 console.log("\n— missing server config —");
 {
-  const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_PASSCODE: "" });
-  ok("no passcode configured → 500, refuses to serve open", r.status === 500);
+  const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_COOKIE_SECRET: "" });
+  ok("没配 Cookie 密钥 → 500，不裸奔", r.status === 500);
+  const r2 = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_PASSCODE: undefined, QC_ADMIN_PASSCODE: undefined });
+  ok("QC / 管理员口令 secret 删掉后照常服务（给登录页）", r2.status === 200 && (await r2.text()).includes("Viewer Passcode"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
