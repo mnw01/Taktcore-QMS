@@ -2257,6 +2257,12 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .stjobacts .stdel{color:var(--no)}
 #struct .stredo textarea{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--field-line);
   border-radius:var(--r-ctl);background:var(--field);color:var(--ink);resize:vertical;margin-bottom:8px}
+#struct .stredopics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#struct .stredopic{position:relative;width:88px;height:66px;border:1px solid var(--card-line);border-radius:var(--r-ctl);
+  overflow:hidden;background:var(--field);padding:0;cursor:zoom-in}
+#struct .stredopic img{width:100%;height:100%;object-fit:cover;display:block}
+#struct .stredopic .stredox{position:absolute;top:2px;right:2px;width:20px;height:20px;border:0;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer}
 @media (max-width:760px){
   #struct .stwrap{padding:12px 10px 48px}
   #struct .stcard{padding:14px 12px}
@@ -3972,6 +3978,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2><span id="st-model"></span><input id="st-model-in" class="stmodelin" hidden autocomplete="off" spellcheck="false" title="完整型号，如 SN-2606M01523-12-Q-GJ"><span class="stsub" id="st-sub"></span><button type="button" class="plx" id="st-close" title="关闭">✕</button></h2>
     <div class="stjobinfo" id="st-jobinfo" hidden>
       <div class="stjobstat" id="st-jobstat"></div>
+      <div class="stredopics" id="st-redoshown" hidden></div>
       <div class="stconfirm" id="st-confirm" hidden><b>待确认</b><ul id="st-confirm-list"></ul></div>
       <div class="stjobacts" id="st-jobacts" hidden>
         <button type="button" class="recnew" id="st-approve">批准生成</button>
@@ -3982,6 +3989,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
       <div class="stredo" id="st-redobox" hidden>
         <textarea id="st-redonote" rows="2" placeholder="哪里要改，如：内套是双层 220g；刺绣在床头大侧"></textarea>
+        <div class="stredopics" id="st-redopics" hidden></div>
         <div class="stjobacts"><button type="button" class="recbtn" id="st-redocancel">取消</button><button type="button" class="recnew" id="st-redogo">重画</button></div>
       </div>
     </div>
@@ -4708,8 +4716,7 @@ window.addEventListener("dragover",e=>{
 });
 window.addEventListener("drop",e=>{ e.preventDefault(); });
 
-async function shrink(file){
-  const MAX=1400, Q=0.82;
+async function shrink(file, MAX=1400, Q=0.82){
   let src, w, h;
   try{
     src = await createImageBitmap(file,{imageOrientation:"from-image"});
@@ -9773,6 +9780,7 @@ function stPaintJobInfo(){
   if(j.mins) bits.push(esc((id?"Durasi ":"用时 ")+j.mins+(id?" menit":" 分钟")));
   if(j.note) bits.push(esc((id?"Catatan: ":"说明：")+j.note));
   if(j.redoNote) bits.push(esc((id?"Catatan ulang: ":"重画说明：")+j.redoNote));
+  else if((j.redoImgs||[]).length) bits.push(esc(id?"Gambar ulang (lihat gambar)":"重画（见附图）"));
   if(j.error) bits.push('<b style="color:var(--no)">'+esc(j.error)+'</b>');
   if(stJobWait(j)) bits.push(esc((j.waitWhy==="error" ? (id ? "Gagal di tengah jalan, " : "上次画到一半出错，")
                                                       : (id ? "Kuota Claude habis, " : "Claude 额度用完，"))+stWaitText(stJobWait(j))));
@@ -9785,6 +9793,26 @@ function stPaintJobInfo(){
   $("#st-approve").hidden = j.status!=="pending";
   $("#st-pub").hidden = j.status!=="review";
   $("#st-redo").hidden = !["review","failed","dup","published"].includes(j.status);
+  stPaintRedoShown(j);
+}
+let ST_SHOWN_URLS=[];
+async function stPaintRedoShown(j){
+  const box=$("#st-redoshown"), slots=Array.isArray(j.redoImgs) ? j.redoImgs : [], rid=ST && ST.id;
+  const key=rid+"|"+slots.join(",");
+  if(box.dataset.key===key && (slots.length ? box.children.length : true)) return;
+  box.dataset.key=key;
+  ST_SHOWN_URLS.forEach(u=>URL.revokeObjectURL(u)); ST_SHOWN_URLS=[];
+  box.innerHTML=""; box.hidden=!slots.length;
+  if(!slots.length) return;
+  const blobs=await Promise.all(slots.map(s=>stBlob(rid, s).catch(()=>null)));
+  if(box.dataset.key!==key) return; 
+  const urls=blobs.map(b=>b ? URL.createObjectURL(b) : null);
+  ST_SHOWN_URLS=urls.filter(Boolean);
+  const items=urls.map((u,i)=>u ? { src:u, cap:tr("重画附图")+" "+(i+1) } : null).filter(Boolean);
+  box.innerHTML=urls.map((u,i)=>u ? '<button type="button" class="stredopic" data-stshown="'+i+'"><img src="'+u+'" alt=""></button>' : "").join("");
+  box.hidden=!items.length;
+  box.onclick=e=>{ const b=e.target.closest("[data-stshown]"); if(!b) return;
+    const at=items.findIndex(it=>it.src===urls[+b.dataset.stshown]); lbShow(items, at); };
 }
 
 async function stXlsxSheets(file){
@@ -10003,16 +10031,52 @@ $("#st-approve").addEventListener("click",async()=>{
   toast(tr("已批准，进入排队"));
   stPaint(); stJobsRender();
 });
-$("#st-redo").addEventListener("click",()=>{ $("#st-redobox").hidden=false; $("#st-redonote").value=""; $("#st-redonote").focus(); });
-$("#st-redocancel").addEventListener("click",()=>{ $("#st-redobox").hidden=true; });
+const ST_REDO_MAX=4;
+let ST_REDO_PICS=[]; 
+function stRedoPicsPaint(){
+  const box=$("#st-redopics");
+  box.innerHTML=ST_REDO_PICS.map((p,i)=>'<div class="stredopic" data-stredopic="'+i+'"><img src="'+p.url+'" alt="">'+
+    '<button type="button" class="stredox" data-stredox="'+i+'" title="'+esc(tr("删除"))+'">✕</button></div>').join("");
+  box.hidden=!ST_REDO_PICS.length;
+}
+function stRedoPicsClear(){ ST_REDO_PICS.forEach(p=>URL.revokeObjectURL(p.url)); ST_REDO_PICS=[]; stRedoPicsPaint(); }
+async function stRedoAdd(files){
+  const imgs=[...files].filter(f=>f && /^image\//.test(f.type));
+  if(!imgs.length) return;
+  for(const f of imgs){
+    if(ST_REDO_PICS.length>=ST_REDO_MAX){ toast(tr("最多附 4 张图")); break; }
+    let b; try{ b=await shrink(f, 2000, 0.9); }catch(e){ b=f; }
+    ST_REDO_PICS.push({ blob:b, url:URL.createObjectURL(b) });
+  }
+  stRedoPicsPaint();
+}
+$("#st-redo").addEventListener("click",()=>{ $("#st-redobox").hidden=false; $("#st-redonote").value=""; stRedoPicsClear(); $("#st-redonote").focus(); });
+$("#st-redocancel").addEventListener("click",()=>{ $("#st-redobox").hidden=true; stRedoPicsClear(); });
+$("#st-redonote").addEventListener("paste",e=>{
+  const files=[...((e.clipboardData||{}).items||[])].filter(it=>it.kind==="file").map(it=>it.getAsFile()).filter(Boolean);
+  if(!files.some(f=>/^image\//.test(f.type))) return; 
+  e.preventDefault(); stRedoAdd(files);
+});
+$("#st-redopics").addEventListener("click",e=>{
+  const x=e.target.closest("[data-stredox]");
+  if(x){ const i=+x.dataset.stredox; URL.revokeObjectURL(ST_REDO_PICS[i].url); ST_REDO_PICS.splice(i,1); stRedoPicsPaint(); return; }
+  const p=e.target.closest("[data-stredopic]");
+  if(p) lbShow(ST_REDO_PICS.map((q,i)=>({ src:q.url, cap:tr("重画附图")+" "+(i+1) })), +p.dataset.stredopic);
+});
 $("#st-redogo").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   const note=$("#st-redonote").value.trim();
-  if(!note){ toast(tr("写一句哪里要改")); return; }
+  if(!note && !ST_REDO_PICS.length){ toast(tr("写一句哪里要改，或者粘贴截图")); return; }
   const cur=await dbGet(ST.id); if(!cur) return;
-  cur.structjob=Object.assign({}, stJobOf(cur), { status:"queued", redoNote:note, force:true, error:"", confirm:[], requeuedAt:Date.now() });
+  cur.photos=cur.photos||{}; cur.photoOps=cur.photoOps||{}; cur.serverPhotos=cur.serverPhotos||{};
+  const old=Array.isArray(stJobOf(cur).redoImgs) ? stJobOf(cur).redoImgs : [];
+  const slots=ST_REDO_PICS.map((p,i)=>"redo"+(i+1));
+  ST_REDO_PICS.forEach((p,i)=>{ cur.photos[slots[i]]=p.blob; cur.photoOps[slots[i]]="put"; });
+  old.filter(s=>!slots.includes(s)).forEach(s=>{ delete cur.photos[s]; cur.photoOps[s]="del"; delete cur.serverPhotos[s]; });
+  cur.structjob=Object.assign({}, stJobOf(cur), { status:"queued", redoNote:note, redoImgs:slots, force:true, error:"", confirm:[], requeuedAt:Date.now() });
   cur.updatedAt=Date.now();
   await dbPut(cur); ST=cur;
+  stRedoPicsClear();
   scheduleSync(300);
   $("#st-redobox").hidden=true;
   toast(tr("已重新排队"));
@@ -13181,7 +13245,9 @@ const I18N_ID={
   "没有要画的工作表": "Tidak ada sheet yang perlu digambar",
   "有文件还没下载到这台设备，联网后再发布。": "Ada file yang belum terunduh ke perangkat ini, terbitkan setelah online.",
   "发布中…": "Menerbitkan…",
-  "写一句哪里要改": "Tulis apa yang perlu diubah",
+  "写一句哪里要改，或者粘贴截图": "Tulis apa yang perlu diubah, atau tempel tangkapan layar",
+  "最多附 4 张图": "Maksimal 4 gambar",
+  "重画附图": "Gambar lampiran",
   "已重新排队": "Sudah masuk antrean lagi",
   "批准生成": "Setujui & Buat",
   "已批准，进入排队": "Disetujui, masuk antrean",

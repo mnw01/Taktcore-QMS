@@ -66,6 +66,8 @@ const env = {
   GOOGLE_CLIENT_ID: "831065780785-d45g5ptmbic6ika0btre97i4fvfommhe.apps.googleusercontent.com",
   GOOGLE_CLIENT_SECRET: "harness-placeholder",
   QC_COOKIE_SECRET: "harness-secret",
+  /* 画图服务连本机测：STRUCT_AGENT_CONFIG 指一个 {"server":"http://localhost:8811","token":"harness-agent"} */
+  QC_AGENT_TOKEN: "harness-agent",
   ASSETS: { fetch: async () => new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }) },
 };
 
