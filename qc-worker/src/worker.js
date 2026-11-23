@@ -857,7 +857,7 @@ const PRIVACY = `${PUBLIC_HEAD("Privacy")}
 <ul>
 <li>Account details you enter when you register: username, full name and a password (stored only as a one-way hash).</li>
 <li>If you choose “Continue with Google”: your name, email address and Google account ID, received from Google when you sign in. We do not access your Gmail, contacts, files or any other Google data.</li>
-<li>If you choose “Continue with Facebook”: your name and your Facebook user ID for this app. We do not ask for your email address, and we do not access your posts, friends, photos, messages or any other Facebook data, and we never post on your behalf.</li>
+<li>If you choose “Continue with Facebook”: your name, your Facebook user ID for this app and, if your Facebook account has one, your email address. We do not access your posts, friends, photos, messages or any other Facebook data, and we never post on your behalf.</li>
 <li>Which account created or last changed each inspection record, and basic request logs (time, approximate location and device type) kept by our hosting provider for security.</li>
 </ul>
 <h2>How we use it</h2>
@@ -1632,9 +1632,7 @@ async function apiGoogleJoin(request, env, secure) {
 
 /* ── 用 Facebook 登录（2026-11-23）────────────────────────────────────
    跟 Google 一样的「授权码」流程，全在服务端：
-     /api/oauth/facebook/start           → state cookie，跳 Facebook 授权页（只要 public_profile = 名字；
-                                           2026-11-23 起不要 email：很多人 Facebook 是手机号注册的给不出邮箱，
-                                           Meta 又要求每个权限都测过才让发布，系统本来也不靠邮箱认人）
+     /api/oauth/facebook/start           → state cookie，跳 Facebook 授权页（只要 public_profile、email）
      /api/oauth/facebook/start?link=1    → 同上，但回来是给「已登录的这个账号」绑 Facebook
      /api/oauth/facebook/callback        → 核对 state，拿授权码 + 应用密钥向 Facebook 换 access_token，
                                            再用它读 /me（id、名字、邮箱）
@@ -1660,7 +1658,7 @@ function apiFacebookStart(url, env, secure) {
   const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
   const q = new URLSearchParams({
     client_id: env.FACEBOOK_APP_ID, redirect_uri: facebookRedirect(url), response_type: "code",
-    scope: "public_profile", state,
+    scope: "public_profile,email", state,
   });
   /* cookie 里记模式：L = 绑定，N = 登录 / 注册 */
   return redirect("https://www.facebook.com/dialog/oauth?" + q.toString(),
@@ -1686,7 +1684,7 @@ async function apiFacebookCallback(request, url, env, secure, ctx) {
     if (!r.ok) { console.warn("facebook token exchange failed", r.status); return fail("failed"); }
     const token = String((await r.json()).access_token || "");
     if (!token) return fail("failed");
-    const q2 = new URLSearchParams({ fields: "id,name", access_token: token,
+    const q2 = new URLSearchParams({ fields: "id,name,email", access_token: token,
                                      appsecret_proof: await hmacHex(env.FACEBOOK_APP_SECRET, token) });
     const r2 = await fetch("https://graph.facebook.com/me?" + q2.toString());
     if (!r2.ok) { console.warn("facebook /me failed", r2.status); return fail("failed"); }

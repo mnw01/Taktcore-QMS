@@ -1231,10 +1231,10 @@ console.log("\n— 用 Facebook 登录 —");
 
   r = await call("/api/oauth/facebook/start");
   const loc = new URL(r.headers.get("location"));
-  ok("start → 跳 Facebook 授权页，带应用编号、回调地址、只要 public_profile（不要邮箱）",
+  ok("start → 跳 Facebook 授权页，带应用编号、回调地址、只要 public_profile,email",
      r.status === 302 && loc.host === "www.facebook.com" && loc.searchParams.get("client_id") === "1097570253329216" &&
      loc.searchParams.get("redirect_uri") === "https://qc.example.com/api/oauth/facebook/callback" &&
-     loc.searchParams.get("scope") === "public_profile" && !!loc.searchParams.get("state"));
+     loc.searchParams.get("scope") === "public_profile,email" && !!loc.searchParams.get("state"));
   ok("  state cookie 是 HttpOnly", /HttpOnly/.test(cookiesOf(r).join(";")) && !!ck(r, "qc_fstate"));
 
   r = await call("/api/oauth/facebook/callback?code=abc&state=zzz");
