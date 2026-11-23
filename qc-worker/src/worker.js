@@ -146,7 +146,7 @@ const PW_MIN = 6, PW_MAX = 128, NAME_MAX = 40;
 const LOCK_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
 const USER_CACHE_MS = 30 * 1000;
 const SEEN_EVERY_MS = 60 * 60 * 1000;
-const USER_COLS = "id,username,name,role,disabled,must_change,ver,created_at,last_seen,email,google_sub";
+const USER_COLS = "id,username,name,role,disabled,must_change,ver,created_at,last_seen,email,google_sub,facebook_id";
 /* 用 Google 注册、还没设过密码的账号存这个：checkPw 认不出格式，任何密码都对不上 */
 const NO_PW = "!";
 /* 新注册（用户名密码 / Google）的默认角色。用户 2026-11-21 从观察者改成检验员 QC：
@@ -246,6 +246,10 @@ const GOOGLE_BTN = `<a class="gbtn" href="/api/oauth/google/start"><svg viewBox=
   `<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>` +
   `<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>` +
   `</svg>Continue with Google</a>`;
+/* 「Continue with Facebook」按钮：Facebook 品牌蓝底 + 白色圆形 f（2026-11-23） */
+const FB_BTN = `<a class="fbbtn" href="/api/oauth/facebook/start"><svg viewBox="0 0 24 24" aria-hidden="true">` +
+  `<path fill="#fff" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07"/>` +
+  `</svg>Continue with Facebook</a>`;
 
 const GATE = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -373,7 +377,16 @@ button:disabled{opacity:.6;cursor:default}
 .m-copy{display:none;margin-top:28px}
 /* 用 Google 登录：白底按钮 + 彩色 G（Google 品牌规范的样子，深色主题下也是白底）。
    服务端没配好 Google 时 body 的 data-google 是空的，整块藏起来。 */
-body:not([data-google="1"]) .gwrap{display:none}
+body:not([data-google="1"]):not([data-facebook="1"]) .gwrap{display:none}
+body:not([data-google="1"]) .gbtn{display:none}
+body:not([data-facebook="1"]) .fbbtn{display:none}
+.obtns{display:flex;flex-direction:column;gap:10px}
+/* 用 Facebook 登录：Facebook 品牌蓝底白字（深色主题下也一样） */
+.fbbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:8px;
+  border:1px solid #1877F2;background:#1877F2;color:#fff;font-size:14px;font-weight:500;text-decoration:none}
+.fbbtn:hover{background:#166FE5}
+.fbbtn:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.fbbtn svg{width:18px;height:18px;flex:0 0 18px}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:8px;
   border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-size:14px;font-weight:500;text-decoration:none}
 .gbtn:hover{background:#f7f8f8}
@@ -448,7 +461,7 @@ body:not([data-google="1"]) .gwrap{display:none}
   .lang-menu{top:auto;bottom:38px;right:auto;left:50%;transform:translateX(-50%)}
   .m-copy{margin-top:14px}
 }
-</style></head><body data-google="">
+</style></head><body data-google="" data-facebook="">
 <div class="shell">
   <aside class="brand">
     <div class="b-top">
@@ -487,7 +500,7 @@ body:not([data-google="1"]) .gwrap{display:none}
   <form data-pane="in" id="fin" hidden>
     <h2>Sign in</h2>
     <p class="sub2">Welcome back. Sign in to continue.</p>
-    <div class="gwrap">${GOOGLE_BTN}<div class="or">or</div></div>
+    <div class="gwrap"><div class="obtns">${GOOGLE_BTN}${FB_BTN}</div><div class="or">or</div></div>
     <div class="f"><label for="iu">Username</label>
       <input id="iu" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
     <div class="f"><label for="ip">Password</label>
@@ -504,7 +517,7 @@ body:not([data-google="1"]) .gwrap{display:none}
   <form data-pane="reg" id="freg" hidden>
     <h2>Create your account</h2>
     <p class="sub2">You'll need the invite code from your supervisor.</p>
-    <div class="gwrap">${GOOGLE_BTN}<div class="or">or create a username and password</div></div>
+    <div class="gwrap"><div class="obtns">${GOOGLE_BTN}${FB_BTN}</div><div class="or">or create a username and password</div></div>
     <div class="f"><label for="ru">Username</label>
       <input id="ru" autocomplete="username" autocapitalize="none" spellcheck="false">
       <p class="hint">2–32 letters or digits, no spaces. You sign in with this.</p></div>
@@ -539,7 +552,7 @@ body:not([data-google="1"]) .gwrap{display:none}
 
   <form data-pane="join" id="fjoin" hidden>
     <h2>Finish creating your account</h2>
-    <p class="lead">Signed in with Google as <span class="who" id="jemail"></span>.
+    <p class="lead"><span id="jvg">Signed in with Google as</span><span id="jvf" hidden>Signed in with Facebook as</span> <span class="who" id="jemail"></span>.
       Enter the invite code from your supervisor to finish.</p>
     <div class="f"><label for="jn">Full name</label>
       <input id="jn" autocomplete="name"></div>
@@ -622,6 +635,13 @@ const DICT={
   "Have your own account?":["有自己的账号？","Punya akun sendiri?"],
   "Finish creating your account":["完成注册","Selesaikan pembuatan akun"],
   "Signed in with Google as":["已用 Google 账号","Masuk dengan Google sebagai"],
+  "Signed in with Facebook as":["已用 Facebook 账号","Masuk dengan Facebook sebagai"],
+  "Continue with Facebook":["使用 Facebook 继续","Lanjutkan dengan Facebook"],
+  "This took too long. Click Cancel and continue with Facebook again.":["等待时间过长，请点「取消」后重新用 Facebook 登录。","Terlalu lama. Klik Batal lalu lanjutkan dengan Facebook lagi."],
+  "Facebook sign-in was cancelled.":["已取消 Facebook 登录。","Masuk dengan Facebook dibatalkan."],
+  "Facebook sign-in is not available right now.":["暂时无法使用 Facebook 登录。","Masuk dengan Facebook sedang tidak tersedia."],
+  "Facebook sign-in failed. Try again.":["Facebook 登录失败，请重试。","Masuk dengan Facebook gagal. Coba lagi."],
+  "Facebook sign-in expired. Try again.":["Facebook 登录已过期，请重试。","Sesi Facebook kedaluwarsa. Coba lagi."],
   ". Enter the invite code from your supervisor to finish.":[" 登录。填写主管给的邀请码即可完成注册。",". Masukkan kode undangan dari atasan untuk menyelesaikan."],
   "Cancel":["取消","Batal"],
   "Set a new password":["设置新密码","Buat kata sandi baru"],
@@ -766,19 +786,21 @@ $("#cout").addEventListener("click",async()=>{
   try{ await fetch("/api/logout",{method:"POST"}); }catch(_){}
   show("in");
 });
-/* Google 账号第一次进来：填邀请码（和姓名）建号 */
+/* Google / Facebook 账号第一次进来：填邀请码（和姓名）建号。JOIN_FB：这次是 Facebook 来的 */
+let JOIN_FB=false;
 wire($("#fjoin"), async()=>{
   const {r,j}=await post("/api/oauth/google/join",{invite:v("ji"),name:v("jn").trim()});
   if(r.ok){ location.replace("/"); return ""; }
   return ({bad_invite:t("Wrong invite code."), bad_name:t("Enter your full name."),
            disabled:t("This account has been disabled. Ask an administrator."),
-           expired:t("This took too long. Click Cancel and continue with Google again.")})[j.error]
+           expired:t(JOIN_FB ? "This took too long. Click Cancel and continue with Facebook again."
+                             : "This took too long. Click Cancel and continue with Google again.")})[j.error]
          || t("Could not create the account.");
 });
 $("#jback").addEventListener("click",()=>{ show("in"); });
 let start="in"; try{ const t=localStorage.getItem(TAB_KEY); if(t==="reg"||t==="pc") start=t; }catch(_){}
 const qs=new URLSearchParams(location.search);
-const gerr=qs.get("gerr"), gjoin=qs.get("google")==="join";
+const gerr=qs.get("gerr"), fjoin=qs.get("facebook")==="join", gjoin=qs.get("google")==="join" || fjoin;
 if(gerr || gjoin) history.replaceState(null,"","/");
 show(start);
 if(gerr){
@@ -787,12 +809,18 @@ if(gerr){
     disabled:t("This account has been disabled. Ask an administrator."),
     denied:t("Google sign-in was cancelled."),
     unverified:t("This Google account's email is not verified."),
-    off:t("Google sign-in is not available right now.")})[gerr] || t("Google sign-in failed. Try again.");
+    off:t("Google sign-in is not available right now."),
+    fbdenied:t("Facebook sign-in was cancelled."),
+    fboff:t("Facebook sign-in is not available right now.")})[gerr]
+    || t(gerr.indexOf("fb")===0 ? "Facebook sign-in failed. Try again." : "Google sign-in failed. Try again.");
 }
 if(gjoin){
   fetch("/api/oauth/google/pending").then(r=>r.ok?r.json():null).then(j=>{
-    if(!j){ show("in"); $("#fin .err").textContent=t("Google sign-in expired. Try again."); return; }
-    $("#jemail").textContent=j.email||"";
+    if(!j){ show("in"); $("#fin .err").textContent=t(fjoin ? "Facebook sign-in expired. Try again." : "Google sign-in expired. Try again."); return; }
+    JOIN_FB = j.prov==="facebook";
+    $("#jvg").hidden=JOIN_FB; $("#jvf").hidden=!JOIN_FB;
+    /* Facebook 可能不给邮箱（手机号注册的）：那就显示名字 */
+    $("#jemail").textContent=j.email||j.name||"";
     $("#jn").value=j.name||"";
     show("join");
     $("#ji").focus();
@@ -1351,7 +1379,9 @@ async function apiMe(env, auth) {
   const row = await env.DB.prepare("SELECT pw FROM users WHERE id=?").bind(u.id).first();
   return json({ status: "ok", role: auth.role,
                 user: { username: u.username, name: u.name, email: u.email || "", google: !!u.google_sub,
-                        mustChange: !!u.must_change, hasPassword: !!row && row.pw !== NO_PW } });
+                        facebook: !!u.facebook_id, mustChange: !!u.must_change, hasPassword: !!row && row.pw !== NO_PW },
+                /* 「修改密码」那页要不要摆「绑定 Facebook」：服务端配好了才摆 */
+                facebookLogin: facebookOn(env) });
 }
 
 /* POST /api/password {old, new} —— 改自己的密码（被重置后第一次登录也走这里）。
@@ -1391,10 +1421,10 @@ async function apiListUsers(env, auth) {
   const rows = (await env.DB.prepare(
     `SELECT ${USER_COLS} FROM users ORDER BY created_at DESC`
   ).all()).results || [];
-  /* google_sub 不往外给，只给「是不是 Google 账号」 */
+  /* google_sub / facebook_id 不往外给，只给「是不是 Google / Facebook 账号」 */
   return json({
-    users: rows.map(({ ver, google_sub, ...r }) =>
-      ({ ...r, google: !!google_sub, disabled: !!r.disabled, must_change: !!r.must_change, owner: isOwnerName(env, r.username) })),
+    users: rows.map(({ ver, google_sub, facebook_id, ...r }) =>
+      ({ ...r, google: !!google_sub, facebook: !!facebook_id, disabled: !!r.disabled, must_change: !!r.must_change, owner: isOwnerName(env, r.username) })),
     ownerSet: !!ownerKey(env), meOwner: actorIsOwner(env, auth),
   });
 }
@@ -1500,7 +1530,7 @@ function apiGoogleStart(url, env, secure) {
                   [gCookie(GSTATE_COOKIE, state, 600, secure, "/api/oauth/google")]);
 }
 
-/* 用 Google 账号的邮箱前半截生成用户名（不许 @、空格这些），撞了就加 2、3… */
+/* 用 Google 账号的邮箱前半截（Facebook 没给邮箱时用名字）生成用户名（不许 @、空格这些），撞了就加 2、3… */
 async function freeUsername(env, email) {
   let base = String(email || "").split("@")[0].toLowerCase().replace(/[^\p{L}\p{N}._-]/gu, "").slice(0, 28);
   if (base.length < 2) base = "user";
@@ -1560,10 +1590,12 @@ async function apiGoogleCallback(request, url, env, secure) {
 async function apiGooglePending(request, env) {
   const p = await unpackSigned(env, readCookie(request, GPEND_COOKIE));
   if (!p) return json({ error: "none" }, 404);
-  return json({ email: p.email, name: p.name });
+  return json({ email: p.email, name: p.name, prov: p.prov === "facebook" ? "facebook" : "google" });
 }
 
-/* POST /api/oauth/google/join {invite, name} —— Google 账号第一次进来：邀请码对了就建号 */
+/* POST /api/oauth/google/join {invite, name} —— Google / Facebook 账号第一次进来：邀请码对了就建号。
+   用哪家登录的记在「待注册」cookie 的 prov 里（签了名，改不了）；Facebook 那条 2026-11-23 加的，
+   接口路径沿用 google 的名字，登录页只有这一个注册入口。 */
 async function apiGoogleJoin(request, env, secure) {
   const p = await unpackSigned(env, readCookie(request, GPEND_COOKIE));
   if (!p) return json({ error: "expired" }, 400);
@@ -1575,17 +1607,19 @@ async function apiGoogleJoin(request, env, secure) {
   const name = String(body.name || "").trim();
   if (!name || name.length > NAME_MAX) return json({ error: "bad_name" }, 400);
   const clearPend = gCookie(GPEND_COOKIE, "", 0, secure);
-  /* 同一个 Google 账号在两个标签里同时点了注册：第二个直接登录，不建第二个号 */
-  const had = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE google_sub=?`).bind(p.sub).first();
+  const col = p.prov === "facebook" ? "facebook_id" : "google_sub";
+  /* 同一个 Google / Facebook 账号在两个标签里同时点了注册：第二个直接登录，不建第二个号 */
+  const had = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE ${col}=?`).bind(p.sub).first();
   if (had) {
     if (had.disabled) return json({ error: "disabled" }, 403);
     return json({ status: "ok", role: had.role }, 200, {}, [clearPend, ...(await userCookies(env, had, secure))]);
   }
-  const username = await freeUsername(env, p.email);
+  /* Facebook 可能不给邮箱（手机号注册的）：用户名就从名字来 */
+  const username = await freeUsername(env, p.email || name);
   const u = { id: newUserId(), username, name, role: NEW_ROLE, ver: 1 };
   try {
     await env.DB.prepare(
-      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,email,google_sub)
+      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,email,${col})
        VALUES (?,?,?,?,?,?,1,?,?,?,?)`
     ).bind(u.id, username, username.toLowerCase(), name, NO_PW, NEW_ROLE, Date.now(), Date.now(),
            p.email, p.sub).run();
@@ -1594,6 +1628,90 @@ async function apiGoogleJoin(request, env, secure) {
     throw e;
   }
   return json({ status: "ok", role: NEW_ROLE, username }, 200, {}, [clearPend, ...(await userCookies(env, u, secure))]);
+}
+
+/* ── 用 Facebook 登录（2026-11-23）────────────────────────────────────
+   跟 Google 一样的「授权码」流程，全在服务端：
+     /api/oauth/facebook/start           → state cookie，跳 Facebook 授权页（只要 public_profile、email）
+     /api/oauth/facebook/start?link=1    → 同上，但回来是给「已登录的这个账号」绑 Facebook
+     /api/oauth/facebook/callback        → 核对 state，拿授权码 + 应用密钥向 Facebook 换 access_token，
+                                           再用它读 /me（id、名字、邮箱）
+       · 绑定：facebook_id 写到当前账号上（被别的账号占了就不绑）→ 回系统 ?fblink=ok|taken|login|failed
+       · 登录：这个 facebook_id 绑过 → 直接登录；没绑过 → 「待注册」cookie（prov=facebook），
+               回登录页填邀请码，之后跟 Google 共用 /api/oauth/google/pending、join
+   读 /me 带 appsecret_proof（应用密钥对 access_token 的 HMAC），Facebook 推荐的做法，令牌漏了也没法单独用。
+   Graph API 不写版本号：用应用当前默认的版本，不会因为某个版本到期下线而突然登不进。
+   应用编号 FACEBOOK_APP_ID 在 wrangler.toml，应用密钥 FACEBOOK_APP_SECRET 是 Worker secret。 */
+const facebookOn = (env) => !!(env.FACEBOOK_APP_ID && env.FACEBOOK_APP_SECRET);
+const FSTATE_COOKIE = "qc_fstate";
+const facebookRedirect = (url) => `${url.origin}/api/oauth/facebook/callback`;
+
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(msg)))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function apiFacebookStart(url, env, secure) {
+  const link = url.searchParams.get("link") === "1";
+  if (!facebookOn(env)) return redirect(link ? "/?fblink=off" : "/?gerr=fboff");
+  const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const q = new URLSearchParams({
+    client_id: env.FACEBOOK_APP_ID, redirect_uri: facebookRedirect(url), response_type: "code",
+    scope: "public_profile,email", state,
+  });
+  /* cookie 里记模式：L = 绑定，N = 登录 / 注册 */
+  return redirect("https://www.facebook.com/dialog/oauth?" + q.toString(),
+                  [gCookie(FSTATE_COOKIE, (link ? "L" : "N") + state, 600, secure, "/api/oauth/facebook")]);
+}
+
+async function apiFacebookCallback(request, url, env, secure, ctx) {
+  const clearState = gCookie(FSTATE_COOKIE, "", 0, secure, "/api/oauth/facebook");
+  const raw = readCookie(request, FSTATE_COOKIE) || "";
+  const link = raw.startsWith("L");
+  const fail = (why) => redirect(link ? "/?fblink=" + why : "/?gerr=" + (why === "disabled" ? "disabled" : "fb" + why), [clearState]);
+  if (!facebookOn(env)) return fail("off");
+  if (url.searchParams.get("error")) return fail("denied");
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  if (!code || !state || raw.length < 2 || !safeEqual(state, raw.slice(1))) return fail("failed");
+
+  let me;
+  try {
+    const q = new URLSearchParams({ client_id: env.FACEBOOK_APP_ID, client_secret: env.FACEBOOK_APP_SECRET,
+                                    redirect_uri: facebookRedirect(url), code });
+    const r = await fetch("https://graph.facebook.com/oauth/access_token?" + q.toString());
+    if (!r.ok) { console.warn("facebook token exchange failed", r.status); return fail("failed"); }
+    const token = String((await r.json()).access_token || "");
+    if (!token) return fail("failed");
+    const q2 = new URLSearchParams({ fields: "id,name,email", access_token: token,
+                                     appsecret_proof: await hmacHex(env.FACEBOOK_APP_SECRET, token) });
+    const r2 = await fetch("https://graph.facebook.com/me?" + q2.toString());
+    if (!r2.ok) { console.warn("facebook /me failed", r2.status); return fail("failed"); }
+    me = await r2.json();
+  } catch (e) { console.warn("facebook sign-in error", String(e)); return fail("failed"); }
+  const fid = String((me && me.id) || "");
+  if (!/^\d{1,32}$/.test(fid)) return fail("failed");
+  const email = String(me.email || "").slice(0, 200), fname = String(me.name || "").slice(0, NAME_MAX);
+  const owner = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE facebook_id=?`).bind(fid).first();
+
+  if (link) {
+    const auth = await tokenAuth(env, readCookie(request, COOKIE), ctx);
+    if (!auth || !auth.user) return fail("login");
+    if (owner && owner.id !== auth.user.id) return fail("taken");
+    await env.DB.prepare("UPDATE users SET facebook_id=?, email=CASE WHEN email='' THEN ? ELSE email END WHERE id=?")
+      .bind(fid, email, auth.user.id).run();
+    forgetUser(auth.user.id);
+    return redirect("/?fblink=ok", [clearState]);
+  }
+  if (owner) {
+    if (owner.disabled) return fail("disabled");
+    await env.DB.prepare("UPDATE users SET last_seen=? WHERE id=?").bind(Date.now(), owner.id).run();
+    forgetUser(owner.id);
+    return redirect("/", [clearState, ...(await userCookies(env, owner, secure))]);
+  }
+  const pend = await packSigned(env, { prov: "facebook", sub: fid, email, name: fname, exp: Date.now() + GPEND_MS });
+  return redirect("/?facebook=join", [clearState, gCookie(GPEND_COOKIE, pend, GPEND_MS / 1000, secure)]);
 }
 
 /* ── 离线打开：Service Worker ───────────────────────────────────────────
@@ -1733,6 +1851,9 @@ export default {
     if (p === "/api/oauth/google/callback" && request.method === "GET") return apiGoogleCallback(request, url, env, secure);
     if (p === "/api/oauth/google/pending" && request.method === "GET") return apiGooglePending(request, env);
     if (p === "/api/oauth/google/join" && request.method === "POST") return apiGoogleJoin(request, env, secure);
+    /* 用 Facebook 登录（2026-11-23）：注册那一步跟 Google 共用上面的 pending / join */
+    if (p === "/api/oauth/facebook/start" && request.method === "GET") return apiFacebookStart(url, env, secure);
+    if (p === "/api/oauth/facebook/callback" && request.method === "GET") return apiFacebookCallback(request, url, env, secure, ctx);
 
     const auth = await tokenAuth(env, readCookie(request, COOKIE), ctx);
     let role = auth ? auth.role : null;
@@ -1755,7 +1876,8 @@ export default {
     if (!role || (mustChange && !p.startsWith("/api/"))) {
       if (p.startsWith("/api/")) return json({ error: "unauthorized" }, 401);
       /* 登录页上的 Google 按钮：客户端 ID 和密钥都配好了才露出来 */
-      return new Response(GATE.replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`), {
+      return new Response(GATE.replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`)
+                              .replace('data-facebook=""', `data-facebook="${facebookOn(env) ? "1" : ""}"`), {
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
       });

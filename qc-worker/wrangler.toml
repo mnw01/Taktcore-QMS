@@ -37,6 +37,10 @@ QC_OWNER = "manianwei"
 # 客户端 ID 不是秘密（会出现在跳转地址里）；客户端密钥是 Worker secret GOOGLE_CLIENT_SECRET，
 # 在 Cloudflare 后台「设置 → 变量和机密」里，不在代码里。两样缺一样，登录页就不显示 Google 按钮。
 GOOGLE_CLIENT_ID = "831065780785-d45g5ptmbic6ika0btre97i4fvfommhe.apps.googleusercontent.com"
+# 「用 Facebook 登录」（2026-11-23）：Meta 开发者后台的应用 Prestova QMS 的应用编号（不是秘密）。
+# 应用密钥是 Worker secret FACEBOOK_APP_SECRET（Cloudflare 后台「设置 → 变量和机密」）。没配密钥，登录页就不显示 Facebook 按钮。
+# 应用设置里的「有效 OAuth 跳转 URI」必须是 https://qc.prestova.workers.dev/api/oauth/facebook/callback。
+FACEBOOK_APP_ID = "1097570253329216"
 
 [observability]
 enabled = true

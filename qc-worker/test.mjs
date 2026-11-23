@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 /**
  * Exercises the real worker.js against real SQLite (node:sqlite) and an
  * in-memory R2 stand-in. workerd can't start on this machine, so this is how
@@ -1184,6 +1185,124 @@ console.log("\n— 用 Google 登录 —");
   const lst = (await r.json()).users;
   const gu = lst.find((u) => u.id === uid);
   ok("用户列表带邮箱、标出 Google 账号，不给 google_sub", gu && gu.email === "agus.salim@gmail.com" && gu.google === true && !("google_sub" in gu));
+}
+
+console.log("\n— 用 Facebook 登录 —");
+{
+  const envF = { ...env, QC_INVITE_CODE: "gj668", FACEBOOK_APP_ID: "1097570253329216", FACEBOOK_APP_SECRET: "fbsecret" };
+  const call = (path, opts = {}, e = envF) => worker.fetch(new Request("https://qc.example.com" + path, opts), e);
+  const cookiesOf = (r) => (r.headers.getSetCookie ? r.headers.getSetCookie() : []);
+  const ck = (r, name) => (cookiesOf(r).find((c) => c.startsWith(name + "=")) || "").split(";")[0];
+  const realFetch = globalThis.fetch;
+  let seen = [];
+  const fakeFb = (me) => {
+    seen = [];
+    globalThis.fetch = async (u, init) => {
+      const s = String(u);
+      if (s.startsWith("https://graph.facebook.com/oauth/access_token")) {
+        seen.push(s);
+        return new Response(JSON.stringify({ access_token: "fbtok", token_type: "bearer" }), { headers: { "content-type": "application/json" } });
+      }
+      if (s.startsWith("https://graph.facebook.com/me")) {
+        seen.push(s);
+        return new Response(JSON.stringify(me), { headers: { "content-type": "application/json" } });
+      }
+      return realFetch(u, init);
+    };
+  };
+  /* start → callback；cookie 给了就带上（绑定时要带登录 cookie） */
+  const roundTrip = async (me, { link = false, session = "" } = {}) => {
+    const s = await call("/api/oauth/facebook/start" + (link ? "?link=1" : ""));
+    const st = ck(s, "qc_fstate");
+    const state = new URL(s.headers.get("location")).searchParams.get("state");
+    fakeFb(me);
+    try {
+      return await call("/api/oauth/facebook/callback?code=abc&state=" + encodeURIComponent(state),
+                        { headers: { cookie: [st, session].filter(Boolean).join("; ") } });
+    } finally { globalThis.fetch = realFetch; }
+  };
+
+  let r = await call("/");
+  ok("配好 Facebook → 登录页显示 Facebook 按钮", (await r.text()).includes('data-facebook="1"'));
+  r = await call("/", {}, { ...envF, FACEBOOK_APP_SECRET: "" });
+  ok("没配应用密钥 → 不显示 Facebook 按钮", (await r.text()).includes('data-facebook=""'));
+  r = await call("/api/oauth/facebook/start", {}, { ...envF, FACEBOOK_APP_SECRET: "" });
+  ok("没配密钥时点了也只是回登录页报错", r.status === 302 && r.headers.get("location") === "/?gerr=fboff");
+
+  r = await call("/api/oauth/facebook/start");
+  const loc = new URL(r.headers.get("location"));
+  ok("start → 跳 Facebook 授权页，带应用编号、回调地址、只要 public_profile,email",
+     r.status === 302 && loc.host === "www.facebook.com" && loc.searchParams.get("client_id") === "1097570253329216" &&
+     loc.searchParams.get("redirect_uri") === "https://qc.example.com/api/oauth/facebook/callback" &&
+     loc.searchParams.get("scope") === "public_profile,email" && !!loc.searchParams.get("state"));
+  ok("  state cookie 是 HttpOnly", /HttpOnly/.test(cookiesOf(r).join(";")) && !!ck(r, "qc_fstate"));
+
+  r = await call("/api/oauth/facebook/callback?code=abc&state=zzz");
+  ok("callback 没有 state cookie → gerr=fbfailed", r.status === 302 && r.headers.get("location") === "/?gerr=fbfailed");
+  r = await call("/api/oauth/facebook/callback?error=access_denied&state=zzz");
+  ok("在 Facebook 那边点了取消 → gerr=fbdenied", r.headers.get("location") === "/?gerr=fbdenied");
+
+  r = await roundTrip({ id: "10001", name: "Rini Oktavia", email: "rini@example.com" });
+  const pend = ck(r, "qc_gpend");
+  ok("没绑过的 Facebook 账号 → 回登录页填邀请码", r.headers.get("location") === "/?facebook=join" && !!pend && !ck(r, "qc_session"));
+  ok("  换令牌带了应用密钥和回调地址", seen[0] && /client_secret=fbsecret/.test(seen[0]) &&
+     seen[0].includes(encodeURIComponent("https://qc.example.com/api/oauth/facebook/callback")));
+  const proof = createHmac("sha256", "fbsecret").update("fbtok").digest("hex");
+  ok("  读 /me 带 appsecret_proof", seen[1] && seen[1].includes("appsecret_proof=" + proof));
+  r = await call("/api/oauth/google/pending", { headers: { cookie: pend } });
+  let j = await r.json();
+  ok("  pending 拿得到名字、邮箱，标着是 Facebook", j.prov === "facebook" && j.name === "Rini Oktavia" && j.email === "rini@example.com");
+  const join = (body, c = pend) => call("/api/oauth/google/join", { method: "POST",
+    headers: { "content-type": "application/json", cookie: c }, body: JSON.stringify(body) });
+  r = await join({ invite: "nope", name: "Rini Oktavia" });
+  ok("  邀请码不对 → 403", r.status === 403);
+  r = await join({ invite: "gj668", name: "Rini Oktavia" });
+  j = await r.json();
+  const fck = ck(r, "qc_session");
+  ok("  邀请码对 → 建号并登录（检验员），用户名取邮箱前半截", r.status === 200 && j.role === "qc" && j.username === "rini" && !!fck);
+  const frow = db.prepare("SELECT username,email,facebook_id,google_sub,pw FROM users WHERE facebook_id='10001'").all()[0];
+  ok("  存了 Facebook 编号，没有 Google 编号、没有密码", frow && frow.google_sub === "" && frow.pw === "!");
+
+  r = await roundTrip({ id: "10001", name: "Rini Oktavia", email: "rini@example.com" });
+  ok("已绑的 Facebook 账号再来 → 直接进系统", r.headers.get("location") === "/" && !!ck(r, "qc_session"));
+  r = await call("/api/me", { headers: { cookie: fck } });
+  j = await r.json();
+  ok("/api/me：Facebook 账号、还没有密码、服务端开着 Facebook", j.user.facebook === true && j.user.google === false &&
+     j.user.hasPassword === false && j.facebookLogin === true);
+
+  r = await roundTrip({ id: "10002", name: "Siwa Pandiangan" });
+  r = await join({ invite: "gj668", name: "Siwa Pandiangan" }, ck(r, "qc_gpend"));
+  ok("没给邮箱的 Facebook 账号（手机号注册）→ 用户名从名字来", (await r.json()).username === "siwapandiangan");
+
+  r = await roundTrip({ id: "abc" });
+  ok("Facebook 给的编号不是数字 → 不收", r.headers.get("location") === "/?gerr=fbfailed");
+
+  /* 老账号绑定 */
+  const old = await acctCookie(envF, "qc");
+  r = await roundTrip({ id: "20001", name: "Old User" }, { link: true, session: old });
+  ok("老账号绑 Facebook → 回系统 fblink=ok", r.headers.get("location") === "/?fblink=ok" && !ck(r, "qc_gpend"));
+  r = await roundTrip({ id: "20001", name: "Old User" });
+  ok("  绑完之后用 Facebook 登录 → 直接进这个老账号", r.headers.get("location") === "/" && !!ck(r, "qc_session") &&
+     db.prepare("SELECT COUNT(*) n FROM users WHERE facebook_id='20001'").all()[0].n === 1);
+  r = await roundTrip({ id: "10001", name: "Rini Oktavia" }, { link: true, session: old });
+  ok("  想绑一个已经属于别人的 Facebook → fblink=taken，不动", r.headers.get("location") === "/?fblink=taken" &&
+     db.prepare("SELECT COUNT(*) n FROM users WHERE facebook_id='10001'").all()[0].n === 1);
+  r = await roundTrip({ id: "20009", name: "Nobody" }, { link: true });
+  ok("  没登录就去绑 → fblink=login", r.headers.get("location") === "/?fblink=login");
+
+  db.prepare("UPDATE users SET disabled=1 WHERE facebook_id='10001'").run();
+  r = await roundTrip({ id: "10001", name: "Rini Oktavia" });
+  ok("停用的 Facebook 账号 → gerr=disabled", r.headers.get("location") === "/?gerr=disabled");
+
+  r = await call("/api/users", { headers: { cookie: await acctCookie(envF, "admin") } });
+  const fu = (await r.json()).users.find((u) => u.username === "rini");
+  ok("用户列表标出 Facebook 账号，不给 facebook_id", fu && fu.facebook === true && !("facebook_id" in fu));
+
+  r = await call("/");
+  const gate = await r.text();
+  const js = (gate.match(/<script>([\s\S]*?)<\/script>/g) || []).join("\n");
+  let syntaxOk = true; try { new Function(js.replace(/<\/?script>/g, "")); } catch (_) { syntaxOk = false; }
+  ok("加了 Facebook 之后登录页脚本语法照样正确", syntaxOk);
 }
 
 console.log("\n— missing server config —");

@@ -65,6 +65,9 @@ const env = {
   /* 只为了让本机登录页露出 Google 按钮；密钥是假的，真点了换令牌会失败 */
   GOOGLE_CLIENT_ID: "831065780785-d45g5ptmbic6ika0btre97i4fvfommhe.apps.googleusercontent.com",
   GOOGLE_CLIENT_SECRET: "harness-placeholder",
+  /* 同理，只为了让本机登录页露出 Facebook 按钮、「修改密码」页露出绑定那一行 */
+  FACEBOOK_APP_ID: "1097570253329216",
+  FACEBOOK_APP_SECRET: "harness-placeholder",
   QC_COOKIE_SECRET: "harness-secret",
   /* 画图服务连本机测：STRUCT_AGENT_CONFIG 指一个 {"server":"http://localhost:8811","token":"harness-agent"} */
   QC_AGENT_TOKEN: "harness-agent",
