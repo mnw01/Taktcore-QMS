@@ -805,9 +805,9 @@ fetch("/api/me").then(r=>r.ok?r.json():null).then(j=>{ if(j && j.user && j.user.
 /* ── 隐私说明（公开页，不用登录）──────────────────────────────────────
    Google 要求「用 Google 登录」的应用正式发布前，在品牌页填一个隐私权政策链接。
    内容只写这套系统实际做的事；不放任何个人邮箱（公开网页）。 */
-const PRIVACY = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+const PUBLIC_HEAD = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Privacy · Prestova QMS</title>
+<title>${title} · Prestova QMS</title>
 <link rel="icon" type="image/png" href="${CO_ICON}">
 <style>
 :root{--ink:#18181b;--ink-2:#525252;--bg:#ffffff;--line:rgba(10,10,10,.1);--accent:#005FB8}
@@ -820,14 +820,16 @@ h2{font-size:16px;margin:28px 0 6px}
 p,li{color:var(--ink-2)} ul{padding-left:20px}
 a{color:var(--accent)}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
-</style></head><body><main>
+</style></head><body><main>`;
+const PRIVACY = `${PUBLIC_HEAD("Privacy")}
 <h1>Privacy Notice</h1>
-<p class="sub">Prestova Quality Management System · PT. Prestova Home Living Indonesia · Last updated 21 November 2026</p>
+<p class="sub">Prestova Quality Management System · PT. Prestova Home Living Indonesia · Last updated 23 November 2026</p>
 <p>This system is an internal tool used by employees of PT. Prestova Home Living Indonesia to record quality inspections. It is not a public service.</p>
 <h2>What we collect</h2>
 <ul>
 <li>Account details you enter when you register: username, full name and a password (stored only as a one-way hash).</li>
 <li>If you choose “Continue with Google”: your name, email address and Google account ID, received from Google when you sign in. We do not access your Gmail, contacts, files or any other Google data.</li>
+<li>If you choose “Continue with Facebook”: your name, your Facebook user ID for this app and, if your Facebook account has one, your email address. We do not access your posts, friends, photos, messages or any other Facebook data, and we never post on your behalf.</li>
 <li>Which account created or last changed each inspection record, and basic request logs (time, approximate location and device type) kept by our hosting provider for security.</li>
 </ul>
 <h2>How we use it</h2>
@@ -835,7 +837,28 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-si
 <h2>Sharing</h2>
 <p>We do not sell or share this information. It is stored with our hosting provider (Cloudflare) and is visible only to the system’s administrators.</p>
 <h2>Your choices</h2>
-<p>Ask an administrator of the system to correct your details or to disable your account.</p>
+<p>Ask an administrator of the system to correct your details or to disable your account. To have the information we received from Google or Facebook deleted, see <a href="/data-deletion">Data deletion</a>.</p>
+<footer>© 2026 PT. Prestova Home Living Indonesia · <a href="/">Back to sign in</a></footer>
+</main></body></html>`;
+
+/* 数据删除说明（公开页）：Facebook 登录要求应用填一个「用户数据删除说明」链接（2026-11-23）。
+   只写这套系统真能做到的：解绑后删掉从 Google / Facebook 拿到的编号、邮箱；检验记录上的用户名作为
+   质量追溯留着（不是个人资料，删了记录就对不上是谁做的检验）。 */
+const DATA_DELETION = `${PUBLIC_HEAD("Data deletion")}
+<h1>Data Deletion</h1>
+<p class="sub">Prestova Quality Management System · PT. Prestova Home Living Indonesia · Last updated 23 November 2026</p>
+<p>If you signed in to this system with Facebook or Google and want the information we received from them deleted, here is how.</p>
+<h2>How to request deletion</h2>
+<ul>
+<li>Tell an administrator of the system (your supervisor in the Quality department) that you want your Facebook or Google data deleted, and give your username in this system.</li>
+<li>If you no longer work with us, ask the Quality department of PT. Prestova Home Living Indonesia, Batam, to pass the request to an administrator.</li>
+<li>You can also remove this app from your Facebook account at any time: Facebook → Settings &amp; privacy → Settings → Apps and websites → remove “Prestova QMS”.</li>
+</ul>
+<h2>What is deleted</h2>
+<p>Within 30 days of the request, the Facebook user ID, Google account ID and email address stored with your account are deleted, and the account can no longer be signed in to with Facebook or Google. If you also ask for your account to be closed, it is disabled and can no longer be used.</p>
+<h2>What is kept</h2>
+<p>Inspection records are company quality records. The username shown on records you created or changed stays on those records so that inspections remain traceable. No other personal data is kept.</p>
+<p>See also the <a href="/privacy">Privacy Notice</a>.</p>
 <footer>© 2026 PT. Prestova Home Living Indonesia · <a href="/">Back to sign in</a></footer>
 </main></body></html>`;
 
@@ -1671,6 +1694,10 @@ export default {
     /* 隐私说明：公开页，Google 品牌页要链接到这里 */
     if (p === "/privacy") {
       return new Response(PRIVACY, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+    }
+    /* 数据删除说明：公开页，Facebook 应用设置里要链接到这里 */
+    if (p === "/data-deletion") {
+      return new Response(DATA_DELETION, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     }
 
     // login / register / logout are the only routes reachable without a session

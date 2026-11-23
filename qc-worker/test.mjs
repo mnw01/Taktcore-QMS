@@ -1084,7 +1084,13 @@ console.log("\n— 用 Google 登录 —");
   r = await call("/login-art/nope.webp");
   ok("  没有的图 → 404", r.status === 404);
   r = await call("/privacy");
-  ok("隐私说明不用登录就能打开（Google 品牌页要链接）", r.status === 200 && (await r.text()).includes("Privacy Notice"));
+  {
+    const t = await r.text();
+    ok("隐私说明不用登录就能打开（Google 品牌页要链接）", r.status === 200 && t.includes("Privacy Notice"));
+    ok("  写了 Facebook 拿什么、链到数据删除说明", t.includes("Continue with Facebook") && t.includes('href="/data-deletion"'));
+  }
+  r = await call("/data-deletion");
+  ok("数据删除说明不用登录就能打开（Facebook 应用设置要链接）", r.status === 200 && (await r.text()).includes("Data Deletion"));
   r = await call("/");
   const gateHtml = await r.text();
   ok("配好 Google → 登录页显示 Google 按钮", gateHtml.includes('data-google="1"'));
