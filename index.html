@@ -382,12 +382,6 @@ input,textarea,button,select{font:inherit;color:inherit}
 #acctwrap .ac-lnk:hover{border-color:var(--accent);color:var(--accent)}
 #acctwrap .ac-lnk.danger:hover{border-color:var(--fail);color:var(--fail)}
 #acctwrap .ac-lede{margin:0 0 14px;font-size:13px;color:var(--ink-2);line-height:1.55}
-#acctwrap .ac-fb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  padding:0 0 14px;margin:0 0 16px;border-bottom:1px solid var(--rule-2);font-size:13px;color:var(--ink-2)}
-#acctwrap .ac-fb b{color:var(--ink);font-weight:600}
-#acctwrap .ac-fbbtn{font:inherit;font-size:13px;font-weight:600;height:32px;padding:0 14px;border-radius:6px;cursor:pointer;
-  border:1px solid #1877F2;background:#1877F2;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
-#acctwrap .ac-fbbtn:hover{background:#166FE5}
 #acctwrap .ac-tw{overflow-x:auto;margin:0 -22px;padding:0 22px}
 #acctwrap table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
 #acctwrap th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;
@@ -10603,20 +10597,15 @@ const acField=(id,label,ac,hint)=>'<div class="ac-f"><label for="'+id+'">'+esc(t
 async function acctPw(){
   const b=$("#acbody");
   b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
-  let me=null, res0=null;
-  try{ const res=await acctApi("/api/me"); if(res.r.ok){ me=res.j.user; res0=res; } }catch(x){}
+  let me=null;
+  try{ const res=await acctApi("/api/me"); if(res.r.ok) me=res.j.user; }catch(x){}
   if(ACCT_VIEW!=="pw") return;
   if(!me){ b.innerHTML='<p class="ac-err">'+esc(tr("需要联网才能修改密码。"))+'</p>'; return; }
-  const noPw=!me.hasPassword, fbOn=!!(res0 && res0.j && res0.j.facebookLogin);
+  const noPw=!me.hasPassword;
   if(noPw) $("#actitle").textContent=tr("设置密码");
-  const fbRow = !fbOn ? "" : '<div class="ac-fb">'+
-    (me.facebook ? '<span>'+esc(tr("Facebook："))+'<b>'+esc(tr("已绑定"))+'</b></span>'
-                 : '<span>'+esc(tr("绑定 Facebook 后，登录页点「使用 Facebook 继续」就能直接登录。"))+'</span>'+
-                   '<a class="ac-fbbtn" href="/api/oauth/facebook/start?link=1">'+esc(tr("绑定 Facebook"))+'</a>')+'</div>';
-  b.innerHTML=fbRow+'<form id="acpwf">'+
+  b.innerHTML='<form id="acpwf">'+
     '<input type="text" autocomplete="username" value="'+esc(me.username||"")+'" hidden>'+
-    (noPw ? '<p class="ac-lede">'+esc(tr(me.facebook && !me.google ? "你是用 Facebook 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名："
-                                                                 : "你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名："))+
+    (noPw ? '<p class="ac-lede">'+esc(tr("你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名："))+
               '<b>'+esc(me.username||"")+'</b></p>'
           : acField("acold","当前密码","current-password"))+
     acField("acnew","新密码","new-password","至少 6 位")+
@@ -10691,7 +10680,6 @@ function acctPaintUsers(){
         (u.disabled?'<span class="ac-chip off">'+esc(tr("已停用"))+'</span>':'')+
         (u.must_change?'<span class="ac-chip pw">'+esc(tr("待改密码"))+'</span>':'')+
         (u.google?'<span class="ac-chip pw">Google</span>':'')+
-        (u.facebook?'<span class="ac-chip pw">Facebook</span>':'')+
         '<small>'+esc(u.username)+(u.email?' · '+esc(u.email):'')+'</small></td>'+
       '<td><select data-acrole aria-label="'+esc(tr("角色"))+'"'+(locked?' disabled title="'+esc(lockTip)+'"':'')+'>'+opts+'</select>'+
         '<span class="ac-saved" hidden>'+esc(tr("已保存"))+'</span></td>'+
@@ -12495,15 +12483,6 @@ const I18N_ID={
   "修改密码": "Ganti kata sandi",
   "设置密码": "Buat kata sandi",
   "你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名：": "Anda masuk dengan akun Google. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi. Username: ",
-  "你是用 Facebook 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名：": "Anda masuk dengan akun Facebook. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi. Username: ",
-  "Facebook：": "Facebook: ",
-  "已绑定": "Sudah terhubung",
-  "绑定 Facebook 后，登录页点「使用 Facebook 继续」就能直接登录。": "Setelah menghubungkan Facebook, Anda bisa masuk langsung dengan tombol \u201cLanjutkan dengan Facebook\u201d.",
-  "绑定 Facebook": "Hubungkan Facebook",
-  "Facebook 已绑定，以后可以用 Facebook 直接登录": "Facebook sudah terhubung. Selanjutnya bisa masuk langsung dengan Facebook",
-  "这个 Facebook 已经绑在别的账号上了，没有绑定": "Facebook ini sudah terhubung ke akun lain, tidak dihubungkan",
-  "已取消绑定 Facebook": "Batal menghubungkan Facebook",
-  "没绑成 Facebook，稍后再试": "Gagal menghubungkan Facebook, coba lagi nanti",
   "当前密码": "Kata sandi saat ini",
   "新密码": "Kata sandi baru",
   "再输一次新密码": "Ulangi kata sandi baru",
@@ -14517,15 +14496,6 @@ applyRole();
 })();
 
 (async function boot(){
-  try{
-    const fl=new URLSearchParams(location.search).get("fblink");
-    if(fl){
-      history.replaceState(null,"",location.pathname+location.hash);
-      setTimeout(()=>toast(tr(({ok:"Facebook 已绑定，以后可以用 Facebook 直接登录",
-        taken:"这个 Facebook 已经绑在别的账号上了，没有绑定",
-        denied:"已取消绑定 Facebook"})[fl] || "没绑成 Facebook，稍后再试"), 4000), 300);
-    }
-  }catch(e){}
   try{ sideInit(); }catch(e){ console.error("sideInit", e); }
   try{ segInit(); }catch(e){ console.error("segInit", e); }
   try{ await noticeLoad(); noticePaintBadge(); }catch(e){}
