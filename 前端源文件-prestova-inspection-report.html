@@ -12527,6 +12527,7 @@ const stWaitText = t => LANG==="id" ? "dicoba lagi otomatis "+stHM(t) : stHM(t)+
    在线时还要看 hold —— 画图服务暂停领任务时随心跳报上来（tools/struct-agent/agent.mjs）：
      { kind:"quota",  reason, until }  Claude 额度用完，到 until 自己继续
      { kind:"script", reason }         画图脚本版本落后 / 读不到脚本文件夹，换好了自己继续
+     { kind:"login",  reason }         Claude 登录失效，在画图电脑上重新登录后自己继续
    两种都不用在页面上点什么，但「脚本」那种要有人去换文件，所以把原因原文写出来。
    离线时不看 hold：那是关机前的旧状态。 */
 async function stAgentPaint(){
@@ -12541,7 +12542,7 @@ async function stAgentPaint(){
   el.textContent = !a ? tr("画图服务未启动")
     : h ? tr("画图服务暂停")+" · "+(h.kind==="quota"
           ? (id ? "kuota Claude habis, lanjut "+stHM(h.until) : "Claude 额度已用完，"+stHM(h.until)+" 后继续")
-          : tr("画图脚本需更新"))
+          : h.kind==="login" ? tr("Claude 登录已失效") : tr("画图脚本需更新"))
     : on ? tr(a.busy ? "画图服务在线 · 正在绘制" : "画图服务在线")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
   /* 详细原因单独一行：额度那种一句话已经说完；脚本那种要告诉人去换哪个文件。
@@ -12550,7 +12551,9 @@ async function stAgentPaint(){
   if(hl){
     const show = !!h && h.kind!=="quota";
     hl.hidden=!show;
-    hl.textContent = !show ? "" : id
+    hl.textContent = !show ? "" : id && h.kind==="login"
+      ? "Login Claude di komputer gambar sudah tidak berlaku. Perlu login ulang di komputer itu. Tugas yang masuk tetap antre."
+      : id
       ? "Skrip gambar di komputer admin lebih lama dari versi yang diminta skill. Taruh skrip baru di folder 「结构图skill」, layanan lanjut sendiri. Tugas yang masuk tetap antre."
       : (h.reason||tr("画图脚本需更新"))+" "+tr("期间提交的工艺单将进入排队。");
   }
@@ -17066,6 +17069,7 @@ const I18N_ID={
   "补充说明（选填），如：新工艺，内套为双层 220g": "Catatan (opsional), mis.: proses baru, sarung dalam 2 lapis 220g",
   "取消": "Batal",
   "提交": "Kirim",
+  "Claude 登录已失效": "Login Claude tidak berlaku",
   "写说明重画": "Gambar Ulang dengan Catatan",
   "下载工艺单": "Unduh Lembar Proses",
   "删除任务": "Hapus Tugas",

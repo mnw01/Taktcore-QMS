@@ -22,7 +22,9 @@
      { "server": "https://qc.prestova.workers.dev", "token": "<QC_AGENT_TOKEN>", "model": "opus" }
      model 选填：画图用哪个模型（"opus" / "sonnet"，或完整的模型名）。不写就用这台电脑
      Claude Code 的默认模型。只影响画图，不动 Claude Code 全局设置。改完下一个任务生效，不用重启。
-   密钥只放这台电脑和 Worker secret 里，不进仓库。 */
+   密钥只放这台电脑和 Worker secret 里，不进仓库。
+   Claude 长期令牌（选填，一年有效）在同一个文件夹的 claude-token.json，用 set-claude-token.mjs 存；
+   没有这个文件就用这台电脑 Claude Code 的普通登录（有固定期限，到期要重新登录）。 */
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -97,7 +99,8 @@ async function patchJob(id, fn) {
 }
 /* hold = 暂停领任务，随心跳报给页面，条件没了自己恢复：
      { kind: "quota",  reason, until }  Claude 额度用完，到 until 再试
-     { kind: "script", reason }         画图脚本版本落后于 skill 的要求，每一轮重查，对上了就继续 */
+     { kind: "script", reason }         画图脚本版本落后于 skill 的要求，每一轮重查，对上了就继续
+     { kind: "login",  reason }         Claude 登录 / 令牌失效：凭据换过就继续，没换也每 30 分钟试一次 */
 let lastBeat = 0, busy = null, hold = null;
 async function beat(force) {
   if (!force && Date.now() - lastBeat < cfg.beatSec * 1000) return;
@@ -126,6 +129,27 @@ function scriptProblem() {
     if (!have || have < m[2]) bad.push(`${m[1]} 要 ${m[2]}，现在是 ${have || "未知"}`);
   }
   return bad.length ? "画图脚本版本落后（" + bad.join("；") + "）。请将新脚本放入「结构图skill」文件夹，完成后自动继续。" : null;
+}
+
+/* Claude 凭据。长期令牌每个任务重读，换了不用重启 */
+const CONFIG_FILE = process.env.STRUCT_AGENT_CONFIG || path.join(HOME, "config.json");
+const CLAUDE_TOKEN_FILE = path.join(path.dirname(CONFIG_FILE), "claude-token.json");
+const claudeToken = () => String((readJson(CLAUDE_TOKEN_FILE) || {}).token || "").trim();
+/* 凭据「指纹」：令牌文件、普通登录文件的修改时间，任一变了就说明重新登录过 / 换过令牌。不含凭据本身 */
+function credStamp() {
+  const cfgDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+  return [CLAUDE_TOKEN_FILE, path.join(cfgDir, ".credentials.json")]
+    .map((f) => { try { return fs.statSync(f).mtimeMs; } catch (_) { return 0; } }).join("|");
+}
+let loginStamp = "", loginRetryAt = 0;
+
+/* 登录失效（2026-11-23：OAuth session expired，被当成中途出错，重试 3 次就标失败）。只在没出图、
+   claude 自己报错（is_error）时判，免得正常结果里碰巧有这些词。说法取自官方 errors 文档。 */
+function loginExpired(r) {
+  let txt = "", isErr = false;
+  try { const o = JSON.parse(r.out); isErr = !!o.is_error; txt = String(o.result || ""); }
+  catch (_) { isErr = r.code !== 0; txt = String(r.err || r.out || ""); }
+  return isErr && /failed to authenticate|oauth (?:session|token)|not logged in|login (?:expired|reached)|login has expired|invalid authentication credentials|please run \/login/i.test(txt.slice(0, 600));
 }
 
 /* Claude 额度用完：claude -p 照样退出，输出里写着 limit / resets。认出来就返回「几点再试」
@@ -271,9 +295,10 @@ function runClaude(dir, prompt) {
     const args = ["-p", prompt, ...(model ? ["--model", model] : []), "--output-format", "json", "--permission-mode", "acceptEdits",
       "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", ...runPy,
       "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"];
+    const tok = claudeToken();
     /* stdin 不接：接着的话 claude -p 会等 3 秒、打一句「no stdin data received」警告（无害，但会混进失败原因里） */
     const ch = spawn(cfg.claude, args, { cwd: dir, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-                                       env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+                                       env: { ...process.env, PYTHONIOENCODING: "utf-8", ...(tok ? { CLAUDE_CODE_OAUTH_TOKEN: tok } : {}) } });
     let out = "", err = "";
     ch.stdout.on("data", (d) => { out += d; });
     ch.stderr.on("data", (d) => { err += d; });
@@ -346,6 +371,7 @@ async function runJob(job, io) {
   const mins = ((Date.now() - t0) / 60000).toFixed(1);
   log("claude 结束", job.id, "退出码", r.code, "用时", mins, "分钟，文件", files.length, "个");
   if (!files.length) {
+    if (loginExpired(r)) return { ok: false, login: true, mins, cost };
     const qu = quotaUntil(r);
     if (qu) return { ok: false, quota: qu, mins, cost };
     /* claude 自己判断画不了，会写 result.json（ok:false + 原因）—— 那才是真失败。没写 result.json 就停了的，
@@ -412,6 +438,10 @@ async function serveOnce() {
   if (hold && hold.kind === "quota") {
     if (Date.now() < hold.until) { await beat(); return false; }
     log("额度暂停到点，继续"); hold = null; await beat(true);
+  }
+  if (hold && hold.kind === "login") {
+    if (credStamp() === loginStamp && Date.now() < loginRetryAt) { await beat(); return false; }
+    log("登录暂停解除，再试"); hold = null; await beat(true);
   }
   const sp = scriptProblem();
   if (sp) {
@@ -482,6 +512,16 @@ async function serveOnce() {
       return false;
     }
     out.error += "（连续 3 次未完成）";
+  }
+  if (out.login) {
+    /* 登录失效：任务原样放回排队，不算失败次数，整个服务停到重新登录 */
+    loginStamp = credStamp(); loginRetryAt = Date.now() + 30 * 60e3;
+    hold = { kind: "login", reason: claudeToken() ? "Claude 令牌已失效，需在画图电脑上重新生成令牌。" : "Claude 登录已失效，需在画图电脑上重新登录。" };
+    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: 0, waitWhy: "", error: "" }); });
+    busy = null;
+    await beat(true);
+    log("任务", id, "Claude 登录失效，放回排队，暂停到重新登录");
+    return false;
   }
   if (out.quota) {
     /* 额度用完：任务放回排队（不算失败、不用人点重画），整个服务停到恢复时间 */

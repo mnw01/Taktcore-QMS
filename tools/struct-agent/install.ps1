@@ -23,6 +23,7 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
 Copy-Item (Join-Path $PSScriptRoot "agent.mjs") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "cairosvg.py") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "fix_xlsx.py") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "set-claude-token.mjs") $app -Force
 
 $vbs = Join-Path $home_ "start.vbs"
 $cmd = '"' + $node + '" "' + (Join-Path $app "agent.mjs") + '"'
