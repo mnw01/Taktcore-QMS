@@ -387,7 +387,9 @@ input,textarea,button,select{font:inherit;color:inherit}
 #acctwrap th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;
   padding:8px 10px;white-space:nowrap;
   position:sticky;top:0;z-index:1;background:var(--paper);box-shadow:inset 0 -1px 0 var(--hairline)}
-#acctwrap .ac-body.ac-ulist{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#acctwrap .ac-body.ac-ulist{display:flex;flex-direction:column;overflow:hidden;padding-top:8px;padding-bottom:0}
+#acctwrap .ac-note{margin:0 -22px;padding:11px 22px 13px;border-top:1px solid var(--hairline);
+  font-size:12.5px;color:var(--ink-2);line-height:1.5}
 #acctwrap .ac-ulist > *{flex:0 0 auto}
 #acctwrap .ac-ulist > .ac-tw{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px}
 #acctwrap th.sq,#acctwrap td.sq{width:1%;text-align:right;padding-right:4px;white-space:nowrap}
@@ -423,6 +425,7 @@ input,textarea,button,select{font:inherit;color:inherit}
   #acctwrap .ac-box{max-height:92vh;max-height:92dvh}
   #acctwrap .ac-body{padding:14px 14px 16px}
   #acctwrap .ac-tw{margin:0 -14px;padding:0 14px}
+  #acctwrap .ac-note{margin:0 -14px;padding:10px 14px 12px}
 }
 .ntcbtn{position:relative;display:flex;align-items:center;justify-content:center;
   flex:0 0 30px;height:26px;padding:0;border-radius:5px;border:1px solid var(--rule-2);
@@ -10704,11 +10707,11 @@ function acctPaintUsers(){
   const keep=old ? [old.scrollTop, old.scrollLeft] : null;
   body.classList.toggle("ac-ulist", ACCT_USERS.length>0);
   body.innerHTML=temp+
-    '<p class="ac-lede">'+esc(tr("新注册账号的默认角色为检验员（QC）。可在此调整角色、停用账号或重置密码。"))+'</p>'+
     (ACCT_USERS.length
       ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-      : '<p class="ac-lede">'+esc(tr("暂无注册用户。"))+'</p>');
+      : '<p class="ac-lede">'+esc(tr("暂无注册用户。"))+'</p>')+
+    '<p class="ac-note">'+esc(tr("新注册账号的默认角色为检验员（QC）。可在此调整角色、停用账号或重置密码。"))+'</p>';
   const tw=body.querySelector(".ac-tw");
   if(tw && keep){ tw.scrollTop=keep[0]; tw.scrollLeft=keep[1]; } 
 }
