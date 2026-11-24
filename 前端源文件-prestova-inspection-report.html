@@ -1650,6 +1650,16 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqsheet td.iqcat{background:#e4e4e4;font-weight:700;text-align:center;letter-spacing:.2em;font-size:9pt}
   #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt;vertical-align:top;line-height:1.8}
   #iqc .iqsheet .iqfoot{text-align:center;font-size:8pt;margin-top:4mm}
+  /* 不合格批次的第 2 页：处理意见（多部门会签）+ 供应商改善确认（用户 2026-11-24 给的纸质单）。
+     全是手写的空格子，高度按手写留 */
+  #iqc .iqsheet .iqp2{break-before:page;padding-top:6mm}
+  #iqc .iqsheet .iqp2 table{break-inside:avoid}
+  #iqc .iqsheet .iqp2 .iqcs td{height:12mm}
+  #iqc .iqsheet .iqp2 .iqcs th{padding:1.2mm .5mm}
+  #iqc .iqsheet .iqp2 td.gm{height:30mm;vertical-align:top;position:relative}
+  #iqc .iqsheet .iqp2 td.gm span{position:absolute;right:34mm;bottom:2.5mm}
+  #iqc .iqsheet .iqp2 .iqsp td{height:14mm}
+  #iqc .iqsheet .iqp2 .iqsp td.bz{height:18mm;vertical-align:top}
 }
 /* 录入页：检查项旁边的「技术要求：…」小字（检验依据里这一项的公差） */
 /* .iqitop 是一行 flex，这一行占满整宽、自己换到勾选框下面 */
@@ -7615,6 +7625,10 @@ const iqcStdTitle = s => s ? "《"+s.name+"》"+s.no+"（"+s.ver+"）" : "";
      三、检验项目及结果  序号 / 检验项目 / 参考标准 / 技术要求 / 检查数量 / 实测结果 / 结论 / 异常描述及处理
                       —— 「参考标准」= 标准编号 + 条款；「技术要求」= 检验员填的标准值 + 标准里的正负公差
      四、结论          批次判定，人工改判了写原判定和理由
+   不合格的批次多打一页（用户 2026-11-24，照他们的纸质单，文字一字不改）：
+     五、处理意见      品质 / 生产 / 研发 / 采购 / PMC 会签，总经理意见
+     六、供应商改善确认 原因分析 / 纠正措施 / 效果验证 / 备注
+   都是空格子，打出来手写。人工改判成合格、但有检查项不合格的（让步接收）也打，那种正要会签。
    白纸黑字，不随界面语言变（I18N_SKIP_SEL 里有 .iqsheet）。 */
 function iqcBuildSheet(){
   const f=IR.fields||{}, q=IR.iqc||{}, items=q.items||{};
@@ -7625,6 +7639,7 @@ function iqcBuildSheet(){
   const W=(...a)=>'<colgroup>'+a.map(x=>'<col style="width:'+x+'%">').join('')+'</colgroup>';
   const ck=(on,t)=>(on?"☑":"☐")+" "+t;
   let n=0;
+  const need=v==="reject" || auto==="reject", bad=[];      /* 要不要打第 2 页；bad = 不合格的那几排 */
   const body=IQC_ITEMS.map(it=>{
     const d=items[it.k]; if(!d || !d.on) return "";
     const rows=(Array.isArray(d.rows)&&d.rows.length) ? d.rows : [iqcBlankRow()];
@@ -7639,6 +7654,8 @@ function iqcBuildSheet(){
     const sameStd=rows.every(r=>(r.std||"").trim()===(rows[0].std||"").trim());
     const span=rows.length;
     n++;
+    rows.forEach(r=>{ if(r.result==="reject") bad.push(it.zh+
+      ((r.std||"").trim() ? "（标准 "+r.std.trim()+"）" : "")+" "+[r.actual,r.remark].filter(Boolean).join("，")); });
     return rows.map((r,i)=>'<tr>'+
       (i===0 ? '<td class="c" rowspan="'+span+'">'+n+'</td>'+
                '<td rowspan="'+span+'">'+esc(it.zh)+'<br><small>'+esc(it.un)+'</small></td>'+
@@ -7649,11 +7666,12 @@ function iqcBuildSheet(){
       '<td class="c">'+res(r.result)+'</td>'+
       '<td>'+esc(r.remark||"")+(r.action ? (r.remark?'<br>':'')+'处理：'+esc(r.action) : '')+'</td></tr>').join("");
   }).join("");
-  $("#isheet").innerHTML=
-    '<div class="iqhdr"><div class="lg"><img alt="" src="'+LAB_LOGO+'"></div>'+
+  /* 公司表头，两页共用；第 2 页只要表头、不再印报告标题（用户 2026-11-24） */
+  const hdr='<div class="iqhdr"><div class="lg"><img alt="" src="'+LAB_LOGO+'"></div>'+
       '<div class="tx"><h2>PT. Prestova Home Living Indonesia</h2>'+
         '<p>Jl. Sei Binti Komp. Latrade Industrial Park Blok E6-E8 Tanjung Uncang, Batam 29422</p>'+
-        '<p><b>Tel : 0778 4099975</b></p></div><div class="vb"></div></div>'+
+        '<p><b>Tel : 0778 4099975</b></p></div><div class="vb"></div></div>';
+  $("#isheet").innerHTML=hdr+
     '<h1>来料检验报告</h1><p class="iqsub">INCOMING MATERIAL INSPECTION REPORT</p>'+
     '<table>'+W(15,35,15,35)+'<tbody>'+
       '<tr><td class="iqcat" colspan="4">一、来 料 信 息</td></tr>'+
@@ -7684,7 +7702,28 @@ function iqcBuildSheet(){
       '<td>检验：____________</td><td>审核：____________</td>'+
       '<td>批准：____________（质量部盖章）<br>日期：　　年　　月　　日</td>'+
     '</tr></tbody></table>'+
-    '<div class="iqfoot">第 1 页 共 1 页</div>';
+    '<div class="iqfoot">第 1 页 共 '+(need?2:1)+' 页</div>'+
+    (need ? '<div class="iqp2">'+hdr+
+      /* 两张纸要对得上：编号、供应商、物料再印一遍，不合格的几项抄过来 */
+      '<table>'+W(15,35,15,35)+'<tbody>'+
+        kv("报告编号",q.no,"供应商名称",f.supplier)+
+        kv("物料名称",[f.code,f.name].filter(Boolean).join(" "),"进料数量",[f.qty,f.unit].filter(Boolean).join(" "))+
+        /* 这两项系统里没有（含在制 / 在库的数要现场清点），印空格手写；单子上别的内容第 1 页都有 */
+        kv("不良数量<br><small>（含在制/在库）</small>","","不良率","")+
+        (bad.length ? '<tr><td class="k">不合格项</td><td colspan="3">'+esc(bad.map(x=>x.trim()).join("；"))+'</td></tr>' : '')+
+      '</tbody></table>'+
+      '<table class="iqcs">'+W(12,50,6,6,6,6,14)+'<tbody>'+
+        '<tr><td class="iqcat" colspan="7" style="height:auto">五、处 理 意 见</td></tr>'+
+        '<tr><th>部门</th><th>相关部门会签意见</th><th>退<br>货</th><th>返<br>修</th><th>接<br>收</th><th>报<br>废</th><th>签名</th></tr>'+
+        ["品质部","生产部","研发部","采购部","PMC"].map(x=>'<tr><td class="c">'+x+'</td>'+'<td></td>'.repeat(6)+'</tr>').join("")+
+        '<tr><td class="gm" colspan="7">总经理意见（涉及接收或报废时需总经理签字同意）：<span>签名：</span></td></tr>'+
+      '</tbody></table>'+
+      '<table class="iqsp">'+W(12,88)+'<tbody>'+
+        '<tr><td class="iqcat" colspan="2" style="height:auto">六、供 应 商 改 善 确 认</td></tr>'+
+        ["原因分析","纠正措施","效果验证"].map(x=>'<tr><td class="c">'+x+'</td><td></td></tr>').join("")+
+        '<tr><td class="bz" colspan="2">备注：</td></tr>'+
+      '</tbody></table>'+
+      '<div class="iqfoot">第 2 页 共 2 页</div></div>' : '');
 }
 /* 报告编号：空着就按「进料日期 YYMMDD + 两位流水」编（跟实验室报告编号同一个格式），流水取同一天
    别的来料批次已经用掉的最大号 + 1，编好写回这一批。手填了就用手填的。 */
