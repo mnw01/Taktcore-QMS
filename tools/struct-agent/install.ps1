@@ -21,6 +21,7 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
 Copy-Item (Join-Path $PSScriptRoot "agent.mjs") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "quota.mjs") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "cairosvg.py") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "fix_xlsx.py") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "set-claude-token.mjs") $app -Force

@@ -30,6 +30,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { quotaUntil } from "./quota.mjs";
 
 const VERSION = "2026-10-27";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +45,7 @@ const DEF = {
   pollSec: 60,   /* 用户 2026-10-27：30 秒改 60 秒 */
   beatSec: 120,
   timeoutMin: 40,
+  probeMin: 60,   /* 额度暂停期间隔多久试一句，看是不是提前恢复了 */
   idleMin: 15,    /* 看门狗：这么久没有任何产出就算卡死 */
 };
 /* STRUCT_AGENT_CONFIG 指别的配置文件（连本地测试后端时用） */
@@ -152,28 +154,51 @@ function loginExpired(r) {
   return isErr && /failed to authenticate|oauth (?:session|token)|not logged in|login (?:expired|reached)|login has expired|invalid authentication credentials|please run \/login/i.test(txt.slice(0, 600));
 }
 
-/* Claude 额度用完：claude -p 照样退出，输出里写着 limit / resets。认出来就返回「几点再试」
-   （多等 1 分钟）；认不出时间就 30 分钟后再试。只在**没出图**时才判，免得正常结果里碰巧有这些词。 */
-function quotaUntil(r) {
-  let txt = (r.err || "") + " " + (r.out || "");
-  try { txt += " " + (JSON.parse(r.out).result || ""); } catch (_) {}
-  /* 2026-11-13 实际说法是「You've hit your session limit · resets 1pm (Asia/Jakarta)」，原来那条正则
-     只认 hit your limit，没认出来 —— 当成普通失败、马上领下一个，3 分钟把排队的 8 个全标成失败。
-     所以放宽：hit your …… limit、session / weekly / usage limit 都算。 */
-  if (!/usage limit|session limit|weekly limit|limit reached|hit your [a-z ]*limit|rate.?limit|quota|exceeded your|额度/i.test(txt)) return null;
-  let until = null;
-  const ep = /\|(\d{10})\b/.exec(txt);
-  if (ep) until = +ep[1] * 1000;
-  const m = !until && /resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i.exec(txt);
-  if (m) {
-    let h = +m[1];
-    if (m[3]) h = (h % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0);
-    const d = new Date(); d.setHours(h, +(m[2] || 0), 0, 0);
-    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
-    until = d.getTime();
+/* 额度用完的识别在 quota.mjs（quotaUntil） */
+
+/* 额度暂停期间每小时拿一句话试一下：周额度要等好几天，中途买了额度 / 换了套餐就不用干等。
+   没额度时请求直接被拒，不花额度；有额度时只花这一句。
+   返回 "ok" 有额度了；数字 = 还没有，最新的恢复时间；null = 看不出来（断网、登录失效等），照原计划等 */
+function probeQuota() {
+  return new Promise((resolve) => {
+    const tok = claudeToken();
+    const model = String((readJson(CONFIG_FILE) || {}).model || "").trim();
+    const args = ["-p", "只回复 ok", ...(model ? ["--model", model] : []), "--output-format", "json", "--no-session-persistence",
+      "--disallowedTools", "Bash", "Read", "Write", "Edit", "WebFetch", "WebSearch", "Task", "Agent"];
+    let out = "", err = "", ch;
+    try {
+      ch = spawn(cfg.claude, args, { cwd: os.tmpdir(), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+                                     env: { ...process.env, ...(tok ? { CLAUDE_CODE_OAUTH_TOKEN: tok } : {}) } });
+    } catch (_) { return resolve(null); }
+    const kill = setTimeout(() => { try { ch.kill(); } catch (_) {} }, 120e3);
+    ch.stdout.on("data", (d) => { out += d; });
+    ch.stderr.on("data", (d) => { err += d; });
+    ch.on("error", () => { clearTimeout(kill); resolve(null); });
+    ch.on("close", (code) => {
+      clearTimeout(kill);
+      let o = null; try { o = JSON.parse(out); } catch (_) {}
+      if (o && !o.is_error && code === 0) return resolve("ok");
+      resolve(loginExpired({ code, out, err }) ? null : quotaUntil({ code, out, err }));
+    });
+  });
+}
+let nextProbe = 0;
+/* 暂停解除：因为额度在等的任务一起放开，不用各等各的时间 */
+async function moveQuotaJobs(until) {
+  for (const j of await getRecs("structjob")) {
+    const sj = (j.payload || {}).structjob || {};
+    if (sj.status === "queued" && sj.waitWhy === "quota" && sj.waitUntil > Date.now())
+      await patchJob(j.id, (p) => { Object.assign(p.structjob, { waitUntil: until }); });
   }
-  if (!until || until - Date.now() > 24 * 3600e3 || until < Date.now()) until = Date.now() + 30 * 60e3;
-  return until + 60e3;
+}
+async function releaseQuota(why) {
+  log(why); hold = null;
+  await moveQuotaJobs(0);
+  await beat(true);
+}
+function holdQuota(until) {
+  hold = { kind: "quota", reason: "Claude 额度已用完，" + hhmm(until) + " 后继续", until };
+  nextProbe = Date.now() + cfg.probeMin * 60e3;
 }
 
 /* ── 准备工作目录 ─────────────────────────────────────────────────────
@@ -403,7 +428,8 @@ function alreadyDone(job, structs) {
   return need.length ? null : ((rec.payload || {}).fields || {}).model;
 }
 
-const hhmm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const hhmm = (t) => { const d = new Date(t), z = (x) => String(x).padStart(2, "0");
+  return (d.toDateString() === new Date().toDateString() ? "" : (d.getMonth() + 1) + "-" + d.getDate() + " ") + z(d.getHours()) + ":" + z(d.getMinutes()); };
 /* 2026-11-13 修好之前误判成「失败」的任务放回排队，只做一次（做过就留个记号文件）：
      · 额度用完没认出来的（错误里有 no stdin data / session limit / hit your）；
      · 工艺单范围标记写错、读不出主表的（Claude 写的原因里提到 parse_sheet / dimension / 读不出）。
@@ -425,6 +451,8 @@ async function recoverRunning() {
   if (recovered) return;
   for (const j of await getRecs("structjob")) {
     const sj = (j.payload || {}).structjob || {};
+    /* 重启前在等额度：接着等（周额度要等几天，重启一次就白试一次、也没人再探提前恢复） */
+    if (sj.status === "queued" && sj.waitWhy === "quota" && sj.waitUntil > Date.now() + 60e3 && (!hold || hold.until < sj.waitUntil)) holdQuota(sj.waitUntil);
     if (sj.status !== "running" || (sj.host && sj.host !== os.hostname())) continue;
     await patchJob(j.id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: 0, error: "" }); });
     log("任务", j.id, sj.sheet || "", "上次画到一半画图服务停了，放回排队");
@@ -436,8 +464,16 @@ async function serveOnce() {
   await requeueOnce();
   /* 暂停中：只发心跳，不领任务。额度那种到点解除；脚本那种每轮重查 */
   if (hold && hold.kind === "quota") {
-    if (Date.now() < hold.until) { await beat(); return false; }
-    log("额度暂停到点，继续"); hold = null; await beat(true);
+    if (Date.now() >= hold.until) await releaseQuota("额度暂停到点，继续");
+    else {
+      if (Date.now() >= nextProbe) {
+        const pr = await probeQuota();
+        nextProbe = Date.now() + cfg.probeMin * 60e3;
+        if (pr === "ok") await releaseQuota("额度提前恢复了，继续");
+        else if (pr && Math.abs(pr - hold.until) > 5 * 60e3) { log("额度恢复时间改成", hhmm(pr)); holdQuota(pr); await moveQuotaJobs(pr); await beat(true); }
+      }
+      if (hold) { await beat(); return false; }
+    }
   }
   if (hold && hold.kind === "login") {
     if (credStamp() === loginStamp && Date.now() < loginRetryAt) { await beat(); return false; }
@@ -526,7 +562,7 @@ async function serveOnce() {
   if (out.quota) {
     /* 额度用完：任务放回排队（不算失败、不用人点重画），整个服务停到恢复时间 */
     const at = hhmm(out.quota);
-    hold = { kind: "quota", reason: "Claude 额度已用完，" + at + " 后继续", until: out.quota };
+    holdQuota(out.quota);
     await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: out.quota, waitWhy: "quota", error: "" }); });
     busy = null;
     await beat(true);
