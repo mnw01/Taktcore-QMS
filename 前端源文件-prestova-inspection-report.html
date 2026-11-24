@@ -31,6 +31,8 @@
   --serif:"Times New Roman","Nimbus Roman","Songti SC",serif;
   --sans:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
   --mono:"Courier New","Consolas",monospace;
+  /* 打印报告统一用这一套字体，跟实验室报告一致（用户 2026-11-24）；公司表头仍是 Arial */
+  --rpt:"Times New Roman","Songti SC","SimSun",serif;
 }
 /* ⚠ 这两块深色"纸"的值**必须留在 @media screen 里**。
    打印时 screen 不匹配，只有文件最上面那个不带媒体查询的 :root 生效，
@@ -1084,6 +1086,7 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   /* Densities below are tuned so sheet 1 and sheet 2 each land inside one
      A4 page (279mm printable at 9mm margins). Changing any of them can push
      the report to three pages — re-measure if you do. */
+  .sheet,.head h1,.head h2,.head .cn,.moist ol{font-family:var(--rpt)}
   .head{margin-bottom:3.4mm}
   .head h1{font-size:13pt}
   .head h2{font-size:10pt}
@@ -1627,7 +1630,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media print{
   #iqc .bar,#iqc .iqwrap,#iqc #irec,#iqc #idash,#iqc #ipicklist{display:none!important}
   #iqc .iqsheet{display:block;width:auto;background:#fff;color:#000;
-    font-family:"Microsoft YaHei","PingFang SC","Songti SC",sans-serif;font-size:9pt;padding:6mm 5mm}
+    font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
   #iqc .iqsheet .iqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
     border-bottom:1.1mm solid #6b4a2f;margin-bottom:3mm}
   #iqc .iqsheet .iqhdr .lg{width:22mm;flex:none}
@@ -2259,7 +2262,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media print{
   #oqc .oqwrap,#oqc #orec,#oqc #opicklist{display:none!important}
   #oqc .oqsheet{display:block;width:auto;background:#fff;color:#000;
-    font-family:"Microsoft YaHei","PingFang SC","Songti SC",sans-serif;font-size:9pt;padding:6mm 5mm}
+    font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
   /* 页眉跟实验室报告同一套（#lab .lbhead）：logo + 公司名/地址/电话 + 右侧
      那条实测色 #949971 的竖条，下面一条 1.1mm 的棕线 */
   #oqc .oqsheet .oqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
@@ -2647,7 +2650,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media print{
   #lab .lwrap,#lab #lstd,#lab #ldash,#lab #lsheetv,#lab #lpicklist{display:none!important}
   #lab .labsheet{display:block;width:auto;background:#fff;color:#000;
-    font-family:"Times New Roman","Songti SC","SimSun",serif;font-size:10pt;
+    font-family:var(--rpt);font-size:10pt;
     padding:16.4mm 10mm}                      /* 9mm @page + this = 25.4 / 19 */
   /* lbpg, not pg — `.pg` is the FQC photo grid and is styled unscoped
      (display:grid, 3 columns), which would lay the whole report into a grid */
@@ -2730,9 +2733,8 @@ table.frec-table tbody tr.draft .lockdot,
 /* 下面这些不包 @media print：打印前要在屏幕上按纸宽排一遍、量高度（ftFitSheet），
    样式得两边一样。屏幕上 .ftsheet 本身是 display:none，碰不到界面 */
   #cfr1633 .ftsheet{width:auto;background:#fff;color:#000;
-    /* 英文数字走 Times New Roman、中文落到仿宋 —— 跟模板一样分开：仿宋里的西文是等宽的，
-       「16 CFR 1633」会被拉得很开 */
-    font-family:"Times New Roman","仿宋_GB2312","FangSong","STFangsong","SimSun",serif;font-size:10.5pt;
+    /* 原来中文是仿宋（照模板），2026-11-24 改成跟实验室报告一致的宋体 */
+    font-family:var(--rpt);font-size:10.5pt;
     padding:6mm 10mm}                          /* 9mm + 6 = 15，9mm + 10 = 19 */
   #cfr1633 .ftsheet .fthdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
     border-bottom:1.1mm solid #6b4a2f}
@@ -2753,7 +2755,6 @@ table.frec-table tbody tr.draft .lockdot,
      报告降到 9.5pt 是同一个原因。居中的窄格（序号、判定、灰底标签）左右留白收窄，免得两个字就折行 */
   #cfr1633 .ftsheet table.fb td.c{text-align:center}
   #cfr1633 .ftsheet table.fb td.c,#cfr1633 .ftsheet table.fb th,#cfr1633 .ftsheet table.fb td.k{padding-left:.8mm;padding-right:.8mm}
-  #cfr1633 .ftsheet table.fb td.v{font-family:"Times New Roman","SimSun",serif}
   #cfr1633 .ftsheet .ck{white-space:nowrap;display:inline-block;margin-right:4mm}
   #cfr1633 .ftsheet .cbx{font-family:"Segoe UI Symbol","Microsoft YaHei",sans-serif}
   #cfr1633 .ftsheet .decl{font-size:10pt;line-height:1.45;margin:2.5mm 0 0}

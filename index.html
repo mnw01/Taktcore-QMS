@@ -56,6 +56,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --serif:"Times New Roman","Nimbus Roman","Songti SC",serif;
   --sans:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
   --mono:"Courier New","Consolas",monospace;
+  --rpt:"Times New Roman","Songti SC","SimSun",serif;
 }
 @media screen and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -845,6 +846,7 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   .val > input,.sub input,.trip input,#res textarea{background:transparent!important;color:#000}
   .slot,.desc,.rslt,.sl,.sv,.cat{break-inside:avoid;page-break-inside:avoid}
 
+  .sheet,.head h1,.head h2,.head .cn,.moist ol{font-family:var(--rpt)}
   .head{margin-bottom:3.4mm}
   .head h1{font-size:13pt}
   .head h2{font-size:10pt}
@@ -1156,7 +1158,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media print{
   #iqc .bar,#iqc .iqwrap,#iqc #irec,#iqc #idash,#iqc #ipicklist{display:none!important}
   #iqc .iqsheet{display:block;width:auto;background:#fff;color:#000;
-    font-family:"Microsoft YaHei","PingFang SC","Songti SC",sans-serif;font-size:9pt;padding:6mm 5mm}
+    font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
   #iqc .iqsheet .iqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
     border-bottom:1.1mm solid #6b4a2f;margin-bottom:3mm}
   #iqc .iqsheet .iqhdr .lg{width:22mm;flex:none}
@@ -1611,7 +1613,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media print{
   #oqc .oqwrap,#oqc #orec,#oqc #opicklist{display:none!important}
   #oqc .oqsheet{display:block;width:auto;background:#fff;color:#000;
-    font-family:"Microsoft YaHei","PingFang SC","Songti SC",sans-serif;font-size:9pt;padding:6mm 5mm}
+    font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
   #oqc .oqsheet .oqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
     border-bottom:1.1mm solid #6b4a2f;margin-bottom:3mm}
   #oqc .oqsheet .oqhdr .lg{width:22mm;flex:none}
@@ -1837,7 +1839,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media print{
   #lab .lwrap,#lab #lstd,#lab #ldash,#lab #lsheetv,#lab #lpicklist{display:none!important}
   #lab .labsheet{display:block;width:auto;background:#fff;color:#000;
-    font-family:"Times New Roman","Songti SC","SimSun",serif;font-size:10pt;
+    font-family:var(--rpt);font-size:10pt;
     padding:16.4mm 10mm} 
   #lab .labsheet .lbpg{break-after:page;page-break-after:always}
   #lab .labsheet .lbpg:last-child{break-after:auto;page-break-after:auto}
@@ -1894,7 +1896,7 @@ table.frec-table tbody tr.draft .lockdot,
   #cfr1633 .ftsheet{display:block}
 }
   #cfr1633 .ftsheet{width:auto;background:#fff;color:#000;
-    font-family:"Times New Roman","仿宋_GB2312","FangSong","STFangsong","SimSun",serif;font-size:10.5pt;
+    font-family:var(--rpt);font-size:10.5pt;
     padding:6mm 10mm} 
   #cfr1633 .ftsheet .fthdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
     border-bottom:1.1mm solid #6b4a2f}
@@ -1913,7 +1915,6 @@ table.frec-table tbody tr.draft .lockdot,
   #cfr1633 .ftsheet table.fb td.k,#cfr1633 .ftsheet table.fb th{background:#f2f2f2;font-weight:700;text-align:center}
   #cfr1633 .ftsheet table.fb td.c{text-align:center}
   #cfr1633 .ftsheet table.fb td.c,#cfr1633 .ftsheet table.fb th,#cfr1633 .ftsheet table.fb td.k{padding-left:.8mm;padding-right:.8mm}
-  #cfr1633 .ftsheet table.fb td.v{font-family:"Times New Roman","SimSun",serif}
   #cfr1633 .ftsheet .ck{white-space:nowrap;display:inline-block;margin-right:4mm}
   #cfr1633 .ftsheet .cbx{font-family:"Segoe UI Symbol","Microsoft YaHei",sans-serif}
   #cfr1633 .ftsheet .decl{font-size:10pt;line-height:1.45;margin:2.5mm 0 0}
