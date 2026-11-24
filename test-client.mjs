@@ -232,5 +232,78 @@ console.log("\n— isBlankReport：配置记录不算空壳 —");
   }
 }
 
+/* ── pushOne：照片待办 ─────────────────────────────────────────────
+   2026-11-24：删完照片马上「提交并锁定」，屏幕上开着的那份把旧待办写回库，锁定之后每轮重试、
+   每轮 403。两条都要盯住：做完的待办从开着的那份里也清掉；锁定后删除被拒就放弃。 */
+console.log("\n— pushOne 照片待办 —");
+{
+  const a = src.indexOf("async function pushOne(rec){"), b = src.indexOf("\n}\n", a);
+  ok("能从源文件切出 pushOne", a > 0 && b > a);
+  const mkRec = (ops, photos = {}) => ({ id: "r1", type: "oqc", updatedAt: 100, syncedAt: 100, fields: {}, locked: 0,
+    photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
+  const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, fields: { ...r.fields } });
+  const run = async (store, open, reply, during) => {
+    const ctx = vm.createContext({ SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, OR: open,
+      payloadOf: () => ({}), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
+      $: () => ({ hidden: true }), adoptServer: () => ({}),
+      api: async (p, o) => { if (during) during(p, o); const r = reply(p, o); if (r.status) { const e = new Error("x"); e.status = r.status; throw e; } return { json: async () => r }; },
+      patchRec: async (id, fn) => { fn(store.rec); return store.rec; } });
+    vm.runInContext(src.slice(a, b + 2), ctx);
+    await vm.runInContext("pushOne", ctx)(clone(store.rec));
+    return ctx;
+  };
+  let store = { rec: mkRec({ s16: "del", s17: "del" }) }, open = clone(store.rec);
+  await run(store, open, () => ({ status: 0, ok: 1 }));
+  ok("删成功：库里待办清掉", !Object.keys(store.rec.photoOps).length);
+  ok("删成功：屏幕上开着的那份也清掉（提交时不会写回去）", !Object.keys(open.photoOps).length, JSON.stringify(open.photoOps));
+
+  store = { rec: mkRec({ s1: "put" }, { s1: { size: 10 } }) }; open = clone(store.rec);
+  await run(store, open, () => ({ updatedAt: 777 }));
+  ok("传成功：开着的那份也清掉，并记下服务端版本", !("s1" in open.photoOps) && open.photoAt.s1 === 777);
+
+  store = { rec: mkRec({ s1: "put" }, { s1: { size: 10 } }) }; open = clone(store.rec);
+  await run(store, open, () => ({ updatedAt: 777 }), () => { open.photos.s1 = { size: 99 }; });
+  ok("上传期间重拍了一张：开着的那份待传标记留着（新图不能丢）", open.photoOps.s1 === "put" && open.photoAt.s1 === undefined);
+
+  store = { rec: mkRec({ s1: "del" }) }; open = clone(store.rec);
+  await run(store, open, () => ({ ok: 1 }), () => { open.photoOps.s1 = "put"; open.photos.s1 = { size: 5 }; });
+  ok("删除期间同一格重拍：开着的那份的待传标记留着", open.photoOps.s1 === "put");
+
+  store = { rec: mkRec({ s1: "put" }, { s1: { size: 10 } }) }; open = { ...mkRec({ s1: "put" }), id: "other" };
+  await run(store, open, () => ({ updatedAt: 777 }));
+  ok("开着的是别的记录：不碰", open.photoOps.s1 === "put");
+
+  store = { rec: mkRec({ s1: "del" }) }; open = clone(store.rec);
+  let c = await run(store, open, () => ({ status: 403 }));
+  ok("锁定后删除被拒（403）：放弃这次删除，不再重试", !("s1" in store.rec.photoOps) && !("s1" in open.photoOps));
+  ok("  下次打开会重新问服务器照片清单（照片恢复显示），并提示一次已锁定",
+     store.rec.photosChecked === false && open.photosChecked === false && c.LOST.length === 1 && c.LOST[0].why === "locked");
+
+  store = { rec: mkRec({ s1: "put" }, { s1: { size: 10 } }) }; open = clone(store.rec);
+  await run(store, open, () => ({ status: 403 }));
+  ok("锁定后上传被拒（403）：待传标记照旧留着（照片不能丢）", store.rec.photoOps.s1 === "put" && open.photoOps.s1 === "put");
+}
+
+/* 自动清空记录：服务器上有的只让管理员的设备清 */
+console.log("\n— cleanupBlanks 权限 —");
+{
+  const a = src.indexOf("async function cleanupBlanks(){"), b = src.indexOf("\n}\n", a);
+  const run = async (admin) => {
+    const sent = [], gone = [];
+    const rows = [{ id: "synced", type: "ipqc", updatedAt: 1 }, { id: "local", type: "ipqc", updatedAt: 1 }];
+    const ctx = vm.createContext({ R: null, LR: null, IR: null, OR: null, PR: null, FT: null, CFG_TYPES: [], BLANK_TTL: 1, Date, encodeURIComponent,
+      SYNC: { enabled: true }, navigator: { onLine: true }, isAdmin: () => admin, isBlankReport: () => true,
+      metaAll: async () => rows, dbGet: async (id) => ({ id, syncedAt: id === "synced" ? 1 : 0 }),
+      dbDelete: async (id) => { gone.push(id); }, api: async (p) => { sent.push(p); } });
+    vm.runInContext(src.slice(a, b + 2), ctx);
+    await vm.runInContext("cleanupBlanks", ctx)();
+    return { sent, gone };
+  };
+  let r = await run(false);
+  ok("检验员：不发删除请求，本机独有的空记录照清", r.sent.length === 0 && r.gone.join() === "local", JSON.stringify(r));
+  r = await run(true);
+  ok("管理员：照旧连服务器一起清", r.sent.length === 1 && r.gone.join() === "synced,local", JSON.stringify(r));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

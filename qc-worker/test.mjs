@@ -417,10 +417,10 @@ console.log("\n— 提交锁定：只有管理员能改已锁的记录 —");
   const pl = await photo(qcC, "PUT", "lk-ph", "shot1");
   ok("QC 往已锁记录传照片 → 403", pl.status === 403);
   ok("照片 403 带上 error=locked", (await pl.json()).error === "locked");
-  ok("QC 删已锁记录的照片 → 403",
-     (await photo(qcC, "DELETE", "lk-ph", "shot1")).status === 403);
   ok("管理员往已锁记录传照片 → 放行",
      (await photo(adC, "PUT", "lk-ph", "shot1")).status === 200);
+  ok("QC 删已锁记录的照片 → 403",
+     (await photo(qcC, "DELETE", "lk-ph", "shot1")).status === 403);
   ok("看照片不受锁影响（只读动作，锁定后仍要能查看）",
      (await photo(qcC, "GET", "lk-ph", "shot1")).status === 200);
 
@@ -442,6 +442,19 @@ console.log("\n— 提交锁定：只有管理员能改已锁的记录 —");
   const late = await photoAt(qcC, "shot3", 1001);
   ok("提交之后才拍的（时间戳更晚）→ 403", late.status === 403 && (await late.json()).error === "locked");
   ok("QC 删补传上去的照片 → 仍然 403", (await photo(qcC, "DELETE", "lk-ph", "shot2")).status === 403);
+  ok("  那张照片还在（库里、R2 都没动）",
+     !!db.prepare("SELECT 1 FROM photos WHERE report_id='lk-ph' AND slot='shot2' AND deleted=0").get() &&
+     store.has("lk-ph/shot2.jpg"));
+  /* 本来就没照片的格子：回 200 让客户端别再重试，不写任何东西（2026-11-24） */
+  const rowsBefore = db.prepare("SELECT COUNT(*) n FROM photos WHERE report_id='lk-ph'").get().n;
+  const gone = await photo(qcC, "DELETE", "lk-ph", "never");
+  ok("QC 删已锁记录上从没有过照片的格 → 200 gone", gone.status === 200 && (await gone.json()).status === "gone");
+  ok("  一行都没写", db.prepare("SELECT COUNT(*) n FROM photos WHERE report_id='lk-ph'").get().n === rowsBefore);
+  await photo(adC, "PUT", "lk-ph", "shot9"); await photo(adC, "DELETE", "lk-ph", "shot9");
+  const tombAt = db.prepare("SELECT updated_at t FROM photos WHERE report_id='lk-ph' AND slot='shot9'").get().t;
+  const gone2 = await photo(qcC, "DELETE", "lk-ph", "shot9");
+  ok("QC 删已锁记录上早就删掉的格 → 200 gone，墓碑不动", gone2.status === 200 && (await gone2.json()).status === "gone" &&
+     db.prepare("SELECT updated_at t FROM photos WHERE report_id='lk-ph' AND slot='shot9'").get().t === tombAt);
   /* 配置记录光看 id（__ 打头）就判得出来，库里还没这一行也拦得住 */
   ok("QC 往配置记录传照片 → 403",
      (await photo(qcC, "PUT", "__labstd", "shot1")).status === 403);

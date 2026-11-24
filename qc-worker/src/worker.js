@@ -1218,7 +1218,9 @@ async function apiCopyPhoto(request, env, id, slot) {
        （= 提交之前拍的）→ 放行，照常写。
      · 那一格服务器上**已经有**照片 → 不覆盖，回 200 + status "kept"（带服务器那张的版本），
        客户端当作传完、清掉待传标记，不再重传。回 403 的话它会永远重传。
-     · 提交之后才拍的（时间戳更晚）、以及 DELETE → 照旧 403，只有管理员能动。 */
+     · 提交之后才拍的（时间戳更晚）、以及 DELETE 一张**还在的**照片 → 照旧 403，只有管理员能动。
+     · DELETE 一个本来就没照片的格子（2026-11-24）→ 回 200 gone，什么都不写、不删。锁定前就删掉了、
+       设备上的待删标记没清的，原来每轮同步都 403、永远重试（实测两柜 14 格一天 6,000 多次）。 */
 async function photoGate(env, id, role, slot, method, stamp) {
   if (role === "admin") return null;
   const cur = await env.DB.prepare("SELECT type, locked, updated_at FROM reports WHERE id=?").bind(id).first();
@@ -1231,6 +1233,10 @@ async function photoGate(env, id, role, slot, method, stamp) {
       ).bind(id, slot).first();
       if (!have) return null;                                   /* 空格子：补传 */
       return json({ status: "kept", updatedAt: Number(have.updated_at), size: have.size });
+    }
+    if (method === "DELETE" && !(await env.DB.prepare(
+      "SELECT 1 x FROM photos WHERE report_id=? AND slot=? AND deleted=0").bind(id, slot).first())) {
+      return json({ status: "gone" });
     }
     return json({ error: "locked", need: "admin" }, 403);
   }

@@ -8499,6 +8499,7 @@ async function cleanupBlanks(){
     if(m.photoPending) continue;
     let rec; try{ rec=await dbGet(m.id); }catch(e){ continue; }
     if(!isBlankReport(rec)) continue;
+    if((rec.syncedAt||0)>0 && !isAdmin()) continue;
     if((rec.syncedAt||0)>0 && SYNC.enabled && navigator.onLine){
       try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE"}); }
       catch(e){ continue; } 
@@ -10703,7 +10704,7 @@ function acctPaintUsers(){
   const keep=old ? [old.scrollTop, old.scrollLeft] : null;
   body.classList.toggle("ac-ulist", ACCT_USERS.length>0);
   body.innerHTML=temp+
-    '<p class="ac-lede">'+esc(tr("新注册的人默认是检验员 QC。在这里改角色、停用，或者帮忘了密码的人重置。"))+'</p>'+
+    '<p class="ac-lede">'+esc(tr("新注册账号的默认角色为检验员（QC）。可在此调整角色、停用账号或重置密码。"))+'</p>'+
     (ACCT_USERS.length
       ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
@@ -11604,7 +11605,7 @@ async function pushOne(rec){
   const snapOps = Object.assign({}, rec.photoOps);
   const lf = rec.fields||{}, lostName=(lf.itemNo||lf.po||lf.container||"").trim();
   let adopted=null, lostWhy="race", adoptApplied=false;
-  let photoFail=false, photoLocked=false;
+  let photoFail=false, photoLocked=false, delRefused=false;
   const newAt={}, pushedSize={};
   if((rec.updatedAt||0)!==(rec.syncedAt||0)){
     let res;
@@ -11651,7 +11652,8 @@ async function pushOne(rec){
       if(SYNC.err==="auth") throw e;
       const st=(e && e.status)||0;
       if(st>=400 && st<500 && st!==408 && st!==429){
-        if(st===403){ photoLocked=true; }
+        if(st===403 && op==="del"){ delete rec.photoOps[slot]; delRefused=true; photoLocked=true; }
+        else if(st===403){ photoLocked=true; }
         else{
           delete rec.photoOps[slot];
           photoFail=true;
@@ -11671,11 +11673,22 @@ async function pushOne(rec){
           delete cur.photoOps[s];
         });
         cur.photoAt = Object.assign(cur.photoAt||{}, newAt);
+        if(delRefused) cur.photosChecked=false;
         if(adopted && (cur.updatedAt||0)===snapAt){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
         }
       });
+  if(fresh) [R,OR,FT].forEach(o=>{
+    if(!o || o===fresh || o.id!==rec.id || !o.photoOps) return;
+    Object.keys(snapOps).forEach(s=>{
+      if(s in rec.photoOps || o.photoOps[s]!==snapOps[s]) return;
+      if(snapOps[s]==="put" && ((o.photos||{})[s]||{}).size!==pushedSize[s]) return;
+      delete o.photoOps[s];
+      if(newAt[s]!=null){ o.photoAt=o.photoAt||{}; o.photoAt[s]=newAt[s]; }
+    });
+    if(delRefused) o.photosChecked=false;
+  });
   if(adoptApplied) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
@@ -12511,7 +12524,7 @@ const I18N_ID={
   "停用": "Nonaktifkan",
   "临时密码": "Kata sandi sementara",
   "把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。": "Berikan ke orangnya. Setelah masuk dengan ini, dia wajib menggantinya. Kata sandi ini hanya ditampilkan sekali.",
-  "新注册的人默认是检验员 QC。在这里改角色、停用，或者帮忘了密码的人重置。": "Pengguna baru otomatis jadi QC. Di sini Anda bisa mengubah peran, menonaktifkan, atau mereset kata sandi yang lupa.",
+  "新注册账号的默认角色为检验员（QC）。可在此调整角色、停用账号或重置密码。": "Peran bawaan akun baru adalah QC. Di halaman ini Anda dapat mengubah peran, menonaktifkan akun, atau mengatur ulang kata sandi.",
   "姓名 / 用户名": "Nama / Username",
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
