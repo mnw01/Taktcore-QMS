@@ -2453,9 +2453,6 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
 #sidenav .sn-me .sn-meb{flex:0 0 28px;width:28px;height:28px}
 #sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
-#sidenav .sn-item .chev{flex:0 0 10px;width:10px;height:10px;color:var(--ink-3);transition:transform .15s}
-#sidenav .sn-item[aria-expanded="true"] .chev{transform:rotate(180deg)}
-#sidenav.mini .sn-item .chev{display:none}
 #sidenav .sn-langmenu{position:fixed;z-index:90;min-width:180px;padding:5px;border-radius:10px;background:var(--card);
   border:1px solid var(--card-line);box-shadow:0 12px 32px -10px rgba(0,0,0,.35)}
 #sidenav .sn-langmenu[hidden]{display:none}
@@ -10979,7 +10976,7 @@ function sideRender(){
       (isAdmin() ? sideItem("users", sideSvg("users"), "用户管理") : "")+
       '<button type="button" class="sn-item" data-sn="lang" aria-haspopup="menu" aria-expanded="false" title="'+(LANG==="id" ? "Bahasa" : "语言")+'">'+
         '<span class="sn-ic">'+sideSvg("lang")+'</span>'+
-        '<span class="sn-tx">'+(LANG==="id" ? "Bahasa Indonesia" : "中文")+'</span>'+SN_CHEV+'</button>'+
+        '<span class="sn-tx">'+(LANG==="id" ? "Bahasa Indonesia" : "中文")+'</span></button>'+
     '</div>'+
     (WHO
       ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
@@ -10991,7 +10988,6 @@ function sideRender(){
     '</div>';
   try{ if(SN_LANG_MENU) SN_LANG_MENU.hidden=true; }catch(e){} 
 }
-const SN_CHEV='<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
 let SN_LANG_MENU=null;
 function sideLangMenu(on){
   let m=SN_LANG_MENU;

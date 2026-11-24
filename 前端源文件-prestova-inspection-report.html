@@ -3637,9 +3637,6 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
 /* 收起成 64 宽：名字那行改成竖排（头像、钥匙、退出一个一行），退出不会被裁掉 */
 /* 「系统」组里的语言那一项：地球 + 当前语言，右边小箭头（收起成 64 宽时跟别的项一样只剩图标） */
-#sidenav .sn-item .chev{flex:0 0 10px;width:10px;height:10px;color:var(--ink-3);transition:transform .15s}
-#sidenav .sn-item[aria-expanded="true"] .chev{transform:rotate(180deg)}
-#sidenav.mini .sn-item .chev{display:none}
 /* 语言菜单（sideLangMenu 摆位置）：卡片底、圆角、当前项打勾 */
 #sidenav .sn-langmenu{position:fixed;z-index:90;min-width:180px;padding:5px;border-radius:10px;background:var(--card);
   border:1px solid var(--card-line);box-shadow:0 12px 32px -10px rgba(0,0,0,.35)}
@@ -14009,7 +14006,7 @@ function sideRender(){
          逻辑照旧：显示当前语言，点开菜单选。修改密码 / 退出登录仍是名字那行右边的两个小图标 */
       '<button type="button" class="sn-item" data-sn="lang" aria-haspopup="menu" aria-expanded="false" title="'+(LANG==="id" ? "Bahasa" : "语言")+'">'+
         '<span class="sn-ic">'+sideSvg("lang")+'</span>'+
-        '<span class="sn-tx">'+(LANG==="id" ? "Bahasa Indonesia" : "中文")+'</span>'+SN_CHEV+'</button>'+
+        '<span class="sn-tx">'+(LANG==="id" ? "Bahasa Indonesia" : "中文")+'</span></button>'+
     '</div>'+
     (WHO
       ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
@@ -14021,9 +14018,8 @@ function sideRender(){
     '</div>';
   try{ if(SN_LANG_MENU) SN_LANG_MENU.hidden=true; }catch(e){}   // 侧边栏重画了，菜单对着的那一项已经换掉；try：启动时 let 还没走到
 }
-/* 语言那一项：地球 + **当前**语言 + 小箭头，点开菜单选（用户 2026-11-21：
+/* 语言那一项：地球 + **当前**语言，点开菜单选；后面的小箭头 2026-11-24 去掉（用户 2026-11-21：
    「显示的语言就是当下选择的，而不是反过来」，跟登录页右上角同一个逻辑） */
-const SN_CHEV='<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
 /* 菜单：放在 #sidenav 里、position:fixed，按按钮位置摆 —— 展开时在这一项上方，
    收起成 64 宽时在按钮右边（侧边栏 overflow:hidden，absolute 会被裁掉） */
 let SN_LANG_MENU=null;
