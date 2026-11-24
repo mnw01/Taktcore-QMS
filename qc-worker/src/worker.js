@@ -495,15 +495,15 @@ body:not([data-google="1"]) .gwrap{display:none}
     <button type="submit">Sign in</button>
     <div class="err"></div>
     <div class="foot">
-      <span>New here? <button type="button" class="lnk" data-tab="reg">Create an account</button></span>
-      <span>Forgot your password? Ask an administrator to reset it.</span>
-      <span>View only? <button type="button" class="lnk" data-tab="pc">Sign in with the Viewer Passcode</button></span>
+      <span>No account yet? <button type="button" class="lnk" data-tab="reg">Create an account</button></span>
+      <span>Forgot your password? Contact an administrator to reset it.</span>
+      <span>Read-only access? <button type="button" class="lnk" data-tab="pc">Sign in with the Viewer Passcode</button></span>
     </div>
   </form>
 
   <form data-pane="reg" id="freg" hidden>
     <h2>Create your account</h2>
-    <p class="sub2">You'll need the invite code from your supervisor.</p>
+    <p class="sub2">An invite code from your supervisor is required.</p>
     <div class="gwrap">${GOOGLE_BTN}<div class="or">or create a username and password</div></div>
     <div class="f"><label for="ru">Username</label>
       <input id="ru" autocomplete="username" autocapitalize="none" spellcheck="false">
@@ -527,7 +527,7 @@ body:not([data-google="1"]) .gwrap{display:none}
 
   <form data-pane="pc" id="f" hidden>
     <h2>Viewer Passcode</h2>
-    <p class="sub2">Read-only access. Ask an administrator for the passcode.</p>
+    <p class="sub2">Read-only access. Request the passcode from an administrator.</p>
     <label for="p">Passcode</label>
     <input id="p" name="p" type="password" autocomplete="current-password">
     <button type="submit">Enter</button>
@@ -595,59 +595,59 @@ const DICT={
   "or":["或","atau"],
   "Username":["用户名","Nama pengguna"],
   "Password":["密码","Kata sandi"],
-  "New here?":["还没有账号？","Belum punya akun?"],
+  "No account yet?":["尚未注册账号？","Belum punya akun?"],
   "Create an account":["注册账号","Buat akun"],
-  "Forgot your password? Ask an administrator to reset it.":["忘记密码？请联系管理员重置。","Lupa kata sandi? Minta administrator untuk meresetnya."],
-  "View only?":["只看不改？","Hanya melihat?"],
-  "Sign in with the Viewer Passcode":["用观察者口令登录","Masuk dengan kode akses pengamat"],
+  "Forgot your password? Contact an administrator to reset it.":["忘记密码？请联系管理员重置。","Lupa kata sandi? Hubungi administrator untuk mengatur ulang."],
+  "Read-only access?":["仅需查看？","Hanya melihat?"],
+  "Sign in with the Viewer Passcode":["使用观察者口令登录","Masuk dengan kode akses pengamat"],
   "Viewer Passcode":["观察者口令","Kode akses pengamat"],
-  "Read-only access. Ask an administrator for the passcode.":["只能查看，不能修改。口令向管理员要。","Hanya bisa melihat. Minta kode akses ke administrator."],
-  "Wrong passcode.":["口令不对。","Kode akses salah."],
+  "Read-only access. Request the passcode from an administrator.":["仅可查看，不可修改。请向管理员索取口令。","Akses hanya untuk melihat. Silakan minta kode akses kepada administrator."],
+  "Incorrect passcode.":["口令不正确。","Kode akses salah."],
   "Create your account":["注册账号","Buat akun Anda"],
-  "You'll need the invite code from your supervisor.":["需要向主管索取邀请码。","Anda memerlukan kode undangan dari atasan."],
+  "An invite code from your supervisor is required.":["注册需要邀请码，请向主管索取。","Anda memerlukan kode undangan dari atasan."],
   "or create a username and password":["或设置用户名和密码","atau buat nama pengguna dan kata sandi"],
-  "2–32 letters or digits, no spaces. You sign in with this.":["2–32 个字母或数字，不能有空格，登录时用。","2–32 huruf atau angka, tanpa spasi. Dipakai untuk masuk."],
+  "2–32 letters or digits, no spaces. You sign in with this.":["2–32 个字母或数字，不含空格，用于登录。","2–32 huruf atau angka, tanpa spasi. Digunakan untuk masuk."],
   "Full name":["姓名","Nama lengkap"],
   "At least 6 characters.":["至少 6 位。","Minimal 6 karakter."],
-  "Confirm password":["再输一次密码","Ulangi kata sandi"],
+  "Confirm password":["确认密码","Ulangi kata sandi"],
   "Invite code":["邀请码","Kode undangan"],
   "Create account":["注册","Buat akun"],
-  "New accounts start as QC Inspector. An administrator can change your role.":["新账号默认是检验员 QC，管理员可以修改角色。","Akun baru otomatis menjadi Inspektur QC. Administrator dapat mengubah peran Anda."],
+  "New accounts start as QC Inspector. An administrator can change your role.":["新注册账号的默认角色为检验员（QC），管理员可调整角色。","Akun baru otomatis menjadi Inspektur QC. Administrator dapat mengubah peran Anda."],
   "Already have an account?":["已有账号？","Sudah punya akun?"],
   "QC Inspector":["检验员 QC","Inspektur QC"],
   "Viewer":["观察者","Pengamat"],
   "Administrator":["管理员","Administrator"],
   "Passcode":["口令","Kode akses"],
   "Enter":["进入","Masuk"],
-  "Have your own account?":["有自己的账号？","Punya akun sendiri?"],
+  "Have your own account?":["已有个人账号？","Punya akun sendiri?"],
   "Finish creating your account":["完成注册","Selesaikan pembuatan akun"],
-  "Signed in with Google as":["已用 Google 账号","Masuk dengan Google sebagai"],
-  ". Enter the invite code from your supervisor to finish.":[" 登录。填写主管给的邀请码即可完成注册。",". Masukkan kode undangan dari atasan untuk menyelesaikan."],
+  "Signed in with Google as":["已通过 Google 账号","Masuk dengan Google sebagai"],
+  ". Enter the invite code from your supervisor to finish.":[" 登录。请填写主管提供的邀请码以完成注册。",". Masukkan kode undangan dari atasan untuk menyelesaikan."],
   "Cancel":["取消","Batal"],
   "Set a new password":["设置新密码","Buat kata sandi baru"],
-  "Your password was reset. Set a new password to continue.":["你的密码已被重置，请设置新密码后继续。","Kata sandi Anda telah direset. Buat kata sandi baru untuk melanjutkan."],
+  "Your password was reset. Set a new password to continue.":["您的密码已重置，请设置新密码后继续。","Kata sandi Anda telah direset. Buat kata sandi baru untuk melanjutkan."],
   "Current password":["当前密码","Kata sandi saat ini"],
-  "The temporary password from your administrator.":["管理员给你的临时密码。","Kata sandi sementara dari administrator."],
+  "The temporary password from your administrator.":["管理员提供的临时密码。","Kata sandi sementara dari administrator."],
   "New password":["新密码","Kata sandi baru"],
-  "Confirm new password":["再输一次新密码","Ulangi kata sandi baru"],
+  "Confirm new password":["确认新密码","Ulangi kata sandi baru"],
   "Save and continue":["保存并继续","Simpan dan lanjutkan"],
   "Sign out":["退出登录","Keluar"],
   /* 报错 */
   "Network error. Try again.":["网络错误，请重试。","Kesalahan jaringan. Coba lagi."],
-  "This account has been disabled. Ask an administrator.":["该账号已被停用，请联系管理员。","Akun ini telah dinonaktifkan. Hubungi administrator."],
-  "Wrong username or password.":["用户名或密码错误。","Nama pengguna atau kata sandi salah."],
-  "The two passwords don't match.":["两次输入的密码不一致。","Kedua kata sandi tidak sama."],
-  "Wrong invite code.":["邀请码不对。","Kode undangan salah."],
-  "Username must be 2–32 letters or digits (. _ - allowed), no spaces.":["用户名需为 2–32 个字母或数字（可用 . _ -），不能有空格。","Nama pengguna harus 2–32 huruf atau angka (boleh . _ -), tanpa spasi."],
-  "That username is already taken.":["该用户名已被占用。","Nama pengguna sudah dipakai."],
-  "Enter your full name.":["请填写姓名。","Isi nama lengkap Anda."],
+  "This account has been disabled. Contact an administrator.":["该账号已被停用，请联系管理员。","Akun ini telah dinonaktifkan. Hubungi administrator."],
+  "Incorrect username or password.":["用户名或密码错误。","Nama pengguna atau kata sandi salah."],
+  "The passwords do not match.":["两次输入的密码不一致。","Kedua kata sandi tidak sama."],
+  "Incorrect invite code.":["邀请码不正确。","Kode undangan salah."],
+  "Username must be 2–32 letters or digits (. _ - allowed), no spaces.":["用户名须为 2–32 个字母或数字（可使用 . _ -），不可包含空格。","Nama pengguna harus 2–32 huruf atau angka (boleh . _ -), tanpa spasi."],
+  "That username is already taken.":["该用户名已被占用。","Nama pengguna sudah digunakan."],
+  "Enter your full name.":["请填写姓名。","Silakan isi nama lengkap Anda."],
   "Password must be at least 6 characters.":["密码至少 6 位。","Kata sandi minimal 6 karakter."],
   "Could not create the account.":["注册失败。","Gagal membuat akun."],
-  "Too many attempts. Wait a moment.":["尝试次数太多，请稍后再试。","Terlalu banyak percobaan. Tunggu sebentar."],
-  "Current password is wrong.":["当前密码不对。","Kata sandi saat ini salah."],
+  "Too many attempts. Please try again later.":["尝试次数过多，请稍后再试。","Terlalu banyak percobaan. Silakan coba lagi nanti."],
+  "The current password is incorrect.":["当前密码不正确。","Kata sandi saat ini salah."],
   "New password must be at least 6 characters.":["新密码至少 6 位。","Kata sandi baru minimal 6 karakter."],
   "Could not change the password.":["修改密码失败。","Gagal mengganti kata sandi."],
-  "This took too long. Click Cancel and continue with Google again.":["等待时间过长，请点「取消」后重新用 Google 登录。","Terlalu lama. Klik Batal lalu lanjutkan dengan Google lagi."],
+  "The request timed out. Click Cancel and continue with Google again.":["等待超时，请点击「取消」后重新使用 Google 登录。","Waktu tunggu habis. Klik Batal, lalu lanjutkan kembali dengan Google."],
   "Google sign-in was cancelled.":["已取消 Google 登录。","Masuk dengan Google dibatalkan."],
   "This Google account's email is not verified.":["该 Google 账号的邮箱未验证。","Email akun Google ini belum diverifikasi."],
   "Google sign-in is not available right now.":["暂时无法使用 Google 登录。","Masuk dengan Google sedang tidak tersedia."],
@@ -658,9 +658,9 @@ let GL="en";
 try{ const g=localStorage.getItem(GL_KEY); if(g==="zh"||g==="id") GL=g; }catch(_){}
 const t=s=>{ if(GL==="en") return s; const d=DICT[s]; return d ? d[GL==="zh"?0:1] : s; };
 /* 输错锁定那句带分钟数，按语言拼 */
-const tLocked=n=> GL==="zh" ? "输错次数太多，请 "+n+" 分钟后再试。"
+const tLocked=n=> GL==="zh" ? "输入错误次数过多，请 "+n+" 分钟后再试。"
                : GL==="id" ? "Terlalu banyak percobaan salah. Coba lagi dalam "+n+" menit."
-               : "Too many wrong attempts. Try again in "+n+" min.";
+               : "Too many failed attempts. Please try again in "+n+" min.";
 function applyLang(){
   document.documentElement.lang = GL==="zh" ? "zh-CN" : GL;
   const w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode:n=>
@@ -736,14 +736,14 @@ wire($("#fin"), async()=>{
   const {r,j}=await post("/api/login",{username:v("iu").trim(),password:v("ip")});
   if(r.ok){ if(j.mustChange){ show("chg"); return ""; } location.replace("/"); return ""; }
   if(r.status===429) return tLocked(Math.max(1,Math.ceil((j.retryAfter||60)/60)));
-  if(j.error==="disabled") return t("This account has been disabled. Ask an administrator.");
-  return t("Wrong username or password.");
+  if(j.error==="disabled") return t("This account has been disabled. Contact an administrator.");
+  return t("Incorrect username or password.");
 });
 wire($("#freg"), async()=>{
-  if(v("rp")!==v("rp2")) return t("The two passwords don't match.");
+  if(v("rp")!==v("rp2")) return t("The passwords do not match.");
   const {r,j}=await post("/api/register",{invite:v("ri"),username:v("ru").trim(),name:v("rn").trim(),password:v("rp")});
   if(r.ok){ location.replace("/"); return ""; }
-  return ({bad_invite:t("Wrong invite code."),
+  return ({bad_invite:t("Incorrect invite code."),
            bad_username:t("Username must be 2–32 letters or digits (. _ - allowed), no spaces."),
            username_taken:t("That username is already taken."),
            bad_name:t("Enter your full name."),
@@ -752,13 +752,13 @@ wire($("#freg"), async()=>{
 wire($("#f"), async()=>{
   const {r}=await post("/api/login",{passcode:v("p"),role:"viewer"});
   if(r.ok){ location.replace("/"); return ""; }
-  return r.status===429 ? t("Too many attempts. Wait a moment.") : t("Wrong passcode.");
+  return r.status===429 ? t("Too many attempts. Please try again later.") : t("Incorrect passcode.");
 });
 wire($("#fchg"), async()=>{
-  if(v("cn")!==v("cn2")) return t("The two passwords don't match.");
+  if(v("cn")!==v("cn2")) return t("The passwords do not match.");
   const {r,j}=await post("/api/password",{old:v("co"),new:v("cn")});
   if(r.ok){ location.replace("/"); return ""; }
-  if(j.error==="bad_password") return t("Current password is wrong.");
+  if(j.error==="bad_password") return t("The current password is incorrect.");
   if(j.error==="weak_password") return t("New password must be at least 6 characters.");
   return t("Could not change the password.");
 });
@@ -770,9 +770,9 @@ $("#cout").addEventListener("click",async()=>{
 wire($("#fjoin"), async()=>{
   const {r,j}=await post("/api/oauth/google/join",{invite:v("ji"),name:v("jn").trim()});
   if(r.ok){ location.replace("/"); return ""; }
-  return ({bad_invite:t("Wrong invite code."), bad_name:t("Enter your full name."),
-           disabled:t("This account has been disabled. Ask an administrator."),
-           expired:t("This took too long. Click Cancel and continue with Google again.")})[j.error]
+  return ({bad_invite:t("Incorrect invite code."), bad_name:t("Enter your full name."),
+           disabled:t("This account has been disabled. Contact an administrator."),
+           expired:t("The request timed out. Click Cancel and continue with Google again.")})[j.error]
          || t("Could not create the account.");
 });
 $("#jback").addEventListener("click",()=>{ show("in"); });
@@ -784,7 +784,7 @@ show(start);
 if(gerr){
   show("in");
   $("#fin .err").textContent=({
-    disabled:t("This account has been disabled. Ask an administrator."),
+    disabled:t("This account has been disabled. Contact an administrator."),
     denied:t("Google sign-in was cancelled."),
     unverified:t("This Google account's email is not verified."),
     off:t("Google sign-in is not available right now.")})[gerr] || t("Google sign-in failed. Try again.");

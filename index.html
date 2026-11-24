@@ -2773,7 +2773,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </div>
     <div class="ntcbody" id="ntclist"></div>
     <div class="ntcnew" id="ntcnew" hidden>
-      <textarea id="ntctext" rows="3" placeholder="写一条公告…"></textarea>
+      <textarea id="ntctext" rows="3" placeholder="输入公告内容…"></textarea>
       <div class="ntcrow">
         <button type="button" class="recbtn key" id="ntcadd">发布</button>
       </div>
@@ -2800,7 +2800,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" id="del" class="danger">删除</button>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="sync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="sync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="frecbtn">记录表</button>
       <button type="button" id="fdashbtn">数据分析</button>
@@ -3004,7 +3004,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 
 <section class="frec-card">
-  <h2>不合格项分析 <span class="note">只列出现过的项</span></h2>
+  <h2>不合格项分析 <span class="note">仅列出已出现的项</span></h2>
   <div class="fd-dist fd-items" id="fd-items"></div>
 </section>
 
@@ -3031,7 +3031,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" id="idel" class="danger">删除</button>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="isync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="isync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="irecbtn">记录表</button>
       <button type="button" id="idashbtn">数据分析</button>
@@ -3058,13 +3058,13 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <div class="iqsugg" id="iq-sugg" hidden></div>
       </label>
       <label class="iqfield"><span>物料类别</span>
-        <input id="iq-cat" placeholder="选品号自动带出，也可手填"></label>
+        <input id="iq-cat" placeholder="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>物料名称</span>
-        <input id="iq-name" placeholder="选品号自动带出，也可手填"></label>
+        <input id="iq-name" placeholder="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>规格</span>
-        <input id="iq-spec" placeholder="选品号自动带出，也可手填"></label>
+        <input id="iq-spec" placeholder="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>单位</span>
-        <input id="iq-unit" placeholder="选品号自动带出，也可手填"></label>
+        <input id="iq-unit" placeholder="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>进料数量</span>
         <input id="iq-qty" inputmode="decimal"></label>
       <label class="iqfield"><span>检验员</span>
@@ -3077,7 +3077,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </section>
 
   <section class="iqcard">
-    <h2>检查项 <span class="iqhint">测了哪项就勾哪项，标准照送货单手填</span></h2>
+    <h2>检查项 <span class="iqhint">请勾选已检测的项目，标准按送货单填写</span></h2>
     <div class="iqitems" id="iqitems"></div>
     <div class="iqsum">
       <span>批次判定</span>
@@ -3088,7 +3088,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <option value="reject">人工改判：不合格</option>
       </select>
       <label class="iqfield why" id="iqwhywrap" hidden><span>改判理由</span>
-        <input id="iqwhy" placeholder="写清楚为什么跟自动判定不一样"></label>
+        <input id="iqwhy" placeholder="请说明与自动判定不一致的原因"></label>
       <button type="button" id="iqprt" class="iqprt" data-lockok>打印报告 / 存 PDF</button>
     </div>
   </section>
@@ -3154,7 +3154,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </section>
 
     <section class="iqcard">
-      <h2>不合格项分析 <span class="iqhint">按检查项每一行算，同一批可能同时几项都超</span></h2>
+      <h2>不合格项分析 <span class="iqhint">按检查项逐行统计，同一批次可能多项同时超差</span></h2>
       <div class="iqan-items" id="id-items"></div>
     </section>
 
@@ -3183,7 +3183,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" id="pdel" class="danger">删除</button>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="psync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="psync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="precbtn">记录表</button>
       <button type="button" id="pdashbtn">数据分析</button>
@@ -3216,7 +3216,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2>不良明细 <span class="iphint" id="ip-dcount"></span></h2>
     <div class="ipdlist" id="ip-defects"></div>
     <button type="button" class="ipadd" id="ip-dadd">＋ 记一条不良</button>
-    <p class="iphint">现场每发生一次记一条，不用自己合并。型号和上一条一样时会自动带过来，只要选不良描述、填数量。</p>
+    <p class="iphint">每发生一次不良记录一条，无需合并。型号与上一条相同时自动带出，仅需选择不良描述并填写数量。</p>
   </section>
 </div>
 
@@ -3301,7 +3301,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" id="odel" class="danger">删除</button>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="osync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="osync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="orecbtn">记录表</button>
       <button type="button" id="odashbtn">数据分析</button>
@@ -3329,7 +3329,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" id="oq-gadd">＋ 增加一行</button>
     </h2>
     <div class="oqgwrap"><table class="oqg" id="oq-goods"></table></div>
-    <p class="oqhint">计划数量从计划表导入；实际装柜数量、装柜顺序、备注装柜时填。实际跟计划对不上的行会标红。</p>
+    <p class="oqhint">计划数量由计划表导入；实际装柜数量、装柜顺序、备注在装柜时填写。实际与计划不符的行将标红。</p>
   </section>
 
   <section class="oqcard">
@@ -3342,7 +3342,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" id="oq-allok">全部打 √</button>
     </h2>
     <div class="oqchecks" id="oq-checks"></div>
-    <p class="oqhint">没问题打 √，有问题打 × 并在备注写原因。</p>
+    <p class="oqhint">合格打 √，不合格打 × 并在备注中注明原因。</p>
   </section>
 
   <section class="oqcard">
@@ -3361,7 +3361,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </select>
       <button type="button" id="oprt" class="oqprt" data-lockok>打印报告 / 存 PDF</button>
       <label class="oqfield why" id="oq-whywrap" hidden><span>改判理由</span>
-        <input id="oq-why" placeholder="写清楚为什么跟自动判定不一样"></label>
+        <input id="oq-why" placeholder="请说明与自动判定不一致的原因"></label>
     </div>
   </section>
 </div>
@@ -3425,7 +3425,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </section>
 
   <section class="oqcard">
-    <h2>不合格项分析 <span class="oqhint">只列出现过的项</span></h2>
+    <h2>不合格项分析 <span class="oqhint">仅列出已出现的项</span></h2>
     <div class="oqan-items" id="oqd-checks"></div>
   </section>
 
@@ -3463,7 +3463,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" id="ftdel" class="danger">删除</button>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="ftsync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="ftsync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="ftrecbtn">记录表</button>
       <button type="button" id="ftdashbtn">数据分析</button>
@@ -3562,7 +3562,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <label class="ftfield"><span>相对湿度 (%RH)</span><input data-ftr="rh" inputmode="decimal" placeholder="60"></label>
     <label class="ftfield" style="grid-column:1/-1"><span>工艺结构描述</span><input data-ftr="struct" placeholder="面层 10542 白针织 + 防火内套 300g + 5cm 凝胶记忆绵 + 20cm 海绵芯"></label>
   </div>
-  <h3 class="ftsub">观察记录 <span class="fthint">峰值热释放率、总热释放量、自熄时间取上面「测试结果」里填的</span></h3>
+  <h3 class="ftsub">观察记录 <span class="fthint">峰值热释放率、总热释放量、自熄时间取自上方「测试结果」</span></h3>
   <div class="fthead ftobs">
     <label class="ftfield"><span>施焰方式 · 实测</span><input data-ftr="flame" placeholder="顶面 70 秒 / 侧面 50 秒"></label>
     <label class="ftfield"><span>施焰方式 · 判定</span><select data-ftr="flameJ"></select></label>
@@ -3651,7 +3651,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </section>
 
     <section class="ftcard">
-      <h2>判定构成 <span class="fthint">不合格是哪一项超的</span></h2>
+      <h2>判定构成 <span class="fthint">不合格超标项</span></h2>
       <div class="ftan-items" id="ftd-verdict"></div>
     </section>
 
@@ -3666,7 +3666,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </section>
 
     <section class="ftcard">
-      <h2>燃烧时间分布 <span class="fthint">从「燃烧时间」里读出的分钟数</span></h2>
+      <h2>燃烧时间分布 <span class="fthint">取自「燃烧时间」的分钟数</span></h2>
       <div class="ftan-items" id="ftd-burn"></div>
     </section>
 
@@ -3706,7 +3706,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" id="ldel" class="danger">删除</button>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="lsync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="lsync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="lsheetbtn">记录表</button>
       <button type="button" id="ldashbtn">数据分析</button>
@@ -3814,7 +3814,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <button type="button" class="recbtn" id="lstd-add">+ 新增品号</button>
         <button type="button" class="recbtn" id="lstd-close">保存</button>
       </h2>
-      <p class="lhint">密度/硬度/回弹/40%抗压/压缩这 5 个值，公差自动推：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少/抗压硬度减少默认 6%/35%，留空就用默认，填了数字就是这个品号自己的阈值——抗压硬度减少的百分比是相对这支样品自己疲劳前实测的 40% 抗压硬度算的，不是按标准值算。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。</p>
+      <p class="lhint">密度、硬度、回弹、40% 抗压、压缩 5 项的公差自动推算：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少、抗压硬度减少默认为 6%、35%，留空采用默认值，填写后以所填数值作为该品号的阈值。抗压硬度减少的百分比以该样品疲劳前实测的 40% 抗压硬度为基准，而非标准值。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。</p>
       <div class="lstdwrap">
         <table class="lstdt" id="lstdt"></table>
       </div>
@@ -3888,14 +3888,14 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </section>
 
     <section class="lcard">
-      <h2>不合格项分析 <span class="lhint">同一支可能同时超几项</span></h2>
+      <h2>不合格项分析 <span class="lhint">同一支可能多项同时超差</span></h2>
       <div class="litems" id="ld-items"></div>
     </section>
 
     <section class="lcard">
-      <h2>按品号 <span class="lhint">偏移 = 实测均值相对公差带中心，±1.0 就是压在公差边上</span></h2>
+      <h2>按品号 <span class="lhint">偏移 = 实测均值相对公差带中心的偏离，±1.0 表示位于公差边界</span></h2>
       <div class="lmt"><table class="lmodel" id="ld-models"></table></div>
-      <p class="lnote">回弹只有下限、压缩只有上限，没有"带中心"，所以这两项只算超差率。偏移长期同向偏出（比如硬度总在 +1 以上），说明是工艺或标准本身有系统性偏差，不是单批波动。</p>
+      <p class="lnote">回弹仅有下限、压缩仅有上限，不存在公差带中心，因此仅统计超差率。偏移长期偏向同一方向（如硬度持续大于 +1），表明工艺或标准存在系统性偏差，而非单批波动。</p>
     </section>
   </div>
 </div>
@@ -3921,7 +3921,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <span class="brand">结构示意图</span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="stsync" hidden title="同步状态 — 点一下立即同步"></button>
+    <button type="button" class="sync" id="stsync" hidden title="同步状态，点击立即同步"></button>
     <span class="segnav">
       <button type="button" id="strecbtn">记录表</button>
       <button type="button" id="stjobbtn">生成结构图<span class="stbadge" id="st-jobbadge" hidden></span></button>
@@ -3960,7 +3960,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="stchk"><input type="checkbox" data-stsublang="id" checked><span>印尼语</span></label>
       <label class="stchk"><input type="checkbox" data-stsublang="en"><span>英文</span></label>
     </div>
-    <div class="stsubrow"><input type="text" id="st-subnote" class="stsubnote" placeholder="补充说明（选填），如：新工艺，内套是双层 220g" autocomplete="off"></div>
+    <div class="stsubrow"><input type="text" id="st-subnote" class="stsubnote" placeholder="补充说明（选填），如：新工艺，内套为双层 220g" autocomplete="off"></div>
     <div class="stsubrow stsubbtns">
       <button type="button" class="recbtn" id="st-subcancel">取消</button>
       <button type="button" class="recnew" id="st-subgo">提交</button>
@@ -3988,7 +3988,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <button type="button" class="recbtn stdel" id="st-jobdel">删除任务</button>
       </div>
       <div class="stredo" id="st-redobox" hidden>
-        <textarea id="st-redonote" rows="2" placeholder="哪里要改，如：内套是双层 220g；刺绣在床头大侧"></textarea>
+        <textarea id="st-redonote" rows="2" placeholder="请说明修改内容，如：内套应为双层 220g；刺绣位于床头大侧"></textarea>
         <div class="stredopics" id="st-redopics" hidden></div>
         <div class="stjobacts"><button type="button" class="recbtn" id="st-redocancel">取消</button><button type="button" class="recnew" id="st-redogo">重画</button></div>
       </div>
@@ -4003,7 +4003,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" class="recbtn stdel" id="st-del" hidden>删除此型号</button>
     </div>
     <div class="ststage" id="st-stage"></div>
-    <p class="sthint" id="st-tip">滚轮或双指缩放，放大后拖动查看；点一下放大，再点一下还原。</p>
+    <p class="sthint" id="st-tip">滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。</p>
   </section>
 </div>
 <input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
@@ -4033,7 +4033,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" class="lbbtn" id="lb-close" title="关闭">✕</button>
   </div>
   <div class="lbstage" id="lb-stage"><img id="lb-img" alt=""></div>
-  <div class="lbhint">滚轮或双指缩放 · 放大后拖动 · 点一下放大 / 还原 · ← → 翻页 · Esc 关闭</div>
+  <div class="lbhint">滚轮或双指缩放 · 放大后拖动 · 点击放大 / 还原 · ← → 翻页 · Esc 关闭</div>
 </div>
 
 <div id="picksheet" hidden>
@@ -4684,7 +4684,7 @@ async function distribute(fileList,startKey){
     const k=FILL_ORDER[i++];
     if(!R.photos[k] && targets.indexOf(k)<0) targets.push(k);
   }
-  if(!targets.length){ toast(tr("没有空格子了 —— 先删掉一张")); return; }
+  if(!targets.length){ toast(tr("没有可用的照片格，请先删除一张照片")); return; }
 
   const n=Math.min(files.length,targets.length);
   for(let j=0;j<n;j++){
@@ -4692,7 +4692,7 @@ async function distribute(fileList,startKey){
     await ingest(targets[j],files[j],true);
   }
   const skipped=files.length-n;
-  toast(tr("已添加")+" "+n+" "+tr("张")+(skipped?" · "+skipped+" "+tr("张没有空格子"):""));
+  toast(tr("已添加")+" "+n+" "+tr("张")+(skipped?" · "+skipped+" "+tr("张无可用照片格"):""));
 }
 
 async function ingest(key,file,quiet){
@@ -4702,7 +4702,7 @@ async function ingest(key,file,quiet){
     const blob = await shrink(file);
     R.photos[key]=blob; R.photoOps[key]="put"; paintSlot(key); await save();
     if(!quiet) toast(tr("已添加")+"（"+Math.round(blob.size/1024)+" KB）");
-  }catch(e){ toast(tr("照片处理失败 —— 再试一次")); }
+  }catch(e){ toast(tr("照片处理失败，请重试")); }
 }
 
 let DRAG_INSIDE=false;
@@ -4788,7 +4788,7 @@ function save(){
     saveWaiters.push(res);
     saveTimer=setTimeout(async()=>{
       try{ await dbPut(R); relabel(); refreshPending(); scheduleSync(1500); }
-      catch(e){ toast(tr("保存失败 — 存储空间可能已满")); }
+      catch(e){ toast(tr("保存失败，存储空间可能已满")); }
       const w=saveWaiters; saveWaiters=[]; w.forEach(f=>f());
     },500);
   });
@@ -5016,7 +5016,7 @@ $("#new").addEventListener("click",async()=>{
   toast(tr("新报告已建"));
 });
 $("#del").addEventListener("click",async()=>{
-  if(!confirm(tr("删除这份报告？照片一并删除，不可撤销。"))) return;
+  if(!confirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"))) return;
   await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(mine[0].id); }
@@ -5112,10 +5112,10 @@ function rangeNote(sel, rangeSel, dateSel, shown, total){
 
 function lockBarText(ts, adm){
   const d=new Date(ts), p=n=>String(n).padStart(2,"0");
-  return tr("这份报告已提交并锁定") + "　" +
+  return tr("该报告已提交并锁定") + "　" +
     d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+
     p(d.getHours())+":"+p(d.getMinutes()) + "　· " +
-    (adm ? tr("管理员可解除锁定") : tr("需要管理员解除才能修改"));
+    (adm ? tr("管理员可解除锁定") : tr("需由管理员解除锁定后方可修改"));
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
   const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer();
@@ -5132,20 +5132,20 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
   if(bar){
     bar.hidden = !on && !ro;
     if(on) bar.textContent = lockBarText(rec.locked, adm);
-    else if(ro) bar.textContent = tr("只读账号：可以查看和打印，不能新增或修改。");
+    else if(ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
 }
 function lockAsk(rec, missing){
   if(!rec) return false;
   if(!rec.locked){
     const warn = missing ? "\n\n" + missing : "";
-    if(!confirm(tr("提交并锁定这份报告？")+warn+"\n\n"+
-                tr("锁定后检验员不能再修改，需要管理员解除。"))) return false;
+    if(!confirm(tr("确定提交并锁定该报告？")+warn+"\n\n"+
+                tr("锁定后检验员不可修改，需由管理员解除。"))) return false;
     rec.locked=Date.now();
     return true;
   }
   if(!isAdmin()) return false;
-  if(!confirm(tr("解除锁定？解除后检验员可以继续修改这份报告。"))) return false;
+  if(!confirm(tr("确定解除锁定？解除后检验员可继续修改该报告。"))) return false;
   rec.locked=0;
   return true;
 }
@@ -5354,7 +5354,7 @@ async function fqcDashRender(){
     '<div class="fd-kpi'+(a.badN?"":" good")+'"><div class="n">'+(a.n?pctS(pass,a.n)+"%":"—")+'</div><div class="t">合格率</div></div>';
   $("#fd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("份已提交的报告，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
-    : tr("这个区间没有已提交锁定的记录。");
+    : tr("该区间没有已提交锁定的记录。");
   const maxN=Math.max(1,...a.months.map(m=>m.n));
   $("#fd-months").innerHTML=a.months.map(m=>{
     const j=m.n, w=m.n/maxN*100, okN=j-m.bad;
@@ -5395,7 +5395,7 @@ async function fqcDashRender(){
       ).join("");
   const hn=[];
   if(a.hardNone) hn.push(a.hardNone+" "+tr("份未填软硬度"));
-  if(a.hardOut)  hn.push(a.hardOut+" "+tr("份填的不是 0~10 的数，未计入"));
+  if(a.hardOut)  hn.push(a.hardOut+" "+tr("份填写的数值不在 0~10 范围内，未计入"));
   $("#fd-hardnote").textContent=hn.join("　·　");
   $("#fd-hardnote").hidden=!hn.length;
 
@@ -5489,9 +5489,9 @@ function iqcSuggClose(){ const h=$("#iq-sugg"); h.hidden=true; h.innerHTML=""; }
 function iqcSuggShow(list){
   const host=$("#iq-sugg");
   if(!IQC_MAT.length){
-    host.innerHTML='<div class="iqsugg-empty">还没有导入物料基础资料 — 点工具栏「物料基础资料」导入</div>';
+    host.innerHTML='<div class="iqsugg-empty">尚未导入物料基础资料，请点击工具栏「物料基础资料」导入</div>';
   }else if(!list.length){
-    host.innerHTML='<div class="iqsugg-empty">没有匹配的品号 / 品名，可以直接手填后面几栏</div>';
+    host.innerHTML='<div class="iqsugg-empty">无匹配的品号 / 品名，可直接手动填写后续栏位</div>';
   }else{
     host.innerHTML=list.map(m=>
       '<div class="iqsugg-row" data-code="'+esc(m[0])+'"><b>'+esc(m[0])+'</b> — '+esc(m[2])+
@@ -5509,10 +5509,10 @@ $("#iqmatpick").addEventListener("change",async e=>{
   const file=e.target.files&&e.target.files[0]; e.target.value="";
   if(!file) return;
   if(!/\.xlsx$/i.test(file.name)){ toast(tr("请选择 .xlsx 文件")); return; }
-  toast(tr("正在读表…"));
+  toast(tr("正在读取表格…"));
   try{
     const list=iqcMatFromXlsx(await readXlsx(await file.arrayBuffer()));
-    if(!list.length){ toast(tr("没有读到有效的品号数据")); return; }
+    if(!list.length){ toast(tr("未读取到有效的品号数据")); return; }
     await saveIqcMat(list);
     await iqcFillCatFilter();
     toast(tr("物料基础资料已更新，共")+" "+list.length+" "+tr("项"));
@@ -5804,7 +5804,7 @@ function iqcSave(){
       await dbPut(IR);
       iqcRelabel(); scheduleSync();
       if(!$("#irec").hidden) await irecRender();
-    }catch(e){ toast(tr("保存失败 — 存储空间可能已满")); }
+    }catch(e){ toast(tr("保存失败，存储空间可能已满")); }
   },400);
 }
 function iqcRelabel(){
@@ -5843,7 +5843,7 @@ function iqcRowHtml(k,i,d,many){
       f("remark","异常描述")+
       f("action","处理")+
     '</div>'+
-    (many?'<button type="button" class="iqdel" data-del="'+k+'" data-i="'+i+'" title="删除这一行">✕</button>':'')+
+    (many?'<button type="button" class="iqdel" data-del="'+k+'" data-i="'+i+'" title="删除该行">✕</button>':'')+
   '</div>';
 }
 function iqcPaintHead(){
@@ -5962,7 +5962,7 @@ $("#inew").addEventListener("click",async()=>{
 });
 $("#idel").addEventListener("click",async()=>{
   if(!IR) return;
-  if(!confirm(tr("删除这一批记录？不可撤销。"))) return;
+  if(!confirm(tr("确定删除该批记录？此操作不可撤销。"))) return;
   await deleteEverywhere(IR);
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -5990,7 +5990,7 @@ async function iqcRenderPick(){
   host.innerHTML="";
   rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   $("#iplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="iqempty">还没有记录。</div>'; return; }
+  if(!rows.length){ host.innerHTML='<div class="iqempty">暂无记录。</div>'; return; }
   const groups=new Map();
   rows.forEach(m=>{
     const k=iqcDayKey(m);
@@ -6249,7 +6249,7 @@ async function idashRender(){
     iqcKpi(a.pending,"待检查","");
   $("#id-scope").textContent = a.batches
     ? tr("区间内")+" "+a.batches+" "+tr("批已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
-    : tr("这个区间没有已提交锁定的记录。");
+    : tr("该区间没有已提交锁定的记录。");
   const iqMaxM=Math.max(1,...a.months.map(m=>m.judged));
   $("#id-months").innerHTML=a.months.map(m=>{
     const okN=m.judged-m.bad, w=m.judged/iqMaxM*100;
@@ -6309,7 +6309,7 @@ function pmFromXlsx(book){
     row.forEach((v,ci)=>{ const k=PM_COLS[oqNormHdr(v)]; if(k && mm[k]==null) mm[k]=ci; });
     if(mm.m!=null){ hr=rn; map=mm; }
   }
-  if(hr<0) throw new Error("找不到表头（至少要有「型号」这一列，规格 / 类型两列可选）");
+  if(hr<0) throw new Error("未找到表头（须包含「型号」列，规格、类型列可选）");
   const cell=(row,ci)=> ci==null ? "" : String(row[ci]==null?"":row[ci]).trim();
   const out=[], seen=new Set();
   for(let rn=hr+1; rn<sheet.length; rn++){
@@ -6334,10 +6334,10 @@ $("#ipmatpick").addEventListener("change",async e=>{
   const file=e.target.files&&e.target.files[0]; e.target.value="";
   if(!file) return;
   if(!/\.xlsx$/i.test(file.name)){ toast(tr("请选择 .xlsx 文件")); return; }
-  toast(tr("正在读表…"));
+  toast(tr("正在读取表格…"));
   try{
     const list=pmFromXlsx(await readXlsx(await file.arrayBuffer()));
-    if(!list.length){ toast(tr("没有读到型号数据")); return; }
+    if(!list.length){ toast(tr("未读取到型号数据")); return; }
     await pmSave(list);
     const withT=list.filter(m=>m[2]).length;
     toast(tr("产品基础资料已更新，共")+" "+list.length+" "+tr("个型号")+(withT?"（"+withT+" "+tr("个带类型")+"）":""));
@@ -6417,9 +6417,9 @@ function pmOpen(inp){
   }
   PM_ROWS=pmFilter(inp);
   if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc"){
-    p.innerHTML='<div class="pmsugg-empty">还没有导入产品基础资料 — 到「制程检验」工具栏点「产品基础资料」导入</div>';
+    p.innerHTML='<div class="pmsugg-empty">尚未导入产品基础资料，请在「制程检验」工具栏点击「产品基础资料」导入</div>';
   }else if(!PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">没有匹配的，可以直接手填</div>';
+    p.innerHTML='<div class="pmsugg-empty">无匹配项，可直接手动填写</div>';
   }else{
     p.innerHTML=PM_ROWS.map((m,i)=>
       '<div class="pmsugg-row" data-pmi="'+i+'"><b>'+esc(m[0])+'</b>'+
@@ -7000,7 +7000,7 @@ function ipqcSave(){
       await dbPut(PR);
       ipqcRelabel(); scheduleSync();
       if(!$("#iprec").hidden) await iprecRender();
-    }catch(e){ toast(tr("保存失败 — 存储空间可能已满")); }
+    }catch(e){ toast(tr("保存失败，存储空间可能已满")); }
   },400);
 }
 function ipqcPickLabel(m){
@@ -7065,13 +7065,13 @@ function ipqcDefectHtml(i,d,ws,proc){
         '<button type="button" class="ipsb" data-istep="1" data-di="'+i+'" aria-label="加 1">＋</button>'+
       '</div></div>'+
     '</div>'+
-    '<button type="button" class="ipdx" data-idel="'+i+'" title="删除这一条">✕</button></div>';
+    '<button type="button" class="ipdx" data-idel="'+i+'" title="删除该条">✕</button></div>';
 }
 function ipqcPaintDefects(){
   const ds=PR.ipqc.defects, ws=PR.fields.ws, proc=PR.fields.proc;
   $("#ip-defects").innerHTML = ds.length
     ? ds.map((d,i)=>ipqcDefectHtml(i,d,ws,proc)).join('')
-    : '<div class="ipdempty">还没有记录不良。点下面「＋ 记一条不良」开始。</div>';
+    : '<div class="ipdempty">暂无不良记录，请点击下方「＋ 记一条不良」添加。</div>';
   $("#ip-dcount").textContent = ds.length ? ds.length+" "+tr("条") : "";
   ipqcPaintSum();
 }
@@ -7142,7 +7142,7 @@ $("#pnew").addEventListener("click",async()=>{
 });
 $("#pdel").addEventListener("click",async()=>{
   if(!PR) return;
-  if(!confirm(tr("删除这条制程检验记录？不可撤销。"))) return;
+  if(!confirm(tr("确定删除该制程检验记录？此操作不可撤销。"))) return;
   await deleteEverywhere(PR);
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -7195,7 +7195,7 @@ $("#ip-defects").addEventListener("change",e=>{
   const sel=e.target.closest("[data-ipsel]"); if(!sel) return;
   const i=+sel.dataset.ipsel;
   if(sel.value==="__other"){
-    const v=(prompt("不良描述（目录里没有的，直接写）")||"").trim();
+    const v=(prompt("不良描述（目录未收录时可直接填写）")||"").trim();
     PR.ipqc.defects[i].desc=v;
     ipqcPaintDefects();
   }else{
@@ -7230,7 +7230,7 @@ async function ipqcRenderPick(){
   host.innerHTML="";
   rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   $("#pplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="ipempty">还没有记录。</div>'; return; }
+  if(!rows.length){ host.innerHTML='<div class="ipempty">暂无记录。</div>'; return; }
   const groups=new Map();
   rows.forEach(m=>{ const k=ipqcDayKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
   [...groups.keys()].sort().reverse().forEach((k,i)=>{
@@ -7461,7 +7461,7 @@ async function ipdashRender(){
     kpi(a.qty?pctS(a.qty-a.bad,a.qty)+"%":"—","合格率",a.bad?"":"good");
   $("#ipd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("条已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
-    : tr("这个区间没有已提交锁定的记录。");
+    : tr("该区间没有已提交锁定的记录。");
 
   const maxQ=Math.max(1,...a.months.map(m=>m.qty));
   $("#ipd-months").innerHTML=a.months.map(m=>{
@@ -7584,7 +7584,7 @@ function oqcGSum(gs){
     if(oqcMismatch(g)) bad++;
   });
   const tail = !filled ? "　"+tr("实际未填")
-             : bad ? "　"+bad+" "+tr("行对不上")
+             : bad ? "　"+bad+" "+tr("行不符")
              : filled<gs.length ? "　"+tr("已填")+" "+filled+"/"+gs.length+" "+tr("行")+tr("，均相符")
              : "　"+tr("全部相符");
   return { plan, act, bad, filled,
@@ -7623,7 +7623,7 @@ function oqcSave(){
       await dbPut(OR);
       oqcRelabel(); scheduleSync();
       if(!$("#orec").hidden) await orecRender();
-    }catch(e){ toast(tr("保存失败 — 存储空间可能已满")); }
+    }catch(e){ toast(tr("保存失败，存储空间可能已满")); }
   },400);
 }
 function oqcPickLabel(m){
@@ -7669,12 +7669,12 @@ function oqcPaintGoods(){
       ' value="'+esc(gs[gi][k]||"")+'"></td>';
   const s=oqcGSum(gs), plan=s.plan, act=s.act, bad=s.bad;
   $("#oq-goods").innerHTML = !gs.length
-    ? '<tbody><tr><td class="oqgempty">还没有货物明细。点工具栏「导入计划表」，或者「＋ 增加一行」手工加。</td></tr></tbody>'
+    ? '<tbody><tr><td class="oqgempty">暂无货物明细，请点击工具栏「导入计划表」，或点击「＋ 增加一行」手动添加。</td></tr></tbody>'
     : '<thead><tr><th>#</th>'+OQ_GCOLS.map(([,zh,w])=>'<th style="min-width:'+w+'px">'+esc(zh)+'</th>').join('')+
       '<th></th></tr></thead><tbody>'+
       gs.map((g,gi)=>'<tr'+(oqcMismatch(g)?' class="diff"':'')+'><td class="c">'+(gi+1)+'</td>'+
         OQ_GCOLS.map(([k,,w])=>cell(gi,k,w)).join('')+
-        '<td><button type="button" class="oqgdel" data-gdel="'+gi+'" title="删除这一行">✕</button></td></tr>').join('')+
+        '<td><button type="button" class="oqgdel" data-gdel="'+gi+'" title="删除该行">✕</button></td></tr>').join('')+
       '</tbody><tfoot><tr><td></td><td colspan="4" class="r">合计</td>'+
         '<td class="num">'+nfmt(plan)+'</td>'+
         '<td class="num'+(bad?' bad':'')+'">'+nfmt(act)+'</td>'+
@@ -7691,7 +7691,7 @@ function oqcPaintChecks(){
         '<button type="button" class="ng'+(c.r==="ng"?" on":"")+'" data-ov="ng" data-oc="'+k+'" title="不合格">×</button>'+
       '</span>'+
       '<input class="note" data-onote="'+k+'" value="'+esc(c.note||"")+'" placeholder="'+
-        (k==="c1"?"整柜货柜封号 / 备注":k==="c3"?"订单INV号 / 备注":"有问题写原因")+'"></div>';
+        (k==="c1"?"整柜货柜封号 / 备注":k==="c3"?"订单INV号 / 备注":"不合格请注明原因")+'"></div>';
   }).join('');
 }
 function oqcSlotNode(gk,zh,i){
@@ -7842,7 +7842,7 @@ $("#onew").addEventListener("click",async()=>{
 });
 $("#odel").addEventListener("click",async()=>{
   if(!OR) return;
-  if(!confirm(tr("删除这一柜记录？照片一并删除，不可撤销。"))) return;
+  if(!confirm(tr("确定删除该柜记录？照片将一并删除，且不可撤销。"))) return;
   await deleteEverywhere(OR);
   const mine=(await metaAll()).filter(m=>m.type==="oqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -7884,7 +7884,7 @@ $("#oq-goods").addEventListener("change",e=>{
 });
 $("#oq-goods").addEventListener("click",e=>{
   const d=e.target.closest("[data-gdel]"); if(!d) return;
-  if(!confirm(tr("删除这一行货物明细？"))) return;
+  if(!confirm(tr("确定删除该行货物明细？"))) return;
   OR.oqc.goods.splice(+d.dataset.gdel,1);
   oqcPaintGoods(); oqcSave();
 });
@@ -7933,7 +7933,7 @@ $("#oq-photos").addEventListener("click",e=>{
   if(del){
     const k=del.dataset.odel;
     if(!OR.photos[k]) return;
-    if(!confirm(tr("删除这张照片？"))) return;
+    if(!confirm(tr("确定删除该照片？"))) return;
     delete OR.photos[k]; OR.photoOps[k]="del"; delete OR.serverPhotos[k];
     oqcPaintSlot(k); oqcSave();
     return;
@@ -7946,7 +7946,7 @@ $("#oq-photos").addEventListener("click",e=>{
     const n=OR.oqc.pn[gk]||0;
     if(!g || n<=g.n) return;
     const keys=[]; for(let i=0;i<n;i++) keys.push(OQ_SLOT(gk,i));
-    const plan=photoDropOne(OR, keys, null, tr("最后一格里有照片，连照片一起删掉？"));
+    const plan=photoDropOne(OR, keys, null, tr("最后一格已有照片，确定连同照片一并删除？"));
     if(!plan) return;
     const k=plan.drop;
     if(photoSlotUsed(OR,k) || plan.moved){ delete OR.photos[k]; OR.photoOps[k]="del"; delete OR.serverPhotos[k]; }
@@ -8044,7 +8044,7 @@ async function oqcRenderPick(){
   host.innerHTML="";
   rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   $("#oplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="oqempty">还没有记录。</div>'; return; }
+  if(!rows.length){ host.innerHTML='<div class="oqempty">暂无记录。</div>'; return; }
   const groups=new Map();
   rows.forEach(m=>{ const k=oqcDayKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
   [...groups.keys()].sort().reverse().forEach((k,i)=>{
@@ -8193,7 +8193,7 @@ async function oqdashRender(){
     kpi(ipn(a.no),"不合格柜",a.no?"bad":"");
   $("#oqd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("个已锁定的柜，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
-    : tr("这个区间没有已提交锁定的记录。");
+    : tr("该区间没有已提交锁定的记录。");
 
   const maxM=a.byMonth.reduce((x,m)=>Math.max(x,m.n),0)||1;
   $("#oqd-months").innerHTML = a.byMonth.length
@@ -8283,7 +8283,7 @@ function oqcPlanFromXlsx(book){
     const got=Object.keys(best.m).map(k=>need[k]||k);
     const miss=Object.keys(need).filter(k=>best.m[k]==null).map(k=>need[k]);
     throw new Error("认不出表头。"+
-      (best.hits>0 ? "最像表头的那一行只认出："+got.join("、")+"；" : "整张表没有一列能对上；")+
+      (best.hits>0 ? "最像表头的那一行只认出："+got.join("、")+"；" : "表格中没有可匹配的列；")+
       "缺少："+miss.join("、")+"。至少要认出 5 列、且必须有柜号和型号 SKU。");
   }
   const get=(row,k)=>map[k]==null?"":String(row[map[k]]==null?"":row[map[k]]).trim();
@@ -8310,17 +8310,17 @@ $("#oqplanpick").addEventListener("change",async e=>{
   const file=e.target.files&&e.target.files[0]; e.target.value="";
   if(!file) return;
   if(!/\.xlsx$/i.test(file.name)){ toast(tr("请选择 .xlsx 文件")); return; }
-  toast(tr("正在读表…"));
+  toast(tr("正在读取表格…"));
   let plans;
   try{ plans=oqcPlanFromXlsx(await readXlsx(await file.arrayBuffer())); }
   catch(err){ toast(tr("读取失败：")+(err&&err.message||err)); return; }
-  if(!plans.length){ toast(tr("没读到柜数据")); return; }
+  if(!plans.length){ toast(tr("未读取到柜数据")); return; }
   const existing={};
   try{ (await metaAll()).filter(m=>m.type==="oqc").forEach(m=>{ existing[m.id]=1; }); }catch(e){}
   const dup=plans.filter(p=>existing[oqcId(p.container)]).length;
-  if(!confirm(tr("读到")+" "+plans.length+" "+tr("个柜，共")+" "+plans.reduce((n,p)=>n+p.goods.length,0)+" "+tr("行货物明细。")+"\n"+
-      (dup?tr("其中")+" "+dup+" "+tr("个柜已经存在，会更新它们的货物明细（已经填好的实际数量、装柜顺序、备注、检查项和照片都保留）。")+"\n":"")+
-      "\n"+tr("导入后会同步到所有设备。确定导入？"))) return;
+  if(!confirm(tr("已读取")+" "+plans.length+" "+tr("个柜，共")+" "+plans.reduce((n,p)=>n+p.goods.length,0)+" "+tr("行货物明细。")+"\n"+
+      (dup?tr("其中")+" "+dup+" "+tr("个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。")+"\n":"")+
+      "\n"+tr("导入后将同步到所有设备。确定导入？"))) return;
   let added=0, updated=0;
   for(const p of plans){
     const id=oqcId(p.container);
@@ -8896,8 +8896,8 @@ async function ftPrepFile(file){
 function ftFileErr(err){
   const m=/^too_big:(\d+)$/.exec(String((err && err.message) || ""));
   if(!m) return tr("文件处理失败");
-  return tr("这份文件")+" "+(Number(m[1])/1048576).toFixed(1)+" MB —— "+
-         tr("超过 8 MB 上限，传不上去。请压缩后再选一次。");
+  return tr("该文件")+" "+(Number(m[1])/1048576).toFixed(1)+" MB —— "+
+         tr("超过 8 MB 上限，无法上传，请压缩后重新选择。");
 }
 function ftOpenReport(k){
   const blob=FT && FT.photos["ft_"+k];
@@ -9051,8 +9051,8 @@ async function ftdashRender(){
     kpi(ftNum(ftAvg(a.burn)),"燃烧时间平均 (min)","");
   $("#ftd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("条已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
-        + (a.unrated?"　·　"+a.unrated+" "+tr("条未判定（PHRR / THR 没填全）"):"")
-    : tr("这个区间没有已提交锁定的记录。");
+        + (a.unrated?"　·　"+a.unrated+" "+tr("条未判定（PHRR / THR 未填全）"):"")
+    : tr("该区间没有已提交锁定的记录。");
 
   const bars=(sel, labels, counts, total, classes)=>{
     const el=$(sel);
@@ -9086,7 +9086,7 @@ async function ftdashRender(){
   bars("#ftd-burn", FT_BURN_LABELS, a.burnBands, a.burn.length, null);
   if(a.burnUnparsed && a.burn.length){
     $("#ftd-burn").insertAdjacentHTML("beforeend",
-      '<div class="ftempty">'+a.burnUnparsed+' '+esc(tr("条的燃烧时间读不出分钟数，未计入"))+'</div>');
+      '<div class="ftempty">'+a.burnUnparsed+' '+esc(tr("条的燃烧时间无法识别分钟数，未计入"))+'</div>');
   }
 
   $("#ftd-types").innerHTML = !a.byType.length
@@ -9157,7 +9157,7 @@ $("#ftnew").addEventListener("click",async()=>{
 });
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;
-  if(!confirm(tr("删除这条阻燃检验记录？不可撤销。"))) return;
+  if(!confirm(tr("确定删除该阻燃检验记录？此操作不可撤销。"))) return;
   await deleteEverywhere(FT);
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -9204,7 +9204,7 @@ $("#ft-photo-add").addEventListener("click",()=>{
 function ftDropLast(keys, keep){
   if(!FT || FT.locked || keys.length<=keep) return;
   const sks=keys.map(k=>"ft_"+k);
-  const plan=photoDropOne(FT, sks, new Set(sks.slice(0,keep)), tr("最后一格里有内容，连内容一起删掉？"));
+  const plan=photoDropOne(FT, sks, new Set(sks.slice(0,keep)), tr("最后一格已有内容，确定连同内容一并删除？"));
   if(!plan) return;
   if(plan.moved) ftClearURLs(); 
   const sk=plan.drop, k=sk.slice(3);
@@ -9327,7 +9327,7 @@ async function ftRenderPick(){
   host.innerHTML="";
   rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   $("#ftplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="frec-empty">还没有记录。</div>'; return; }
+  if(!rows.length){ host.innerHTML='<div class="frec-empty">暂无记录。</div>'; return; }
   const groups=new Map();
   rows.forEach(m=>{ const k=ftDayKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
   [...groups.keys()].sort().reverse().forEach((k,i)=>{
@@ -9577,7 +9577,7 @@ async function stRender(){
   $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th><th>类型</th>'+
     langs.map(l=>'<th>'+esc(stLangName(l))+'</th>').join("")+
     '<th>更新时间</th><th>操作</th></tr></thead><tbody>'+
-    (rows || '<tr><td class="frec-empty" colspan="'+(langs.length+5)+'">'+(filtered ? '没有符合筛选的型号。' : '还没有结构示意图。')+'</td></tr>')+
+    (rows || '<tr><td class="frec-empty" colspan="'+(langs.length+5)+'">'+(filtered ? '没有符合筛选的型号。' : '暂无结构示意图。')+'</td></tr>')+
     '</tbody>';
 }
 
@@ -9641,11 +9641,11 @@ function stPaint(){
     ST_SEQ++;
     const st=stJobOf(ST).status;
     $("#st-stage").innerHTML='<div class="stmsg">'+esc(tr(
-      st==="pending" ? "等管理员批准后才会开始画。" :
-      st==="queued" ? "排队中：等管理员电脑上的画图服务来领。" :
-      st==="running" ? "正在画，一般几分钟。" :
-      st==="dup" ? "这个型号已经出过，没有重画。" :
-      st==="failed" ? "没画出来，原因见上面。" : "没有出图。"))+'</div>';
+      st==="pending" ? "管理员批准后开始绘制。" :
+      st==="queued" ? "排队中，等待画图服务处理。" :
+      st==="running" ? "正在绘制，通常需要几分钟。" :
+      st==="dup" ? "该型号已有结构图，未重复绘制。" :
+      st==="failed" ? "绘制失败，原因见上方。" : "未生成图片。"))+'</div>';
     return;
   }
   stLoadFile();
@@ -9673,7 +9673,7 @@ async function stLoadFile(){
   $("#st-dl").disabled = $("#st-open").disabled = false;
   if(!pdf) stage.innerHTML='<img class="stimg" alt="" src="'+url+'">';
   else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+'"></iframe>';
-  else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器里显示不了 PDF，点「新窗口打开」查看。"))+'</div>';
+  else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器无法显示 PDF，请点击「新窗口打开」查看。"))+'</div>';
 }
 function stFileName(){
   const ext = ST_FMT==="pdf" ? "pdf" : "png";
@@ -9716,9 +9716,9 @@ async function stAgentPaint(){
   el.title = h ? (h.reason||"") : "";
   el.textContent = !a ? tr("画图服务未启动")
     : h ? tr("画图服务暂停")+" · "+(h.kind==="quota"
-          ? (id ? "kuota Claude habis, lanjut "+stHM(h.until) : "Claude 额度用完，"+stHM(h.until)+" 后继续")
-          : tr("画图脚本要更新"))
-    : on ? tr(a.busy ? "画图服务在线 · 正在画" : "画图服务在线")
+          ? (id ? "kuota Claude habis, lanjut "+stHM(h.until) : "Claude 额度已用完，"+stHM(h.until)+" 后继续")
+          : tr("画图脚本需更新"))
+    : on ? tr(a.busy ? "画图服务在线 · 正在绘制" : "画图服务在线")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
   const hl=$("#st-hold");
   if(hl){
@@ -9726,7 +9726,7 @@ async function stAgentPaint(){
     hl.hidden=!show;
     hl.textContent = !show ? "" : id
       ? "Skrip gambar di komputer admin lebih lama dari versi yang diminta skill. Taruh skrip baru di folder 「结构图skill」, layanan lanjut sendiri. Tugas yang masuk tetap antre."
-      : (h.reason||tr("画图脚本要更新"))+" "+tr("期间提交的工艺单会先排队。");
+      : (h.reason||tr("画图脚本需更新"))+" "+tr("期间提交的工艺单将进入排队。");
   }
 }
 
@@ -9758,7 +9758,7 @@ async function stJobsRender(){
       '<td><button type="button" class="frec-open">查看</button></td></tr>';
   }).join("");
   $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
-    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '还没有生成任务。' : '还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。')+'</td></tr>'))+
+    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '暂无生成任务。' : '暂无生成任务，请点击「+ 提交工艺单」并选择工艺单 xlsx。')+'</td></tr>'))+
     (oldN ? '<tr class="stjob-more"><td colspan="7"><button type="button" id="stjob-more">'+
       esc(LANG==="id"
         ? (ST_JOB_OLD ? "Sembunyikan "+oldN+" tugas selesai" : oldN+" tugas selesai, klik untuk tampilkan")
@@ -9783,8 +9783,8 @@ function stPaintJobInfo(){
   if(j.redoNote) bits.push(esc((id?"Catatan ulang: ":"重画说明：")+j.redoNote));
   else if((j.redoImgs||[]).length) bits.push(esc(id?"Gambar ulang (lihat gambar)":"重画（见附图）"));
   if(j.error) bits.push('<b style="color:var(--no)">'+esc(j.error)+'</b>');
-  if(stJobWait(j)) bits.push(esc((j.waitWhy==="error" ? (id ? "Gagal di tengah jalan, " : "上次画到一半出错，")
-                                                      : (id ? "Kuota Claude habis, " : "Claude 额度用完，"))+stWaitText(stJobWait(j))));
+  if(stJobWait(j)) bits.push(esc((j.waitWhy==="error" ? (id ? "Gagal di tengah jalan, " : "上次绘制中断，")
+                                                      : (id ? "Kuota Claude habis, " : "Claude 额度已用完，"))+stWaitText(stJobWait(j))));
   $("#st-jobstat").innerHTML=bits.map(b=>'<span>'+b+'</span>').join("");
   const c=Array.isArray(j.confirm) ? j.confirm : [];
   $("#st-confirm").hidden=!c.length;
@@ -9911,7 +9911,7 @@ $("#stsubpick").addEventListener("change",async e=>{
     if(f.size>ST_SRC_MAX){ bad.push(f.name+(LANG==="id" ? " (lebih dari 30 MB)" : "（超过 30 MB）")); continue; }
     let names=null;
     try{ names=await stXlsxSheets(f); }catch(err){}
-    if(!names || !names.length){ bad.push(f.name+(LANG==="id" ? " (sheet tidak terbaca)" : "（读不出工作表）")); continue; }
+    if(!names || !names.length){ bad.push(f.name+(LANG==="id" ? " (sheet tidak terbaca)" : "（无法读取工作表）")); continue; }
     const models=names.filter(n=>!stIsAuxSheet(n)), aux=names.filter(stIsAuxSheet);
     items.push({ file:f, models: models.length ? models : [""], aux });
   }
@@ -9928,11 +9928,11 @@ document.querySelectorAll("[data-stsublang]").forEach(x=>x.addEventListener("cha
 $("#st-subcancel").addEventListener("click",()=>{ ST_SUB=null; $("#st-subp").hidden=true; });
 $("#st-subgo").addEventListener("click",async()=>{
   if(!ST_SUB || isViewer()) return;
-  if(!stSubLangs().length){ toast(tr("至少选一种语言")); return; }
+  if(!stSubLangs().length){ toast(tr("请至少选择一种语言")); return; }
   const states=await stSubStates();
   const picked = states.length===1 ? states.filter(x=>x.ok)
     : [...document.querySelectorAll("[data-stsheet]:checked")].map(x=>states[+x.dataset.stsheet]).filter(x=>x && x.ok);
-  if(!picked.length){ toast(states.length===1 && states[0].why ? states[0].why : tr("没有要画的工作表")); return; }
+  if(!picked.length){ toast(states.length===1 && states[0].why ? states[0].why : tr("没有可绘制的工作表")); return; }
   const note=$("#st-subnote").value.trim();
   const by=isAdmin() ? "管理员" : "检验员 QC";
   const firstOf={};
@@ -9998,7 +9998,7 @@ $("#st-pub").addEventListener("click",async()=>{
       const blobs={};
       for(const s of slots){
         const b=await stBlob(job.id, s);
-        if(!b){ toast(tr("有文件还没下载到这台设备，联网后再发布。")); return; }
+        if(!b){ toast(tr("部分文件尚未下载到本设备，请联网后发布。")); return; }
         blobs[s]=b;
       }
       if(!kind){ const pdf=slots.find(s=>/_pdf$/.test(s)); if(pdf) kind=(await stPdfInfo(blobs[pdf])).kind; }
@@ -10045,7 +10045,7 @@ async function stRedoAdd(files){
   const imgs=[...files].filter(f=>f && /^image\//.test(f.type));
   if(!imgs.length) return;
   for(const f of imgs){
-    if(ST_REDO_PICS.length>=ST_REDO_MAX){ toast(tr("最多附 4 张图")); break; }
+    if(ST_REDO_PICS.length>=ST_REDO_MAX){ toast(tr("最多可附 4 张图")); break; }
     let b; try{ b=await shrink(f, 2000, 0.9); }catch(e){ b=f; }
     ST_REDO_PICS.push({ blob:b, url:URL.createObjectURL(b) });
   }
@@ -10067,7 +10067,7 @@ $("#st-redopics").addEventListener("click",e=>{
 $("#st-redogo").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   const note=$("#st-redonote").value.trim();
-  if(!note && !ST_REDO_PICS.length){ toast(tr("写一句哪里要改，或者粘贴截图")); return; }
+  if(!note && !ST_REDO_PICS.length){ toast(tr("请填写修改说明或粘贴截图")); return; }
   const cur=await dbGet(ST.id); if(!cur) return;
   cur.photos=cur.photos||{}; cur.photoOps=cur.photoOps||{}; cur.serverPhotos=cur.serverPhotos||{};
   const old=Array.isArray(stJobOf(cur).redoImgs) ? stJobOf(cur).redoImgs : [];
@@ -10087,7 +10087,7 @@ $("#st-src").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST)) return;
   const j=stJobOf(ST);
   const b=await stBlob(j.srcFrom || ST.id, "src");
-  if(!b){ toast(tr("工艺单还没下载到这台设备，联网后再试。")); return; }
+  if(!b){ toast(tr("工艺单尚未下载到本设备，请联网后重试。")); return; }
   const url=URL.createObjectURL(b), a=document.createElement("a");
   a.href=url; a.download=j.srcName || "工艺单.xlsx";
   document.body.appendChild(a); a.click(); a.remove();
@@ -10095,7 +10095,7 @@ $("#st-src").addEventListener("click",async()=>{
 });
 $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
-  if(!confirm(tr("删除这条生成任务？已发布的结构图不受影响。"))) return;
+  if(!confirm(tr("确定删除该生成任务？已发布的结构图不受影响。"))) return;
   await deleteEverywhere(ST);
   ST=null; stShow("jobs"); await stRender();
   toast(tr("已删除"));
@@ -10211,7 +10211,7 @@ $("#st-open").addEventListener("click",()=>{
 });
 $("#st-del").addEventListener("click",async()=>{
   if(!ST || !isAdmin() || stIsJob(ST)) return; 
-  if(!confirm(tr("删除这个型号的全部结构示意图？不可撤销。"))) return;
+  if(!confirm(tr("确定删除该型号的全部结构示意图？此操作不可撤销。"))) return;
   await deleteEverywhere(ST);
   ST=null; stShow("rec"); await stRender();
   toast(tr("已删除"));
@@ -10261,7 +10261,7 @@ $("#stpick").addEventListener("change",async e=>{
   if(n) msg.push(LANG==="id" ? n+" file diunggah" : "已上传 "+n+" 个文件");
   if(bad.length) msg.push((LANG==="id" ? "Nama file tidak dikenali: " : "认不出型号：")+bad.join("、"));
   if(big.length) msg.push((LANG==="id" ? "Melebihi batas 8 MB: " : "超过 8 MB 上限：")+big.join("、"));
-  if(short.length) msg.push((LANG==="id" ? "Nomor model lengkap tidak terbaca (buka lalu ubah): " : "没读到完整型号，点开后在标题处改：")+short.join("、"));
+  if(short.length) msg.push((LANG==="id" ? "Nomor model lengkap tidak terbaca (buka lalu ubah): " : "未读取到完整型号，请打开后在标题处修改：")+short.join("、"));
   if(msg.length) toast(msg.join(" · "));
   if(n) scheduleSync(300);
   await stRender();
@@ -10292,7 +10292,7 @@ function renderCards(rows){
       '<span class="mwm">'+micon(m.id,1.1)+'</span>';
     b.addEventListener("click",()=>{
       if(m.ready) location.hash="#/"+m.id;
-      else toast("「"+m.zh+"」"+tr("还没做"));
+      else toast("「"+m.zh+"」"+tr("尚未开放"));
     });
     host.appendChild(b);
   });
@@ -10499,7 +10499,7 @@ async function renderHeat(rows){
   const maxM=Math.max(1,...MODULES.map(m=>gSel.get(m.id)||0));
   const mods='<div class="hh-mods">'+MODULES.map(m=>{
     if(st && !st.has(m.id))
-      return '<div class="hh-mod off" title="'+esc(tr("近 7 天没进过这个板块，这台设备没有同步它的数据。点进去就开始同步。"))+'"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
+      return '<div class="hh-mod off" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
         '<span class="tk"></span><span class="n">'+esc(tr("未同步"))+'</span></div>';
     const ng=gSel.get(m.id)||0, all=aSel.get(m.id)||0;
     return '<div class="hh-mod"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
@@ -10536,7 +10536,7 @@ function renderRecent(rows){
   const host=$("#recentlist"); host.innerHTML="";
   const list=rows.filter(r=>CFG_TYPES.indexOf(r.type)<0)
     .slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,8);
-  if(!list.length){ host.innerHTML='<div class="rempty">还没有报告，选一个板块开始。</div>'; return; }
+  if(!list.length){ host.innerHTML='<div class="rempty">暂无报告，请选择板块开始。</div>'; return; }
   const p=n=>String(n).padStart(2,"0");
   list.forEach(r=>{
     const m=moduleById(r.type||"fqc")||{zh:"?"};
@@ -10601,16 +10601,16 @@ async function acctPw(){
   let me=null;
   try{ const res=await acctApi("/api/me"); if(res.r.ok) me=res.j.user; }catch(x){}
   if(ACCT_VIEW!=="pw") return;
-  if(!me){ b.innerHTML='<p class="ac-err">'+esc(tr("需要联网才能修改密码。"))+'</p>'; return; }
+  if(!me){ b.innerHTML='<p class="ac-err">'+esc(tr("修改密码需要联网。"))+'</p>'; return; }
   const noPw=!me.hasPassword;
   if(noPw) $("#actitle").textContent=tr("设置密码");
   b.innerHTML='<form id="acpwf">'+
     '<input type="text" autocomplete="username" value="'+esc(me.username||"")+'" hidden>'+
-    (noPw ? '<p class="ac-lede">'+esc(tr("你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名："))+
+    (noPw ? '<p class="ac-lede">'+esc(tr("当前账号通过 Google 登录。设置密码后，也可使用用户名和密码登录。用户名："))+
               '<b>'+esc(me.username||"")+'</b></p>'
           : acField("acold","当前密码","current-password"))+
     acField("acnew","新密码","new-password","至少 6 位")+
-    acField("acnew2","再输一次新密码","new-password")+
+    acField("acnew2","确认新密码","new-password")+
     '<div class="ac-err" id="acerr"></div>'+
     '<div class="ac-row"><button type="submit" class="ac-btn">'+esc(tr("保存"))+'</button></div></form>';
   const q=n=>b.querySelector('[data-ac="'+n+'"]');
@@ -10619,22 +10619,22 @@ async function acctPw(){
     e.preventDefault();
     const err=$("#acerr"), btn=b.querySelector(".ac-btn");
     err.textContent="";
-    if(q("acnew").value!==q("acnew2").value){ err.textContent=tr("两次输入的新密码不一样。"); return; }
+    if(q("acnew").value!==q("acnew2").value){ err.textContent=tr("两次输入的新密码不一致。"); return; }
     btn.disabled=true;
     let res=null;
     try{ res=await acctApi("/api/password",{old:q("acold") ? q("acold").value : "", new:q("acnew").value}); }catch(x){}
     btn.disabled=false;
-    if(!res){ err.textContent=tr("需要联网才能修改密码。"); return; }
+    if(!res){ err.textContent=tr("修改密码需要联网。"); return; }
     if(res.r.ok){
-      b.innerHTML='<p class="ac-ok">'+esc(tr("密码已修改。其他设备上要用新密码重新登录。"))+'</p>'+
+      b.innerHTML='<p class="ac-ok">'+esc(tr("密码已修改，其他设备需使用新密码重新登录。"))+'</p>'+
         '<div class="ac-row"><button type="button" class="ac-btn" id="acdone">'+esc(tr("完成"))+'</button></div>';
       $("#acdone").addEventListener("click",acctClose);
       return;
     }
-    err.textContent = res.j.error==="bad_password" ? tr("当前密码不对。")
+    err.textContent = res.j.error==="bad_password" ? tr("当前密码不正确。")
                     : res.j.error==="weak_password" ? tr("新密码至少 6 位。")
                     : res.r.status===401 ? tr("登录已过期，请重新登录。")
-                    : tr("没改成，稍后再试。");
+                    : tr("密码修改失败，请稍后重试。");
   });
 }
 
@@ -10644,18 +10644,18 @@ async function acctUsers(){
   let res=null;
   try{ res=await acctApi("/api/users"); }catch(x){}
   if(ACCT_VIEW!=="users") return;
-  if(!res){ b.innerHTML='<p class="ac-err">'+esc(tr("需要联网才能管理用户。"))+'</p>'; return; }
-  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(tr("读不到用户列表。"))+'</p>'; return; }
+  if(!res){ b.innerHTML='<p class="ac-err">'+esc(tr("用户管理需要联网。"))+'</p>'; return; }
+  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(tr("无法读取用户列表。"))+'</p>'; return; }
   ACCT_USERS=res.j.users||[];
   ACCT_META={ownerSet:!!res.j.ownerSet, meOwner:!!res.j.meOwner};
   acctPaintUsers();
 }
 function acctErr(res){
   const e=res && res.j && res.j.error;
-  if(e==="owner") return tr("主管理员只有他自己能修改");
-  if(e==="owner_only") return tr("只有主管理员能调整管理员");
-  if(e==="self") return tr("不能改自己的角色");
-  return tr("没保存上，检查网络后再试。");
+  if(e==="owner") return tr("主管理员账号仅限本人修改");
+  if(e==="owner_only") return tr("仅主管理员可调整管理员");
+  if(e==="self") return tr("不可修改本人角色");
+  return tr("保存失败，请检查网络后重试。");
 }
 function acctFmt(t){
   if(!t) return "—";
@@ -10670,14 +10670,14 @@ function acctPaintUsers(){
     const self=String(u.username).toLowerCase()===me;
     const guard=ACCT_META.ownerSet && !ACCT_META.meOwner;
     const locked=self || (guard && (u.owner || u.role==="admin"));
-    const lockTip=self ? tr("不能改自己的角色") : u.owner ? tr("主管理员只有他自己能修改") : tr("只有主管理员能调整管理员");
+    const lockTip=self ? tr("不可修改本人角色") : u.owner ? tr("主管理员账号仅限本人修改") : tr("仅主管理员可调整管理员");
     const roles=(guard && u.role!=="admin") ? ["viewer","qc"] : ["viewer","qc","admin"];
     const opts=roles.map(r=>'<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+esc(tr(ROLE_ZH[r]))+'</option>').join("");
     return '<tr data-uid="'+esc(u.id)+'"'+(u.disabled?' class="off"':'')+(hide?' hidden':'')+'>'+
       '<td class="sq">'+(i+1)+'</td>'+
       '<td class="nm"><b>'+esc(u.name||"—")+'</b>'+
         (u.owner?'<span class="ac-chip me">'+esc(tr("主管理员"))+'</span>':'')+
-        (self?'<span class="ac-chip me">'+esc(tr("你"))+'</span>':'')+
+        (self?'<span class="ac-chip me">'+esc(tr("本人"))+'</span>':'')+
         (u.disabled?'<span class="ac-chip off">'+esc(tr("已停用"))+'</span>':'')+
         (u.must_change?'<span class="ac-chip pw">'+esc(tr("待改密码"))+'</span>':'')+
         (u.google?'<span class="ac-chip pw">Google</span>':'')+
@@ -10699,7 +10699,7 @@ function acctPaintUsers(){
         offs.map((u,i)=>rowOf(u,live.length+i,!ACCT_SHOW_OFF)).join("")
       : '');
   const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
-    esc(tr("把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。"))+'</div>' : '';
+    esc(tr("请将临时密码告知本人。使用临时密码登录后须设置新密码。该密码仅显示一次。"))+'</div>' : '';
   const body=$("#acbody"), old=body.querySelector(".ac-tw");
   const keep=old ? [old.scrollTop, old.scrollLeft] : null;
   body.classList.toggle("ac-ulist", ACCT_USERS.length>0);
@@ -10708,7 +10708,7 @@ function acctPaintUsers(){
     (ACCT_USERS.length
       ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th>'+esc(tr("角色"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-      : '<p class="ac-lede">'+esc(tr("还没有人注册。"))+'</p>');
+      : '<p class="ac-lede">'+esc(tr("暂无注册用户。"))+'</p>');
   const tw=body.querySelector(".ac-tw");
   if(tw && keep){ tw.scrollTop=keep[0]; tw.scrollLeft=keep[1]; } 
 }
@@ -10730,7 +10730,7 @@ $("#acbody").addEventListener("click",async e=>{
   const u=ACCT_USERS.find(x=>x.id===e.target.closest("tr").dataset.uid); if(!u) return;
   const nm=u.name||u.username;
   if(rb){
-    if(!confirm(tr("重置「{n}」的密码？对方现在的登录会失效，要用临时密码重新登录。").replace("{n}",nm))) return;
+    if(!confirm(tr("确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。").replace("{n}",nm))) return;
     rb.disabled=true;
     let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
     if(!res || !res.r.ok){ rb.disabled=false; alert(acctErr(res)); return; }
@@ -10739,7 +10739,7 @@ $("#acbody").addEventListener("click",async e=>{
     return;
   }
   const off=!u.disabled;
-  if(off && !confirm(tr("停用「{n}」？对方会马上退出，之后登录不了。随时可以再启用。").replace("{n}",nm))) return;
+  if(off && !confirm(tr("确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。").replace("{n}",nm))) return;
   ob.disabled=true;
   let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off}); }catch(x){}
   if(!res || !res.r.ok){ ob.disabled=false; alert(acctErr(res)); return; }
@@ -10788,7 +10788,7 @@ function noticeRender(){
   const host=$("#ntclist"); if(!host) return;
   const lastRead=noticeLastRead();
   if(!NOTICES.length){
-    host.innerHTML='<div class="ntcempty">'+esc(tr("还没有公告。"))+'</div>';
+    host.innerHTML='<div class="ntcempty">'+esc(tr("暂无公告。"))+'</div>';
   }else{
     host.innerHTML=NOTICES.map(n=>{
       const isNew=(n.at||0)>lastRead;
@@ -10821,7 +10821,7 @@ $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeCl
 $("#ntcadd").addEventListener("click",async()=>{
   if(!isAdmin()) return;
   const ta=$("#ntctext"), text=(ta.value||"").trim();
-  if(!text){ toast(tr("先写点内容")); return; }
+  if(!text){ toast(tr("请输入公告内容")); return; }
   const list=[{ id:uid(), text, at:Date.now() }].concat(NOTICES);
   await noticeSave(list);
   ta.value="";
@@ -10830,7 +10830,7 @@ $("#ntcadd").addEventListener("click",async()=>{
 });
 $("#ntclist").addEventListener("click",async e=>{
   const b=e.target.closest("[data-ntcdel]"); if(!b || !isAdmin()) return;
-  if(!confirm(tr("删除这条公告？"))) return;
+  if(!confirm(tr("确定删除该公告？"))) return;
   await noticeSave(NOTICES.filter(n=>n.id!==b.dataset.ntcdel));
   noticeRender(); noticePaintBadge();
 });
@@ -10843,7 +10843,7 @@ async function showHome(){
   sideSync("home");
   let rows=[];
   try{ rows=await metaAll(); }
-  catch(e){ toast(tr("无法使用本地存储（隐私模式？）—— 记录不会被保存")); }
+  catch(e){ toast(tr("无法使用本地存储（可能处于隐私模式），记录不会被保存")); }
   HEAT_SEL=null; 
   DASH_YM=null; 
   renderCards(rows); renderRecent(rows); renderDash(rows).catch(e=>console.error("renderDash", e));
@@ -11273,7 +11273,7 @@ async function renderDash(rows){
     const on=st ? MODULES.filter(m=>m.ready && st.has(m.id)) : null;
     scope.hidden=!st;
     if(st) scope.textContent = on.length ? tr("仅统计本机在同步的板块")+"："+on.map(m=>tr(m.zh)).join(LANG==="id"?", ":"、")
-                                         : tr("本机还没有同步任何板块，进入板块后开始统计");
+                                         : tr("本机尚未同步任何板块，进入板块后开始统计");
   }
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || !m.locked) return;
@@ -11302,7 +11302,7 @@ async function renderDash(rows){
 
   const cur=agg[curYm], prev=prevTD, rc=rate(cur), rp=rate(prev), rcTD=rate(curTD);
   const diff=(a,b,unit,goodUp)=>{
-    if(upto<1) return esc(tr("明天开始对比上月"));
+    if(upto<1) return esc(tr("次日起与上月对比"));
     if(a==null||b==null||!prev.n) return esc(tr(isNow?"上月同期无数据":"上月无数据"));
     const d=Math.round((a-b)*10)/10;
     if(!d) return esc(tr(isNow?"与上月同期持平":"与上月持平"));
@@ -11341,7 +11341,7 @@ async function renderDash(rows){
   const spark=t=>sparkOf(daily[t]||{});
   mh.innerHTML=MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
-      return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天没进过这个板块，这台设备没有同步它的数据。点进去就开始同步。"))+'">'+
+      return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
         '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
         '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
         '<span class="ds">'+esc(tr(m.desc))+'</span>'+
@@ -11368,7 +11368,7 @@ async function renderDash(rows){
   const tot=months.map(x=>agg[x.ym]);
   const vals=tot.map(a=>rate(a));
   const have=vals.filter(v=>v!=null);
-  if(!have.length){ th.innerHTML='<div class="hd-empty">'+esc(tr("近一年还没有已提交的报告"))+'</div>'; return; }
+  if(!have.length){ th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
   const W=Math.max(300, th.clientWidth-40), narrow=th.clientWidth<520, L=narrow?30:36, R=narrow?12:20;
   DASH_TREND_W=th.clientWidth;
   const T1=22, B1=narrow?118:134, T2=B1+30, B2=T2+(narrow?78:92), H=B2+26;
@@ -11408,7 +11408,7 @@ async function renderDash(rows){
   }).join("");
   const rNow=vals[LAST];
   const best = iMax===LAST && have.length>1 ? '，'+tr("近一年最高") : iMin===LAST && have.length>1 ? '，'+tr("近一年最低") : '';
-  const head = rNow==null ? tr("本月还没有已提交的报告")
+  const head = rNow==null ? tr("本月暂无已提交的报告")
     : tr("本月合格率")+' '+f1(rNow)+'%'+best;
   const range = have.length>1 ? tr("近一年")+' '+f1(vals[iMin])+'% – '+f1(vals[iMax])+'%' : '';
   th.innerHTML=
@@ -11979,16 +11979,16 @@ function reportClockSkew(){
   const amt = d>=1 ? (d+" "+tr("天")+(h?" "+h+" "+tr("小时"):""))
             : ms>=3600000 ? Math.round(ms/3600000)+" "+tr("小时")
             : m+" "+tr("分钟");
-  toast(tr("这台设备的时间快了")+" "+amt+" —— "+
-        tr("记录暂时存不上去（内容没丢，还在这台机器上）。请把日期设成自动同步网络时间，改好会自动补传。"), 12000);
+  toast(tr("本设备的时间快了")+" "+amt+" —— "+
+        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设置为自动同步，更正后将自动上传。"), 12000);
 }
 function reportLost(){
   const lost=LOST; LOST=[];
   if(!lost.length) return;
   const LOST_MSG={
-    locked:"已被提交锁定，你刚才的改动没有保存 —— 需要管理员解除锁定。",
-    photo :"有照片传不上去（多半是文件太大），已跳过 —— 记录本身已经保存好了。",
-    race  :"已被其他人修改，你刚才的改动没有保存 —— 屏幕上是最新的那一版。"
+    locked:"已提交锁定，刚才的修改未保存，需由管理员解除锁定。",
+    photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
+    race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? "「"+a[0].name+"」" : a.length+" "+tr("条记录");
   const parts=[];
@@ -12035,7 +12035,7 @@ async function runSync(){
     const st=(e && e.status) ? String(e.status) : undefined;
     const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
     if(SYNC.err==="auth"){
-      toast(tr("会话已过期 —— 正在重新加载"));
+      toast(tr("会话已过期，正在重新加载"));
       setTimeout(()=>location.reload(), 1200);
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
@@ -12082,9 +12082,9 @@ function paintHomeSync(){
   let cls, txt;
   if(!navigator.onLine){ cls="off"; txt=tr("离线")+(SYNC.pending ? " · "+SYNC.pending+" "+tr("条待同步") : ""); }
   else if(SYNC.busy){ cls="busy"; txt=tr("同步中…"); }
-  else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点一下重试"); }
+  else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
   else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
-  else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条推不上去"); }
+  else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
   else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
   el.className="hd-sync "+cls;
   el.title=txt; el.setAttribute("aria-label",txt);
@@ -12101,11 +12101,11 @@ function paintSyncInto(el){
   }else if(SYNC.busy){
     el.classList.add("busy","spin"); el.textContent=tr("同步中…");
   }else if(SYNC.err==="net"){
-    el.classList.add("bad"); el.textContent=tr("同步失败 · 点一下重试");
+    el.classList.add("bad"); el.textContent=tr("同步失败 · 点击重试");
   }else if(SYNC.pending){
     el.classList.add("busy"); el.textContent=SYNC.pending+" "+tr("条待同步");
   }else if(SYNC.stuck){
-    el.classList.add("bad"); el.textContent=SYNC.stuck+" "+tr("条推不上去");
+    el.classList.add("bad"); el.textContent=SYNC.stuck+" "+tr("条无法上传");
   }else{
     const d=new Date(SYNC.at||Date.now());
     el.classList.add("ok"); el.textContent=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes());
@@ -12296,7 +12296,7 @@ function labSave(){
       await dbPut(LR);
       labRelabel(); scheduleSync();
       await labRefreshList();
-    }catch(e){ toast(tr("保存失败 — 存储空间可能已满")); }
+    }catch(e){ toast(tr("保存失败，存储空间可能已满")); }
   },400);
 }
 function labRelabel(){
@@ -12420,7 +12420,7 @@ function labPaintHead(){
   }
   sel.value=LR.lab.model||"";
   $("#lstdname").textContent = LR.lab.model
-    ? (labStdOf(LR.lab.model)?"":"该品号没有标准，只记录不判定") : "";
+    ? (labStdOf(LR.lab.model)?"":"该品号没有标准，仅记录、不判定") : "";
   $("#lbt-ymd").value=ymdToInput(LR.lab.ymd);
   labFillPicks();
   $("#lbt-date").value=toDateInput(LR.fields.testDate);
@@ -12467,7 +12467,7 @@ async function labRefreshList(){
   LAB_DAY_SIG=sig;
   const host=$("#lday"); host.innerHTML="";
   $("#ldaycount").textContent=day+" · "+recs.length+" "+tr("批");
-  if(!recs.length){ host.innerHTML='<div class="lempty">这天还没有记录。</div>'; return; }
+  if(!recs.length){ host.innerHTML='<div class="lempty">该日暂无记录。</div>'; return; }
   recs.forEach(r=>{
     const v=labVerdict(r);
     const b=el("button","lbrow"+(LR&&r.id===LR.id?" on":"")); b.type="button";
@@ -12495,66 +12495,66 @@ const I18N_ID={
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
   "设置密码": "Buat kata sandi",
-  "你是用 Google 账号登录的。设一个密码之后，也能用用户名加密码登录。用户名：": "Anda masuk dengan akun Google. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi. Username: ",
+  "当前账号通过 Google 登录。设置密码后，也可使用用户名和密码登录。用户名：": "Anda masuk dengan akun Google. Setelah membuat kata sandi, Anda juga bisa masuk dengan username dan kata sandi. Username: ",
   "当前密码": "Kata sandi saat ini",
   "新密码": "Kata sandi baru",
-  "再输一次新密码": "Ulangi kata sandi baru",
+  "确认新密码": "Konfirmasi kata sandi baru",
   "至少 6 位": "Minimal 6 karakter",
-  "两次输入的新密码不一样。": "Kedua kata sandi baru tidak sama.",
-  "需要联网才能修改密码。": "Perlu internet untuk mengganti kata sandi.",
-  "密码已修改。其他设备上要用新密码重新登录。": "Kata sandi sudah diganti. Di perangkat lain, masuk lagi dengan kata sandi baru.",
-  "当前密码不对。": "Kata sandi saat ini salah.",
+  "两次输入的新密码不一致。": "Kedua kata sandi baru tidak sama.",
+  "修改密码需要联网。": "Perlu internet untuk mengganti kata sandi.",
+  "密码已修改，其他设备需使用新密码重新登录。": "Kata sandi sudah diganti. Di perangkat lain, masuk lagi dengan kata sandi baru.",
+  "当前密码不正确。": "Kata sandi saat ini salah.",
   "新密码至少 6 位。": "Kata sandi baru minimal 6 karakter.",
   "登录已过期，请重新登录。": "Sesi sudah habis, silakan masuk lagi.",
-  "没改成，稍后再试。": "Gagal diganti, coba lagi nanti.",
+  "密码修改失败，请稍后重试。": "Gagal diganti, coba lagi nanti.",
   "正在加载…": "Memuat…",
-  "需要联网才能管理用户。": "Perlu internet untuk mengelola pengguna.",
-  "读不到用户列表。": "Daftar pengguna tidak bisa dibaca.",
-  "你": "Anda",
+  "用户管理需要联网。": "Perlu internet untuk mengelola pengguna.",
+  "无法读取用户列表。": "Daftar pengguna tidak bisa dibaca.",
+  "本人": "Anda",
   "已停用": "Nonaktif",
   "已停用（{n}）": "Nonaktif ({n})",
   "待改密码": "Harus ganti sandi",
   "角色": "Peran",
-  "不能改自己的角色": "Tidak bisa mengubah peran sendiri",
+  "不可修改本人角色": "Tidak bisa mengubah peran sendiri",
   "主管理员": "Admin utama",
-  "主管理员只有他自己能修改": "Admin utama hanya bisa diubah oleh dirinya sendiri",
-  "只有主管理员能调整管理员": "Hanya admin utama yang bisa mengatur administrator",
+  "主管理员账号仅限本人修改": "Admin utama hanya bisa diubah oleh dirinya sendiri",
+  "仅主管理员可调整管理员": "Hanya admin utama yang bisa mengatur administrator",
   "重置密码": "Reset kata sandi",
   "启用": "Aktifkan",
   "停用": "Nonaktifkan",
   "临时密码": "Kata sandi sementara",
-  "把它告诉对方。用它登录后必须改成自己的密码。这个密码只显示这一次。": "Berikan ke orangnya. Setelah masuk dengan ini, dia wajib menggantinya. Kata sandi ini hanya ditampilkan sekali.",
+  "请将临时密码告知本人。使用临时密码登录后须设置新密码。该密码仅显示一次。": "Berikan ke orangnya. Setelah masuk dengan ini, dia wajib menggantinya. Kata sandi ini hanya ditampilkan sekali.",
   "新注册账号的默认角色为检验员（QC）。可在此调整角色、停用账号或重置密码。": "Peran bawaan akun baru adalah QC. Di halaman ini Anda dapat mengubah peran, menonaktifkan akun, atau mengatur ulang kata sandi.",
   "姓名 / 用户名": "Nama / Username",
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
   "注册时间": "Tanggal daftar",
-  "还没有人注册。": "Belum ada yang mendaftar.",
-  "没保存上，检查网络后再试。": "Gagal disimpan, periksa internet lalu coba lagi.",
-  "重置「{n}」的密码？对方现在的登录会失效，要用临时密码重新登录。": "Reset kata sandi \"{n}\"? Sesi yang sedang dipakai akan keluar dan harus masuk lagi dengan kata sandi sementara.",
-  "停用「{n}」？对方会马上退出，之后登录不了。随时可以再启用。": "Nonaktifkan \"{n}\"? Dia langsung keluar dan tidak bisa masuk lagi. Bisa diaktifkan kembali kapan saja.",
+  "暂无注册用户。": "Belum ada yang mendaftar.",
+  "保存失败，请检查网络后重试。": "Gagal disimpan, periksa internet lalu coba lagi.",
+  "确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。": "Reset kata sandi \"{n}\"? Sesi yang sedang dipakai akan keluar dan harus masuk lagi dengan kata sandi sementara.",
+  "确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。": "Nonaktifkan \"{n}\"? Dia langsung keluar dan tidak bisa masuk lagi. Bisa diaktifkan kembali kapan saja.",
   "没有可用的图片文件": "Tidak ada file gambar yang bisa dipakai",
-  "没有空格子了 —— 先删掉一张": "Tidak ada kotak kosong —— hapus satu dulu",
+  "没有可用的照片格，请先删除一张照片": "Tidak ada kotak kosong —— hapus satu dulu",
   "处理中": "Memproses",
   "处理中…": "Memproses…",
   "已添加": "Ditambahkan",
   "张": "lembar",
-  "张没有空格子": "lembar tidak ada kotak kosong",
+  "张无可用照片格": "lembar tidak ada kotak kosong",
   "请选择图片文件": "Pilih file gambar",
-  "照片处理失败 —— 再试一次": "Gagal memproses foto —— coba lagi",
+  "照片处理失败，请重试": "Gagal memproses foto —— coba lagi",
   "有一张照片处理失败": "Satu foto gagal diproses",
   "保存失败": "Gagal menyimpan",
-  "保存失败 — 存储空间可能已满": "Gagal menyimpan — penyimpanan mungkin penuh",
+  "保存失败，存储空间可能已满": "Gagal menyimpan — penyimpanan mungkin penuh",
   "新报告已建": "Laporan baru dibuat",
   "新批次已建": "Batch baru dibuat",
   "新柜已建": "Kontainer baru dibuat",
   "已删除": "Terhapus",
-  "删除这份报告？照片一并删除，不可撤销。": "Hapus laporan ini? Foto ikut terhapus, tidak bisa dibatalkan.",
-  "删除这一批记录？不可撤销。": "Hapus batch catatan ini? Tidak bisa dibatalkan.",
-  "删除这条制程检验记录？不可撤销。": "Hapus catatan IPQC ini? Tidak bisa dibatalkan.",
-  "删除这一柜记录？照片一并删除，不可撤销。": "Hapus catatan kontainer ini? Foto ikut terhapus, tidak bisa dibatalkan.",
-  "删除这一行货物明细？": "Hapus baris rincian barang ini?",
-  "删除这张照片？": "Hapus foto ini?",
+  "确定删除该报告？照片将一并删除，且不可撤销。": "Hapus laporan ini? Foto ikut terhapus, tidak bisa dibatalkan.",
+  "确定删除该批记录？此操作不可撤销。": "Hapus batch catatan ini? Tidak bisa dibatalkan.",
+  "确定删除该制程检验记录？此操作不可撤销。": "Hapus catatan IPQC ini? Tidak bisa dibatalkan.",
+  "确定删除该柜记录？照片将一并删除，且不可撤销。": "Hapus catatan kontainer ini? Foto ikut terhapus, tidak bisa dibatalkan.",
+  "确定删除该行货物明细？": "Hapus baris rincian barang ini?",
+  "确定删除该照片？": "Hapus foto ini?",
   "删除品号": "Hapus kode barang",
   "物料基础资料保存失败": "Gagal menyimpan data dasar material",
   "当前物料基础资料共": "Data dasar material saat ini ada",
@@ -12567,26 +12567,26 @@ const I18N_ID={
   "个型号": "model",
   "个带类型": "punya jenis",
   "产品基础资料已更新，共": "Data dasar produk diperbarui, total",
-  "没有读到型号数据": "Tidak ada data model yang terbaca",
-  "没有读到有效的品号数据": "Tidak ada data kode barang yang valid",
+  "未读取到型号数据": "Tidak ada data model yang terbaca",
+  "未读取到有效的品号数据": "Tidak ada data kode barang yang valid",
   "请选择 .xlsx 文件": "Pilih file .xlsx",
-  "正在读表…": "Membaca tabel…",
+  "正在读取表格…": "Membaca tabel…",
   "读取失败：": "Gagal membaca: ",
-  "表读不了：": "Tabel tidak terbaca: ",
-  "文件读不了：不是有效的 xlsx 或 JSON": "File tidak terbaca: bukan xlsx atau JSON yang valid",
+  "无法读取表格：": "Tabel tidak terbaca: ",
+  "无法读取文件：不是有效的 xlsx 或 JSON": "File tidak terbaca: bukan xlsx atau JSON yang valid",
   "文件里没有可导入的记录": "Tidak ada catatan yang bisa diimpor dalam file",
   "当前筛选下没有记录": "Tidak ada catatan pada filter ini",
   "当前筛选下没有可导出的明细": "Tidak ada rincian yang bisa diekspor pada filter ini",
   "正在生成…": "Membuat…",
   "行明细已导出": "baris rincian diekspor",
   "行已导出": "baris diekspor",
-  "没读到柜数据": "Tidak ada data kontainer yang terbaca",
-  "读到": "Terbaca",
+  "未读取到柜数据": "Tidak ada data kontainer yang terbaca",
+  "已读取": "Terbaca",
   "个柜，共": "kontainer, total",
   "行货物明细。": "baris rincian barang.",
   "其中": "Di antaranya",
-  "个柜已经存在，会更新它们的货物明细（已经填好的实际数量、装柜顺序、备注、检查项和照片都保留）。": "kontainer sudah ada, rincian barangnya akan diperbarui (jumlah aktual, urutan muat, catatan, item periksa, dan foto yang sudah diisi tetap dipertahankan).",
-  "导入后会同步到所有设备。确定导入？": "Setelah diimpor akan disinkronkan ke semua perangkat. Yakin impor?",
+  "个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。": "kontainer sudah ada, rincian barangnya akan diperbarui (jumlah aktual, urutan muat, catatan, item periksa, dan foto yang sudah diisi tetap dipertahankan).",
+  "导入后将同步到所有设备。确定导入？": "Setelah diimpor akan disinkronkan ke semua perangkat. Yakin impor?",
   "导入": "Impor",
   "导入中…": "Mengimpor…",
   "导入中断：存储可能已满": "Impor terhenti: penyimpanan mungkin penuh",
@@ -12595,27 +12595,27 @@ const I18N_ID={
   "个柜": "kontainer",
   "批历史记录？": "batch catatan lama?",
   "批已导入": "batch diimpor",
-  "已存在的同一批号会被覆盖，重复导入不会产生副本": "Nomor batch yang sudah ada akan ditimpa, impor ulang tidak membuat duplikat",
-  "导入后会同步到所有设备，不只是这一台": "Setelah diimpor akan disinkronkan ke semua perangkat, bukan hanya yang ini",
-  "原表的判定只作对照保存，判定按当前标准表重算": "Penilaian dari tabel asli hanya disimpan sebagai pembanding; penilaian dihitung ulang dengan tabel standar saat ini",
+  "已存在的相同批号将被覆盖，重复导入不会产生副本": "Nomor batch yang sudah ada akan ditimpa, impor ulang tidak membuat duplikat",
+  "导入后将同步到所有设备": "Setelah diimpor akan disinkronkan ke semua perangkat, bukan hanya yang ini",
+  "原表判定仅作对照保存，判定结果按当前标准表重新计算": "Penilaian dari tabel asli hanya disimpan sebagai pembanding; penilaian dihitung ulang dengan tabel standar saat ini",
   "条历史记录已修复编号，现在可以同步了": "catatan lama nomornya sudah diperbaiki, sekarang bisa disinkronkan",
   "标准表保存失败": "Gagal menyimpan tabel standar",
-  "先选品名": "Pilih nama produk dulu",
-  "报告编号要 8 位：年月日 + 流水": "Nomor laporan harus 8 digit: tanggal + urutan",
-  "还没做": "belum tersedia",
-  "无法使用本地存储（隐私模式？）—— 记录不会被保存": "Penyimpanan lokal tidak tersedia (mode privat?) —— catatan tidak akan tersimpan",
-  "会话已过期 —— 正在重新加载": "Sesi berakhir —— memuat ulang",
+  "请先选择品名": "Pilih nama produk dulu",
+  "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
+  "尚未开放": "belum tersedia",
+  "无法使用本地存储（可能处于隐私模式），记录不会被保存": "Penyimpanan lokal tidak tersedia (mode privat?) —— catatan tidak akan tersimpan",
+  "会话已过期，正在重新加载": "Sesi berakhir —— memuat ulang",
 
   "公告": "Pengumuman",
-  "还没有公告。": "Belum ada pengumuman.",
-  "写一条公告…": "Tulis pengumuman…",
+  "暂无公告。": "Belum ada pengumuman.",
+  "输入公告内容…": "Tulis pengumuman…",
   "发布": "Terbitkan",
   "公告已发布": "Pengumuman diterbitkan",
   "公告保存失败": "Gagal menyimpan pengumuman",
-  "删除这条公告？": "Hapus pengumuman ini?",
-  "先写点内容": "Tulis isinya dulu",
+  "确定删除该公告？": "Hapus pengumuman ini?",
+  "请输入公告内容": "Tulis isinya dulu",
   "观察者": "Pengamat",
-  "只读账号：可以查看和打印，不能新增或修改。": "Akun baca-saja: bisa melihat dan mencetak, tidak bisa menambah atau mengubah.",
+  "只读账号：可查看和打印，不可新增或修改。": "Akun baca-saja: bisa melihat dan mencetak, tidak bisa menambah atau mengubah.",
 
   "+ 新增品号": "+ Tambah Kode Barang",
   "+ 新批次": "+ Batch Baru",
@@ -12686,7 +12686,7 @@ const I18N_ID={
   "条已提交的记录，实际数据在": "catatan terkirim; data sebenarnya dari",
   "供应商": "Supplier",
   "供应商名称": "Nama Supplier",
-  "偏移 = 实测均值相对公差带中心，±1.0 就是压在公差边上": "Simpangan = rata-rata hasil terhadap titik tengah toleransi; ±1,0 berarti persis di batas toleransi",
+  "偏移 = 实测均值相对公差带中心的偏离，±1.0 表示位于公差边界": "Simpangan = rata-rata hasil terhadap titik tengah toleransi; ±1,0 berarti persis di batas toleransi",
   "克重": "Gramasi",
   "全月": "Sebulan penuh",
   "全部": "Semua",
@@ -12702,7 +12702,7 @@ const I18N_ID={
   "其他 / 无标准…": "Lainnya / Tanpa standar…",
   "其它…（手动输入）": "Lainnya… (ketik manual)",
   "内外布套是否太松太大？": "Apakah sarung dalam/luar terlalu longgar atau kebesaran?",
-  "写清楚为什么跟自动判定不一样": "Tulis alasan kenapa berbeda dari hasil otomatis",
+  "请说明与自动判定不一致的原因": "Tulis alasan kenapa berbeda dari hasil otomatis",
   "净重": "Berat Bersih",
   "净重(公斤)": "Berat Bersih (kg)",
   "切换批次": "Ganti Batch",
@@ -12710,8 +12710,8 @@ const I18N_ID={
   "切换柜": "Ganti Kontainer",
   "切换记录": "Ganti Catatan",
   "删除": "Hapus",
-  "删除这一行": "Hapus baris ini",
-  "删除这一条": "Hapus baris ini",
+  "删除该行": "Hapus baris ini",
+  "删除该条": "Hapus baris ini",
   "判定": "Hasil",
   "制程检验": "Pemeriksaan Proses",
   "制程检验记录": "Catatan Pemeriksaan Proses",
@@ -12724,7 +12724,7 @@ const I18N_ID={
   "包装材料是否和工艺单一致？": "Apakah material packing sesuai dengan lembar proses?",
   "区间": "Periode",
   "区间内": "Dalam periode ini ada",
-  "选的是近": "dipilih",
+  "所选为近": "dipilih",
   "个月，其中": "bulan terakhir, dan ada data di",
   "个月有记录": "bulan",
   "单位": "Satuan",
@@ -12766,11 +12766,11 @@ const I18N_ID={
   "合格率": "Persen OK",
   "合格率（按批次）": "Persen OK (per batch)",
   "合计": "Total",
-  "同一支可能同时超几项": "Satu sampel bisa NG di beberapa item sekaligus",
+  "同一支可能多项同时超差": "Satu sampel bisa NG di beberapa item sekaligus",
   "同步中…": "Sinkronisasi…",
   "同步状态": "Status sinkron",
-  "同步失败 · 点一下重试": "Sinkron gagal · klik untuk coba lagi",
-  "同步状态 — 点一下立即同步": "Status sinkron — klik untuk sinkron sekarang",
+  "同步失败 · 点击重试": "Sinkron gagal · klik untuk coba lagi",
+  "同步状态，点击立即同步": "Status sinkron — klik untuk sinkron sekarang",
   "品号": "Kode Barang",
   "品号 / 品名": "Kode / Nama Barang",
   "品号标准表": "Tabel Standar per Kode Barang",
@@ -12778,7 +12778,7 @@ const I18N_ID={
   "品名 / 品号": "Nama / Kode Barang",
   "品质部": "Dept. QC",
   "回弹≥": "Rebound ≥",
-  "回弹只有下限、压缩只有上限，没有\"带中心\"，所以这两项只算超差率。偏移长期同向偏出（比如硬度总在 +1 以上），说明是工艺或标准本身有系统性偏差，不是单批波动。": "Rebound hanya punya batas bawah dan compression set hanya batas atas — tidak ada “titik tengah”, jadi kedua item ini hanya dihitung persentase di luar toleransinya. Kalau simpangan terus-menerus condong ke satu arah (misal kekerasan selalu di atas +1), berarti ada penyimpangan sistematis pada proses atau standarnya sendiri, bukan sekadar variasi antar batch.",
+  "回弹仅有下限、压缩仅有上限，不存在公差带中心，因此仅统计超差率。偏移长期偏向同一方向（如硬度持续大于 +1），表明工艺或标准存在系统性偏差，而非单批波动。": "Rebound hanya punya batas bawah dan compression set hanya batas atas — tidak ada “titik tengah”, jadi kedua item ini hanya dihitung persentase di luar toleransinya. Kalau simpangan terus-menerus condong ke satu arah (misal kekerasan selalu di atas +1), berarti ada penyimpangan sistematis pada proses atau standarnya sendiri, bukan sekadar variasi antar batch.",
   "回弹率": "Rebound",
   "回弹率 上": "Rebound Atas",
   "回弹率 下": "Rebound Bawah",
@@ -12804,7 +12804,7 @@ const I18N_ID={
   "密度 上": "Densitas Atas",
   "密度 下": "Densitas Bawah",
   "密度 中": "Densitas Tengah",
-  "密度/硬度/回弹/40%抗压/压缩这 5 个值，公差自动推：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少/抗压硬度减少默认 6%/35%，留空就用默认，填了数字就是这个品号自己的阈值——抗压硬度减少的百分比是相对这支样品自己疲劳前实测的 40% 抗压硬度算的，不是按标准值算。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。": "Toleransi 5 nilai (densitas / kekerasan / rebound / kekerasan 40% / compression set) dihitung otomatis: densitas ±5%, kekerasan ±5, kekerasan 40% ±10%. Penurunan ketebalan fatigue / penurunan kekerasan default 6% / 35%; kalau dikosongkan pakai default, kalau diisi angka berarti itu batas khusus kode barang ini. Persentase penurunan kekerasan dihitung terhadap kekerasan 40% sampel itu sendiri sebelum fatigue, bukan terhadap nilai standar. Rebound dikosongkan berarti kode barang ini tidak diuji rebound (misal busa rebonded atau seri GSM).",
+  "密度、硬度、回弹、40% 抗压、压缩 5 项的公差自动推算：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少、抗压硬度减少默认为 6%、35%，留空采用默认值，填写后以所填数值作为该品号的阈值。抗压硬度减少的百分比以该样品疲劳前实测的 40% 抗压硬度为基准，而非标准值。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。": "Toleransi 5 nilai (densitas / kekerasan / rebound / kekerasan 40% / compression set) dihitung otomatis: densitas ±5%, kekerasan ±5, kekerasan 40% ±10%. Penurunan ketebalan fatigue / penurunan kekerasan default 6% / 35%; kalau dikosongkan pakai default, kalau diisi angka berarti itu batas khusus kode barang ini. Persentase penurunan kekerasan dihitung terhadap kekerasan 40% sampel itu sendiri sebelum fatigue, bukan terhadap nilai standar. Rebound dikosongkan berarti kode barang ini tidak diuji rebound (misal busa rebonded atau seri GSM).",
   "密度范围": "Rentang Densitas",
   "对货柜进行喷淋测试，检查是否漏水。": "Lakukan tes semprot air pada kontainer, cek apakah bocor.",
   "导入数据": "Impor Data",
@@ -12824,19 +12824,19 @@ const I18N_ID={
   "工序": "Section",
   "已同步": "Tersinkron",
   "条记录": "catatan",
-  "已被提交锁定，你刚才的改动没有保存 —— 需要管理员解除锁定。":
+  "已提交锁定，刚才的修改未保存，需由管理员解除锁定。":
     " sudah dikirim dan dikunci — perubahan Anda barusan TIDAK tersimpan, perlu admin membuka kunci.",
-  "已被其他人修改，你刚才的改动没有保存 —— 屏幕上是最新的那一版。":
+  "已被其他人修改，刚才的修改未保存，当前显示的是最新版本。":
     " sudah diubah orang lain — perubahan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
   "提交并锁定": "Kirim & Kunci",
   "解除锁定": "Buka Kunci",
   "已锁定": "Terkunci",
-  "这份报告已提交并锁定": "Laporan ini sudah dikirim dan dikunci",
-  "需要管理员解除才能修改": "Perlu admin membuka kunci untuk mengubah",
+  "该报告已提交并锁定": "Laporan ini sudah dikirim dan dikunci",
+  "需由管理员解除锁定后方可修改": "Perlu admin membuka kunci untuk mengubah",
   "管理员可解除锁定": "Admin bisa membuka kunci",
-  "提交并锁定这份报告？": "Kirim dan kunci laporan ini?",
-  "锁定后检验员不能再修改，需要管理员解除。": "Setelah dikunci, QC tidak bisa mengubah lagi; perlu admin membuka kunci.",
-  "解除锁定？解除后检验员可以继续修改这份报告。": "Buka kunci? Setelah dibuka, QC bisa mengubah laporan ini lagi.",
+  "确定提交并锁定该报告？": "Kirim dan kunci laporan ini?",
+  "锁定后检验员不可修改，需由管理员解除。": "Setelah dikunci, QC tidak bisa mengubah lagi; perlu admin membuka kunci.",
+  "确定解除锁定？解除后检验员可继续修改该报告。": "Buka kunci? Setelah dibuka, QC bisa mengubah laporan ini lagi.",
   "已填": "Terisi",
   "，均相符": ", semua sesuai",
   "布套是否起皱或被撕裂？": "Apakah sarung berkerut atau sobek?",
@@ -12886,9 +12886,9 @@ const I18N_ID={
   "按床垫类型": "Per Jenis Kasur",
   "软硬度分布": "Sebaran Tingkat Kekerasan",
   "份未填软硬度": "laporan tanpa tingkat kekerasan",
-  "份填的不是 0~10 的数，未计入": "laporan bukan angka 0~10, tidak dihitung",
+  "份填写的数值不在 0~10 范围内，未计入": "laporan bukan angka 0~10, tidak dihitung",
   "按支计 · 绿=合格 红=不合格": "Per sampel · hijau = OK, merah = NG",
-  "按检查项每一行算，同一批可能同时几项都超": "Dihitung per baris item; satu batch bisa NG di beberapa item sekaligus",
+  "按检查项逐行统计，同一批次可能多项同时超差": "Dihitung per baris item; satu batch bisa NG di beberapa item sekaligus",
   "按类别": "Per Kategori",
   "接受": "Terima",
   "提货方": "Pengambil Barang",
@@ -12898,14 +12898,14 @@ const I18N_ID={
   "出货数量": "Jumlah Kirim",
   "不合格柜": "Kontainer Tidak Lolos",
   "占比": "Porsi",
-  "只列出现过的项": "Hanya item yang pernah muncul",
+  "仅列出已出现的项": "Hanya item yang pernah muncul",
   "按柜计 · 绿=合格 红=不合格": "Per kontainer · hijau=lolos merah=tidak lolos",
   "出货数量排名": "Peringkat Jumlah Kirim",
   "数量前 15 的 SKU": "15 SKU teratas menurut jumlah",
   "数量前 15 的型号": "15 model teratas menurut jumlah",
   "混合": "Campuran",
   "个已锁定的柜，实际数据在": "kontainer terkunci; data sebenarnya dari",
-  "这个区间没有已提交锁定的记录。": "Tidak ada catatan terkunci pada rentang ini.",
+  "该区间没有已提交锁定的记录。": "Tidak ada catatan terkunci pada rentang ini.",
   "没有不合格项。": "Tidak ada item tidak lolos.",
   "支": "sampel",
   "支数": "Jumlah Sampel",
@@ -12917,7 +12917,7 @@ const I18N_ID={
   "日期": "Tanggal",
   "是否有线头，跳线？": "Apakah ada sisa benang atau jahitan loncat?",
   "是否有脏污，异物？": "Apakah ada kotoran atau benda asing?",
-  "最后一格里有照片，连照片一起删掉？": "Kotak terakhir ada fotonya. Hapus sekalian fotonya?",
+  "最后一格已有照片，确定连同照片一并删除？": "Kotak terakhir ada fotonya. Hapus sekalian fotonya?",
   "最近的报告": "Laporan Terakhir",
   "不合格日历": "Kalender Tidak Lolos",
   "当月分布": "Sebaran bulan ini",
@@ -12951,19 +12951,19 @@ const I18N_ID={
   "上月无数据": "Bulan lalu tidak ada data",
   "与上月持平": "Sama dengan bulan lalu",
   "回到本月": "Kembali ke bulan ini",
-  "明天开始对比上月": "Perbandingan mulai besok",
+  "次日起与上月对比": "Perbandingan mulai besok",
   "仅统计本机在同步的板块": "Hanya modul yang disinkronkan di perangkat ini",
-  "本机还没有同步任何板块，进入板块后开始统计": "Belum ada modul yang disinkronkan di perangkat ini; buka modul untuk mulai",
+  "本机尚未同步任何板块，进入板块后开始统计": "Belum ada modul yang disinkronkan di perangkat ini; buka modul untuk mulai",
   "近 7 天未进入": "Tidak dibuka 7 hari terakhir",
-  "近 7 天没进过这个板块，这台设备没有同步它的数据。点进去就开始同步。": "Modul ini tidak dibuka dalam 7 hari terakhir, datanya tidak disinkronkan di perangkat ini. Buka untuk mulai sinkron.",
+  "近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。": "Modul ini tidak dibuka dalam 7 hari terakhir, datanya tidak disinkronkan di perangkat ini. Buka untuk mulai sinkron.",
   "未同步": "Belum sinkron",
   "已提交": "Terkirim",
   "本月暂无已提交": "Belum ada yang terkirim",
-  "近一年还没有已提交的报告": "Belum ada laporan terkirim dalam setahun",
+  "近一年暂无已提交的报告": "Belum ada laporan terkirim dalam setahun",
   "合格份数": "Jumlah OK",
   "近一年最高": "tertinggi dalam setahun",
   "近一年最低": "terendah dalam setahun",
-  "本月还没有已提交的报告": "Bulan ini belum ada laporan terkirim",
+  "本月暂无已提交的报告": "Bulan ini belum ada laporan terkirim",
   "上：合格率": "Atas: persen OK",
   "下：每月已提交份数，一格": "Bawah: laporan terkirim per bulan, 1 garis",
   "红格 = 不合格": "garis merah = NG",
@@ -12980,7 +12980,7 @@ const I18N_ID={
   "有条件通过": "Lulus Bersyarat",
   "有没有漏或放错标签？": "Apakah ada label yang terlewat atau salah pasang?",
   "有没有漏放错放标签，说明书在纸箱内？": "Apakah label dan buku petunjuk di dalam karton ada yang terlewat atau salah?",
-  "有问题写原因": "Tulis alasan bila bermasalah",
+  "不合格请注明原因": "Tulis alasan bila bermasalah",
   "未判定": "Belum dinilai",
   "未命名": "Tanpa nama",
   "未填品号": "Kode barang belum diisi",
@@ -12992,7 +12992,7 @@ const I18N_ID={
   "共": "dari total",
   "条": "baris",
   "条待同步": "belum terkirim",
-  "条推不上去": "catatan gagal terkirim",
+  "条无法上传": "catatan gagal terkirim",
   "条码是否能扫描？": "Apakah barcode bisa discan?",
   "条空记录已自动清理": "catatan kosong dibersihkan otomatis",
   "条记录，实际数据在": "catatan; data sebenarnya dari",
@@ -13044,8 +13044,8 @@ const I18N_ID={
   "永久压缩变形率 下": "Compression Set Bawah",
   "永久压缩变形率 中": "Compression Set Tengah",
   "没有数据。": "Tidak ada data.",
-  "没问题打 √，有问题打 × 并在备注写原因。": "Beri √ bila tidak ada masalah, × bila bermasalah dan tulis alasannya di keterangan.",
-  "测了哪项就勾哪项，标准照送货单手填": "Centang item yang diperiksa saja; standar diketik manual sesuai surat jalan",
+  "合格打 √，不合格打 × 并在备注中注明原因。": "Beri √ bila tidak ada masalah, × bila bermasalah dan tulis alasannya di keterangan.",
+  "请勾选已检测的项目，标准按送货单填写": "Centang item yang diperiksa saja; standar diketik manual sesuai surat jalan",
   "测试备注": "Catatan Tes",
   "测试日期": "Tanggal Uji",
   "测试结果": "Hasil Pengujian",
@@ -13058,14 +13058,14 @@ const I18N_ID={
   "海绵物性测试，每批上/中/下三支": "Tes fisik busa, tiap batch 3 sampel (atas/tengah/bawah)",
   "清除筛选": "Hapus Filter",
   "湿度是否符合标准？": "Apakah kelembapan sesuai standar?",
-  "点图看原尺寸 · ← → 翻页 · Esc 关闭": "Klik foto untuk ukuran asli · ← → ganti foto · Esc untuk tutup",
-  "滚轮或双指缩放 · 放大后拖动 · 点一下放大 / 还原 · ← → 翻页 · Esc 关闭": "Scroll / cubit untuk zoom · seret saat diperbesar · ketuk untuk perbesar / kembali · ← → ganti foto · Esc tutup",
+  "点击图片查看原尺寸 · ← → 翻页 · Esc 关闭": "Klik foto untuk ukuran asli · ← → ganti foto · Esc untuk tutup",
+  "滚轮或双指缩放 · 放大后拖动 · 点击放大 / 还原 · ← → 翻页 · Esc 关闭": "Scroll / cubit untuk zoom · seret saat diperbesar · ketuk untuk perbesar / kembali · ← → ganti foto · Esc tutup",
   "物性测试": "Tes Fisik",
   "物料名称": "Nama Material",
   "物料品号": "Kode Material",
   "物料基础资料": "Data Master Material",
   "物料类别": "Kategori Material",
-  "现场每发生一次记一条，不用自己合并。型号和上一条一样时会自动带过来，只要选不良描述、填数量。": "Catat setiap kejadian satu baris, tidak perlu digabung sendiri. Model akan terbawa dari baris sebelumnya — tinggal pilih remarks dan isi jumlah.",
+  "每发生一次不良记录一条，无需合并。型号与上一条相同时自动带出，仅需选择不良描述并填写数量。": "Catat setiap kejadian satu baris, tidak perlu digabung sendiri. Model akan terbawa dari baris sebelumnya — tinggal pilih remarks dan isi jumlah.",
   "疲劳厚度减少%": "Penurunan Ketebalan Fatigue %",
   "疲劳抗压硬度减少%": "Penurunan Kekerasan Fatigue %",
   "硬度": "Kekerasan",
@@ -13100,7 +13100,7 @@ const I18N_ID={
   "荣升家居 · 品质管理系统": "Prestova · Sistem Manajemen Mutu",
   "蓝色海绵": "Busa Biru",
   "行": "baris",
-  "行对不上": "baris tidak cocok",
+  "行不符": "baris tidak cocok",
   "裁切": "Cutting Foam",
   "装到一半 / 2/3 / 装满": "Setengah / 2/3 / Penuh",
   "装柜后如有较大缝隙需用填充物塞满。": "Bila masih ada celah besar setelah dimuat, isi penuh dengan pengganjal.",
@@ -13124,7 +13124,7 @@ const I18N_ID={
   "规格": "Spesifikasi",
   "规格型号": "Spesifikasi / Model",
   "计划": "Rencana",
-  "计划数量从计划表导入；实际装柜数量、装柜顺序、备注装柜时填。实际跟计划对不上的行会标红。": "Jumlah rencana diimpor dari tabel rencana; jumlah aktual, urutan muat dan keterangan diisi saat memuat. Baris yang aktualnya tidak sama dengan rencana ditandai merah.",
+  "计划数量由计划表导入；实际装柜数量、装柜顺序、备注在装柜时填写。实际与计划不符的行将标红。": "Jumlah rencana diimpor dari tabel rencana; jumlah aktual, urutan muat dan keterangan diisi saat memuat. Baris yang aktualnya tidak sama dengan rencana ditandai merah.",
   "订单INV号 / 备注": "No. INV order / keterangan",
   "记录": "Catatan",
   "记录表": "Daftar Catatan",
@@ -13144,17 +13144,17 @@ const I18N_ID={
   "近 6 个月": "6 Bulan Terakhir",
   "返回板块": "Kembali ke modul",
   "还差": "Kurang",
-  "还没有报告，选一个板块开始。": "Belum ada laporan. Pilih salah satu modul untuk mulai.",
-  "还没有记录不良。点下面「＋ 记一条不良」开始。": "Belum ada NG yang dicatat. Klik 「＋ Catat 1 NG」 di bawah untuk mulai.",
-  "还没有货物明细。点工具栏「导入计划表」，或者「＋ 增加一行」手工加。": "Belum ada detail barang. Klik 「Impor Rencana Muat」 di toolbar, atau tambah manual dengan 「＋ Tambah Baris」.",
-  "这个区间没有数据。": "Tidak ada data pada periode ini.",
-  "这个区间没有数据。旧记录还在 Excel 里的话，去「记录表」页用「导入数据」把表整份导进来。": "Tidak ada data pada periode ini. Kalau catatan lama masih di Excel, buka 「Daftar Catatan」 lalu pakai 「Impor Data」 untuk memasukkan seluruh tabel.",
+  "暂无报告，请选择板块开始。": "Belum ada laporan. Pilih salah satu modul untuk mulai.",
+  "暂无不良记录，请点击下方「＋ 记一条不良」添加。": "Belum ada NG yang dicatat. Klik 「＋ Catat 1 NG」 di bawah untuk mulai.",
+  "暂无货物明细，请点击工具栏「导入计划表」，或点击「＋ 增加一行」手动添加。": "Belum ada detail barang. Klik 「Impor Rencana Muat」 di toolbar, atau tambah manual dengan 「＋ Tambah Baris」.",
+  "该区间没有数据。": "Tidak ada data pada periode ini.",
+  "该区间没有数据。如旧记录保存在 Excel 中，请在「记录表」页使用「导入数据」导入。": "Tidak ada data pada periode ini. Kalau catatan lama masih di Excel, buka 「Daftar Catatan」 lalu pakai 「Impor Data」 untuk memasukkan seluruh tabel.",
   "进入 →": "Masuk →",
   "进料数量": "Jumlah Masuk",
   "进料日期": "Tanggal Barang Masuk",
   "退出": "Keluar",
   "确定退出登录？": "Yakin ingin keluar?",
-  "选品号自动带出，也可手填": "Terisi otomatis saat pilih kode barang, bisa juga diketik manual",
+  "选择品号后自动带出，也可手动填写": "Terisi otomatis saat pilih kode barang, bisa juga diketik manual",
   "选填": "Opsional",
   "选择批次": "Pilih Batch",
   "选择柜": "Pilih Kontainer",
@@ -13191,12 +13191,12 @@ const I18N_ID={
   "基准日期": "Tanggal Acuan",
   "减少照片": "Kurangi Foto",
   "减少报告": "Kurangi Laporan",
-  "最后一格里有内容，连内容一起删掉？": "Kotak terakhir masih ada isinya — hapus sekalian isinya?",
+  "最后一格已有内容，确定连同内容一并删除？": "Kotak terakhir masih ada isinya — hapus sekalian isinya?",
   "文件处理失败": "Gagal memproses berkas",
-  "有照片传不上去（多半是文件太大），已跳过 —— 记录本身已经保存好了。": "ada foto yang tidak bisa diunggah (kemungkinan berkasnya terlalu besar) dan dilewati — catatannya sendiri sudah tersimpan.",
-  "这份文件": "Berkas ini",
+  "有照片上传失败（可能文件过大），已跳过，记录已保存。": "ada foto yang tidak bisa diunggah (kemungkinan berkasnya terlalu besar) dan dilewati — catatannya sendiri sudah tersimpan.",
+  "该文件": "Berkas ini",
   "PDF 或图片，单个不超过 8 MB": "PDF atau gambar, maks. 8 MB per berkas",
-  "超过 8 MB 上限，传不上去。请压缩后再选一次。": "melebihi batas 8 MB dan tidak bisa diunggah. Kompres dulu, lalu pilih ulang.",
+  "超过 8 MB 上限，无法上传，请压缩后重新选择。": "melebihi batas 8 MB dan tidak bisa diunggah. Kompres dulu, lalu pilih ulang.",
   "📷 照片": "📷 Foto",
   "峰值热释放率 PHRR (kW)": "Laju Pelepasan Panas Puncak PHRR (kW)",
   "总热释放量 THR (MJ)": "Total Pelepasan Panas THR (MJ)",
@@ -13215,51 +13215,51 @@ const I18N_ID={
   "新窗口打开": "Buka di Jendela Baru",
   "删除此型号": "Hapus Model Ini",
   "正在载入…": "Memuat…",
-  "手机浏览器里显示不了 PDF，点「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
-  "还没有结构示意图。": "Belum ada gambar struktur.",
-  "点图片看原图大小，再点一次缩回。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
-  "滚轮或双指缩放，放大后拖动查看；点一下放大，再点一下还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
-  "删除这个型号的全部结构示意图？不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
+  "手机浏览器无法显示 PDF，请点击「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
+  "暂无结构示意图。": "Belum ada gambar struktur.",
+  "点击图片查看原图，再次点击还原。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
+  "滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
+  "确定删除该型号的全部结构示意图？此操作不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
   "生成结构图": "Buat Gambar Struktur", 
   "+ 提交工艺单": "+ Kirim Lembar Proses",
   "语言": "Bahasa",
-  "补充说明（选填），如：新工艺，内套是双层 220g": "Catatan (opsional), mis.: proses baru, sarung dalam 2 lapis 220g",
+  "补充说明（选填），如：新工艺，内套为双层 220g": "Catatan (opsional), mis.: proses baru, sarung dalam 2 lapis 220g",
   "取消": "Batal",
   "提交": "Kirim",
   "写说明重画": "Gambar Ulang dengan Catatan",
   "下载工艺单": "Unduh Lembar Proses",
   "删除任务": "Hapus Tugas",
   "重画": "Gambar Ulang",
-  "哪里要改，如：内套是双层 220g；刺绣在床头大侧": "Apa yang perlu diubah, mis.: sarung dalam 2 lapis 220g; bordir di sisi kepala",
+  "请说明修改内容，如：内套应为双层 220g；刺绣位于床头大侧": "Apa yang perlu diubah, mis.: sarung dalam 2 lapis 220g; bordir di sisi kepala",
   "提交时间": "Waktu Kirim",
   "工艺单": "Lembar Proses",
   "状态": "Status",
-  "还没有生成任务。": "Belum ada tugas.",
+  "暂无生成任务。": "Belum ada tugas.",
   "没有符合筛选的任务。": "Tidak ada tugas yang cocok dengan filter.",
-  "还没有生成任务。点「+ 提交工艺单」，选工艺单 xlsx。":"Belum ada tugas. Klik \"+ Kirim Lembar Proses\" lalu pilih file xlsx.",
+  "暂无生成任务，请点击「+ 提交工艺单」并选择工艺单 xlsx。":"Belum ada tugas. Klik \"+ Kirim Lembar Proses\" lalu pilih file xlsx.",
   "待确认": "Perlu dicek",
   "画图服务未启动": "Layanan gambar belum jalan",
-  "画图服务在线 · 正在画": "Layanan gambar online · sedang menggambar",
+  "画图服务在线 · 正在绘制": "Layanan gambar online · sedang menggambar",
   "画图服务在线": "Layanan gambar online",
   "画图服务离线": "Layanan gambar offline",
   "画图服务暂停": "Layanan gambar dijeda",
-  "画图脚本要更新": "skrip gambar perlu diperbarui",
-  "期间提交的工艺单会先排队。": "Lembar proses yang dikirim selama ini akan antre dulu.",
-  "排队中：等管理员电脑上的画图服务来领。": "Dalam antrean: menunggu layanan gambar di komputer admin.",
-  "正在画，一般几分钟。": "Sedang digambar, biasanya beberapa menit.",
-  "这个型号已经出过，没有重画。": "Model ini sudah pernah dibuat, tidak digambar ulang.",
-  "没画出来，原因见上面。": "Gagal digambar, lihat alasannya di atas.",
-  "没有出图。": "Tidak ada gambar.",
-  "只收 .xlsx：旧版 .xls 请先另存为 .xlsx": "Hanya menerima .xlsx: simpan dulu file .xls sebagai .xlsx",
-  "这个文件超过 30 MB，传不上去。请只导出要画的那几张工作表。": "File lebih dari 30 MB, tidak bisa diunggah. Ekspor hanya sheet yang perlu digambar.",
-  "读不出这个文件里的工作表，确认是工艺单 xlsx。": "Sheet di file ini tidak terbaca, pastikan ini lembar proses xlsx.",
-  "至少选一种语言": "Pilih minimal satu bahasa",
-  "没有要画的工作表": "Tidak ada sheet yang perlu digambar",
-  "有文件还没下载到这台设备，联网后再发布。": "Ada file yang belum terunduh ke perangkat ini, terbitkan setelah online.",
+  "画图脚本需更新": "skrip gambar perlu diperbarui",
+  "期间提交的工艺单将进入排队。": "Lembar proses yang dikirim selama ini akan antre dulu.",
+  "排队中，等待画图服务处理。": "Dalam antrean: menunggu layanan gambar di komputer admin.",
+  "正在绘制，通常需要几分钟。": "Sedang digambar, biasanya beberapa menit.",
+  "该型号已有结构图，未重复绘制。": "Model ini sudah pernah dibuat, tidak digambar ulang.",
+  "绘制失败，原因见上方。": "Gagal digambar, lihat alasannya di atas.",
+  "未生成图片。": "Tidak ada gambar.",
+  "仅支持 .xlsx，旧版 .xls 请另存为 .xlsx": "Hanya menerima .xlsx: simpan dulu file .xls sebagai .xlsx",
+  "文件超过 30 MB，无法上传，请仅导出需要绘制的工作表。": "File lebih dari 30 MB, tidak bisa diunggah. Ekspor hanya sheet yang perlu digambar.",
+  "无法读取文件中的工作表，请确认为工艺单 xlsx。": "Sheet di file ini tidak terbaca, pastikan ini lembar proses xlsx.",
+  "请至少选择一种语言": "Pilih minimal satu bahasa",
+  "没有可绘制的工作表": "Tidak ada sheet yang perlu digambar",
+  "部分文件尚未下载到本设备，请联网后发布。": "Ada file yang belum terunduh ke perangkat ini, terbitkan setelah online.",
   "发布中…": "Menerbitkan…",
-  "写一句哪里要改，或者粘贴截图": "Tulis apa yang perlu diubah, atau tempel tangkapan layar",
-  "最多附 4 张图": "Maksimal 4 gambar",
+  "请填写修改说明或粘贴截图": "Tulis apa yang perlu diubah, atau tempel tangkapan layar",
+  "最多可附 4 张图": "Maksimal 4 gambar",
   "重画附图": "Gambar lampiran",
   "已重新排队": "Sudah masuk antrean lagi",
   "批准生成": "Setujui & Buat",
@@ -13275,9 +13275,9 @@ const I18N_ID={
   "缝隙未用填充物塞满": "Celah besar tidak diisi pengganjal",
   "柜号/封号与PMC信息不符": "No. kontainer / segel tidak sesuai data PMC",
   "柜门处未加防护网": "Pintu kontainer tanpa jaring pengaman",
-  "等管理员批准后才会开始画。": "Akan mulai digambar setelah disetujui admin.",
-  "工艺单还没下载到这台设备，联网后再试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
-  "删除这条生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
+  "管理员批准后开始绘制。": "Akan mulai digambar setelah disetujui admin.",
+  "工艺单尚未下载到本设备，请联网后重试。": "Lembar proses belum terunduh ke perangkat ini, coba lagi setelah online.",
+  "确定删除该生成任务？已发布的结构图不受影响。": "Hapus tugas ini? Gambar struktur yang sudah terbit tidak terpengaruh.",
   "已保存": "Tersimpan",
   "加载中…": "Memuat…",
   "加载失败，请重试": "Gagal memuat, coba lagi",
@@ -13303,7 +13303,7 @@ const I18N_ID={
   "相对湿度 (%RH)": "Kelembapan Relatif (%RH)",
   "工艺结构描述": "Deskripsi Struktur Proses",
   "观察记录": "Catatan Pengamatan",
-  "峰值热释放率、总热释放量、自熄时间取上面「测试结果」里填的": "PHRR, THR, dan waktu padam sendiri diambil dari「Hasil Pengujian」di atas",
+  "峰值热释放率、总热释放量、自熄时间取自上方「测试结果」": "PHRR, THR, dan waktu padam sendiri diambil dari「Hasil Pengujian」di atas",
   "施焰方式 · 实测": "Cara Penyalaan · Hasil",
   "施焰方式 · 判定": "Cara Penyalaan · Penilaian",
   "监测时长 · 实测": "Durasi Pemantauan · Hasil",
@@ -13320,12 +13320,12 @@ const I18N_ID={
   "成品阻燃检验记录": "Catatan Uji Ketahanan Api Produk Jadi",
   "荣升家居 · 16 CFR 1633 阻燃检验": "Prestova · 16 CFR 1633 Uji Ketahanan Api",
   "视频编号": "No. Video",
-  "还没有记录。": "Belum ada catatan.",
+  "暂无记录。": "Belum ada catatan.",
   "新记录已建": "Catatan baru dibuat",
-  "删除这条阻燃检验记录？不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
+  "确定删除该阻燃检验记录？此操作不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
   "照片处理失败": "Gagal memproses foto",
-  "这台设备的时间快了": "Jam perangkat ini cepat",
-  "记录暂时存不上去（内容没丢，还在这台机器上）。请把日期设成自动同步网络时间，改好会自动补传。": "Catatan belum bisa terkirim (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan) — setelah benar akan terkirim sendiri.",
+  "本设备的时间快了": "Jam perangkat ini cepat",
+  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设置为自动同步，更正后将自动上传。": "Catatan belum bisa terkirim (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan) — setelah benar akan terkirim sendiri.",
   "天": "hari",
   "小时": "jam",
   "分钟": "menit",
@@ -13335,13 +13335,13 @@ const I18N_ID={
   "最大": "Maks",
   "照片": "Foto",
   "判定构成": "Komposisi Hasil",
-  "不合格是哪一项超的": "Item mana yang melebihi batas",
+  "不合格超标项": "Item mana yang melebihi batas",
   "峰值热释放率 PHRR 分布": "Sebaran Laju Pelepasan Panas Puncak PHRR",
   "总热释放量 THR 分布": "Sebaran Total Pelepasan Panas THR",
   "限值 ≤ 200 kW": "Batas ≤ 200 kW",
   "限值 ≤ 15 MJ": "Batas ≤ 15 MJ",
   "燃烧时间分布": "Sebaran Waktu Pembakaran",
-  "从「燃烧时间」里读出的分钟数": "Menit yang dibaca dari kolom Waktu Pembakaran",
+  "取自「燃烧时间」的分钟数": "Menit yang dibaca dari kolom Waktu Pembakaran",
   "按产品类型": "Menurut Tipe Produk",
   "按 SKU": "Menurut SKU",
   "不合格最多的前 15 个": "15 teratas dengan NG terbanyak",
@@ -13352,8 +13352,8 @@ const I18N_ID={
   "仅 PHRR 超标": "Hanya PHRR melebihi",
   "仅 THR 超标": "Hanya THR melebihi",
   "两项都超标": "Keduanya melebihi",
-  "条未判定（PHRR / THR 没填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
-  "条的燃烧时间读不出分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",
+  "条未判定（PHRR / THR 未填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
+  "条的燃烧时间无法识别分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",
   "长 ±1mm；宽 ±1mm": "Panjang ±1mm; lebar ±1mm",
   "字体、材质、版本和内容与工艺要求一致；无褶皱、破损、污渍；无错印缺印": "Huruf, bahan, versi dan isi sesuai persyaratan proses; tidak kusut, rusak, atau kotor; tidak salah cetak atau kurang cetak",
   "表面光滑，无褶皱、破损、污渍杂质": "Permukaan halus, tidak kusut, rusak, kotor atau ada kotoran",
@@ -13488,7 +13488,7 @@ $("#lnew").addEventListener("click",async()=>{
 });
 $("#ldel").addEventListener("click",async()=>{
   if(!LR) return;
-  if(!confirm(tr("删除这一批记录？不可撤销。"))) return;
+  if(!confirm(tr("确定删除该批记录？此操作不可撤销。"))) return;
   await deleteEverywhere(LR);
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -13502,7 +13502,7 @@ $("#ldel").addEventListener("click",async()=>{
 
 $("#lmodel").addEventListener("change",e=>{
   if(e.target.value==="__free"){
-    const v=(prompt("品名 / 品号（标准表里没有的，只记录不判定）")||"").trim();
+    const v=(prompt("品名 / 品号（标准表未收录的仅记录、不判定）")||"").trim();
     LR.lab.model=v;
   }else LR.lab.model=e.target.value;
   labPaintHead(); labPaintGrid(); labSave();
@@ -13570,7 +13570,7 @@ function labDayKey(m){
 function labRenderPick(){
   const host=$("#lplbody"); host.innerHTML="";
   $("#lplcount").textContent=LAB_ROWS.length;
-  if(!LAB_ROWS.length){ host.innerHTML='<div class="lempty">还没有记录。</div>'; return; }
+  if(!LAB_ROWS.length){ host.innerHTML='<div class="lempty">暂无记录。</div>'; return; }
 
   const groups=new Map();
   LAB_ROWS.forEach(m=>{
@@ -13809,7 +13809,7 @@ function labRenderRec(){
     + "　" + recs.length + " " + tr("批") + " / " + recs.length*3 + " " + tr("支");
   if(!recs.length){
     $("#lrec-table").innerHTML='<tbody><tr><td style="border:0;padding:14px" class="nm">'+
-      '这个范围没有记录。</td></tr></tbody>';
+      '该范围没有记录。</td></tr></tbody>';
     return;
   }
   const anyFat=recs.some(r=>{ const f=r.lab.fat||{};
@@ -14024,10 +14024,10 @@ function labRenderDash(){
   $("#ld-scope").textContent = a.batches
     ? tr("区间内")+" "+a.batches+" "+tr("批已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
       +(want && a.months.length<want
-          ? "（"+tr("选的是近")+" "+want+" "+tr("个月，其中")+" "+a.months.length+" "+tr("个月有记录")+"）"
+          ? "（"+tr("所选为近")+" "+want+" "+tr("个月，其中")+" "+a.months.length+" "+tr("个月有记录")+"）"
           : "")
       +(model?"　"+tr("品号")+" "+model:"")
-    : "这个区间没有数据。旧记录还在 Excel 里的话，去「记录表」页用「导入数据」把表整份导进来。";
+    : "该区间没有数据。如旧记录保存在 Excel 中，请在「记录表」页使用「导入数据」导入。";
 
   const maxS=Math.max(1,...a.months.map(m=>m.samples));
   $("#ld-months").innerHTML=a.months.map(m=>{
@@ -14273,24 +14273,24 @@ $("#histpick").addEventListener("change",async e=>{
   if(!file) return;
   let recs=null, note="";
   if(/\.xlsx$/i.test(file.name)){
-    toast(tr("正在读表…"));
+    toast(tr("正在读取表格…"));
     try{
       const {recs:r,stat}=xlsxToBatches(await readXlsx(await file.arrayBuffer()));
       recs=r;
       note="来自 "+stat.months+" 个月工作表，共 "+stat.rows+" 行"+
            (stat.odd?"（其中 "+stat.odd+" 行批号不规则，按所在月份归档）":"");
-    }catch(err){ toast(tr("表读不了：")+(err&&err.message||err)); return; }
+    }catch(err){ toast(tr("无法读取表格：")+(err&&err.message||err)); return; }
   }else{
     try{
       const data=JSON.parse(await file.text());
       recs=data&&Array.isArray(data.recs)?data.recs:null;
-    }catch(err){ toast(tr("文件读不了：不是有效的 xlsx 或 JSON")); return; }
+    }catch(err){ toast(tr("无法读取文件：不是有效的 xlsx 或 JSON")); return; }
   }
   if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }
   if(!confirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
-              "· "+tr("已存在的同一批号会被覆盖，重复导入不会产生副本")+"\n"+
-              "· "+tr("导入后会同步到所有设备，不只是这一台")+"\n"+
-              "· "+tr("原表的判定只作对照保存，判定按当前标准表重算"))) return;
+              "· "+tr("已存在的相同批号将被覆盖，重复导入不会产生副本")+"\n"+
+              "· "+tr("导入后将同步到所有设备")+"\n"+
+              "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"))) return;
   toast(tr("导入中…"));
   let n=0;
   for(const c of recs){
@@ -14364,7 +14364,7 @@ $(".lstep",$("#lrpt")).addEventListener("click",e=>{
   const b=e.target.closest("[data-rno]"); if(!b) return;
   const cur=$("#lr-no").value.trim();
   const m=/^(\d{6})(\d{2})$/.exec(cur);
-  if(!m){ toast(tr("报告编号要 8 位：年月日 + 流水")); return; }
+  if(!m){ toast(tr("报告编号须为 8 位：年月日 + 流水号")); return; }
   const n=Math.max(1,Math.min(99,parseInt(m[2],10)+(+b.dataset.rno)));
   $("#lr-no").value=m[1]+String(n).padStart(2,"0");
   labRptSet("no", $("#lr-no").value);
@@ -14458,7 +14458,7 @@ function labBuildSheet(){
   '</div>';
 }
 $("#lrpt-print").addEventListener("click",()=>{
-  if(!LR || !LR.lab.model){ toast(tr("先选品名")); return; }
+  if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }
   labBuildSheet(); window.print();
 });
 

@@ -122,10 +122,10 @@ function scriptProblem() {
   for (const m of md.matchAll(/`([\w.]+\.py)`[^`「」]*「版本 (\d{4}-\d{2}-\d{2}[a-z]?)」/g)) {
     let have = null;
     try { have = (/版本 (\d{4}-\d{2}-\d{2}[a-z]?)/.exec(fs.readFileSync(path.join(cfg.scripts, m[1]), "utf8").slice(0, 800)) || [])[1] || null; }
-    catch (_) { return "读不到画图脚本文件夹：" + cfg.scripts; }
+    catch (_) { return "无法读取画图脚本文件夹：" + cfg.scripts; }
     if (!have || have < m[2]) bad.push(`${m[1]} 要 ${m[2]}，现在是 ${have || "未知"}`);
   }
-  return bad.length ? "画图脚本版本落后（" + bad.join("；") + "）。把新脚本放进「结构图skill」文件夹，会自动继续。" : null;
+  return bad.length ? "画图脚本版本落后（" + bad.join("；") + "）。请将新脚本放入「结构图skill」文件夹，完成后自动继续。" : null;
 }
 
 /* Claude 额度用完：claude -p 照样退出，输出里写着 limit / resets。认出来就返回「几点再试」
@@ -353,8 +353,8 @@ async function runJob(job, io) {
     let detail = "";
     try { const o = JSON.parse(r.out); if (o.is_error) detail = String(o.result || "").slice(0, 200); } catch (_) {}
     if (!fs.existsSync(path.join(dir, "result.json")))
-      return { ok: false, transient: true, error: "画图中途出错：" + (detail || ("claude 退出码 " + r.code)), mins, cost };
-    const why = res.unsupported || (res.ok === false ? "没画出来" : "") || "没有产出文件";
+      return { ok: false, transient: true, error: "绘制中断：" + (detail || ("claude 退出码 " + r.code)), mins, cost };
+    const why = res.unsupported || (res.ok === false ? "绘制失败" : "") || "未生成文件";
     return { ok: false, error: why, confirm: res.confirm || [], code: res.code || "", mins, cost };
   }
   return { ok: true, files, code: res.code || "", short: res.short || files[0].short, sheet: res.sheet || job.sheet || "",
@@ -433,7 +433,7 @@ async function serveOnce() {
   let src = null;
   try { src = await (await api("/api/report/" + encodeURIComponent(srcId))).json(); } catch (_) {}
   if (!src || src.deleted) {
-    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "failed", doneAt: Date.now(), error: "工艺单文件没了（那条任务被删了），请重新提交" }); });
+    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "failed", doneAt: Date.now(), error: "工艺单文件已不存在（原任务已删除），请重新提交" }); });
     log("任务", id, "工艺单文件没了");
     return true;
   }
@@ -452,7 +452,7 @@ async function serveOnce() {
   }
   const done = alreadyDone(sj, await getRecs("struct"));
   if (done) {
-    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "dup", doneAt: Date.now(), error: "已经有了：" + done }); });
+    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "dup", doneAt: Date.now(), error: "已有结构图：" + done }); });
     log("任务", id, "已有", done, "，不画");
     return true;
   }
@@ -469,7 +469,7 @@ async function serveOnce() {
                               return { buf: Buffer.from(await r.arrayBuffer()), type: r.headers.get("content-type") || "" }; },
     });
   } catch (e) {
-    out = { ok: false, error: "画图服务出错：" + (e.message || e) };
+    out = { ok: false, error: "画图服务异常：" + (e.message || e) };
   }
   clearInterval(beating);
   if (out.transient) {
@@ -481,12 +481,12 @@ async function serveOnce() {
       log("任务", id, out.error, "—— 放回排队，", hhmm(at), "后再试（第", tries, "次）");
       return false;
     }
-    out.error += "（连着 3 次都没画完）";
+    out.error += "（连续 3 次未完成）";
   }
   if (out.quota) {
     /* 额度用完：任务放回排队（不算失败、不用人点重画），整个服务停到恢复时间 */
     const at = hhmm(out.quota);
-    hold = { kind: "quota", reason: "Claude 额度用完，" + at + " 后继续", until: out.quota };
+    hold = { kind: "quota", reason: "Claude 额度已用完，" + at + " 后继续", until: out.quota };
     await patchJob(id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: out.quota, waitWhy: "quota", error: "" }); });
     busy = null;
     await beat(true);
