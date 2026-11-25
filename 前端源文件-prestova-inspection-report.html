@@ -12864,8 +12864,8 @@ $("#st-pub").addEventListener("click",async()=>{
     const job=await dbGet(ST.id), j=stJobOf(job);
     const slots=[...stSlots(job)].filter(s=>/^st_/.test(s));
     if(!slots.length) return;
-    const model=j.model || stModel(job), k=stCode(model);
-    const hit=(await stLoadType("struct")).find(r=>stCode(stModel(r))===k);
+    const model=j.model || stModel(job) || j.sheet || "", k=stCode(model);
+    const hit=k && (await stLoadType("struct")).find(r=>stCode(stModel(r))===k);
     const rec=(hit && await dbGet(hit.id)) || stBlank(model);
     rec.fields.model=model; rec.fields.itemNo=model;
     const stamp=Date.now();

@@ -46,6 +46,7 @@ const DEF = {
   beatSec: 120,
   timeoutMin: 40,
   probeMin: 60,   /* 额度暂停期间隔多久试一句，看是不是提前恢复了 */
+  retryMs: [3e3, 10e3, 30e3, 60e3],   /* 跟系统说话断了，隔多久再试 */
   idleMin: 15,    /* 看门狗：这么久没有任何产出就算卡死 */
 };
 /* STRUCT_AGENT_CONFIG 指别的配置文件（连本地测试后端时用） */
@@ -69,13 +70,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const stCode = (s) => String(s || "").trim().replace(/^[A-Z]{1,4}-\d{4}M/i, "").replace(/-GJ$/i, "").toUpperCase();
 
 /* ── 跟系统说话 ─────────────────────────────────────────────────────── */
-async function api(p, opts = {}) {
+/* 断网、超时、服务器 5xx / 429 会重试（cfg.retryMs 是每次之前等多久），别的 4xx 重试也没用，直接抛（e.status 有值）。
+   原来不重试也不限时：2026-11-25 有 3 份图画好了，传到一半断网，任务就一直停在「生成中」。
+   写记录（patchJob）不在这里重试：重试前要重新读最新那份，它自己带着重试。 */
+async function apiOnce(p, { timeoutMs, ...opts } = {}) {
   const r = await fetch(cfg.server.replace(/\/$/, "") + p, {
-    ...opts, headers: { authorization: "Bearer " + cfg.token, ...(opts.headers || {}) },
+    ...opts, signal: AbortSignal.timeout(timeoutMs || 60e3),
+    headers: { authorization: "Bearer " + cfg.token, ...(opts.headers || {}) },
   });
-  if (!r.ok) throw new Error(`${opts.method || "GET"} ${p} → ${r.status} ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) {
+    const e = new Error(`${opts.method || "GET"} ${p} → ${r.status} ${(await r.text()).slice(0, 200)}`);
+    e.status = r.status; throw e;
+  }
   return r;
 }
+const canRetry = (e) => !e.status || e.status >= 500 || e.status === 429 || e.status === 408;
+async function retrying(fn, what) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (!canRetry(e) || i >= cfg.retryMs.length) throw e;
+      log(what, "出错，", cfg.retryMs[i] / 1000, "秒后重试：", (e.message || e).toString().slice(0, 160));
+      await sleep(cfg.retryMs[i]);
+    }
+  }
+}
+const api = (p, opts = {}) => retrying(() => apiOnce(p, opts), (opts.method || "GET") + " " + p);
 async function getRecs(type) {
   const idx = await (await api(`/api/index?types=${type}&v=2`)).json();
   const ids = (idx.reports || []).filter((r) => !r.deleted).map((r) => r.id);
@@ -88,16 +108,20 @@ async function getRecs(type) {
 }
 /* 改任务：拿服务端最新那份改几个字段再整条写回（last-write-wins，时间戳用现在） */
 async function patchJob(id, fn) {
-  const cur = await (await api("/api/report/" + encodeURIComponent(id))).json();
-  const payload = cur.payload || {};
-  payload.structjob = payload.structjob || {};
-  fn(payload);
-  const r = await (await api("/api/report/" + encodeURIComponent(id), {
-    method: "PUT", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ type: "structjob", updatedAt: Date.now(), payload }),
-  })).json();
-  if (r.status !== "saved") throw new Error("写任务没成功：" + JSON.stringify(r));
-  return payload;
+  return retrying(async () => {
+    const cur = await (await apiOnce("/api/report/" + encodeURIComponent(id))).json();
+    /* 画图期间被人删了：不写，写了会把删掉的记录救活成一条空的 */
+    if (cur.deleted) { log("任务", id, "已经删除，不再写入"); return null; }
+    const payload = cur.payload || {};
+    payload.structjob = payload.structjob || {};
+    fn(payload);
+    const r = await (await apiOnce("/api/report/" + encodeURIComponent(id), {
+      method: "PUT", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "structjob", updatedAt: Date.now(), payload }),
+    })).json();
+    if (r.status !== "saved") throw new Error("写任务没成功：" + JSON.stringify(r));
+    return payload;
+  }, "写任务 " + id);
 }
 /* hold = 暂停领任务，随心跳报给页面，条件没了自己恢复：
      { kind: "quota",  reason, until }  Claude 额度用完，到 until 再试
@@ -389,27 +413,57 @@ async function runJob(job, io) {
   const t0 = Date.now();
   log("开始画", job.id, job.srcName || "", job.sheet || "", (job.langs || []).join(","));
   const r = await runClaude(dir, promptFor(job));
-  const res = readJson(path.join(dir, "result.json")) || {};
-  let cost = null;
-  try { const o = JSON.parse(r.out); cost = { turns: o.num_turns, ms: o.duration_ms, result: String(o.result || "").slice(0, 400) }; } catch (_) {}
-  const files = collectOutputs(dir);
   const mins = ((Date.now() - t0) / 60000).toFixed(1);
-  log("claude 结束", job.id, "退出码", r.code, "用时", mins, "分钟，文件", files.length, "个");
-  if (!files.length) {
-    if (loginExpired(r)) return { ok: false, login: true, mins, cost };
-    const qu = quotaUntil(r);
-    if (qu) return { ok: false, quota: qu, mins, cost };
+  const out = readResult(dir, job, r, mins);
+  log("claude 结束", job.id, "退出码", r.code, "用时", mins, "分钟，文件", (out.files || []).length, "个", out.missing && out.missing.length ? "，缺 " + out.missing.join("、") : "");
+  return out;
+}
+/* 从工作目录读这次画的结果。画完了才算 ok：
+     · claude 没报错、写了 result.json、有图 → 画好了；哪种语言没画（claude 自己的判断）写进待确认项；
+     · claude 中途报错（额度、登录、崩溃、超时），但 result.json 写了、语言也都齐了 → 也算画好了；
+     · 其余：不管有没有图，都是没画完 —— 额度 / 登录 → 等恢复再画；别的 → 过一会再试。
+   2026-11-25 出过：额度用完时刚画出中文，以为有图就是画完了，少两种语言、没有型号就进了待确认、还发布了。 */
+function readResult(dir, job, r, mins) {
+  const hasRes = fs.existsSync(path.join(dir, "result.json"));
+  const res = readJson(path.join(dir, "result.json")) || {};
+  let o = null; try { o = JSON.parse(r.out); } catch (_) {}
+  const cost = o ? { turns: o.num_turns, ms: o.duration_ms, result: String(o.result || "").slice(0, 400) } : null;
+  const broke = !o || !!o.is_error || r.code !== 0;
+  const files = collectOutputs(dir);
+  const have = new Set(files.map((f) => f.lang));
+  const missing = (job.langs || ["zh", "id"]).filter((l) => !have.has(l)).map((l) => LANG_ZH[l] || l);
+  const done = files.length && hasRes && (!broke || !missing.length);
+  if (!done) {
+    /* 有图时只有 claude 自己报错了才判额度 / 登录，免得正常结果里碰巧有这些词 */
+    if (broke || !files.length) {
+      if (loginExpired(r)) return { ok: false, login: true, mins, cost };
+      const qu = quotaUntil(r);
+      if (qu) return { ok: false, quota: qu, mins, cost };
+    }
     /* claude 自己判断画不了，会写 result.json（ok:false + 原因）—— 那才是真失败。没写 result.json 就停了的，
        是中途出错（服务报错、崩溃、超时），不是工艺单的问题：放回排队，过一会再试 */
-    let detail = "";
-    try { const o = JSON.parse(r.out); if (o.is_error) detail = String(o.result || "").slice(0, 200); } catch (_) {}
-    if (!fs.existsSync(path.join(dir, "result.json")))
-      return { ok: false, transient: true, error: "绘制中断：" + (detail || ("claude 退出码 " + r.code)), mins, cost };
+    if (!hasRes || files.length) {
+      const detail = o && o.is_error ? String(o.result || "").slice(0, 200) : "";
+      return { ok: false, transient: true, error: "绘制中断：" + (detail || ("claude 退出码 " + r.code)), missing, mins, cost };
+    }
     const why = res.unsupported || (res.ok === false ? "绘制失败" : "") || "未生成文件";
     return { ok: false, error: why, confirm: res.confirm || [], code: res.code || "", mins, cost };
   }
-  return { ok: true, files, code: res.code || "", short: res.short || files[0].short, sheet: res.sheet || job.sheet || "",
-           construction: res.construction || "", confirm: Array.isArray(res.confirm) ? res.confirm : [], mins, cost };
+  const confirm = (Array.isArray(res.confirm) ? res.confirm : []).concat(missing.length ? ["未生成的语言：" + missing.join("、")] : []);
+  return { ok: true, files, missing, code: res.code || "", short: res.short || files[0].short, sheet: res.sheet || job.sheet || "",
+           construction: res.construction || "", confirm, mins, cost };
+}
+/* 画完了、但没传上去（断网、重启）：图还在工作目录里，读出来接着传，不重画。
+   startedAt 之后写的才算 —— 重画时 prepDir 会清空目录，这里再按时间防一道。没有 claude-output.json = claude 没跑完 */
+function localResult(id, sj) {
+  const dir = path.join(HOME, "jobs", id), co = path.join(dir, "claude-output.json");
+  let at = 0;
+  try { at = fs.statSync(co).mtimeMs; } catch (_) { return null; }
+  if (!sj.startedAt || at < sj.startedAt) return null;
+  const txt = fs.readFileSync(co, "utf8");
+  let o = null; try { o = JSON.parse(txt); } catch (_) { return null; }
+  const out = readResult(dir, sj, { code: o.is_error ? 1 : 0, out: txt, err: "" }, ((at - sj.startedAt) / 60000).toFixed(1));
+  return out.ok ? out : null;
 }
 
 /* 同一型号已经发布、要的语言都有了 → 不画（用户 2026-10-27：「已经出过的不要重复做」） */
@@ -446,6 +500,38 @@ async function requeueOnce() {
   }
   fs.writeFileSync(flag, new Date().toISOString());
 }
+/* 把画好的图传上去、任务改成「待确认」。已经传上去的不重传（补传时用） */
+async function deliver(id, out, startedAt) {
+  const cur = await (await api("/api/report/" + encodeURIComponent(id))).json();
+  if (cur.deleted) { log("任务", id, "已经删除，图不传了"); return; }
+  if (out.ok) {
+    /* 重画时上一版留下、这一版没出的槽位删掉，免得新旧混着 */
+    const want = new Set(out.files.map((f) => `st_${f.lang}_${f.fmt}`));
+    const have = {};
+    for (const p of cur.photos || []) {
+      if (!/^st_/.test(p.slot) || p.deleted) continue;
+      if (!want.has(p.slot)) await api(`/api/photo/${id}/${p.slot}`, { method: "DELETE" });
+      else have[p.slot] = p;
+    }
+    for (const f of out.files) {
+      const slot = `st_${f.lang}_${f.fmt}`, body = fs.readFileSync(f.file), h = have[slot];
+      if (h && startedAt && h.updatedAt >= startedAt && h.size === body.length) continue;
+      const r = await (await api(`/api/photo/${id}/${slot}`, { method: "PUT", body, timeoutMs: 240e3,
+        headers: { "content-type": f.fmt === "pdf" ? "application/pdf" : "image/png", "x-updated-at": String(Date.now()) } })).json();
+      if (r.status !== "saved") throw new Error("传图没成功：" + slot + " " + JSON.stringify(r));
+    }
+  }
+  await patchJob(id, (p) => {
+    const model = out.code || p.structjob.model || out.sheet || p.structjob.sheet || "";
+    if (model) { p.fields = p.fields || {}; p.fields.model = model; }
+    Object.assign(p.structjob, {
+      status: out.ok ? "review" : "failed", doneAt: Date.now(), model,
+      short: out.short || "", sheet: out.sheet || p.structjob.sheet || "", construction: out.construction || "",
+      confirm: out.confirm || [], error: out.ok ? "" : out.error, mins: out.mins, redoNote: p.structjob.redoNote || "",
+    });
+  });
+}
+/* 启动时、以及上一轮出过错之后：还标着「生成中」的（这时没有在画的）—— 图画好了就补传，没画完就放回排队 */
 let recovered = false;
 async function recoverRunning() {
   if (recovered) return;
@@ -454,8 +540,21 @@ async function recoverRunning() {
     /* 重启前在等额度：接着等（周额度要等几天，重启一次就白试一次、也没人再探提前恢复） */
     if (sj.status === "queued" && sj.waitWhy === "quota" && sj.waitUntil > Date.now() + 60e3 && (!hold || hold.until < sj.waitUntil)) holdQuota(sj.waitUntil);
     if (sj.status !== "running" || (sj.host && sj.host !== os.hostname())) continue;
+    const out = localResult(j.id, sj);
+    if (out) {
+      log("任务", j.id, sj.sheet || "", "上次画好了没传完，补传");
+      busy = j.id; await beat(true);
+      try { await deliver(j.id, out, sj.startedAt); }
+      catch (e) {
+        if (canRetry(e)) throw e;                /* 断网：下一轮接着传 */
+        await patchJob(j.id, (p) => { Object.assign(p.structjob, { status: "failed", doneAt: Date.now(), error: "上传失败：" + (e.message || e) }); });
+      }
+      busy = null; await beat(true);
+      log("任务", j.id, "补传结束");
+      continue;
+    }
     await patchJob(j.id, (p) => { Object.assign(p.structjob, { status: "queued", waitUntil: 0, error: "" }); });
-    log("任务", j.id, sj.sheet || "", "上次画到一半画图服务停了，放回排队");
+    log("任务", j.id, sj.sheet || "", "上次没画完，放回排队");
   }
   recovered = true;
 }
@@ -569,26 +668,13 @@ async function serveOnce() {
     log("任务", id, "Claude 额度用完，放回排队，", at, "后再试");
     return false;
   }
-  if (out.ok) {
-    /* 重画时上一版留下、这一版没出的槽位删掉，免得新旧混着 */
-    const want = new Set(out.files.map((f) => `st_${f.lang}_${f.fmt}`));
-    for (const p of rec.photos || []) {
-      if (/^st_/.test(p.slot) && !p.deleted && !want.has(p.slot)) await api(`/api/photo/${id}/${p.slot}`, { method: "DELETE" });
-    }
-    for (const f of out.files) {
-      await api(`/api/photo/${id}/st_${f.lang}_${f.fmt}`, { method: "PUT", body: fs.readFileSync(f.file),
-        headers: { "content-type": f.fmt === "pdf" ? "application/pdf" : "image/png", "x-updated-at": String(Date.now()) } });
-    }
-  }
-  await patchJob(id, (p) => {
-    const model = out.code || p.structjob.model || "";
-    if (model) { p.fields = p.fields || {}; p.fields.model = model; }
-    Object.assign(p.structjob, {
-      status: out.ok ? "review" : "failed", doneAt: Date.now(), model,
-      short: out.short || "", sheet: out.sheet || p.structjob.sheet || "", construction: out.construction || "",
-      confirm: out.confirm || [], error: out.ok ? "" : out.error, mins: out.mins, redoNote: p.structjob.redoNote || "",
-    });
-  });
+  const beating2 = setInterval(() => { beat().catch(() => {}); }, 30 * 1000);   /* 传图也可能要几分钟 */
+  try { await deliver(id, out, 0); }
+  catch (e) {
+    if (canRetry(e)) throw e;                    /* 断网：外层把 recovered 清掉，下一轮从本机补传 */
+    out = { ...out, ok: false, error: "上传失败：" + (e.message || e) };
+    await patchJob(id, (p) => { Object.assign(p.structjob, { status: "failed", doneAt: Date.now(), error: out.error, mins: out.mins }); });
+  } finally { clearInterval(beating2); }
   busy = null;
   await beat(true);
   log("任务", id, out.ok ? "画好了，等管理员确认" : "失败：" + out.error);
@@ -617,7 +703,7 @@ if (argv.includes("--local")) {
   for (;;) {
     let didWork = false;
     try { didWork = await serveOnce(); }
-    catch (e) { log("这一轮出错：", e.message || e); busy = null; }
+    catch (e) { log("这一轮出错：", e.message || e); busy = null; recovered = false; }
     if (once) break;
     if (!didWork) await sleep(cfg.pollSec * 1000);
   }
