@@ -2222,9 +2222,9 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
 #struct .frec-wrap{min-height:0}
 #struct .frec-table td.stmodel{color:var(--ink)}
-#struct .frec-table td.stkind{white-space:nowrap;color:var(--ink-2)}
+#struct .frec-table td.stkind{white-space:nowrap;color:var(--ink)}
 #struct .frec-table td.stname{color:var(--ink)}
-#struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink-2)}
+#struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink)}
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 #struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
   padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
@@ -9634,14 +9634,14 @@ function stShow(view){
   $("#st-redobox").hidden = true;
   if(view==="rec"){ stRevokeAll(); ST_SEQ++; $("#st-stage").innerHTML=""; }
 }
-async function stOpen(id){
+async function stOpen(id, keep){
   const rec=await dbGet(id).catch(()=>null); if(!rec) return;
   if(!ST || ST.id!==rec.id) stRevokeAll();
   ST=rec;
   const s=stSlots(rec);
-  const want = LANG==="id" ? "id" : "zh";
+  const want = keep && keep.lang || (LANG==="id" ? "id" : "zh");
   ST_LANG = stHasLang(s, want) ? want : (ST_LANGS.find(l=>stHasLang(s,l)) || want);
-  ST_FMT  = s.has(stSlot(ST_LANG,"img")) ? "img" : "pdf";
+  ST_FMT  = keep && keep.fmt && s.has(stSlot(ST_LANG, keep.fmt)) ? keep.fmt : s.has(stSlot(ST_LANG,"img")) ? "img" : "pdf";
   stShow("view");
   window.scrollTo(0,0);
   stPaint();
@@ -10145,7 +10145,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
   toast(tr("已删除"));
 });
 
-async function enterStruct(){
+async function enterStruct(back){
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=false;
@@ -10154,9 +10154,11 @@ async function enterStruct(){
   $("#stup").hidden=!isAdmin();
   $("#st-subbtn").hidden=isViewer(); 
   $("#st-subp").hidden=true;
-  stShow("rec");
+  stShow(back && back.list==="jobs" ? "jobs" : "rec");
   await pmLoad(); 
   await stRender();
+  if(back && back.view==="view"){ await stOpen(back.id, back); viewRestoreScroll(back); }
+  else if(back) viewRestoreScroll(back);
   paintSync(); scheduleSync(300);
 }
 
@@ -10942,11 +10944,39 @@ async function enterModule(id,reportId){
     scheduleSync(300);
   }catch(e){ resetToBlank(); }
 }
-function route(){
+const LAST_VIEW={};
+function snapView(){
+  const y=window.scrollY||0;
+  const put=(k,v)=>{ if(v) LAST_VIEW[k]=Object.assign({ y }, v); else delete LAST_VIEW[k]; };
+  if(!$("#struct").hidden)
+    put("struct", !$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
+                : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null);
+  else if(!$("#lab").hidden)     put("lab",     LAB_VIEW==="entry" && LR ? { view:"entry", id:LR.id } : null);
+  else if(!$("#iqc").hidden)     put("iqc",     !$("#iqcv").hidden && IR ? { view:"entry", id:IR.id } : null);
+  else if(!$("#ipqc").hidden)    put("ipqc",    !$("#ipqcv").hidden && PR ? { view:"entry", id:PR.id } : null);
+  else if(!$("#oqc").hidden)     put("oqc",     !$("#oqcv").hidden && OR ? { view:"entry", id:OR.id } : null);
+  else if(!$("#cfr1633").hidden) put("cfr1633", !$("#ftentryv").hidden && FT ? { view:"entry", id:FT.id } : null);
+  else if(!$("#mod").hidden && CURRENT) put(CURRENT, !$(".wrap").hidden && R ? { view:"entry", id:R.id } : null);
+}
+function viewRestoreScroll(back){
+  if(!back || !back.y) return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0, back.y)));
+}
+async function route(){
+  snapView();
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
-  if(h==="struct") return enterStruct(); 
+  const back=LAST_VIEW[h];
+  if(h==="struct") return enterStruct(back); 
   const m=moduleById(h);
-  if(m && m.ready) enterModule(m.id); else showHome();
+  if(!(m && m.ready)) return showHome();
+  let rid=null;
+  if(back && back.view==="entry"){
+    const r=await dbGet(back.id).catch(()=>null);
+    if(r && !r.deleted) rid=back.id; else delete LAST_VIEW[h];
+    if(location.hash.replace(/^#\/?/,"").trim()!==h) return; 
+  }
+  await enterModule(m.id, rid);
+  if(rid) viewRestoreScroll(back);
 }
 window.addEventListener("hashchange",route);
 

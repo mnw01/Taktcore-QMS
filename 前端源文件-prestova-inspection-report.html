@@ -3275,9 +3275,10 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .frec-wrap{min-height:0}
 /* 型号列不加粗：别的记录表正文都是常规字重，这里单独粗了一档，看着像换了字体（用户 2026-11-14） */
 #struct .frec-table td.stmodel{color:var(--ink)}
-#struct .frec-table td.stkind{white-space:nowrap;color:var(--ink-2)}
+/* 类型、语言跟型号 / 名称 / 时间同一个字色（用户 2026-11-26：原来 --ink-2 显得暗一档） */
+#struct .frec-table td.stkind{white-space:nowrap;color:var(--ink)}
 #struct .frec-table td.stname{color:var(--ink)}
-#struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink-2)}
+#struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink)}
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 /* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
    双击 / 点「查看」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「查看」是手。 */
@@ -12399,15 +12400,15 @@ function stShow(view){
   $("#st-redobox").hidden = true;
   if(view==="rec"){ stRevokeAll(); ST_SEQ++; $("#st-stage").innerHTML=""; }
 }
-async function stOpen(id){
+async function stOpen(id, keep){
   const rec=await dbGet(id).catch(()=>null); if(!rec) return;
   if(!ST || ST.id!==rec.id) stRevokeAll();
   ST=rec;
   const s=stSlots(rec);
-  /* 默认看跟界面同语言的那张，没有就看有的第一种 */
-  const want = LANG==="id" ? "id" : "zh";
+  /* 默认看跟界面同语言的那张，没有就看有的第一种；切板块回来（keep）接着看刚才那种语言 / 格式 */
+  const want = keep && keep.lang || (LANG==="id" ? "id" : "zh");
   ST_LANG = stHasLang(s, want) ? want : (ST_LANGS.find(l=>stHasLang(s,l)) || want);
-  ST_FMT  = s.has(stSlot(ST_LANG,"img")) ? "img" : "pdf";
+  ST_FMT  = keep && keep.fmt && s.has(stSlot(ST_LANG, keep.fmt)) ? keep.fmt : s.has(stSlot(ST_LANG,"img")) ? "img" : "pdf";
   stShow("view");
   window.scrollTo(0,0);
   stPaint();
@@ -13000,7 +13001,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
   toast(tr("已删除"));
 });
 
-async function enterStruct(){
+async function enterStruct(back){
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=false;
@@ -13009,9 +13010,12 @@ async function enterStruct(){
   $("#stup").hidden=!isAdmin();
   $("#st-subbtn").hidden=isViewer();   /* 观察者不能提交（服务端照旧一刀切只读） */
   $("#st-subp").hidden=true;
-  stShow("rec");
+  /* 切板块回来：停在原来那一屏（见 LAST_VIEW） */
+  stShow(back && back.list==="jobs" ? "jobs" : "rec");
   await pmLoad();     /* 上传时读不到 PDF 标题，按短号去产品基础资料里找完整型号 */
   await stRender();
+  if(back && back.view==="view"){ await stOpen(back.id, back); viewRestoreScroll(back); }
+  else if(back) viewRestoreScroll(back);
   paintSync(); scheduleSync(300);
 }
 
@@ -13971,11 +13975,47 @@ async function enterModule(id,reportId){
     scheduleSync(300);
   }catch(e){ resetToBlank(); }
 }
-function route(){
+/* 切到别的板块再回来，停在原来那一屏（用户 2026-11-26：看明细 / 看图时点到别的板块，
+   回来又是记录表，要重新点进去）。离开时记下每个板块停在哪：
+     · 录入 / 明细屏 → 记开着的那条，回来按这条 id 打开（跟首页「最近的报告」同一条路），滚动位置还原；
+     · 结构图 → 看图页记型号、语言、图片 / PDF；生成任务那一栏也记；
+     · 记录表、数据分析 → 不记，照旧落在记录表。
+   enterModule 里「落在记录表」防的是**自动**打开最新一条、被人当空表填掉；这里打开的是用户自己
+   刚才开着的那条，不是那种情况。只记在内存里（刷新页面就清空）；那条已经删了就落记录表。 */
+const LAST_VIEW={};
+function snapView(){
+  const y=window.scrollY||0;
+  const put=(k,v)=>{ if(v) LAST_VIEW[k]=Object.assign({ y }, v); else delete LAST_VIEW[k]; };
+  if(!$("#struct").hidden)
+    put("struct", !$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
+                : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null);
+  else if(!$("#lab").hidden)     put("lab",     LAB_VIEW==="entry" && LR ? { view:"entry", id:LR.id } : null);
+  else if(!$("#iqc").hidden)     put("iqc",     !$("#iqcv").hidden && IR ? { view:"entry", id:IR.id } : null);
+  else if(!$("#ipqc").hidden)    put("ipqc",    !$("#ipqcv").hidden && PR ? { view:"entry", id:PR.id } : null);
+  else if(!$("#oqc").hidden)     put("oqc",     !$("#oqcv").hidden && OR ? { view:"entry", id:OR.id } : null);
+  else if(!$("#cfr1633").hidden) put("cfr1633", !$("#ftentryv").hidden && FT ? { view:"entry", id:FT.id } : null);
+  else if(!$("#mod").hidden && CURRENT) put(CURRENT, !$(".wrap").hidden && R ? { view:"entry", id:R.id } : null);
+}
+/* 还原滚动：照片 / 图是后到的，页面会慢慢变高，等两帧再滚，滚不到底就滚到能滚的最下面 */
+function viewRestoreScroll(back){
+  if(!back || !back.y) return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0, back.y)));
+}
+async function route(){
+  snapView();
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
-  if(h==="struct") return enterStruct();   /* 不是检验板块，不在 MODULES 里 */
+  const back=LAST_VIEW[h];
+  if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
   const m=moduleById(h);
-  if(m && m.ready) enterModule(m.id); else showHome();
+  if(!(m && m.ready)) return showHome();
+  let rid=null;
+  if(back && back.view==="entry"){
+    const r=await dbGet(back.id).catch(()=>null);
+    if(r && !r.deleted) rid=back.id; else delete LAST_VIEW[h];
+    if(location.hash.replace(/^#\/?/,"").trim()!==h) return;   /* 等的时候又点了别的 */
+  }
+  await enterModule(m.id, rid);
+  if(rid) viewRestoreScroll(back);
 }
 window.addEventListener("hashchange",route);
 
