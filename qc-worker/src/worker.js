@@ -987,7 +987,7 @@ async function apiGetReports(env, raw, askOk) {
   });
 }
 
-async function apiPutReport(request, env, id, role, who) {
+async function apiPutReport(request, env, id, role, who, ctx) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
   const updatedAt = Number(body.updatedAt) || Date.now();
@@ -1058,6 +1058,7 @@ async function apiPutReport(request, env, id, role, who) {
     String(who || ""), Date.now(), String(who || "")
   ).run();
 
+  hubNotify(env, ctx, { kind: "changed", type, id, from: role });
   return json({ status: "saved", updatedAt });
 }
 
@@ -1811,6 +1812,16 @@ export default {
         return apiIndex(env, types, url.searchParams.get("v") !== "2", role === "agent");
       }
 
+      /* 通知通道（Durable Object「Hub」，见文件末尾）：WebSocket。认证照常走上面的会话 / 画图服务密钥，
+         这里只按角色给连接打标签，决定它能收到哪些通知。观察者也能连（只是 GET），只收结构图那类。 */
+      if (seg[1] === "hub" && !seg[2] && m === "GET") {
+        if (!env.HUB) return json({ error: "no_hub" }, 404);
+        if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") return json({ error: "upgrade_required" }, 426);
+        const h = new Headers(request.headers);
+        h.set("x-hub-role", role === "agent" ? "agent" : role === "admin" ? "admin" : "other");
+        return env.HUB.get(env.HUB.idFromName("hub")).fetch(new Request(request, { headers: h }));
+      }
+
       if (seg[1] === "reports" && !seg[2]) {
         if (m === "GET") return apiGetReports(env, url.searchParams.get("ids"), canAsk(role));
         return json({ error: "method" }, 405);
@@ -1823,7 +1834,7 @@ export default {
         if (m === "PUT") {
           const jg = await jobGateReport(request, env, id, role);
           if (jg) return jg;
-          return apiPutReport(request, env, id, role, who);
+          return apiPutReport(request, env, id, role, who, ctx);
         }
         /* 删除是**不可恢复**的：payload 清空、R2 里的照片直接删掉，只留墓碑。
            所以这一条只给管理员，前端藏按钮只是顺带。 */
@@ -1844,7 +1855,11 @@ export default {
           if (isConfigRecord(id)) {
             return json({ error: "forbidden", reason: "config_record" }, 403);
           }
-          return apiDeleteReport(env, id, who);
+          /* 删之前先记下类型：删完 payload 清空了，通知要知道是哪种记录 */
+          const dt = env.HUB ? ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type : null;
+          const dres = await apiDeleteReport(env, id, who);
+          hubNotify(env, ctx, { kind: "changed", type: dt, id, from: role, deleted: true });
+          return dres;
         }
         return json({ error: "method" }, 405);
       }
@@ -1861,7 +1876,15 @@ export default {
           const gate = await photoGate(env, id, role, slot, m, Number(request.headers.get("x-updated-at")) || 0);
           if (gate) return gate;
         }
-        if (m === "PUT") return apiPutPhoto(request, env, id, slot);
+        if (m === "PUT") {
+          const pres = await apiPutPhoto(request, env, id, slot);
+          /* 资料文件 / 工艺单（都在 src 槽位）传完了：通知问答 / 画图服务马上处理，不用等它下一轮来问 */
+          if (slot === "src" && env.HUB && pres.status === 200) {
+            const t = ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type;
+            hubNotify(env, ctx, { kind: "changed", type: t, id, from: role, file: true });
+          }
+          return pres;
+        }
         if (m === "DELETE") return apiDeletePhoto(env, id, slot);
         if (m === "POST") {
           if (role !== "admin") return json({ error: "forbidden", need: "admin" }, 403);
@@ -1892,3 +1915,70 @@ export default {
     return asset;
   },
 };
+
+/* ── 通知通道：Durable Object「Hub」（用户 2026-11-26）───────────────────────────
+   原来问答服务每 5 秒、画图服务每 60 秒来问一次「有没有新活」，问答面板每 2.5 秒读一次回答。
+   现在大家跟这一个 Hub 保持 WebSocket 长连接，有变化它马上推过去：
+     · 管理员提问 / 上传资料 / 删资料、QC 或管理员交工艺单 / 批准任务 → 推给问答 / 画图服务（role agent），
+       它们马上去拉，不再等轮询；服务那边照旧留低频轮询兜底，断线期间不会漏。
+     · 问答服务答题过程中发来的进度（ask-progress：已经写出的字、查到第几次）→ 只转给管理员，
+       问答面板边答边显示。进度不落库，最后的回答照旧 PUT 进 ask 记录。
+     · 结构图任务 / 结构图变了 → 推给所有打开了结构图页的设备，它们马上同步一次。
+     · 问答 / 画图服务连上、断开 → 推给页面（面板的「在线 / 离线」）。
+   用的是休眠版 WebSocket 接口：连接挂着、没消息时 Hub 不在内存里，不计运行时长；ping 由
+   setWebSocketAutoResponse 自动回 pong，不唤醒。连接认证在 Worker 路由里做完（会话 / 密钥），
+   这里只认 Worker 打上的 x-hub-role 标签（agent / admin / other），客户端改不了。
+   不继承 DurableObject（那要 import "cloudflare:workers"，本机 node 跑的测试加载不了），所以通知走
+   stub.fetch，不走 RPC。 */
+const HUB_TYPES = new Set(["ask", "kdoc", "structjob", "struct"]);
+function hubNotify(env, ctx, ev) {
+  if (!env.HUB || !ev || !HUB_TYPES.has(ev.type)) return;
+  const p = env.HUB.get(env.HUB.idFromName("hub"))
+    .fetch("https://hub/notify", { method: "POST", body: JSON.stringify(ev) }).catch(() => {});
+  if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+}
+export class Hub {
+  constructor(ctx, env) {
+    this.ctx = ctx; this.env = env;
+    try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch (_) {}
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/notify" && request.method === "POST") {
+      let ev = null; try { ev = await request.json(); } catch (_) {}
+      if (ev) this.notify(ev);
+      return new Response("ok");
+    }
+    const tag = request.headers.get("x-hub-role");
+    if (!["agent", "admin", "other"].includes(tag)) return new Response("forbidden", { status: 403 });
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server, [tag]);
+    if (tag === "agent") this.broadcast(["admin", "other"], { kind: "agent", online: true });
+    else server.send(JSON.stringify({ kind: "hello", agent: this.agentOnline() }));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  agentOnline(except) { return this.ctx.getWebSockets("agent").some((s) => s !== except); }
+  /* 谁该收到什么：问答 / 资料只给管理员页面；结构图给所有页面；服务自己写的不回推给服务 */
+  notify(ev) {
+    const pages = ev.type === "ask" || ev.type === "kdoc" ? ["admin"] : ["admin", "other"];
+    const toAgent = ev.from !== "agent" && ev.type !== "struct";
+    const m = { kind: "changed", type: ev.type, id: ev.id, deleted: !!ev.deleted, file: !!ev.file };
+    this.broadcast(toAgent ? pages.concat("agent") : pages, m);
+  }
+  webSocketMessage(ws, msg) {
+    if (!this.ctx.getTags(ws).includes("agent")) return;   /* 页面只听不说（ping 已经自动回了） */
+    let m = null; try { m = JSON.parse(String(msg)); } catch (_) { return; }
+    if (m && m.kind === "ask-progress") this.broadcast(["admin"], m);
+  }
+  webSocketClose(ws, code, reason) {
+    try { ws.close(code, reason); } catch (_) {}
+    if (this.ctx.getTags(ws).includes("agent") && !this.agentOnline(ws))
+      this.broadcast(["admin", "other"], { kind: "agent", online: false });
+  }
+  webSocketError(ws) { this.webSocketClose(ws, 1011, "error"); }
+  broadcast(tags, m) {
+    const s = JSON.stringify(m);
+    for (const t of tags) for (const ws of this.ctx.getWebSockets(t)) { try { ws.send(s); } catch (_) {} }
+  }
+}

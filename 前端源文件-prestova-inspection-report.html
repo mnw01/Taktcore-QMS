@@ -13179,6 +13179,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
 });
 
 async function enterStruct(back){
+  setTimeout(hubEnsure, 0);   /* 通知通道：任务状态一变（生成中 / 待确认 / 发布）马上同步，不等 60 秒那一轮 */
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=false;
@@ -14079,7 +14080,56 @@ $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeCl
    问答记录**不进本机数据库**：服务端的全量索引本来就不含 ask，这里直接跟服务器读写，同步、
    空白清理、首页列表一概不碰。所以要联网才能用。走的是管理员本人的 Claude 订阅，只给管理员。 */
 const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, beat:null, beatAt:0, busy:false, jump:false, sig:"",
-             docs:null, docsLoading:false, uploading:[], kbPoll:0 };
+             docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null, hubAgent:null };
+
+/* ── 通知通道（用户 2026-11-26）：跟服务端的 Durable Object「Hub」保持一条 WebSocket ──────────
+   只在用得着的时候连：问答面板开着（管理员），或者结构图页开着。页面切到后台就断开，回来再连。
+   收到的：
+     · {kind:"changed", type:"ask"|"kdoc"|"structjob"|"struct", id} —— 问答面板马上读那一条 / 刷新资料，
+       结构图页马上同步一次（不用等 60 秒那一轮）；
+     · {kind:"ask-progress", id, tid, text, queries, stage} —— 问答服务正在写的回答，面板边写边显示；
+     · {kind:"hello"|"agent", agent/online} —— 问答 / 画图服务连没连着，面板的「在线 / 离线」。
+   连不上（老服务端、网络不通）就当没有：面板和结构图页照旧靠轮询，只是慢一点。 */
+const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
+const hubWanted = () => !document.hidden && (!$("#askwrap").hidden || !$("#struct").hidden);
+function hubEnsure(){
+  if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;
+  let s;
+  try{ s=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/hub"); }catch(e){ return hubLater(); }
+  HUB.ws=s;
+  s.onopen=()=>{ HUB.open=true; HUB.retry=0;
+    HUB.ping=setInterval(()=>{ if(!hubWanted()) return hubClose(); try{ s.send("ping"); }catch(e){} }, 30000);
+    /* 刚连上：断线期间可能漏了消息，各读一遍 */
+    if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb"){ ASK.docs=null; askRender(); } }
+    if(!$("#struct").hidden) scheduleSync(0);
+  };
+  s.onmessage=e=>{ if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
+  s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping);
+    if(ASK.hubAgent!==null){ ASK.hubAgent=null; if(!$("#askwrap").hidden) askPaintStatus(); }
+    if(hubWanted()) hubLater(); };
+  s.onerror=()=>{};
+}
+function hubLater(){ if(HUB.timer) return; HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)))); }
+function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} }
+function hubOn(m){
+  if(m.kind==="hello" || m.kind==="agent"){ ASK.hubAgent = m.kind==="hello" ? !!m.agent : !!m.online; if(!$("#askwrap").hidden) askPaintStatus(); return; }
+  if(m.kind==="ask-progress"){
+    if(!ASK.cur || m.id!==ASK.cur.id) return;
+    const prev=ASK.prog && ASK.prog.tid===m.tid ? ASK.prog : null;
+    ASK.prog={ tid:m.tid, text:String(m.text||""), queries:m.queries||0, stage:m.stage||"", start:prev ? prev.start : Date.now() };
+    askLiveUpdate(); return;
+  }
+  if(m.kind!=="changed") return;
+  if((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden){ scheduleSync(0); return; }
+  if($("#askwrap").hidden) return;
+  if(m.type==="ask"){
+    if(ASK.cur && m.id===ASK.cur.id) askPollStart(true);       /* 回答写回来了（或被删了）：马上读 */
+    if(ASK.view==="hist"){ ASK.list=null; askRender(); }
+  }
+  if(m.type==="kdoc" && ASK.view==="kb" && !ASK.uploading.length){ ASK.docs=null; askRender(); }
+}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
+window.addEventListener("online",hubEnsure);
 const ASK_EX=["10899 这个布用在哪些床垫上？","上个月来料检验哪个供应商不合格批次最多？","本月成品检验的不合格项主要是哪些？","今天装柜检验了几个柜？"];
 const askTurns = r => (((r||{}).payload||{}).ask||{}).turns||[];
 const askLast = r => { const t=askTurns(r); return t.length ? t[t.length-1] : null; };
@@ -14093,7 +14143,8 @@ async function askBeat(){
   catch(e){ if(e && e.status===404) ASK.beat=null; }
   ASK.beatAt=Date.now(); askPaintStatus();
 }
-const askOnline = () => { const b=ASK.beat; return !!(b && b.qa) && Date.now()-(b.at||0) < Math.max(3*(b.beatSec||120)*1000, 6*60e3); };
+/* 在线：通知通道说服务连着，或者心跳是新的（老版本服务不连通道，只有心跳） */
+const askOnline = () => { const b=ASK.beat; return ASK.hubAgent===true || (!!(b && b.qa) && Date.now()-(b.at||0) < Math.max(3*(b.beatSec||120)*1000, 6*60e3)); };
 function askPaintStatus(){
   const b=ASK.beat; let cls="", t="";
   if(!navigator.onLine){ cls="off"; t="未联网，无法提问"; }
@@ -14163,8 +14214,15 @@ function askMd(src){
   }
   return out.join("");
 }
+const askProg = t => (ASK.prog && t && ASK.prog.tid===t.id) ? ASK.prog : null;
 function askWaitText(t){
-  if(t.st==="running") return tr("正在查询数据…")+"（"+Math.max(0,Math.round((Date.now()-(t.t0||Date.now()))/1000))+" "+tr("秒")+"）";
+  const p=askProg(t);
+  if(t.st==="running" || p){
+    const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||Date.now()))/1000))+" "+tr("秒");
+    if(p && p.stage==="mirror") return tr("正在更新数据…")+"（"+s+"）";
+    if(p && p.queries) return tr("正在查询数据…")+"（"+tr("已查询")+" "+p.queries+" "+tr("次")+"，"+s+"）";
+    return tr("正在查询数据…")+"（"+s+"）";
+  }
   return askOnline() ? tr("已提交，等待问答服务处理…") : tr("问答服务离线，恢复后自动回答。");
 }
 function askMeta(t){
@@ -14285,7 +14343,10 @@ function askRenderChat(body){
     if(t.st==="done") a='<div class="ak-a">'+askMd(t.a)+'</div>'+(askMeta(t)?'<div class="ak-meta">'+esc(askMeta(t))+'</div>':'');
     else if(t.st==="failed") a='<div class="ak-err">'+esc(t.err||tr("回答失败。"))+
       (i===turns.length-1?'<button type="button" class="ak-lnk" data-retry>'+esc(tr("重试"))+'</button>':'')+'</div>';
-    else a='<div class="ak-wait"><span class="ak-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ak-wt">'+esc(askWaitText(t))+'</span></div>';
+    /* 还在答：问答服务经通知通道推来的半截回答放在上面，下面是「正在查询…」那一行。只有最后一问会是这样 */
+    else { const p=askProg(t);
+      a='<div id="aklive"><div class="ak-a" id="aklivea"'+(p && p.text ? '>'+askMd(p.text) : ' hidden>')+'</div>'+
+        '<div class="ak-wait"><span class="ak-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ak-wt">'+esc(askWaitText(t))+'</span></div></div>'; }
     return '<div class="ak-q">'+esc(t.q)+'</div><div>'+a+'</div>';
   }).join("");
   if(atBottom || ASK.jump){ body.scrollTop=body.scrollHeight; ASK.jump=false; }
@@ -14363,12 +14424,22 @@ async function askSend(q, retry){
   ASK.busy=false;
   askRender(); askPollStart();
 }
-/* 等回答：每 2.5 秒读一次这一条；有变化才重画（不然滚动位置会跳）。等的秒数另起一个每秒走的钟 */
-function askPollStart(){
+/* 半截回答 / 等待那一行就地更新，不整个重画（整个重画滚动位置会跳、动画会重来） */
+function askLiveUpdate(){
+  const t=askLast(ASK.cur), live=$("#aklive");
+  if(!t || !live || ASK.view!=="chat" || !askPending(ASK.cur)) return;
+  const body=$("#akbody"), atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<60;
+  const p=askProg(t), a=$("#aklivea"), w=live.querySelector(".ak-wt");
+  if(p && p.text && a.dataset.len!==String(p.text.length)){ a.dataset.len=String(p.text.length); a.innerHTML=askMd(p.text); a.hidden=false; }
+  if(w) w.textContent=askWaitText(t);
+  if(atBottom) body.scrollTop=body.scrollHeight;
+}
+/* 等回答：通知通道连着时回答写回来会被推过来（hubOn 叫 askPollStart(true)），这里 10 秒一次只是兜底；
+   没连上就照旧 2.5 秒读一次。有变化才重画。等的秒数 / 半截回答另起一个每秒走的钟 */
+function askPollStart(now){
   clearTimeout(ASK.poll); clearInterval(ASK.tick);
   if($("#askwrap").hidden || !askPending(ASK.cur)) return;
-  ASK.tick=setInterval(()=>{ const t=askLast(ASK.cur), el=$("#akbody .ak-wt:last-of-type");
-    if(t && el && ASK.view==="chat") el.textContent=askWaitText(t); }, 1000);
+  ASK.tick=setInterval(askLiveUpdate, 1000);
   ASK.poll=setTimeout(async()=>{
     const id=ASK.cur && ASK.cur.id;
     try{
@@ -14376,12 +14447,13 @@ function askPollStart(){
       if(ASK.cur && r && r.id===ASK.cur.id){
         if(r.deleted){ ASK.cur=null; ASK.list=null; askRender(); return; }
         ASK.cur=r;
+        if(!askPending(r)) ASK.prog=null;
         if(ASK.view==="chat" && JSON.stringify(askTurns(r))!==ASK.sig) askRender();
       }
     }catch(e){}
     if(Date.now()-ASK.beatAt>30e3) askBeat();
     askPollStart();
-  }, 2500);
+  }, now ? 0 : (HUB.open ? 10000 : 2500));
 }
 /* 点回答里的记录链接：在后面打开那条记录。窄屏面板是全屏的，先收起来 */
 async function askOpenRec(id){
@@ -14403,12 +14475,13 @@ async function askOpen(){
     $("#aksend").innerHTML=sideSvg("send");
   }
   w.hidden=false;
-  askRender(); askPaintStatus(); askBeat(); askPollStart();
+  askRender(); askPaintStatus(); askBeat(); askPollStart(); hubEnsure();
   if(matchMedia("(hover:hover)").matches) $("#akin").focus();
 }
 function askClose(){
   $("#askwrap").hidden=true;
   clearTimeout(ASK.poll); clearInterval(ASK.tick); clearTimeout(ASK.kbPoll);
+  if(!hubWanted()) hubClose();
 }
 $("#akx").addEventListener("click",askClose);
 $("#aknew").addEventListener("click",()=>{ ASK.cur=null; ASK.view="chat"; askRender(); $("#akin").focus(); });
@@ -17038,6 +17111,9 @@ const I18N_ID={
   "问答服务离线": "Layanan tanya data tidak aktif",
   "问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。": "Layanan tanya data berjalan di komputer yang sama dengan layanan gambar struktur. Saat tidak aktif, pertanyaan tetap bisa dikirim dan akan dijawab otomatis setelah layanan aktif kembali.",
   "正在查询数据…": "Sedang mencari data…",
+  "正在更新数据…": "Sedang memperbarui data…",
+  "已查询": "sudah",
+  "次": "kueri",
   "秒": "detik",
   "已提交，等待问答服务处理…": "Terkirim, menunggu diproses…",
   "问答服务离线，恢复后自动回答。": "Layanan tidak aktif, pertanyaan akan dijawab otomatis setelah aktif kembali.",

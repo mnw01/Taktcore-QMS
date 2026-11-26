@@ -32,6 +32,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { quotaUntil } from "./quota.mjs";
 import { makeQa, QA_VERSION } from "./qa.mjs";
+import { makeHub, makeNap } from "./hub.mjs";
 
 const VERSION = "2026-10-27";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -139,7 +140,7 @@ async function beat(force) {
       /* qa：问答服务的版本，页面据此判断这台电脑的服务装没装问答（老版本没有这个字段）；
          qaModels：问答能选的模型，只有编号和名字（qa.mjs 的 modelList），页面的下拉框照这个画 */
       structagent: { at: Date.now(), host: os.hostname(), busy, hold, version: VERSION, beatSec: cfg.beatSec,
-                     qa: QA_VERSION, qaModels: qa.modelList() } } }),
+                     qa: QA_VERSION, qaModels: qa.modelList(), hub: hub.connected() } } }),
   });
 }
 
@@ -719,11 +720,24 @@ async function serveOnce() {
 /* ── 入口 ─────────────────────────────────────────────────────────── */
 const argv = process.argv.slice(2);
 const flag = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
-/* 数据问答（qa.mjs）：跟画图共用密钥、Claude 登录和日志 */
-const qa = makeQa({ cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, quotaUntil, readJson, configFile: CONFIG_FILE });
+/* 通知通道（hub.mjs）：有新任务 / 新提问时系统马上推过来，叫醒对应的循环；轮询照旧兜底 */
+const structNap = makeNap();
+let qa = null;
+const hub = makeHub({ cfg, log, onEvent: (m) => {
+  if (m.kind === "connected") { structNap.wake(); if (qa) qa.wake(); return; }   /* 刚连上：断线期间可能漏了，各看一遍 */
+  if (m.kind !== "changed") return;
+  if (m.type === "structjob") structNap.wake();
+  if ((m.type === "ask" || m.type === "kdoc") && qa) qa.wake();
+} });
+/* 数据问答（qa.mjs）：跟画图共用密钥、Claude 登录、日志和通知通道 */
+qa = makeQa({ cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, quotaUntil, readJson, configFile: CONFIG_FILE, hub,
+              qaDir: argv.includes("--qa") ? "qa-cli" : "qa" });
 if (argv.includes("--qa")) {
   /* 本机直接问一句，不经过系统里的问答记录（排查用）：node agent.mjs --qa "问题" [--model 模型编号] */
-  console.log(JSON.stringify(await qa.askLocal(flag("--qa") || "", flag("--model") || ""), null, 2));
+  let shown = "";
+  const progress = (p) => { const t = `[查询 ${p.queries} 次] ` + String(p.text || "").replace(/\s+/g, " ").slice(-60);
+                            if (t !== shown) { shown = t; process.stderr.write(t + "\n"); } };
+  console.log(JSON.stringify(await qa.askLocal(flag("--qa") || "", flag("--model") || "", progress), null, 2));
   process.exit(0);
 }
 if (argv.includes("--local")) {
@@ -743,12 +757,13 @@ if (argv.includes("--local")) {
   log("画图服务启动", VERSION, "→", cfg.server);
   const once = argv.includes("--once");
   /* 问答自己一个循环（每几秒问一次），跟画图互不等：画一张图要几分钟，问答不能排在后面 */
-  if (!once) qa.loop();
+  if (!once) { hub.start(); qa.loop(); }
   for (;;) {
     let didWork = false;
     try { didWork = await serveOnce(); }
     catch (e) { log("这一轮出错：", e.message || e); busy = null; recovered = false; }
     if (once) break;
-    if (!didWork) await sleep(cfg.pollSec * 1000);
+    /* 有任务变化（交工艺单、批准、重画）会被通知通道提前叫醒；心跳也在这一轮里发，所以间隔不拉长 */
+    if (!didWork) await structNap.nap(cfg.pollSec * 1000);
   }
 }

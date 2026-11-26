@@ -21,8 +21,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
+import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-11-26b";
+export const QA_VERSION = "2026-11-27";
 
 /* ── 模型（用户 2026-11-26：要能选模型，并给以后接别家厂家的 API 留接口）──────────────
    页面上能选哪些模型，由这台电脑 config.json 的 qaModels 决定，没写就用下面三个 Claude：
@@ -50,7 +51,6 @@ const DEFAULT_MODELS = [
   { id: "haiku", label: "Claude Haiku", provider: "claude-cli", model: "haiku" },
 ];
 const SCHEMA = 2;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26） */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ── 判定（照抄前端，改了那边要一起改）────────────────────────────── */
 const lnum = (v) => { if (v === "" || v == null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
@@ -123,8 +123,10 @@ const WIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", year: "
 const wib = (ms) => (ms ? WIB.format(new Date(ms)) : "");
 
 export function makeQa(ctx) {
-  const { cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, quotaUntil, configFile, readJson } = ctx;
-  const QDIR = path.join(HOME, "qa"), DBF = path.join(QDIR, "mirror.db"), WORK = path.join(QDIR, "work");
+  const { cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, quotaUntil, configFile, readJson, hub } = ctx;
+  const qaNap = makeNap();   /* 通知通道一推（有新提问 / 新资料）就叫醒，不等下一轮 */
+  /* --qa 排查模式用自己的一份（qa-cli），别去开常驻服务正在用的那份 */
+  const QDIR = path.join(HOME, ctx.qaDir || "qa"), DBF = path.join(QDIR, "mirror.db"), WORK = path.join(QDIR, "work");
   const opt = (k, d) => { const c = readJson(configFile) || {}; return c[k] != null ? c[k] : cfg[k] != null ? cfg[k] : d; };
 
   /* ── 本机副本 ─────────────────────────────────────────────────────── */
@@ -347,17 +349,31 @@ export function makeQa(ctx) {
   /* 模型提供方（接口约定见文件开头「模型」那段）。现在只有本机 Claude Code 这一家 */
   const PROVIDERS = {
     /* claude -p：只读查询走 MCP（qa-mcp.mjs 起成一个子进程），内置工具全关；用这台电脑的 Claude 登录 / 长期令牌 */
-    "claude-cli": async ({ system, prompt, entry, timeoutMs }) => {
+    "claude-cli": async ({ system, prompt, entry, timeoutMs, onProgress }) => {
       fs.mkdirSync(WORK, { recursive: true });
       const sys = path.join(QDIR, "system.md");
       fs.writeFileSync(sys, system);
       const mcpf = path.join(QDIR, "mcp.json");
       fs.writeFileSync(mcpf, JSON.stringify({ mcpServers: { qc: { command: process.execPath, args: [path.join(HERE, "qa-mcp.mjs"), DBF] } } }));
       const model = String(entry.model || "").trim();
-      const args = ["-p", prompt, ...(model ? ["--model", model] : []), "--output-format", "json",
+      /* 边生成边输出（stream-json + 逐字片段）：一行一个事件。正在写的字、调了几次查询随时交给 onProgress，
+         最后那个 result 事件就是原来 --output-format json 给的那一整块，后面的判断照旧用它 */
+      const args = ["-p", prompt, ...(model ? ["--model", model] : []), "--output-format", "stream-json", "--verbose",
+        "--include-partial-messages",
         "--append-system-prompt-file", sys, "--tools", "", "--mcp-config", mcpf, "--strict-mcp-config",
         "--allowedTools", "mcp__qc__sql", "--no-session-persistence"];
       const tok = claudeToken();
+      let text = "", queries = 0, final = null, line = "";
+      const onEvent = (ev) => {
+        if (ev.type === "result") { final = ev; return; }
+        if (ev.type !== "stream_event" || !ev.event) return;
+        const e = ev.event;
+        if (e.type === "message_start") text = "";   /* 新的一段：上一段是查询前的过渡话，换掉 */
+        else if (e.type === "content_block_start" && e.content_block && e.content_block.type === "tool_use") queries++;
+        else if (e.type === "content_block_delta" && e.delta && e.delta.type === "text_delta") text += e.delta.text || "";
+        else return;
+        if (onProgress) onProgress({ text, queries });
+      };
       const r = await new Promise((resolve) => {
         let out = "", err = "", ch;
         try {
@@ -365,10 +381,20 @@ export function makeQa(ctx) {
                                          env: { ...process.env, ...(tok ? { CLAUDE_CODE_OAUTH_TOKEN: tok } : {}) } });
         } catch (e) { return resolve({ code: -1, out, err: String(e) }); }
         const kill = setTimeout(() => { try { ch.kill(); } catch (_) {} }, timeoutMs);
-        ch.stdout.on("data", (d) => { out += d; });
+        ch.stdout.on("data", (d) => {
+          line += d;
+          for (let i; (i = line.indexOf("\n")) >= 0;) {
+            const l = line.slice(0, i).trim(); line = line.slice(i + 1);
+            if (!l) continue;
+            let ev = null; try { ev = JSON.parse(l); } catch (_) { out += l + "\n"; continue; }
+            onEvent(ev);
+          }
+        });
         ch.stderr.on("data", (d) => { err += d; });
-        ch.on("error", (e) => { clearTimeout(kill); resolve({ code: -1, out, err: String(e) }); });
-        ch.on("close", (code) => { clearTimeout(kill); resolve({ code, out, err }); });
+        /* 交给后面判断的 out 跟原来一样是最后那块 JSON；没有 result 事件（中途崩了）就是那些不是 JSON 的输出 */
+        const done = (code, e) => { clearTimeout(kill); resolve({ code, out: final ? JSON.stringify(final) : out + line, err: e || err }); };
+        ch.on("error", (e) => done(-1, String(e)));
+        ch.on("close", (code) => done(code));
       });
       let o = null; try { o = JSON.parse(r.out); } catch (_) {}
       if (o && !o.is_error && r.code === 0 && String(o.result || "").trim()) return { text: String(o.result).trim(), turns: o.num_turns };
@@ -398,7 +424,7 @@ export function makeQa(ctx) {
   const sqlFn = makeSql(DBF);
   const hm = (t) => { const s = wib(t); return s.slice(0, 10) === wib(Date.now()).slice(0, 10) ? s.slice(11) : s.slice(5); };
   /* 返回 { text, asOf, model, modelLabel } 或 { err, model, modelLabel } */
-  async function answer(history, q, modelId) {
+  async function answer(history, q, modelId, onProgress) {
     const list = models(), entry = list.find((m) => m.id === modelId) || list[0];
     const tag = { model: entry.id, modelLabel: entry.label };
     const asOf = Number((openDb().prepare("SELECT v FROM meta WHERE k='asOf'").get() || {}).v) || 0;
@@ -416,7 +442,7 @@ export function makeQa(ctx) {
     let r;
     try {
       r = await PROVIDERS[entry.provider]({ system, prompt, entry, sql: sqlFn, tool: SQL_TOOL,
-                                            timeoutMs: opt("qaTimeoutMin", 8) * 60e3, log });
+                                            timeoutMs: opt("qaTimeoutMin", 8) * 60e3, log, onProgress });
     } catch (e) { r = { err: "调用模型出错：" + String(e.message || e).slice(0, 200) }; }
     r = r || {};
     log("问答：", entry.label, "结束，用时", ((Date.now() - t0) / 1000).toFixed(0), "秒", r.turns ? "轮数 " + r.turns : "", r.text ? "" : "，" + JSON.stringify(r).slice(0, 160));
@@ -481,8 +507,20 @@ export function makeQa(ctx) {
       Object.assign(x, { st: "running", t0: Date.now(), host: os.hostname() }); });
     if (!p0) return;
     let res;
-    try { await refreshMirror(); res = await answer(p0.ask.turns.filter((x) => x.id !== tid), t.q, t.model); }
+    /* 答题进度经通知通道推给管理员页面：最多每 0.4 秒一条，发的是到目前为止的全文（丢几条不要紧） */
+    let lastSent = 0, pendingP = null, ptimer = null;
+    const push = (p) => { lastSent = Date.now(); pendingP = null;
+      if (hub) hub.send({ kind: "ask-progress", id, tid, text: String(p.text || "").slice(-20000), queries: p.queries || 0, stage: p.stage || "" }); };
+    const onProgress = (p) => {
+      pendingP = p;
+      if (ptimer) return;
+      const wait = Math.max(0, 400 - (Date.now() - lastSent));
+      ptimer = setTimeout(() => { ptimer = null; if (pendingP) push(pendingP); }, wait);
+    };
+    if (hub) push({ text: "", queries: 0, stage: "mirror" });   /* 告诉页面：已经领到了，正在更新数据 */
+    try { await refreshMirror(); res = await answer(p0.ask.turns.filter((x) => x.id !== tid), t.q, t.model, onProgress); }
     catch (e) { res = { err: "问答服务出错：" + String(e.message || e).slice(0, 200) }; }
+    clearTimeout(ptimer);
     await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x) return false;
       Object.assign(x, res.err ? { st: "failed", err: res.err, a: "" } : { st: "done", a: res.text, err: "", asOf: res.asOf || 0 },
                     /* 实际用的模型（页面传来的编号不认识时退回默认那个，这里写的是真正用的） */
@@ -498,15 +536,16 @@ export function makeQa(ctx) {
         const todo = await scan();
         for (const x of todo) await handle(x);
       } catch (e) { log("问答这一轮出错：", (e.message || e).toString().slice(0, 200)); }
-      await sleep(opt("qaPollSec", 5) * 1000);
+      /* 通知通道连着：有新提问会被叫醒，轮询放慢到 60 秒兜底；没连上就照旧每 5 秒问一次 */
+      await qaNap.nap((hub && hub.connected() ? 60 : opt("qaPollSec", 5)) * 1000);
     }
   }
   /* 本机直接问一句（排查用）：node agent.mjs --qa "问题" [--model 模型编号] */
-  async function askLocal(q, modelId) {
+  async function askLocal(q, modelId, onProgress) {
     await refreshMirror(true);
     const idx = await (await api("/api/index?types=kdoc&v=2")).json();
     await syncKb((idx.reports || []).filter((r) => !r.deleted && r.type === "kdoc"));
-    return answer([], q, modelId);
+    return answer([], q, modelId, onProgress);
   }
-  return { loop, askLocal, refreshMirror, modelList };
+  return { loop, askLocal, refreshMirror, modelList, wake: () => qaNap.wake() };
 }

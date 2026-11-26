@@ -28,6 +28,17 @@ migrations_dir = "migrations"
 binding = "PHOTOS"
 bucket_name = "prestova-photos"
 
+# 通知通道（用户 2026-11-26）：问答 / 画图服务和页面跟它保持 WebSocket 长连接，有新活马上推，
+# 不用再轮询。见 worker.js 末尾 class Hub。Workers Paid 套餐包含 Durable Objects；休眠接口下
+# 连接空挂不计运行时长。SQLite 版（免费 / 付费都能用，官方推荐新类用这种）。
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1-hub"
+new_sqlite_classes = ["Hub"]
+
 # 注册账号用的邀请码（用户 2026-11-21 定的）。改了要重新部署；删掉这一行 = 暂停注册。
 [vars]
 QC_INVITE_CODE = "gj668"

@@ -833,6 +833,73 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
   ok("没配 QC_AGENT_TOKEN 时带什么都 401", r0.status === 401);
 }
 
+console.log("\n— 通知通道（Durable Object Hub）—");
+{
+  /* 路由：认证照常，按角色打标签转给 Hub；客户端自己带的 x-hub-role 不算数。
+     通知：问答 / 资料 / 结构图任务 / 结构图存了、删了、src 文件传了，才发；普通记录不发。 */
+  const hubReqs = [];
+  const HUB = { idFromName: (n) => n, get: () => ({ fetch: async (u, init) => {
+    const r = u instanceof Request ? u : new Request(u, init);
+    hubReqs.push({ url: r.url, role: r.headers.get("x-hub-role"), body: r.method === "POST" ? await r.text() : "" });
+    return new Response("ok"); } }) };
+  const envH = { ...env, QC_ADMIN_PASSCODE: "boss9999", QC_AGENT_TOKEN: "agent-secret-123", HUB };
+  const hitH = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envH);
+  const AD = { cookie: await acctCookie(envH, "admin") }, QC = { cookie: await acctCookie(envH, "qc") };
+  const AG = { authorization: "Bearer agent-secret-123" }, UP = { upgrade: "websocket" };
+  ok("没配 HUB → /api/hub 404", (await hit("/api/hub", { headers: { ...UP, cookie: AD.cookie } })).status === 404 ||
+     (await hit("/api/hub", { headers: UP })).status === 401);
+  ok("不是 WebSocket 升级 → 426", (await hitH("/api/hub", { headers: AD })).status === 426);
+  ok("没登录 → 401", (await hitH("/api/hub", { headers: UP })).status === 401);
+  hubReqs.length = 0; await hitH("/api/hub", { headers: { ...UP, ...AD } });
+  ok("管理员连上打 admin 标签", hubReqs[0] && hubReqs[0].role === "admin");
+  hubReqs.length = 0; await hitH("/api/hub", { headers: { ...UP, ...QC, "x-hub-role": "agent" } });
+  ok("QC 连上打 other 标签（自己带的 x-hub-role 被盖掉）", hubReqs[0] && hubReqs[0].role === "other");
+  hubReqs.length = 0; await hitH("/api/hub", { headers: { ...UP, ...AG } });
+  ok("问答 / 画图服务连上打 agent 标签", hubReqs[0] && hubReqs[0].role === "agent");
+  let t = Date.now() + 1000;
+  const putH = (h, id, type, payload) => hitH("/api/report/" + id, { method: "PUT", headers: { "content-type": "application/json", ...h },
+    body: JSON.stringify({ type, updatedAt: ++t, payload }) });
+  const notes = () => hubReqs.filter((r) => r.url.endsWith("/notify")).map((r) => JSON.parse(r.body));
+  await new Promise((r) => setTimeout(r, 10));
+  hubReqs.length = 0; await putH(AD, "hub-ask-1", "ask", { ask: { turns: [{ id: "t", q: "?", st: "queued" }] } });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("提问存上 → 通知 ask", notes().some((n) => n.type === "ask" && n.id === "hub-ask-1" && n.from === "admin"));
+  hubReqs.length = 0; await putH(QC, "hub-plain", "ipqc", { fields: {} });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("普通记录存上 → 不通知", notes().length === 0);
+  await putH(AD, "hub-kd-1", "kdoc", { kdoc: { name: "a.pdf" } });
+  hubReqs.length = 0;
+  await hitH("/api/photo/hub-kd-1/src", { method: "PUT", headers: { ...AD, "content-type": "application/pdf", "x-updated-at": String(++t) }, body: new Uint8Array([1]) });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("资料文件传完 → 通知 kdoc（file）", notes().some((n) => n.type === "kdoc" && n.file));
+  hubReqs.length = 0; await hitH("/api/report/hub-kd-1", { method: "DELETE", headers: AD });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("删资料 → 通知 kdoc（deleted）", notes().some((n) => n.type === "kdoc" && n.deleted));
+
+  /* Hub 自己的投递规则（WebSocket 收发只能在 Cloudflare 上跑，这里用假的 ctx / 连接测逻辑） */
+  const { Hub } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : "./src/worker.js");
+  const socks = [];
+  const mk = (tag) => { const s = { tag, sent: [], send(x) { this.sent.push(JSON.parse(x)); }, close() {} }; socks.push(s); return s; };
+  const ctx = { getWebSockets: (tg) => socks.filter((s) => s.tag === tg), getTags: (s) => [s.tag] };
+  const hub = new Hub(ctx, {});
+  const ad = mk("admin"), ot = mk("other"), ag = mk("agent");
+  const clear = () => socks.forEach((s) => { s.sent = []; });
+  hub.notify({ type: "ask", id: "a", from: "admin" });
+  ok("提问：管理员页面和服务收到，别的页面收不到", ad.sent.length === 1 && ag.sent.length === 1 && ot.sent.length === 0);
+  clear(); hub.notify({ type: "ask", id: "a", from: "agent" });
+  ok("服务自己写的回答：不回推给服务", ag.sent.length === 0 && ad.sent.length === 1);
+  clear(); hub.notify({ type: "structjob", id: "j", from: "qc" });
+  ok("结构图任务：所有页面 + 服务", ad.sent.length === 1 && ot.sent.length === 1 && ag.sent.length === 1);
+  clear(); hub.notify({ type: "struct", id: "s", from: "admin" });
+  ok("结构图发布：所有页面，不给服务", ad.sent.length === 1 && ot.sent.length === 1 && ag.sent.length === 0);
+  clear(); hub.webSocketMessage(ag, JSON.stringify({ kind: "ask-progress", id: "a", text: "写到一半" }));
+  ok("服务发来的答题进度：只转给管理员", ad.sent.length === 1 && ad.sent[0].text === "写到一半" && ot.sent.length === 0);
+  clear(); hub.webSocketMessage(ad, JSON.stringify({ kind: "ask-progress", id: "a", text: "伪造" }));
+  ok("页面发来的消息一律不转", ad.sent.length === 0 && ot.sent.length === 0 && ag.sent.length === 0);
+  clear(); socks.splice(socks.indexOf(ag), 1); hub.webSocketClose(ag, 1000, "");
+  ok("服务断开 → 页面收到离线", ad.sent.some((m) => m.kind === "agent" && m.online === false) && ot.sent.some((m) => m.kind === "agent" && !m.online));
+}
+
 console.log("\n— 离线打开：/sw.js 和缓存脚本的行为 —");
 {
   const sw = await hit("/sw.js");
