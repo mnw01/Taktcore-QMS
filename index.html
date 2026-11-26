@@ -10244,10 +10244,26 @@ $("#st-open").addEventListener("click",()=>{
 });
 $("#st-del").addEventListener("click",async()=>{
   if(!ST || !isAdmin() || stIsJob(ST)) return; 
-  if(!confirm(tr("确定删除该型号的全部结构示意图？此操作不可撤销。"))) return;
-  await deleteEverywhere(ST);
+  const gone=ST, jobs=await stLoadType("structjob"), k=stCode(stModel(gone));
+  const back=jobs.filter(r=>{ const j=stJobOf(r); return j.status==="published" && j.publishedTo===gone.id; })
+                 .sort((a,b)=>(stJobOf(b).publishedAt||0)-(stJobOf(a).publishedAt||0))[0];
+  const busy=k && jobs.some(r=>ST_JOB_ACTIVE.includes(stJobOf(r).status) && stJobKey(r)===k);
+  const revert=back && !busy;
+  if(!confirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
+                        : "确定删除该型号的全部结构示意图？此操作不可撤销。"))) return;
+  await deleteEverywhere(gone);
+  let reverted=false;
+  if(revert){
+    const cur=await dbGet(back.id);
+    if(cur && stJobOf(cur).status==="published" && stJobOf(cur).publishedTo===gone.id){
+      cur.structjob=Object.assign({}, stJobOf(cur), { status:"review", unpublishedAt:Date.now() });
+      cur.updatedAt=Date.now();
+      await dbPut(cur); reverted=true;
+    }
+  }
+  scheduleSync(300);
   ST=null; stShow("rec"); await stRender();
-  toast(tr("已删除"));
+  toast(tr(reverted ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
 });
 
 $("#stup").addEventListener("click",()=>{ if(!isAdmin()) return; $("#stpick").value=""; $("#stpick").click(); });
@@ -13252,6 +13268,8 @@ const I18N_ID={
   "点击图片查看原图，再次点击还原。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
   "滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
   "确定删除该型号的全部结构示意图？此操作不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
+  "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。": "Hapus semua gambar struktur model ini? Tugas pembuatannya akan kembali ke \"Perlu dicek\" dan dapat diterbitkan ulang.",
+  "已删除，对应的生成任务已回到「待确认」": "Dihapus. Tugas pembuatannya kembali ke \"Perlu dicek\"",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
   "生成结构图": "Buat Gambar Struktur", 
   "+ 提交工艺单": "+ Kirim Lembar Proses",

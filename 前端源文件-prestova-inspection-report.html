@@ -13102,10 +13102,30 @@ $("#st-open").addEventListener("click",()=>{
 });
 $("#st-del").addEventListener("click",async()=>{
   if(!ST || !isAdmin() || stIsJob(ST)) return;   /* 任务有自己的「删除任务」 */
-  if(!confirm(tr("确定删除该型号的全部结构示意图？此操作不可撤销。"))) return;
-  await deleteEverywhere(ST);
+  /* 删掉已发布的型号，最后一次发布到这条记录的生成任务回到「待确认」（用户 2026-11-26 定的）：
+     图还在任务里，看过直接再发布，不用重画。只改最后一次发布的那条（同短号的旧版任务也指向
+     这条记录，不能一下全冒出来）；同型号已经有任务在走（比如在重画）就不改，那条会接上。
+     手动上传的型号没有对应任务，提示照旧。 */
+  const gone=ST, jobs=await stLoadType("structjob"), k=stCode(stModel(gone));
+  const back=jobs.filter(r=>{ const j=stJobOf(r); return j.status==="published" && j.publishedTo===gone.id; })
+                 .sort((a,b)=>(stJobOf(b).publishedAt||0)-(stJobOf(a).publishedAt||0))[0];
+  const busy=k && jobs.some(r=>ST_JOB_ACTIVE.includes(stJobOf(r).status) && stJobKey(r)===k);
+  const revert=back && !busy;
+  if(!confirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
+                        : "确定删除该型号的全部结构示意图？此操作不可撤销。"))) return;
+  await deleteEverywhere(gone);
+  let reverted=false;
+  if(revert){
+    const cur=await dbGet(back.id);
+    if(cur && stJobOf(cur).status==="published" && stJobOf(cur).publishedTo===gone.id){
+      cur.structjob=Object.assign({}, stJobOf(cur), { status:"review", unpublishedAt:Date.now() });
+      cur.updatedAt=Date.now();
+      await dbPut(cur); reverted=true;
+    }
+  }
+  scheduleSync(300);
   ST=null; stShow("rec"); await stRender();
-  toast(tr("已删除"));
+  toast(tr(reverted ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
 });
 
 /* 上传（管理员）：一次可以选多个，按文件名归到型号、语言、格式；同一格再传就是替换 */
@@ -17062,6 +17082,8 @@ const I18N_ID={
   "点击图片查看原图，再次点击还原。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
   "滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
   "确定删除该型号的全部结构示意图？此操作不可撤销。": "Hapus semua gambar struktur model ini? Tidak dapat dibatalkan.",
+  "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。": "Hapus semua gambar struktur model ini? Tugas pembuatannya akan kembali ke \"Perlu dicek\" dan dapat diterbitkan ulang.",
+  "已删除，对应的生成任务已回到「待确认」": "Dihapus. Tugas pembuatannya kembali ke \"Perlu dicek\"",
   "荣升家居 · 结构示意图": "Prestova · Gambar Struktur",
   "生成结构图": "Buat Gambar Struktur",   /* 原「生成任务」，用户 2026-10-28 改名 */
   "+ 提交工艺单": "+ Kirim Lembar Proses",
