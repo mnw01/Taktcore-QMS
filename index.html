@@ -7592,8 +7592,20 @@ function oqcNorm(rec){
   });
   if(!o.pn) o.pn={};
   OQC_PGROUPS.forEach(g=>{ o.pn[g.k]=Math.max(g.n, +o.pn[g.k]||0); });
+  oqcFitPn(rec);
   o.remark=o.remark||""; o.opinion=o.opinion||"";
   return rec;
+}
+function oqcFitPn(rec){
+  const o=rec.oqc||{}, pn=o.pn||{};
+  let changed=false;
+  const keys=Object.keys(rec.photos||{}).concat(Object.keys(rec.serverPhotos||{}));
+  keys.forEach(k=>{
+    const m=/^oq-([a-z]+)-(\d+)$/.exec(k);
+    if(!m || !(m[1] in pn)) return;
+    if(+m[2]+1>pn[m[1]]){ pn[m[1]]=+m[2]+1; changed=true; }
+  });
+  return changed;
 }
 function oqcAutoVerdict(rec){
   const c=(rec.oqc||{}).checks||{};
@@ -7800,7 +7812,13 @@ function oqcHydrate(id){
   if(!SYNC.enabled || !id) return;
   hydratePhotos(id);
 }
+let OQ_NONE=false;
+function oqcNone(){
+  OR=oqcBlank(); OQ_NONE=true;
+  oqcPaintAll(); oqcShow("rec");
+}
 async function oqcLoad(id, skipPhotos){
+  OQ_NONE=false;
   const rec=await dbGet(id);
   Object.keys(OQ_URLS).forEach(k=>oqSetURL(k,null));
   OR=oqcNorm(rec||oqcBlank());
@@ -7833,9 +7851,9 @@ async function enterOqc(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="oqc")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await oqcLoad(mine[0].id);
-      else { OR=oqcBlank(); oqcPaintAll(); await dbPut(OR); await orecRender(); }
+      else oqcNone();
     }
-  }catch(e){ OR=oqcBlank(); oqcPaintAll(); }
+  }catch(e){ oqcNone(); }
   paintSync(); scheduleSync(300);
 }
 
@@ -7865,7 +7883,7 @@ $("#oback").addEventListener("click",()=>{
 });
 $("#osync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#onew").addEventListener("click",async()=>{
-  OR=oqcBlank();
+  OR=oqcBlank(); OQ_NONE=false;
   oqcPaintAll(); await dbPut(OR);
   oqcShow("entry");
   toast(tr("新柜已建"));
@@ -7877,7 +7895,7 @@ $("#odel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="oqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await oqcLoad(mine[0].id);
-  else { OR=oqcBlank(); oqcPaintAll(); await dbPut(OR); }
+  else oqcNone(); 
   if(!$("#orec").hidden) await orecRender();
   toast(tr("已删除"));
 });
@@ -8141,7 +8159,10 @@ async function orecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="orec-open" data-orpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#orecbtn").addEventListener("click",()=>oqcShow($("#orec").hidden?"rec":"entry"));
+$("#orecbtn").addEventListener("click",()=>{
+  if(!$("#orec").hidden && OQ_NONE) return; 
+  oqcShow($("#orec").hidden?"rec":"entry");
+});
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));
 
 
@@ -11963,6 +11984,7 @@ async function hydratePhotos(id){
       rec.photosChecked = true;
       if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
       [R,OR,FT].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
+      if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
     }catch(e){  }
   }
   const svAt = s => ((rec.serverPhotos[s]||{}).updatedAt)||0;

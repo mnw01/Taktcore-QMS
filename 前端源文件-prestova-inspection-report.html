@@ -9840,8 +9840,26 @@ function oqcNorm(rec){
   });
   if(!o.pn) o.pn={};
   OQC_PGROUPS.forEach(g=>{ o.pn[g.k]=Math.max(g.n, +o.pn[g.k]||0); });
+  oqcFitPn(rec);
   o.remark=o.remark||""; o.opinion=o.opinion||"";
   return rec;
+}
+/* 格数至少要盖住手上 / 服务器上已有照片的那几格（用户 2026-11-26）。
+   pn 跟着整条记录 last-write-wins：一台拿着旧版本的设备一保存，格数就退回去，
+   后面那几格的照片明明在服务器上，格子没了就显示不出来。PO-柜9967：员工手机拍了
+   8 张空柜照，管理员电脑上那份还是 4 格，16:22 一保存，第 5～8 张就看不见了；
+   全库当时有 51 条柜是这样。这里只在内存里补，不触发保存 —— 自动保存会把
+   updatedAt 推新，反过来去盖别人。返回是否改了格数。 */
+function oqcFitPn(rec){
+  const o=rec.oqc||{}, pn=o.pn||{};
+  let changed=false;
+  const keys=Object.keys(rec.photos||{}).concat(Object.keys(rec.serverPhotos||{}));
+  keys.forEach(k=>{
+    const m=/^oq-([a-z]+)-(\d+)$/.exec(k);
+    if(!m || !(m[1] in pn)) return;
+    if(+m[2]+1>pn[m[1]]){ pn[m[1]]=+m[2]+1; changed=true; }
+  });
+  return changed;
 }
 /* "" = 一项都还没判（记录表显示"待检查"）；任一项 × → 不合格；否则合格。
    跟来料检验一个口径：不给"什么都没做默认合格"，那样导进来还没人碰的柜
@@ -10095,7 +10113,20 @@ function oqcHydrate(id){
   if(!SYNC.enabled || !id) return;
   hydratePhotos(id);
 }
+/* 本机一条柜都没有时**不再自动建空柜**（用户 2026-11-26）。原来进装柜检验发现本地
+   没有柜，就当场建一条存库，它照常同步上去 —— 「+ 新柜」11-16 起只给管理员，可 QC
+   换手机、清过浏览器数据、或刚登录第一轮同步还没拉完就点进来，照样冒出空柜
+   （11-23 以来 5 条，pssstbatam、rufinuspandy、rinioktavi21）。现在只给一份**不入库**的空白
+   放在 OR 里垫着（别的代码默认 OR 有值），停在记录表；同步拉到柜之后记录表自己会重画，
+   点一行走 oqcLoad 就换成真记录。OQ_NONE 为真时不让切到录入页 —— 不然在垫着的那份
+   上一输入，oqcSave 又把它存成新柜了。 */
+let OQ_NONE=false;
+function oqcNone(){
+  OR=oqcBlank(); OQ_NONE=true;
+  oqcPaintAll(); oqcShow("rec");
+}
 async function oqcLoad(id, skipPhotos){
+  OQ_NONE=false;
   const rec=await dbGet(id);
   Object.keys(OQ_URLS).forEach(k=>oqSetURL(k,null));
   OR=oqcNorm(rec||oqcBlank());
@@ -10138,9 +10169,9 @@ async function enterOqc(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="oqc")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await oqcLoad(mine[0].id);
-      else { OR=oqcBlank(); oqcPaintAll(); await dbPut(OR); await orecRender(); }
+      else oqcNone();
     }
-  }catch(e){ OR=oqcBlank(); oqcPaintAll(); }
+  }catch(e){ oqcNone(); }
   paintSync(); scheduleSync(300);
 }
 
@@ -10188,7 +10219,7 @@ $("#onew").addEventListener("click",async()=>{
      炸掉的是同一个形状：上一条要是没日期，空值就传下去，而空日期的记录在
      记录表里筛不出来（"" >= from 恒为 false）。制程实测攒到过 22 条，装柜
      只是记录少（5 条）还没显出来。 */
-  OR=oqcBlank();
+  OR=oqcBlank(); OQ_NONE=false;
   oqcPaintAll(); await dbPut(OR);
   oqcShow("entry");
   toast(tr("新柜已建"));
@@ -10200,7 +10231,7 @@ $("#odel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="oqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await oqcLoad(mine[0].id);
-  else { OR=oqcBlank(); oqcPaintAll(); await dbPut(OR); }
+  else oqcNone();   /* 删的是最后一条：同样不自动补一条空柜 */
   if(!$("#orec").hidden) await orecRender();
   toast(tr("已删除"));
 });
@@ -10490,7 +10521,10 @@ async function orecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="orec-open" data-orpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#orecbtn").addEventListener("click",()=>oqcShow($("#orec").hidden?"rec":"entry"));
+$("#orecbtn").addEventListener("click",()=>{
+  if(!$("#orec").hidden && OQ_NONE) return;   /* 本机还没有柜（见 oqcNone），没有可打开的 */
+  oqcShow($("#orec").hidden?"rec":"entry");
+});
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));
 
 /* ── 数据分析 ──────────────────────────────────────────────────────────
@@ -15517,6 +15551,8 @@ async function hydratePhotos(id){
       if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
       /* 正开着的那份内存记录也跟上，不然下失败的格子判不出「服务器上其实有」（paintPhotoWait） */
       [R,OR,FT].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
+      /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
+      if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
   }
   /* 只看「本地有没有」不够：别的设备把同一格重拍一张，本地那份还在，就永远不会
