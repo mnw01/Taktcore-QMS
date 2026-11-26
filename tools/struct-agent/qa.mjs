@@ -49,7 +49,7 @@ const DEFAULT_MODELS = [
   { id: "opus", label: "Claude Opus", provider: "claude-cli", model: "opus" },
   { id: "haiku", label: "Claude Haiku", provider: "claude-cli", model: "haiku" },
 ];
-const SCHEMA = 1;   /* 副本表结构改了就加 1，旧副本整个删掉重建 */
+const SCHEMA = 2;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26） */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ── 判定（照抄前端，改了那边要一起改）────────────────────────────── */
@@ -142,7 +142,11 @@ export function makeQa(ctx) {
     d.exec(`PRAGMA journal_mode=WAL;
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
       CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, type TEXT, day TEXT, inspector TEXT, verdict TEXT, ng_qty REAL,
-        item_no TEXT, po TEXT, updated TEXT, updated_at INTEGER, locked INTEGER, photo_n INTEGER DEFAULT 0, payload TEXT);
+        item_no TEXT, po TEXT, updated TEXT, updated_at INTEGER, locked INTEGER, photo_n INTEGER DEFAULT 0, payload TEXT,
+        created_by TEXT, created_at TEXT, updated_by TEXT);
+      CREATE TABLE IF NOT EXISTS deleted_reports(id TEXT PRIMARY KEY, type TEXT, item_no TEXT, po TEXT, deleted_at TEXT, deleted_by TEXT,
+        created_by TEXT, created_at TEXT);
+      CREATE TABLE IF NOT EXISTS users(username TEXT, name TEXT, role TEXT);
       CREATE INDEX IF NOT EXISTS ix_type_day ON reports(type, day);
       CREATE TABLE IF NOT EXISTS photos(report_id TEXT, slot TEXT, size INTEGER, updated TEXT, PRIMARY KEY(report_id, slot));
       CREATE TABLE IF NOT EXISTS materials(code TEXT, cat TEXT, name TEXT, spec TEXT, unit TEXT);
@@ -187,16 +191,25 @@ export function makeQa(ctx) {
     const stdRec = got.find((r) => r.id === "__labstd");
     let std = stdRec ? ((stdRec.payload || {}).std || []) : null;
     if (!std) { try { std = (JSON.parse((d.prepare("SELECT payload FROM reports WHERE id='__labstd'").get() || {}).payload || "{}").std) || []; } catch (_) { std = []; } }
-    const ins = d.prepare(`INSERT OR REPLACE INTO reports(id,type,day,inspector,verdict,ng_qty,item_no,po,updated,updated_at,locked,payload)
-                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`);
+    const ins = d.prepare(`INSERT OR REPLACE INTO reports(id,type,day,inspector,verdict,ng_qty,item_no,po,updated,updated_at,locked,payload,created_by,created_at,updated_by)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
     const del = d.prepare("DELETE FROM reports WHERE id=?");
     const meta = new Map(live.map((r) => [r.id, r]));
     tx(d, () => {
       for (const id of gone) del.run(id);
       for (const r of got) {
         const p = r.payload || {}, m = meta.get(r.id) || {}, x = derive(r.type, p, std);
-        ins.run(r.id, r.type, x.day, x.inspector, x.verdict, x.ng_qty, m.item_no || "", m.po || "", wib(r.updatedAt), r.updatedAt, m.locked ? 1 : 0, JSON.stringify(p));
+        ins.run(r.id, r.type, x.day, x.inspector, x.verdict, x.ng_qty, m.item_no || "", m.po || "", wib(r.updatedAt), r.updatedAt, m.locked ? 1 : 0, JSON.stringify(p),
+                m.created_by || "", wib(m.created_at), m.updated_by || "");
       }
+      /* 已删除的：服务端删除时清空了内容，只剩柜号 / PO 这两列和谁删的（updated_by）、什么时候删的（updated_at） */
+      d.exec("DELETE FROM deleted_reports");
+      const idel = d.prepare("INSERT OR REPLACE INTO deleted_reports VALUES(?,?,?,?,?,?,?,?)");
+      for (const r of idx.reports || []) if (r.deleted)
+        idel.run(r.id, r.type, r.item_no || "", r.po || "", wib(r.updated_at), r.updated_by || "", r.created_by || "", wib(r.created_at));
+      d.exec("DELETE FROM users");
+      const iu = d.prepare("INSERT INTO users VALUES(?,?,?)");
+      for (const u of idx.users || []) iu.run(String(u.username || ""), String(u.name || ""), String(u.role || ""));
       /* 照片表整个换成索引里的（只要没删的） */
       d.exec("DELETE FROM photos");
       const ip = d.prepare("INSERT OR REPLACE INTO photos VALUES(?,?,?,?)");

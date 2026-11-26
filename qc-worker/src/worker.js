@@ -895,15 +895,22 @@ function parseTypes(url) {
   return out.length ? out : null;
 }
 
-async function apiIndex(env, types, wantPhotos) {
+/* who = 问答服务（role "agent"）在读：多带谁建的 / 建的时间 / 最后谁改的（删除的那条就是谁删的），
+   全量索引再附上账号的用户名和名字，让数据问答能答「这条记录谁删的」（用户 2026-11-26）。
+   这几列仍然不发给任何设备 —— 跟 2026-11-21 定的「只在服务端查得到」一致，问答服务在管理员电脑上。
+   同一批行多取三列，读行数不变；账号表才十几行。 */
+async function apiIndex(env, types, wantPhotos, who) {
+  const cols = "id,type,item_no,po,updated_at,deleted,locked" + (who ? ",created_by,created_at,updated_by" : "");
   const reports = types
     ? await env.DB.prepare(
-        `SELECT id,type,item_no,po,updated_at,deleted,locked FROM reports
+        `SELECT ${cols} FROM reports
           WHERE type IN (${types.map(() => "?").join(",")})`
       ).bind(...types).all()
     : await env.DB.prepare(
-        "SELECT id,type,item_no,po,updated_at,deleted,locked FROM reports WHERE type NOT IN ('ask','kdoc')"
+        `SELECT ${cols} FROM reports WHERE type NOT IN ('ask','kdoc')`
       ).all();
+  const users = who && !types
+    ? { users: (await env.DB.prepare("SELECT username,name,role FROM users").all()).results || [] } : {};
   /* v=2 的客户端不要这份照片索引：它改成从 /api/report/:id 的 photos 现拿，
      而那个接口本来就在跑同一条 WHERE report_id=? 查询，所以这里读出来是纯浪费
      —— 客户端只在「正在重拉这条记录」时才用得上它。
@@ -914,11 +921,11 @@ async function apiIndex(env, types, wantPhotos) {
      还没铺开时的事，别照着它判断 —— 先跑 wrangler d1 insights 再说。）
 
      不带 v=2 的老客户端照旧拿完整索引，所以升级期间新旧并存不会有窗口。 */
-  if (!wantPhotos) return json({ reports: reports.results || [], photos: [] });
+  if (!wantPhotos) return json({ reports: reports.results || [], photos: [], ...users });
   const photos = await env.DB.prepare(
     "SELECT report_id,slot,updated_at,size,deleted FROM photos"
   ).all();
-  return json({ reports: reports.results || [], photos: photos.results || [] });
+  return json({ reports: reports.results || [], photos: photos.results || [], ...users });
 }
 
 /* 单条和批量共用这一个出口 —— 两边返回的形状必须一字不差，客户端拿到哪种都
@@ -1801,7 +1808,7 @@ export default {
           types = types.filter((t) => !PRIVATE_TYPES.has(t));
           if (!types.length) return json({ reports: [], photos: [] });
         }
-        return apiIndex(env, types, url.searchParams.get("v") !== "2");
+        return apiIndex(env, types, url.searchParams.get("v") !== "2", role === "agent");
       }
 
       if (seg[1] === "reports" && !seg[2]) {

@@ -19,6 +19,8 @@
 | locked | 1 = 已提交锁定 |
 | photo_n | 这条记录现有照片 / 文件数 |
 | payload | 整条记录的 JSON。细节都在这里 |
+| created_by, created_at | 谁建的、建的时间（服务器按登录账号记，雅加达时间） |
+| updated_by | 最后一次是谁保存的（只记最后一次，不是完整修改历史） |
 
 | type | 板块 | 日期字段 | item_no / po | payload 里的主要内容 |
 |---|---|---|---|---|
@@ -42,6 +44,20 @@
 
 ### photos —— 照片 / 文件
 report_id, slot（槽位名）, size（字节）, updated（雅加达时间）。只有现存的，删掉的不在。
+
+### deleted_reports —— 已删除的记录
+id, type（板块）, item_no / po（删除后还留着这两列，含义同 reports）, deleted_at 删除时间（雅加达）, deleted_by 谁删的,
+created_by / created_at 原来谁建的。删除时内容已清空，**删之前写了什么查不到**。
+已删除的记录打不开，**不要给它加 rec: 链接**，写柜号 / PO 就行。
+注意：删掉之后又被重新建回来（比如重新导入装柜计划，柜号相同就会恢复成同一条）的记录不在这张表里，
+它在 reports 里是一条新的记录，原来那次删除是谁做的系统里已经没有了；遇到这种情况照实说明。
+
+### 账号
+- users —— username 用户名、name 名字、role 角色（admin 管理员 / qc 检验员 / viewer 观察者）。
+- created_by / updated_by / deleted_by 存的是**用户名**，回答时用 users 换成名字，写成「名字（用户名）」。
+  特殊值：'@qc' / '@admin' = 2026-11-23 之前用共用口令登录的，看不出是哪个人；'@agent' = 系统的画图 / 问答服务；
+  空 = 2026-11-21 开始记录之前建的。
+- 照片是谁删的系统没有记。
 
 ### 主数据
 - materials —— 物料主档（来料用）：code 物料编码、cat 类别、name 品名、spec 规格、unit 单位。

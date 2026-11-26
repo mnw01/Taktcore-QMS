@@ -812,6 +812,21 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     ok("管理员 types=ask,kdoc 两种都拿得到", (await idsOf("/api/index?types=ask,kdoc&v=2", AD)).includes("kd-1"));
     ok("全量索引不含资料", !(await idsOf("/api/index?v=2", AD)).includes("kd-1"));
     ok("管理员删资料 → 200", (await hitJ("/api/report/kd-1", { method: "DELETE", headers: AD })).status === 200);
+
+    /* 谁建的 / 谁改的 / 谁删的：只给问答服务（用户 2026-11-26），别的设备照旧拿不到 */
+    await putJ(QC, "who-1", "ipqc", { fields: { itemNo: "车间A" } });
+    await hitJ("/api/report/who-1", { method: "DELETE", headers: AD });
+    const agIdx = await (await hitJ("/api/index?v=2", { headers: AG })).json();
+    const w = (agIdx.reports || []).find((r) => r.id === "who-1") || {};
+    ok("问答服务的全量索引带谁建 / 谁删（删除的仍在索引里）", w.deleted === 1 && !!w.created_by && !!w.updated_by && w.created_by !== w.updated_by && w.created_at > 0,
+       JSON.stringify(w));
+    ok("问答服务的全量索引带账号名单", Array.isArray(agIdx.users) && agIdx.users.length > 0 && agIdx.users.every((u) => u.username && !("pw" in u)));
+    const adIdx = await (await hitJ("/api/index?v=2", { headers: AD })).json();
+    const a2 = (adIdx.reports || []).find((r) => r.id === "who-1") || {};
+    ok("管理员设备的索引不带这几列、不带名单", !("created_by" in a2) && !("updated_by" in a2) && !adIdx.users);
+    const qcIdx = await (await hitJ("/api/index?types=ipqc&v=2", { headers: QC })).json();
+    ok("QC 设备的索引不带这几列", (qcIdx.reports || []).every((r) => !("created_by" in r)) && !qcIdx.users);
+    ok("问答服务按类型取索引时不带名单", !(await (await hitJ("/api/index?types=ask&v=2", { headers: AG })).json()).users);
   }
   /* 没配密钥时根本没有 agent 这个角色 */
   const r0 = await worker.fetch(new Request("https://qc.example.com/api/index", { headers: AG }), env);
