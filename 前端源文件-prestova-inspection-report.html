@@ -13945,7 +13945,7 @@ async function enterModule(id,reportId){
   if(id==="oqc") return enterOqc(reportId);
   if(id==="ipqc") return enterIpqc(reportId);
   if(id==="cfr1633") return enterCfr1633(reportId);
-  CURRENT=id;
+  CURRENT=id; MOD_SHOWN=id;
   $("#modname").textContent = m.zh;   /* 顶栏 = 侧边栏名字；reportZh 只给 A4 抬头和打印文件名 */
   const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
   $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
@@ -13984,8 +13984,8 @@ async function enterModule(id,reportId){
    刚才开着的那条，不是那种情况。只记在内存里（刷新页面就清空）；那条已经删了就落记录表。 */
 const LAST_VIEW={};
 function snapView(){
-  const y=window.scrollY||0;
-  const put=(k,v)=>{ if(v) LAST_VIEW[k]=Object.assign({ y }, v); else delete LAST_VIEW[k]; };
+  const y=window.scrollY||0, title=document.title;
+  const put=(k,v)=>{ if(v) LAST_VIEW[k]=Object.assign({ y, title }, v); else delete LAST_VIEW[k]; };
   if(!$("#struct").hidden)
     put("struct", !$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
                 : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null);
@@ -14001,19 +14001,50 @@ function viewRestoreScroll(back){
   if(!back || !back.y) return;
   requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0, back.y)));
 }
+/* 切回来不闪（用户 2026-11-26：「还闪一下才回到」）：那条还原样在内存里（离开期间没被别的设备改过）、
+   页面也还停在那一屏 → 只把板块显示出来、滚动当场还原，不重新读、不重画（重画会把照片 / 图重新解码一遍，
+   滚动也要等画完才跳过去，就是那一闪）。被改过才走完整的打开。
+   离开期间同步不刷看不见的板块（runSync 里的 shown() 只管开着的那个），所以靠 updatedAt 判断有没有变。 */
+const VIEW_BOX={
+  struct:  { box:"#struct",  view:"#stview",    cur:()=>ST },
+  lab:     { box:"#lab",     view:"#lab .lwrap", cur:()=>LR },
+  iqc:     { box:"#iqc",     view:"#iqcv",      cur:()=>IR },
+  ipqc:    { box:"#ipqc",    view:"#ipqcv",     cur:()=>PR },
+  oqc:     { box:"#oqc",     view:"#oqcv",      cur:()=>OR },
+  cfr1633: { box:"#cfr1633", view:"#ftentryv",  cur:()=>FT },
+};
+let MOD_SHOWN=null;          /* #mod 现在画的是哪个板块（成品等几个板块共用 #mod） */
+function viewResume(key, back, row){
+  const v=VIEW_BOX[key] || { box:"#mod", view:".wrap", cur:()=>R, mod:true };
+  if(v.mod && MOD_SHOWN!==key) return false;
+  if(back.id){
+    const c=v.cur();
+    if(!c || c.id!==back.id || !row || (row.updatedAt||0)!==(c.updatedAt||0)) return false;
+  }
+  if($(back.id ? v.view : "#stjobv").hidden) return false;
+  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct"].forEach(s=>{ $(s).hidden = s!==v.box; });
+  if(key!=="struct"){ CURRENT=key; markModUsed(key); }
+  sideSync(key);
+  if(back.title) document.title=back.title;
+  window.scrollTo(0, back.y||0);
+  paintSync(); scheduleSync(300);
+  if(key==="struct") stRender().catch(()=>{});
+  return true;
+}
 async function route(){
   snapView();
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
-  const back=LAST_VIEW[h];
+  let back=LAST_VIEW[h];
+  if(back){
+    const r=back.id ? await dbGet(back.id).catch(()=>null) : null;
+    if(location.hash.replace(/^#\/?/,"").trim()!==h) return;   /* 等的时候又点了别的 */
+    if(back.id && (!r || r.deleted)){ delete LAST_VIEW[h]; back=null; }
+    else if(viewResume(h, back, r)) return;
+  }
   if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
   const m=moduleById(h);
   if(!(m && m.ready)) return showHome();
-  let rid=null;
-  if(back && back.view==="entry"){
-    const r=await dbGet(back.id).catch(()=>null);
-    if(r && !r.deleted) rid=back.id; else delete LAST_VIEW[h];
-    if(location.hash.replace(/^#\/?/,"").trim()!==h) return;   /* 等的时候又点了别的 */
-  }
+  const rid = back && back.view==="entry" ? back.id : null;
   await enterModule(m.id, rid);
   if(rid) viewRestoreScroll(back);
 }
