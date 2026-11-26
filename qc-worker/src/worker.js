@@ -865,7 +865,24 @@ function loginArtBytes(name) {
    上得去、下不来。test.mjs 里有一条针对这个的回归。 */
 const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
                             "labstd", "iqcmat", "ipqcmat", "notice", "struct",
-                            "structjob", "structagent"]);
+                            "structjob", "structagent", "ask", "kdoc"]);
+
+/* ── 数据问答（ask）──────────────────────────────────────────────────────
+   管理员在侧边栏「数据问答」里提问 → 一条 ask 记录（问题排在 payload.ask.turns 末尾，
+   st "queued"）→ 管理员电脑上的问答服务（tools/struct-agent/qa.mjs，role "agent"）领走、
+   用本机 Claude 查系统数据、把回答写回同一条记录。走的是用户本人的 Claude 订阅，所以
+   只给管理员（用户 2026-11-26 定）：
+     · 读写都只限管理员和问答服务。QC / 观察者 GET 不到（索引里也滤掉），写一律 403；
+     · 问答服务只能改已有的 ask 记录（不能新建），照片一张都不能传；
+     · 不带 ?types= 的全量索引**不含** ask：管理员设备的同步因此完全不碰问答记录，
+       问答面板自己直接跟服务器读写，各板块的本地数据、空白清理、首页列表都不受影响。
+   知识库（kdoc，用户 2026-11-26）：管理员在问答面板「资料」里上传的公司文件，问答只认系统数据和
+   这些文件。一份文件一条 kdoc 记录，文件本身在它的 "src" 槽位（跟工艺单同一个 30MB 上限）。规矩跟
+   ask 完全一样（读写只限管理员和问答服务、不进全量索引）；问答服务只回写抽字结果，不传文件。
+   文件下载（GET /api/photo/:id/src）没有按类型挡：id 是随机串，QC 从索引里拿不到。 */
+const ASK_TYPE = "ask", KDOC_TYPE = "kdoc";
+const PRIVATE_TYPES = new Set([ASK_TYPE, KDOC_TYPE]);
+const canAsk = (role) => role === "admin" || role === "agent";
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -885,7 +902,7 @@ async function apiIndex(env, types, wantPhotos) {
           WHERE type IN (${types.map(() => "?").join(",")})`
       ).bind(...types).all()
     : await env.DB.prepare(
-        "SELECT id,type,item_no,po,updated_at,deleted,locked FROM reports"
+        "SELECT id,type,item_no,po,updated_at,deleted,locked FROM reports WHERE type NOT IN ('ask','kdoc')"
       ).all();
   /* v=2 的客户端不要这份照片索引：它改成从 /api/report/:id 的 photos 现拿，
      而那个接口本来就在跑同一条 WHERE report_id=? 查询，所以这里读出来是纯浪费
@@ -915,11 +932,11 @@ function reportBody(row, photos) {
   };
 }
 
-async function apiGetReport(env, id) {
+async function apiGetReport(env, id, askOk) {
   const row = await env.DB.prepare(
     "SELECT id,type,item_no,po,updated_at,deleted,payload FROM reports WHERE id=?"
   ).bind(id).first();
-  if (!row) return json({ error: "not_found" }, 404);
+  if (!row || (PRIVATE_TYPES.has(row.type) && !askOk)) return json({ error: "not_found" }, 404);
   const ph = await env.DB.prepare(
     "SELECT slot,updated_at,size,deleted FROM photos WHERE report_id=?"
   ).bind(id).all();
@@ -938,15 +955,15 @@ async function apiGetReport(env, id) {
    不存在的 id 不报错，放进 missing 里 —— 单条接口回 404，客户端按「这条没了」
    处理；批量里一条没了不该拖垮整批。 */
 const REPORTS_BATCH = 50;
-async function apiGetReports(env, raw) {
+async function apiGetReports(env, raw, askOk) {
   const ids = [...new Set(String(raw || "").split(",").map((s) => s.trim()).filter(Boolean))];
   if (!ids.length) return json({ error: "no_ids" }, 400);
   if (ids.length > REPORTS_BATCH) return json({ error: "too_many", max: REPORTS_BATCH }, 400);
   if (!ids.every((id) => ID_RE.test(id))) return json({ error: "bad_id" }, 400);
   const q = ids.map(() => "?").join(",");
-  const rows = (await env.DB.prepare(
+  const rows = ((await env.DB.prepare(
     `SELECT id,type,item_no,po,updated_at,deleted,payload FROM reports WHERE id IN (${q})`
-  ).bind(...ids).all()).results || [];
+  ).bind(...ids).all()).results || []).filter((r) => askOk || !PRIVATE_TYPES.has(r.type));
   const phs = (await env.DB.prepare(
     `SELECT report_id,slot,updated_at,size,deleted FROM photos WHERE report_id IN (${q})`
   ).bind(...ids).all()).results || [];
@@ -1089,8 +1106,11 @@ async function jobGateReport(request, env, id, role) {
   const no = (why) => json({ error: "forbidden", reason: why }, 403);
   if (role === "agent") {
     if ((type === JOB_TYPE || type === AGENT_TYPE) && (!cur || curType === type)) return null;
+    /* 问答 / 知识库：只能往管理员已经建好的那条里写（回答、抽字结果），不能新建 */
+    if (PRIVATE_TYPES.has(type) && cur && curType === type) return null;
     return no("agent_scope");
   }
+  if (PRIVATE_TYPES.has(type) || PRIVATE_TYPES.has(curType)) return no("admin_only");
   if (type === AGENT_TYPE || curType === AGENT_TYPE) return no("agent_only");
   /* QC 交的任务先是 pending（待批准），管理员批准才改成 queued、画图服务才领（用户 2026-10-27：
      「不能一提交就全部自动去生成」）。所以 QC 只能写 pending，也只能改还在 pending 的。 */
@@ -1106,6 +1126,7 @@ async function jobGatePhoto(env, id, slot, role, method) {
   const t = cur ? cur.type : null;
   const no = (why) => json({ error: "forbidden", reason: why }, 403);
   if (role === "agent") return t === JOB_TYPE ? null : no("agent_scope");
+  if (PRIVATE_TYPES.has(t)) return no("admin_only");
   if (t === AGENT_TYPE) return no("agent_only");
   if (t === JOB_TYPE) {
     /* 工艺单可能比管理员批准晚一步传完（大文件、网慢），所以批准后（queued）也还让传 */
@@ -1773,18 +1794,25 @@ export default {
         return json({ error: "not_found" }, 404);
       }
 
-      if (seg[1] === "index" && m === "GET")
-        return apiIndex(env, parseTypes(url), url.searchParams.get("v") !== "2");
+      if (seg[1] === "index" && m === "GET") {
+        let types = parseTypes(url);
+        /* 问答记录只给管理员 / 问答服务；只要了 ask 的别人拿到空的，不回退成全量 */
+        if (types && !canAsk(role) && types.some((t) => PRIVATE_TYPES.has(t))) {
+          types = types.filter((t) => !PRIVATE_TYPES.has(t));
+          if (!types.length) return json({ reports: [], photos: [] });
+        }
+        return apiIndex(env, types, url.searchParams.get("v") !== "2");
+      }
 
       if (seg[1] === "reports" && !seg[2]) {
-        if (m === "GET") return apiGetReports(env, url.searchParams.get("ids"));
+        if (m === "GET") return apiGetReports(env, url.searchParams.get("ids"), canAsk(role));
         return json({ error: "method" }, 405);
       }
 
       if (seg[1] === "report" && seg[2]) {
         const id = decodeURIComponent(seg[2]);
         if (!ID_RE.test(id)) return json({ error: "bad_id" }, 400);
-        if (m === "GET") return apiGetReport(env, id);
+        if (m === "GET") return apiGetReport(env, id, canAsk(role));
         if (m === "PUT") {
           const jg = await jobGateReport(request, env, id, role);
           if (jg) return jg;

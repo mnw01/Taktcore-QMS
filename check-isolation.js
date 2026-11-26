@@ -112,6 +112,16 @@ const MODULES = [
     jsFrom: '/* ── 工艺：结构示意图：数据与界面',
     jsTo: '/* ── 一级：模块首页',
   },
+  {
+    /* 数据问答（2026-11-26）：右侧抽屉，类名一律 ak- 开头 */
+    id: 'ask',
+    root: '#askwrap',
+    cssSections: ['/* ── 数据问答（2026-11-26）'],
+    htmlFrom: '<div id="askwrap" hidden',
+    htmlTo: '<!-- /数据问答 -->',
+    jsFrom: '/* ── 数据问答：界面（2026-11-26）',
+    jsTo: '/* ── 数据问答：界面结束',
+  },
 ];
 
 function sectionsOf(style, marks) {

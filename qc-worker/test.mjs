@@ -764,6 +764,55 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
   }
   ok("管理员发布（改任务）→ 200", (await putJ(AD, "job-1", "structjob", job("published"))).status === 200);
   ok("管理员删任务 → 200", (await hitJ("/api/report/job-1", { method: "DELETE", headers: AD })).status === 200);
+
+  /* 数据问答（ask）：走管理员本人的 Claude 订阅，只给管理员和问答服务（用户 2026-11-26）。
+     全量索引不含 ask —— 管理员设备的同步因此不碰问答记录，只有问答面板直接读写。 */
+  {
+    const ask = (st) => ({ fields: { itemNo: "问" }, ask: { turns: [{ q: "问", st }] } });
+    const idsOf = async (path, h) => ((await (await hitJ(path, { headers: h })).json()).reports || []).map((r) => r.id);
+    ok("管理员提问（新建 ask）→ 200", (await putJ(AD, "ask-1", "ask", ask("queued"))).status === 200);
+    ok("QC 提问 → 403", (await putJ(QC, "ask-2", "ask", ask("queued"))).status === 403);
+    ok("观察者提问 → 403", (await putJ(VW, "ask-2", "ask", ask("queued"))).status === 403);
+    ok("QC 改管理员的问答 → 403", (await putJ(QC, "ask-1", "ask", ask("done"))).status === 403);
+    ok("QC 把问答改成普通记录 → 403", (await putJ(QC, "ask-1", "ipqc", { fields: {} })).status === 403);
+    ok("QC 往问答传照片 → 403", (await photoJ(QC, "ask-1", "p1")).status === 403);
+    ok("问答服务写回答 → 200", (await putJ(AG, "ask-1", "ask", ask("done"))).status === 200);
+    ok("问答服务新建问答 → 403", (await putJ(AG, "ask-3", "ask", ask("done"))).status === 403);
+    ok("问答服务往问答传照片 → 403", (await photoJ(AG, "ask-1", "p1")).status === 403);
+    ok("管理员读得到问答", (await hitJ("/api/report/ask-1", { headers: AD })).status === 200);
+    ok("问答服务读得到问答", (await hitJ("/api/report/ask-1", { headers: AG })).status === 200);
+    ok("QC 读问答 → 404", (await hitJ("/api/report/ask-1", { headers: QC })).status === 404);
+    ok("观察者读问答 → 404", (await hitJ("/api/report/ask-1", { headers: VW })).status === 404);
+    ok("QC 批量读拿不到问答", !(await idsOf("/api/reports?ids=ask-1,plain-2", QC)).includes("ask-1"));
+    ok("管理员批量读拿得到问答", (await idsOf("/api/reports?ids=ask-1,plain-2", AD)).includes("ask-1"));
+    ok("QC 只要 ask 的索引 → 空（不回退成全量）", (await idsOf("/api/index?types=ask&v=2", QC)).length === 0);
+    ok("QC 混着要 ask 的索引 → 只有别的", !(await idsOf("/api/index?types=ask,ipqc&v=2", QC)).includes("ask-1"));
+    ok("管理员 types=ask 拿得到", (await idsOf("/api/index?types=ask&v=2", AD)).includes("ask-1"));
+    ok("问答服务 types=ask 拿得到", (await idsOf("/api/index?types=ask&v=2", AG)).includes("ask-1"));
+    const full = await idsOf("/api/index?v=2", AD);
+    ok("管理员全量索引不含问答（同步不碰它）", !full.includes("ask-1") && full.includes("plain-2"));
+    ok("管理员删问答 → 200", (await hitJ("/api/report/ask-1", { method: "DELETE", headers: AD })).status === 200);
+
+    /* 知识库（kdoc）：同一套规矩；文件在 src 槽位，放宽到 30MB */
+    const kd = (st) => ({ fields: { itemNo: "标准.pdf" }, kdoc: { name: "标准.pdf", st } });
+    ok("管理员建资料 → 200", (await putJ(AD, "kd-1", "kdoc", kd("pending"))).status === 200);
+    ok("管理员传资料文件（src）→ 200", (await photoJ(AD, "kd-1", "src")).status === 200);
+    const big = await hitJ("/api/photo/kd-1/src", { method: "PUT", headers: { ...AD, "content-type": "application/pdf", "x-updated-at": String(++t) },
+                                                    body: new Uint8Array(12 * 1024 * 1024) });
+    ok("资料文件 12MB 也收（src 槽位 30MB 上限）", big.status === 200);
+    ok("QC 建资料 → 403", (await putJ(QC, "kd-2", "kdoc", kd("pending"))).status === 403);
+    ok("QC 改资料 → 403", (await putJ(QC, "kd-1", "kdoc", kd("ok"))).status === 403);
+    ok("QC 往资料传文件 → 403", (await photoJ(QC, "kd-1", "src")).status === 403);
+    ok("QC 读资料记录 → 404", (await hitJ("/api/report/kd-1", { headers: QC })).status === 404);
+    ok("QC types=kdoc 的索引 → 空", (await idsOf("/api/index?types=kdoc&v=2", QC)).length === 0);
+    ok("问答服务写抽字结果 → 200", (await putJ(AG, "kd-1", "kdoc", kd("ok"))).status === 200);
+    ok("问答服务新建资料 → 403", (await putJ(AG, "kd-3", "kdoc", kd("ok"))).status === 403);
+    ok("问答服务往资料传文件 → 403", (await photoJ(AG, "kd-1", "src")).status === 403);
+    ok("问答服务能下载资料文件", (await hitJ("/api/photo/kd-1/src", { headers: AG })).status === 200);
+    ok("管理员 types=ask,kdoc 两种都拿得到", (await idsOf("/api/index?types=ask,kdoc&v=2", AD)).includes("kd-1"));
+    ok("全量索引不含资料", !(await idsOf("/api/index?v=2", AD)).includes("kd-1"));
+    ok("管理员删资料 → 200", (await hitJ("/api/report/kd-1", { method: "DELETE", headers: AD })).status === 200);
+  }
   /* 没配密钥时根本没有 agent 这个角色 */
   const r0 = await worker.fetch(new Request("https://qc.example.com/api/index", { headers: AG }), env);
   ok("没配 QC_AGENT_TOKEN 时带什么都 401", r0.status === 401);

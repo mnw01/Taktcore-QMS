@@ -87,7 +87,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 }
 }
 
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -101,7 +101,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -113,7 +113,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -124,7 +124,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -348,6 +348,91 @@ input,textarea,button,select{font:inherit;color:inherit}
   padding:8px 9px;border:1px solid var(--hairline);border-radius:5px;
   background:var(--paper);color:var(--ink);resize:vertical}
 .ntcrow{display:flex;justify-content:flex-end;margin-top:8px}
+#askwrap{position:fixed;top:0;right:0;bottom:0;z-index:94;width:min(500px,100vw);box-sizing:border-box;
+  display:flex;flex-direction:column;background:var(--card);color:var(--ink);font-size:14px;
+  border-left:1px solid var(--card-line);box-shadow:-20px 0 48px -28px rgba(20,26,36,.5)}
+#askwrap[hidden]{display:none}
+@media print{#askwrap{display:none!important}}
+#askwrap .ak-head{display:flex;align-items:center;gap:4px;padding:12px 10px 12px 18px;border-bottom:1px solid var(--hairline);flex:none}
+#askwrap .ak-ttl{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
+#askwrap .ak-ttl b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+#askwrap .ak-st{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);min-height:16px}
+#askwrap .ak-st i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:none}
+#askwrap .ak-st.on i{background:var(--ok)}
+#askwrap .ak-st.off i{background:var(--lock-off)}
+#askwrap .ak-ib{border:0;background:transparent;color:var(--ink-2);width:34px;height:34px;border-radius:var(--r-ctl);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+#askwrap .ak-ib svg{width:18px;height:18px;display:block}
+#askwrap .ak-ib:hover{background:var(--seg-bg);color:var(--ink)}
+#askwrap .ak-ib.on{color:var(--accent);background:var(--accent-soft)}
+#askwrap button:focus-visible,#askwrap textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#askwrap .ak-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:18px 18px 10px;display:flex;flex-direction:column;gap:18px}
+#askwrap .ak-q{align-self:flex-end;max-width:86%;background:var(--accent-soft);color:var(--ink);border-radius:12px 12px 4px 12px;
+  padding:9px 13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#askwrap .ak-a{line-height:1.7;overflow-wrap:anywhere}
+#askwrap .ak-a p{margin:0 0 8px}
+#askwrap .ak-a ul,#askwrap .ak-a ol{margin:0 0 8px;padding-left:20px}
+#askwrap .ak-a li{margin:2px 0}
+#askwrap .ak-a > :last-child{margin-bottom:0}
+#askwrap .ak-a code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--sunk);padding:1px 5px;border-radius:4px}
+#askwrap .ak-a a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#askwrap .ak-tw{overflow-x:auto;margin:4px 0 10px;border:1px solid var(--card-line);border-radius:var(--r-ctl)}
+#askwrap .ak-a table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#askwrap .ak-a th,#askwrap .ak-a td{padding:6px 10px;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top;white-space:nowrap}
+#askwrap .ak-a th{background:var(--bar-bg);color:var(--ink-2);font-weight:600;font-size:12px}
+#askwrap .ak-a tr:last-child td{border-bottom:0}
+#askwrap .ak-meta{margin-top:6px;font-size:12px;color:var(--ink-3)}
+#askwrap .ak-wait{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13.5px;line-height:1.5}
+#askwrap .ak-dots{display:inline-flex;gap:4px;flex:none}
+#askwrap .ak-dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.25;animation:akDot 1.2s infinite}
+#askwrap .ak-dots i:nth-child(2){animation-delay:.2s}
+#askwrap .ak-dots i:nth-child(3){animation-delay:.4s}
+@keyframes akDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#askwrap .ak-dots i{animation:none;opacity:.7}}
+#askwrap .ak-err{color:var(--no);background:var(--nobg);border-radius:var(--r-ctl);padding:9px 12px;font-size:13.5px;line-height:1.55}
+#askwrap .ak-lnk{font:inherit;font-size:12.5px;border:0;background:transparent;color:var(--accent);cursor:pointer;padding:0;margin-left:8px;text-decoration:underline;text-underline-offset:2px}
+#askwrap .ak-empty{margin:auto 0;display:flex;flex-direction:column;gap:10px;padding:8px 0 20px}
+#askwrap .ak-empty p{margin:0 0 4px;color:var(--ink-2);line-height:1.6}
+#askwrap .ak-ex{text-align:left;font:inherit;font-size:13.5px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);
+  border-radius:10px;padding:10px 12px;cursor:pointer;line-height:1.45}
+#askwrap .ak-ex:hover{border-color:var(--accent);color:var(--accent)}
+#askwrap .ak-hist{display:flex;flex-direction:column;gap:2px}
+#askwrap .ak-hrow{display:flex;align-items:center;gap:4px;border-radius:var(--r-ctl);padding-right:4px}
+#askwrap .ak-hrow:hover{background:var(--seg-bg)}
+#askwrap .ak-hopen{flex:1 1 auto;min-width:0;text-align:left;border:0;background:transparent;font:inherit;color:var(--ink);
+  padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-radius:var(--r-ctl)}
+#askwrap .ak-hopen b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#askwrap .ak-hopen small{font-size:12px;color:var(--ink-3)}
+#askwrap .ak-hrow.cur .ak-hopen b{color:var(--accent)}
+#askwrap .ak-hrow .ak-ib{width:30px;height:30px;opacity:0}
+#askwrap .ak-hrow:hover .ak-ib,#askwrap .ak-hrow .ak-ib:focus-visible{opacity:1}
+@media (hover:none){#askwrap .ak-hrow .ak-ib{opacity:1}}
+#askwrap .ak-hrow .ak-ib:hover{color:var(--no)}
+#askwrap .ak-note{font-size:13px;color:var(--ink-3);line-height:1.6;margin:0}
+#askwrap .ak-kbtop{display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+#askwrap .ak-up{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;height:34px;
+  padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-on);cursor:pointer}
+#askwrap .ak-up svg{width:16px;height:16px;display:block}
+#askwrap .ak-hopen small .ak-ok{color:var(--ok)}
+#askwrap .ak-hopen small .ak-bad{color:var(--no)}
+#askwrap .ak-foot{flex:none;padding:10px 14px 14px;border-top:1px solid var(--hairline)}
+#askwrap .ak-box{display:flex;align-items:flex-end;gap:8px;background:var(--field);border:1px solid var(--field-line);border-radius:12px;padding:6px 6px 6px 12px}
+#askwrap .ak-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#askwrap .ak-box textarea{flex:1 1 auto;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:1.5;
+  resize:none;max-height:140px;padding:5px 0;min-height:22px;box-sizing:content-box}
+#askwrap .ak-box textarea::placeholder{color:var(--ink-3)}
+#askwrap .ak-send{width:34px;height:34px;border-radius:9px;border:0;background:var(--accent-fill);color:var(--accent-on);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+#askwrap .ak-send:disabled{opacity:.35;cursor:default}
+#askwrap .ak-send svg{width:18px;height:18px;display:block;stroke-width:2}
+#askwrap .ak-opts{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--ink-3)}
+#askwrap .ak-opts[hidden]{display:none}
+#askwrap .ak-opts select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);
+  border-radius:6px;height:28px;padding:0 6px;cursor:pointer;max-width:70%}
+#askwrap .ak-opts select:hover{border-color:var(--accent)}
+@media (max-width:720px){#askwrap{width:100vw;border-left:0} #askwrap .ak-box textarea,#askwrap .ak-opts select{font-size:16px}
+  #askwrap .ak-opts select{height:34px}}
+
 #acctwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
   display:flex;align-items:center;justify-content:center;padding:16px}
 #acctwrap[hidden]{display:none}
@@ -2323,7 +2408,7 @@ table.frec-table tbody tr.draft .lockdot,
   :root[data-theme="light"]{ color-scheme:light }
   body{letter-spacing:-.01em}
 
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -2333,7 +2418,7 @@ table.frec-table tbody tr.draft .lockdot,
     --sh-1:0 1px 2px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -2342,7 +2427,7 @@ table.frec-table tbody tr.draft .lockdot,
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -2787,6 +2872,26 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
   </div>
+</div>
+
+<div id="askwrap" hidden role="dialog" aria-labelledby="aktitle">
+  <div class="ak-head">
+    <div class="ak-ttl"><b id="aktitle">数据问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
+    <button type="button" class="ak-ib" id="akhist" title="历史对话" aria-label="历史对话"></button>
+    <button type="button" class="ak-ib" id="akkb" title="知识库资料" aria-label="知识库资料"></button>
+    <button type="button" class="ak-ib" id="aknew" title="新对话" aria-label="新对话"></button>
+    <button type="button" class="ak-ib" id="akx" title="关闭" aria-label="关闭"></button>
+  </div>
+  <div class="ak-body" id="akbody"></div>
+  <div class="ak-foot">
+    <div class="ak-box">
+      <textarea id="akin" rows="1" placeholder="输入问题，按 Enter 发送"></textarea>
+      <button type="button" class="ak-send" id="aksend" title="发送" aria-label="发送"></button>
+    </div>
+    <div class="ak-opts" id="akopts" hidden><label for="akmodel">模型</label><select id="akmodel"></select></div>
+  </div>
+  <input type="file" id="akfile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.xls,.txt,.md,.csv">
+
 </div>
 
 <div id="acctwrap" hidden>
@@ -4160,7 +4265,7 @@ const tr = zh => {
   return I18N.get(k) || zh;
 };
 const I18N_SKIP_TAG={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
-const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.iqsheet";
+const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.iqsheet,.ak-q,.ak-a";
 const i18nSkip = el => !!(el && el.closest &&
   el.closest(I18N_SKIP_SEL) && !el.closest(".prtfoot,.fe-x"));
 const I18N_ATTRS=["placeholder","title","aria-label"];
@@ -10922,6 +11027,380 @@ function noticeClose(){
 $("#ntcbtn").addEventListener("click",noticeOpen);
 $("#ntcx").addEventListener("click",noticeClose);
 $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeClose(); });
+
+const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, beat:null, beatAt:0, busy:false, jump:false, sig:"",
+             docs:null, docsLoading:false, uploading:[], kbPoll:0 };
+const ASK_EX=["10899 这个布用在哪些床垫上？","上个月来料检验哪个供应商不合格批次最多？","本月成品检验的不合格项主要是哪些？","今天装柜检验了几个柜？"];
+const askTurns = r => (((r||{}).payload||{}).ask||{}).turns||[];
+const askLast = r => { const t=askTurns(r); return t.length ? t[t.length-1] : null; };
+const askPending = r => { const t=askLast(r); return !!t && (t.st==="queued" || t.st==="running"); };
+const askHM = ms => { const d=new Date(ms), p=n=>String(n).padStart(2,"0"), now=new Date();
+  return (d.toDateString()===now.toDateString() ? "" : (d.getMonth()+1)+"-"+d.getDate()+" ")+p(d.getHours())+":"+p(d.getMinutes()); };
+
+async function askBeat(){
+  try{ ASK.beat=((await (await api("/api/report/struct-agent")).json()).payload||{}).structagent||null; }
+  catch(e){ if(e && e.status===404) ASK.beat=null; }
+  ASK.beatAt=Date.now(); askPaintStatus();
+}
+const askOnline = () => { const b=ASK.beat; return !!(b && b.qa) && Date.now()-(b.at||0) < Math.max(3*(b.beatSec||120)*1000, 6*60e3); };
+function askPaintStatus(){
+  const b=ASK.beat; let cls="", t="";
+  if(!navigator.onLine){ cls="off"; t="未联网，无法提问"; }
+  else if(!ASK.beatAt) t="";
+  else if(!b || !b.qa){ cls="off"; t="问答服务尚未安装"; }
+  else if(askOnline()){ cls="on"; t="问答服务在线"; }
+  else { cls="off"; t="问答服务离线"; }
+  $("#akst").className="ak-st"+(cls?" "+cls:"");
+  $("#aksttx").textContent=tr(t);
+  $("#akst").title = cls==="off" ? tr("问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。") : "";
+  askPaintModels();
+}
+const ASK_MODEL_KEY="qc-ask-model";
+function askPaintModels(){
+  const list=((ASK.beat||{}).qaModels||[]).filter(m=>m && m.id);
+  const row=$("#akopts"), sel=$("#akmodel");
+  row.hidden=!list.length;
+  if(!list.length) return;
+  const sig=JSON.stringify(list);
+  if(sel.dataset.sig!==sig){
+    sel.innerHTML=list.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.label||m.id)+'</option>').join("");
+    sel.dataset.sig=sig;
+  }
+  let want=""; try{ want=localStorage.getItem(ASK_MODEL_KEY)||""; }catch(e){}
+  sel.value = list.some(m=>m.id===want) ? want : list[0].id;
+}
+const askModel = () => $("#akopts").hidden ? "" : $("#akmodel").value;
+
+function askInline(s){
+  const codes=[];
+  s=s.replace(/`([^`]+)`/g,(m,c)=>{ codes.push(c); return "\u0000"+(codes.length-1)+"\u0000"; });
+  s=s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+  s=s.replace(/\[([^\]]+)\]\(rec:([A-Za-z0-9_-]{1,64})\)/g,'<a data-rec="$2" role="link" tabindex="0">$1</a>');
+  s=s.replace(/\[([^\]]+)\]\(doc:([A-Za-z0-9_-]{1,64})(?:#(\d{1,5}))?\)/g,'<a data-doc="$2" data-page="$3" role="link" tabindex="0">$1</a>');
+  s=s.replace(/\[([^\]]+)\]\([^)\s]+\)/g,"$1");
+  return s.replace(/\u0000(\d+)\u0000/g,(m,i)=>"<code>"+codes[+i]+"</code>");
+}
+function askMd(src){
+  const lines=esc(String(src||"").replace(/\r/g,"")).split("\n"), out=[];
+  const cells = l => l.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+  for(let i=0;i<lines.length;){
+    const l=lines[i];
+    if(!l.trim()){ i++; continue; }
+    if(/^\s*\|/.test(l) && i+1<lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i+1])){
+      const head=cells(l); i+=2; const rows=[];
+      while(i<lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+      out.push('<div class="ak-tw"><table><thead><tr>'+head.map(c=>"<th>"+askInline(c)+"</th>").join("")+"</tr></thead><tbody>"+
+        rows.map(r=>"<tr>"+r.map(c=>"<td>"+askInline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>");
+      continue;
+    }
+    const ul=/^\s*[-*•]\s+/, ol=/^\s*\d+[.)]\s+/;
+    if(ul.test(l) || ol.test(l)){
+      const re=ul.test(l)?ul:ol, tag=re===ul?"ul":"ol", items=[];
+      while(i<lines.length && re.test(lines[i])) items.push(lines[i++].replace(re,""));
+      out.push("<"+tag+">"+items.map(x=>"<li>"+askInline(x)+"</li>").join("")+"</"+tag+">");
+      continue;
+    }
+    const para=[];
+    while(i<lines.length && lines[i].trim() && !/^\s*\|/.test(lines[i]) && !ul.test(lines[i]) && !ol.test(lines[i]))
+      para.push(askInline(lines[i++].replace(/^#{1,6}\s+(.*)$/,"<b>$1</b>")));
+    out.push("<p>"+para.join("<br>")+"</p>");
+  }
+  return out.join("");
+}
+function askWaitText(t){
+  if(t.st==="running") return tr("正在查询数据…")+"（"+Math.max(0,Math.round((Date.now()-(t.t0||Date.now()))/1000))+" "+tr("秒")+"）";
+  return askOnline() ? tr("已提交，等待问答服务处理…") : tr("问答服务离线，恢复后自动回答。");
+}
+function askMeta(t){
+  const parts=[];
+  if(t.modelLabel) parts.push(t.modelLabel);
+  if(t.t0 && t.t1) parts.push(tr("用时")+" "+Math.max(1,Math.round((t.t1-t.t0)/1000))+" "+tr("秒"));
+  if(t.asOf) parts.push(tr("数据截至")+" "+askHM(t.asOf));
+  return parts.join(" · ");
+}
+function askRender(){
+  const body=$("#akbody"), v=ASK.view;
+  $("#akhist").classList.toggle("on",v==="hist");
+  $("#akkb").classList.toggle("on",v==="kb");
+  $("#askwrap .ak-foot").hidden = v!=="chat";
+  clearTimeout(ASK.kbPoll);
+  if(v==="hist") askRenderHist(body); else if(v==="kb") askRenderKb(body); else askRenderChat(body);
+  askPaintFoot();
+}
+const ASK_DOC_EXT=/\.(pdf|docx|xlsx|xlsm|xls|txt|md|csv)$/i, ASK_DOC_MAX=30*1024*1024;
+const askSize = n => n>=1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB";
+const askDocFile = r => ((r&&r.photos)||[]).find(p=>p.slot==="src" && !p.deleted);
+function askDocState(r){
+  const k=(r.payload||{}).kdoc||{};
+  if(!askDocFile(r)) return { t:tr("文件没有传完整，请删除后重新上传"), cls:"ak-bad" };
+  if(k.st==="ok") return { t:tr("已就绪")+" · "+(k.parts||0)+" "+tr("段"), cls:"ak-ok" };
+  if(k.st==="empty") return { t:tr("没有可检索的文字（可能是扫描件）"), cls:"ak-bad" };
+  if(k.st==="error") return { t:tr("读取失败"), cls:"ak-bad", tip:k.err||"" };
+  return { t:askOnline() ? tr("等待问答服务处理…") : tr("问答服务离线，恢复后处理"), cls:"", wait:true };
+}
+async function askLoadDocs(){
+  const idx=await (await api("/api/index?types=kdoc&v=2")).json();
+  const ids=(idx.reports||[]).filter(r=>!r.deleted).map(r=>r.id), out=[];
+  for(let i=0;i<ids.length;i+=50){
+    const b=await (await api("/api/reports?ids="+ids.slice(i,i+50).map(encodeURIComponent).join(","))).json();
+    out.push(...(b.reports||[]).filter(r=>!r.deleted && r.type==="kdoc"));
+  }
+  const at=r=>(((r.payload||{}).kdoc||{}).at)||r.updatedAt||0;
+  ASK.docs=out.sort((a,b)=>at(b)-at(a));
+}
+function askRenderKb(body){
+  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(tr("数据问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。"))+'</p>'+
+    '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button></div>';
+  if(!ASK.docs){
+    body.innerHTML=top+'<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
+    if(!ASK.docsLoading){
+      ASK.docsLoading=true;
+      askLoadDocs().catch(()=>{ ASK.docs=null; if(ASK.view==="kb") body.innerHTML=top+'<p class="ak-note">'+esc(tr("读取失败，请检查网络后重试。"))+'</p>'; })
+        .finally(()=>{ ASK.docsLoading=false; if(ASK.docs && ASK.view==="kb") askRender(); });
+    }
+    return;
+  }
+  const ups=ASK.uploading.map(u=>'<div class="ak-hrow"><span class="ak-hopen"><b>'+esc(u.name)+'</b><small>'+esc(tr("正在上传…"))+'</small></span></div>').join("");
+  const rows=ASK.docs.map(r=>{
+    const k=(r.payload||{}).kdoc||{}, s=askDocState(r), f=askDocFile(r);
+    return '<div class="ak-hrow"><button type="button" class="ak-hopen" data-docopen="'+esc(r.id)+'" title="'+esc(s.tip||tr("打开原文件"))+'"><b>'+esc(k.name||r.id)+'</b>'+
+      '<small>'+esc((f?askSize(f.size)+" · ":"")+askHM(k.at||r.updatedAt))+' · <span class="'+s.cls+'">'+esc(s.t)+'</span></small></button>'+
+      '<button type="button" class="ak-ib" data-docdel="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button></div>';
+  }).join("");
+  body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("还没有资料。"))+'</p>');
+  if(ASK.docs.some(r=>askDocState(r).wait))
+    ASK.kbPoll=setTimeout(()=>{ if(ASK.view!=="kb" || $("#askwrap").hidden) return;
+      askLoadDocs().then(()=>{ if(ASK.view==="kb") askRender(); }).catch(()=>{ ASK.kbPoll=setTimeout(()=>askRender(),8000); }); }, 4000);
+}
+async function askUpload(f){
+  if(!ASK_DOC_EXT.test(f.name)){ toast(tr("不支持这种文件：")+f.name, 4000); return; }
+  if(f.size>ASK_DOC_MAX){ toast(tr("文件超过 30MB：")+f.name, 4000); return; }
+  if(!f.size) return;
+  const id="kd-"+uid(), now=Date.now(), up={ name:f.name };
+  ASK.uploading.push(up); askRender();
+  try{
+    const r=await (await api("/api/report/"+id,{ method:"PUT", headers:{"content-type":"application/json"},
+      body:JSON.stringify({ type:"kdoc", updatedAt:now, payload:{ fields:{ itemNo:f.name.slice(0,120), po:"" },
+        kdoc:{ name:f.name, size:f.size, mime:f.type||"", at:now } } }) })).json();
+    if(r.status!=="saved") throw new Error(r.status||"save");
+    const p=await (await api("/api/photo/"+id+"/src",{ method:"PUT", body:f,
+      headers:{ "content-type":f.type||"application/octet-stream", "x-updated-at":String(now) } })).json();
+    if(p.status!=="saved") throw new Error(p.status||"upload");
+  }catch(err){
+    try{ await api("/api/report/"+id,{ method:"DELETE" }); }catch(e2){}
+    toast(tr("上传失败，请检查网络后重试：")+f.name, 4500);
+  }
+  ASK.uploading=ASK.uploading.filter(x=>x!==up);
+  ASK.docs=null; askRender();
+}
+async function askOpenDoc(id, page){
+  let r=(ASK.docs||[]).find(d=>d.id===id);
+  if(!r){ try{ r=await askGet(id); }catch(e){} }
+  if(!r || r.deleted){ toast(tr("这份资料已删除。")); return; }
+  const name=((r.payload||{}).kdoc||{}).name||"file", pdf=/\.pdf$/i.test(name);
+  const w = pdf ? window.open("","_blank") : null;
+  try{
+    const blob=await (await api("/api/photo/"+encodeURIComponent(id)+"/src",{ bigReply:true })).blob();
+    const url=URL.createObjectURL(pdf ? new Blob([blob],{ type:"application/pdf" }) : blob);
+    if(w) w.location.href=url+(page ? "#page="+page : "");
+    else { const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(()=>URL.revokeObjectURL(url), 120000);
+  }catch(e){ if(w) w.close(); toast(tr("读取失败，请检查网络后重试。")); }
+}
+function askRenderChat(body){
+  const turns=askTurns(ASK.cur);
+  ASK.sig=JSON.stringify(turns);
+  if(!turns.length){
+    body.innerHTML='<div class="ak-empty"><p>'+esc(tr("根据系统里的检验记录和知识库资料回答问题，每次提问前数据会更新到最新。例如："))+'</p>'+
+      ASK_EX.map(q=>'<button type="button" class="ak-ex" data-ex="'+esc(tr(q))+'">'+esc(tr(q))+'</button>').join("")+'</div>';
+    return;
+  }
+  const atBottom = body.scrollHeight-body.scrollTop-body.clientHeight < 60;
+  body.innerHTML=turns.map((t,i)=>{
+    let a;
+    if(t.st==="done") a='<div class="ak-a">'+askMd(t.a)+'</div>'+(askMeta(t)?'<div class="ak-meta">'+esc(askMeta(t))+'</div>':'');
+    else if(t.st==="failed") a='<div class="ak-err">'+esc(t.err||tr("回答失败。"))+
+      (i===turns.length-1?'<button type="button" class="ak-lnk" data-retry>'+esc(tr("重试"))+'</button>':'')+'</div>';
+    else a='<div class="ak-wait"><span class="ak-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ak-wt">'+esc(askWaitText(t))+'</span></div>';
+    return '<div class="ak-q">'+esc(t.q)+'</div><div>'+a+'</div>';
+  }).join("");
+  if(atBottom || ASK.jump){ body.scrollTop=body.scrollHeight; ASK.jump=false; }
+}
+function askRenderHist(body){
+  if(!ASK.list){
+    body.innerHTML='<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
+    if(!ASK.listing){
+      ASK.listing=true;
+      api("/api/index?types=ask&v=2").then(r=>r.json()).then(idx=>{
+        ASK.list=(idx.reports||[]).filter(r=>!r.deleted).sort((a,b)=>(b.updated_at||0)-(a.updated_at||0));
+      }).catch(()=>{ ASK.list=null; body.innerHTML='<p class="ak-note">'+esc(tr("读取失败，请检查网络后重试。"))+'</p>'; })
+        .finally(()=>{ ASK.listing=false; if(ASK.list && ASK.view==="hist") askRender(); });
+    }
+    return;
+  }
+  if(!ASK.list.length){ body.innerHTML='<p class="ak-note">'+esc(tr("还没有历史对话。"))+'</p>'; return; }
+  body.innerHTML='<div class="ak-hist">'+ASK.list.map(r=>
+    '<div class="ak-hrow'+(ASK.cur && ASK.cur.id===r.id?' cur':'')+'">'+
+      '<button type="button" class="ak-hopen" data-open="'+esc(r.id)+'"><b>'+esc(r.item_no||tr("（无标题）"))+'</b><small>'+esc(askHM(r.updated_at))+'</small></button>'+
+      '<button type="button" class="ak-ib" data-del="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button>'+
+    '</div>').join("")+'</div>';
+}
+function askPaintFoot(){
+  const inp=$("#akin"), hist=ASK.view==="hist";
+  const block=ASK.busy || askPending(ASK.cur) || !navigator.onLine;
+  $("#aksend").disabled = hist || block || !inp.value.trim();
+  inp.placeholder = askPending(ASK.cur) ? tr("等这一条回答完再继续提问") : tr("输入问题，按 Enter 发送");
+}
+function askGrow(){ const t=$("#akin"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,140)+"px"; }
+
+async function askGet(id){
+  try{ return await (await api("/api/report/"+encodeURIComponent(id))).json(); }
+  catch(e){ if(e && e.status===404) return null; throw e; }
+}
+async function askPut(rec, turn){
+  for(let i=0;i<3;i++){
+    const at=Math.max(Date.now(), (rec.updatedAt||0)+1);
+    const r=await (await api("/api/report/"+encodeURIComponent(rec.id),{ method:"PUT", headers:{"content-type":"application/json"},
+      body:JSON.stringify({ type:"ask", updatedAt:at, payload:rec.payload }) })).json();
+    if(r.status==="saved"){ rec.updatedAt=at; return; }
+    if(r.status==="clock_skew") throw new Error("clock_skew");
+    const cur=await askGet(rec.id);
+    if(!cur || cur.deleted) throw new Error("gone");
+    const ts=askTurns(cur), k=ts.findIndex(t=>t.id===turn.id);
+    if(k>=0) ts[k]=turn; else ts.push(turn);
+    cur.payload.ask=Object.assign(cur.payload.ask||{}, { turns:ts });
+    rec.payload=cur.payload; rec.updatedAt=cur.updatedAt;
+  }
+  throw new Error("stale");
+}
+async function askSend(q, retry){
+  q=String(q||"").trim();
+  if(!q || ASK.busy || askPending(ASK.cur)) return;
+  ASK.busy=true; askPaintFoot();
+  try{
+    let rec=ASK.cur && ASK.cur.id ? await askGet(ASK.cur.id) : null;
+    if(rec && rec.deleted) rec=null;
+    let turn;
+    if(retry && rec && askLast(rec) && askLast(rec).st==="failed"){
+      turn=Object.assign(askLast(rec), { st:"queued", at:Date.now(), err:"", t0:0, t1:0, model:askModel() });
+    }else{
+      if(!rec) rec={ id:"ask-"+uid(), type:"ask", updatedAt:0, payload:{ fields:{ itemNo:q.replace(/\s+/g," ").slice(0,60), po:"" }, ask:{ turns:[] } } };
+      turn={ id:uid(), q, at:Date.now(), st:"queued", model:askModel() };
+      rec.payload.ask=rec.payload.ask||{}; rec.payload.ask.turns=askTurns(rec).concat([turn]);
+    }
+    await askPut(rec, turn);
+    ASK.cur=rec; ASK.list=null; ASK.jump=true;
+    if(!retry){ $("#akin").value=""; askGrow(); }
+  }catch(e){
+    toast(e && e.message==="clock_skew" ? tr("本机时间不准，提问没有发出去。请校准设备时间后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
+  }
+  ASK.busy=false;
+  askRender(); askPollStart();
+}
+function askPollStart(){
+  clearTimeout(ASK.poll); clearInterval(ASK.tick);
+  if($("#askwrap").hidden || !askPending(ASK.cur)) return;
+  ASK.tick=setInterval(()=>{ const t=askLast(ASK.cur), el=$("#akbody .ak-wt:last-of-type");
+    if(t && el && ASK.view==="chat") el.textContent=askWaitText(t); }, 1000);
+  ASK.poll=setTimeout(async()=>{
+    const id=ASK.cur && ASK.cur.id;
+    try{
+      const r=await askGet(id);
+      if(ASK.cur && r && r.id===ASK.cur.id){
+        if(r.deleted){ ASK.cur=null; ASK.list=null; askRender(); return; }
+        ASK.cur=r;
+        if(ASK.view==="chat" && JSON.stringify(askTurns(r))!==ASK.sig) askRender();
+      }
+    }catch(e){}
+    if(Date.now()-ASK.beatAt>30e3) askBeat();
+    askPollStart();
+  }, 2500);
+}
+async function askOpenRec(id){
+  const m=(await metaAll()).find(x=>x.id===id);
+  if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
+  const t=m.type||"fqc";
+  if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
+  if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
+  if(innerWidth<=720) askClose();
+  history.replaceState(null,"","#/"+t);
+  await enterModule(t,id);
+}
+async function askOpen(){
+  if(!isAdmin()) return;
+  const w=$("#askwrap");
+  if(!$("#akx").firstChild){
+    $("#akhist").innerHTML=sideSvg("hist"); $("#aknew").innerHTML=sideSvg("plus"); $("#akkb").innerHTML=sideSvg("book");
+    $("#akx").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+    $("#aksend").innerHTML=sideSvg("send");
+  }
+  w.hidden=false;
+  askRender(); askPaintStatus(); askBeat(); askPollStart();
+  if(matchMedia("(hover:hover)").matches) $("#akin").focus();
+}
+function askClose(){
+  $("#askwrap").hidden=true;
+  clearTimeout(ASK.poll); clearInterval(ASK.tick); clearTimeout(ASK.kbPoll);
+}
+$("#akx").addEventListener("click",askClose);
+$("#aknew").addEventListener("click",()=>{ ASK.cur=null; ASK.view="chat"; askRender(); $("#akin").focus(); });
+$("#akhist").addEventListener("click",()=>{ ASK.view = ASK.view==="hist" ? "chat" : "hist"; if(ASK.view==="hist") ASK.list=null; askRender(); });
+$("#akkb").addEventListener("click",()=>{ ASK.view = ASK.view==="kb" ? "chat" : "kb"; if(ASK.view==="kb") ASK.docs=null; askRender(); });
+$("#akfile").addEventListener("change",async e=>{
+  const files=[...e.target.files]; e.target.value="";
+  for(const f of files) await askUpload(f); 
+});
+$("#aksend").addEventListener("click",()=>askSend($("#akin").value));
+$("#akmodel").addEventListener("change",e=>{ try{ localStorage.setItem(ASK_MODEL_KEY, e.target.value); }catch(err){} });
+$("#akin").addEventListener("input",()=>{ askGrow(); askPaintFoot(); });
+$("#akin").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); askSend($("#akin").value); }
+});
+$("#akbody").addEventListener("click",async e=>{
+  const ex=e.target.closest("[data-ex]");
+  if(ex){ $("#akin").value=ex.dataset.ex; askGrow(); askPaintFoot(); $("#akin").focus(); return; }
+  if(e.target.closest("[data-retry]")){ const t=askLast(ASK.cur); if(t) askSend(t.q, true); return; }
+  const a=e.target.closest("a[data-rec]");
+  if(a){ askOpenRec(a.dataset.rec); return; }
+  const dl=e.target.closest("a[data-doc]");
+  if(dl){ askOpenDoc(dl.dataset.doc, dl.dataset.page); return; }
+  if(e.target.closest("[data-up]")){ $("#akfile").click(); return; }
+  const dop=e.target.closest("[data-docopen]");
+  if(dop){ askOpenDoc(dop.dataset.docopen); return; }
+  const ddel=e.target.closest("[data-docdel]");
+  if(ddel){
+    if(!confirm(tr("确定删除这份资料？删除后数据问答不再依据它，且不可恢复。"))) return;
+    try{ await api("/api/report/"+encodeURIComponent(ddel.dataset.docdel),{ method:"DELETE" }); }
+    catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
+    ASK.docs=(ASK.docs||[]).filter(r=>r.id!==ddel.dataset.docdel);
+    askRender(); return;
+  }
+  const op=e.target.closest("[data-open]");
+  if(op){
+    try{ const r=await askGet(op.dataset.open); if(!r || r.deleted){ ASK.list=null; askRender(); return; }
+         ASK.cur=r; ASK.view="chat"; ASK.jump=true; askRender(); askPollStart(); }
+    catch(err){ toast(tr("读取失败，请检查网络后重试。")); }
+    return;
+  }
+  const del=e.target.closest("[data-del]");
+  if(del){
+    if(!confirm(tr("确定删除这段对话？删除后不可恢复。"))) return;
+    try{ await api("/api/report/"+encodeURIComponent(del.dataset.del),{ method:"DELETE" }); }
+    catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
+    if(ASK.cur && ASK.cur.id===del.dataset.del) ASK.cur=null;
+    ASK.list=(ASK.list||[]).filter(r=>r.id!==del.dataset.del);
+    askRender();
+  }
+});
+$("#akbody").addEventListener("keydown",e=>{
+  const a=e.target.closest && e.target.closest("a[data-rec],a[data-doc]");
+  if(a && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); a.dataset.rec ? askOpenRec(a.dataset.rec) : askOpenDoc(a.dataset.doc, a.dataset.page); }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && !$("#askwrap").hidden && $("#acctwrap").hidden && $("#ntcwrap").hidden) askClose();
+});
+window.addEventListener("online",()=>{ if(!$("#askwrap").hidden){ askPaintStatus(); askPaintFoot(); } });
+window.addEventListener("offline",()=>{ if(!$("#askwrap").hidden){ askPaintStatus(); askPaintFoot(); } });
 $("#ntcadd").addEventListener("click",async()=>{
   if(!isAdmin()) return;
   const ta=$("#ntctext"), text=(ta.value||"").trim();
@@ -11068,6 +11547,13 @@ const SIDE_IC={
   doc:'<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5A.5.5 0 0 1 6.5 20V4a.5.5 0 0 1 .5-.5Z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>',
   warn:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',
   ok:'<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.5 2.5 5-5.2"/>',
+  ask:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+  hist:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5V8h3.5"/><path d="M12 8v4.3l2.8 1.7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  send:'<path d="M12 19V5.5M6 11l6-6 6 6"/>',
+  trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5a1 1 0 0 0 1 .9h6.4a1 1 0 0 0 1-.9L17 7"/>',
+  book:'<path d="M5 5.5A2 2 0 0 1 7 3.5h11.5V17H7a2 2 0 0 0-2 2z"/><path d="M5 19a2 2 0 0 0 2 2h11.5v-4"/><path d="M9 8h6M9 11h4"/>',
+  up:'<path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/>',
   clip:'<rect x="5.5" y="4.5" width="13" height="16.5" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M8.8 10h6.4M8.8 13.5h6.4M8.8 17h4"/>',
   tri:'<path d="M12 3.8 21.2 19.6H2.8L12 3.8Z"/><path d="M12 9.8v4.6M12 17.1v.2"/>',
   gauge:'<circle cx="12" cy="12" r="8.5"/><path d="M6.4 13.4h1.3M16.3 13.4h1.3M8 8.4l.9.9M16 8.4l-.9.9M12 6.6v1.3"/><path d="m12 13.4 3-3.4"/><circle cx="12" cy="13.4" r="1.1"/><path d="M9.6 17h4.8"/>'
@@ -11095,6 +11581,7 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
+    (isAdmin() ? sideItem("ask", sideSvg("ask"), "数据问答") : "")+
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
@@ -11367,6 +11854,7 @@ $("#sidenav").addEventListener("click",e=>{
   }
   sideOpen(false);
   if(k==="notice"){ $("#ntcbtn").click(); return; }
+  if(k==="ask"){ askOpen(); return; }
   if(k==="logout"){ $("#logout").click(); return; }
   if(k==="pw"){ acctOpen("pw"); return; }
   if(k==="users"){ acctOpen("users"); return; }
@@ -12652,6 +13140,59 @@ async function labLoad(id){
 }
 
 const I18N_ID={
+  "数据问答": "Tanya data",
+  "历史对话": "Riwayat percakapan",
+  "新对话": "Percakapan baru",
+  "发送": "Kirim",
+  "模型": "Model",
+  "输入问题，按 Enter 发送": "Ketik pertanyaan, tekan Enter untuk mengirim",
+  "等这一条回答完再继续提问": "Tunggu jawaban ini selesai sebelum bertanya lagi",
+  "未联网，无法提问": "Tidak ada koneksi, tidak bisa bertanya",
+  "问答服务尚未安装": "Layanan tanya data belum terpasang",
+  "问答服务在线": "Layanan tanya data aktif",
+  "问答服务离线": "Layanan tanya data tidak aktif",
+  "问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。": "Layanan tanya data berjalan di komputer yang sama dengan layanan gambar struktur. Saat tidak aktif, pertanyaan tetap bisa dikirim dan akan dijawab otomatis setelah layanan aktif kembali.",
+  "正在查询数据…": "Sedang mencari data…",
+  "秒": "detik",
+  "已提交，等待问答服务处理…": "Terkirim, menunggu diproses…",
+  "问答服务离线，恢复后自动回答。": "Layanan tidak aktif, pertanyaan akan dijawab otomatis setelah aktif kembali.",
+  "用时": "Waktu",
+  "数据截至": "Data per",
+  "根据系统里的检验记录和知识库资料回答问题，每次提问前数据会更新到最新。例如：": "Menjawab pertanyaan berdasarkan catatan inspeksi di sistem dan dokumen di basis pengetahuan. Data diperbarui setiap kali bertanya. Contoh:",
+  "10899 这个布用在哪些床垫上？": "Kain 10899 dipakai di kasur apa saja?",
+  "上个月来料检验哪个供应商不合格批次最多？": "Pemasok mana yang paling banyak batch NG di inspeksi bahan masuk bulan lalu?",
+  "本月成品检验的不合格项主要是哪些？": "Apa saja item NG utama di inspeksi produk jadi bulan ini?",
+  "今天装柜检验了几个柜？": "Berapa kontainer yang diinspeksi hari ini?",
+  "回答失败。": "Gagal menjawab.",
+  "重试": "Coba lagi",
+  "正在读取…": "Sedang memuat…",
+  "读取失败，请检查网络后重试。": "Gagal memuat, periksa koneksi lalu coba lagi.",
+  "还没有历史对话。": "Belum ada riwayat percakapan.",
+  "（无标题）": "(Tanpa judul)",
+  "本机时间不准，提问没有发出去。请校准设备时间后重试。": "Jam perangkat tidak tepat, pertanyaan tidak terkirim. Sesuaikan jam perangkat lalu coba lagi.",
+  "提问没有发出去，请检查网络后重试。": "Pertanyaan tidak terkirim, periksa koneksi lalu coba lagi.",
+  "本机还没有这条记录，请先同步后再打开。": "Catatan ini belum ada di perangkat ini. Sinkronkan dulu, lalu buka lagi.",
+  "这条记录不能在这里打开。": "Catatan ini tidak bisa dibuka di sini.",
+  "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",
+  "删除失败，请检查网络后重试。": "Gagal menghapus, periksa koneksi lalu coba lagi.",
+  "知识库资料": "Dokumen basis pengetahuan",
+  "数据问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "Tanya data hanya berdasarkan data inspeksi di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
+  "上传资料": "Unggah dokumen",
+  "正在上传…": "Sedang mengunggah…",
+  "打开原文件": "Buka file asli",
+  "已就绪": "Siap",
+  "段": "bagian",
+  "没有可检索的文字（可能是扫描件）": "Tidak ada teks yang bisa dicari (mungkin hasil pindaian)",
+  "读取失败": "Gagal dibaca",
+  "等待问答服务处理…": "Menunggu diproses layanan tanya data…",
+  "问答服务离线，恢复后处理": "Layanan tanya data tidak aktif, akan diproses setelah aktif kembali",
+  "文件没有传完整，请删除后重新上传": "File tidak terunggah lengkap, hapus lalu unggah ulang",
+  "还没有资料。": "Belum ada dokumen.",
+  "不支持这种文件：": "Jenis file tidak didukung: ",
+  "文件超过 30MB：": "File lebih dari 30MB: ",
+  "上传失败，请检查网络后重试：": "Gagal mengunggah, periksa koneksi lalu coba lagi: ",
+  "这份资料已删除。": "Dokumen ini sudah dihapus.",
+  "确定删除这份资料？删除后数据问答不再依据它，且不可恢复。": "Hapus dokumen ini? Tanya data tidak akan memakainya lagi, dan tidak bisa dikembalikan.",
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
   "设置密码": "Buat kata sandi",

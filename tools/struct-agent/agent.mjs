@@ -31,6 +31,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { quotaUntil } from "./quota.mjs";
+import { makeQa, QA_VERSION } from "./qa.mjs";
 
 const VERSION = "2026-10-27";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -135,7 +136,10 @@ async function beat(force) {
     method: "PUT", headers: { "content-type": "application/json" },
     body: JSON.stringify({ type: "structagent", updatedAt: Date.now(), payload: {
       fields: { itemNo: "画图服务" },
-      structagent: { at: Date.now(), host: os.hostname(), busy, hold, version: VERSION, beatSec: cfg.beatSec } } }),
+      /* qa：问答服务的版本，页面据此判断这台电脑的服务装没装问答（老版本没有这个字段）；
+         qaModels：问答能选的模型，只有编号和名字（qa.mjs 的 modelList），页面的下拉框照这个画 */
+      structagent: { at: Date.now(), host: os.hostname(), busy, hold, version: VERSION, beatSec: cfg.beatSec,
+                     qa: QA_VERSION, qaModels: qa.modelList() } } }),
   });
 }
 
@@ -715,6 +719,13 @@ async function serveOnce() {
 /* ── 入口 ─────────────────────────────────────────────────────────── */
 const argv = process.argv.slice(2);
 const flag = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
+/* 数据问答（qa.mjs）：跟画图共用密钥、Claude 登录和日志 */
+const qa = makeQa({ cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, quotaUntil, readJson, configFile: CONFIG_FILE });
+if (argv.includes("--qa")) {
+  /* 本机直接问一句，不经过系统里的问答记录（排查用）：node agent.mjs --qa "问题" [--model 模型编号] */
+  console.log(JSON.stringify(await qa.askLocal(flag("--qa") || "", flag("--model") || ""), null, 2));
+  process.exit(0);
+}
 if (argv.includes("--local")) {
   const xlsx = flag("--local");
   const job = { id: "local-" + Date.now(), srcName: path.basename(xlsx), sheet: flag("--sheet") || "",
@@ -731,6 +742,8 @@ if (argv.includes("--local")) {
   }
   log("画图服务启动", VERSION, "→", cfg.server);
   const once = argv.includes("--once");
+  /* 问答自己一个循环（每几秒问一次），跟画图互不等：画一张图要几分钟，问答不能排在后面 */
+  if (!once) qa.loop();
   for (;;) {
     let didWork = false;
     try { didWork = await serveOnce(); }

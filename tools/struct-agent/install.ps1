@@ -22,6 +22,10 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
 
 Copy-Item (Join-Path $PSScriptRoot "agent.mjs") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "quota.mjs") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "qa.mjs") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "qa-mcp.mjs") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "qa-guide.md") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "kb_extract.py") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "cairosvg.py") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "fix_xlsx.py") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "set-claude-token.mjs") $app -Force
