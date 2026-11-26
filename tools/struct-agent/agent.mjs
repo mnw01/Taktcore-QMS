@@ -451,7 +451,36 @@ function readResult(dir, job, r, mins) {
   }
   const confirm = (Array.isArray(res.confirm) ? res.confirm : []).concat(missing.length ? ["未生成的语言：" + missing.join("、")] : []);
   return { ok: true, files, missing, code: res.code || "", short: res.short || files[0].short, sheet: res.sheet || job.sheet || "",
-           construction: res.construction || "", confirm, mins, cost };
+           construction: res.construction || "", name: productName(dir, res.sheet || job.sheet), confirm, mins, cost };
+}
+/* 产品名称（记录表要显示，用户 2026-11-26）：parse_sheet.py 从工艺单表头读出的品名，在 raw/<表名>.raw.json 的
+   header.name（例「N-M01121北美禅逸海绵床垫12寸」）。读不到退回中文 spec 的 product_type（Claude 填的，一般同一个）。 */
+function productName(dir, sheet) {
+  const pick = (d, ext) => { try { return fs.readdirSync(path.join(dir, d)).filter((f) => f.endsWith(ext)); } catch (_) { return []; } };
+  const raws = pick("raw", ".raw.json");
+  const raw = raws.find((f) => sheet && f === sheet + ".raw.json") || (raws.length === 1 ? raws[0] : "");
+  const h = raw && readJson(path.join(dir, "raw", raw));
+  const n = h && h.header && h.header.name;
+  if (n) return String(n).trim();
+  const zh = pick("spec", "_zh.json")[0];
+  const s = zh && readJson(path.join(dir, "spec", zh));
+  return String((s && s.product_type) || "").trim();
+}
+/* 加产品名称之前画好的任务：本机工作目录还在的，补上名称，只做一次 */
+async function backfillNamesOnce() {
+  const flag = path.join(HOME, "names-2026-11-26");
+  if (fs.existsSync(flag)) return;
+  let n = 0;
+  for (const j of await getRecs("structjob")) {
+    const sj = (j.payload || {}).structjob || {};
+    if (sj.name || !["review", "published"].includes(sj.status)) continue;
+    const name = productName(path.join(HOME, "jobs", j.id), sj.sheet);
+    if (!name) continue;
+    await patchJob(j.id, (p) => { if (!p.structjob.name) p.structjob.name = name; });
+    n++;
+  }
+  log("补产品名称：", n, "条");
+  fs.writeFileSync(flag, new Date().toISOString());
 }
 /* 画完了、但没传上去（断网、重启）：图还在工作目录里，读出来接着传，不重画。
    startedAt 之后写的才算 —— 重画时 prepDir 会清空目录，这里再按时间防一道。没有 claude-output.json = claude 没跑完 */
@@ -527,6 +556,7 @@ async function deliver(id, out, startedAt) {
     Object.assign(p.structjob, {
       status: out.ok ? "review" : "failed", doneAt: Date.now(), model,
       short: out.short || "", sheet: out.sheet || p.structjob.sheet || "", construction: out.construction || "",
+      name: out.name || p.structjob.name || "",
       confirm: out.confirm || [], error: out.ok ? "" : out.error, mins: out.mins, redoNote: p.structjob.redoNote || "",
     });
   });
@@ -561,6 +591,7 @@ async function recoverRunning() {
 async function serveOnce() {
   await recoverRunning();
   await requeueOnce();
+  await backfillNamesOnce();
   /* 暂停中：只发心跳，不领任务。额度那种到点解除；脚本那种每轮重查 */
   if (hold && hold.kind === "quota") {
     if (Date.now() >= hold.until) await releaseQuota("额度暂停到点，继续");
