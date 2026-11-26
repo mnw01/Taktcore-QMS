@@ -6683,7 +6683,7 @@ $("#del").addEventListener("click",async()=>{
   await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(mine[0].id); }
-  else { resetToBlank(); await dbPut(R); await refreshList(); }
+  else { fqcNone(); await refreshList(); }   /* 删的是最后一份：不再补一份空白 */
   /* 留在记录表上删的话得把表重画，不然删掉那行还杵在那儿，要刷新页面才没。
      来料/制程/装柜三个板块本来就有这一行，成品漏了。 */
   if(!$("#frec").hidden) await frecRender();
@@ -6998,6 +6998,7 @@ function wireBatchHover(sel){
 wireBatchHover("#lrec-table");
 
 function fqcShow(view){
+  if(view==="form" && isGhost(R)) return;   /* 还没有可打开的报告（见 GHOST） */
   if(view==="form") REC_SEEN.fqc=true;
   $(".wrap").hidden = view!=="form";
   $("#frec").hidden = view!=="rec";
@@ -7905,6 +7906,11 @@ $("#ilockbtn").addEventListener("click",async()=>{
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
 });
+/* 本机一条来料批次都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
+function iqcNone(){
+  IR=ghost(iqcBlank());
+  iqcPaintAll(); iqcShow("rec");
+}
 async function iqcLoad(id){
   const rec=await dbGet(id);
   IR = rec || iqcBlank();
@@ -7918,6 +7924,7 @@ async function enterIqc(recordId){
   $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#iqc").hidden=false;
   /* 落在哪一屏必须在**第一个 await 之前**就定下来（见 enterModule 的注释）：
      先显示录入页、等数据读完再切到记录表，用户会看见录入页闪一下。 */
+  if(recordId) unghost(IR);
   irecShow(!recordId);
   document.title=tr("荣升家居 · 来料检验");
   iqcBuildItems();
@@ -7929,11 +7936,9 @@ async function enterIqc(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="iqc")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await iqcLoad(mine[0].id);
-      /* 空库时新建的这条空白批次，是在上面 irecShow() 渲染完列表之后才落库的，
-         补渲染一次让它出现在列表里 */
-      else { IR=iqcBlank(); iqcPaintAll(); await dbPut(IR); await irecRender(); }
+      else iqcNone();
     }
-  }catch(e){ IR=iqcBlank(); iqcPaintAll(); }
+  }catch(e){ iqcNone(); }
   paintSync(); scheduleSync(300);
 }
 
@@ -7966,7 +7971,7 @@ $("#idel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await iqcLoad(mine[0].id);
-  else { IR=iqcBlank(); iqcPaintAll(); await dbPut(IR); }
+  else iqcNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#irec").hidden) await irecRender();
   toast(tr("已删除"));
 });
@@ -8115,6 +8120,7 @@ $("#iqitems").addEventListener("click",e=>{
    布尔值不够表达"当前在哪个屏"，改成认屏名的 iqcShow()，irecShow() 留着当
    薄包装，enterIqc()/+新批次/preRoute() 等一堆已有调用点不用跟着改。 */
 function iqcShow(view){
+  if(view==="entry" && isGhost(IR)) return;   /* 还没有可打开的批次（见 GHOST） */
   if(view==="entry") REC_SEEN.iqc=true;
   $("#iqcv").hidden = view!=="entry";
   $("#irec").hidden = view!=="rec";
@@ -9301,6 +9307,7 @@ async function ipqcLoad(id){
   ipqcPaintAll();
 }
 function ipqcShow(view){
+  if(view==="entry" && isGhost(PR)) return;   /* 还没有可打开的记录（见 GHOST） */
   if(view==="entry") REC_SEEN.ipqc=true;
   $("#ipqcv").hidden = view!=="entry";
   $("#iprec").hidden = view!=="rec";
@@ -9315,10 +9322,16 @@ function ipqcShow(view){
   if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
 }
+/* 本机一条制程记录都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
+function ipqcNone(){
+  PR=ghost(ipqcBlank());
+  ipqcPaintAll(); ipqcShow("rec");
+}
 async function enterIpqc(recordId){
   CURRENT="ipqc";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=true; $("#ipqc").hidden=false;
+  if(recordId) unghost(PR);
   ipqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 制程检验");
   ipqcFillFilters();
@@ -9329,9 +9342,9 @@ async function enterIpqc(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="ipqc")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await ipqcLoad(mine[0].id);
-      else { PR=ipqcBlank(); ipqcPaintAll(); await dbPut(PR); await iprecRender(); }
+      else ipqcNone();
     }
-  }catch(e){ PR=ipqcBlank(); ipqcPaintAll(); }
+  }catch(e){ ipqcNone(); }
   if(!$("#iprec").hidden) await iprecRender();
   paintSync(); scheduleSync(300);
 }
@@ -9367,7 +9380,7 @@ $("#pdel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ipqcLoad(mine[0].id);
-  else { PR=ipqcBlank(); ipqcPaintAll(); await dbPut(PR); }
+  else ipqcNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#iprec").hidden) await iprecRender();
   toast(tr("已删除"));
 });
@@ -10113,20 +10126,12 @@ function oqcHydrate(id){
   if(!SYNC.enabled || !id) return;
   hydratePhotos(id);
 }
-/* 本机一条柜都没有时**不再自动建空柜**（用户 2026-11-26）。原来进装柜检验发现本地
-   没有柜，就当场建一条存库，它照常同步上去 —— 「+ 新柜」11-16 起只给管理员，可 QC
-   换手机、清过浏览器数据、或刚登录第一轮同步还没拉完就点进来，照样冒出空柜
-   （11-23 以来 5 条，pssstbatam、rufinuspandy、rinioktavi21）。现在只给一份**不入库**的空白
-   放在 OR 里垫着（别的代码默认 OR 有值），停在记录表；同步拉到柜之后记录表自己会重画，
-   点一行走 oqcLoad 就换成真记录。OQ_NONE 为真时不让切到录入页 —— 不然在垫着的那份
-   上一输入，oqcSave 又把它存成新柜了。 */
-let OQ_NONE=false;
+/* 本机一条柜都没有：垫一份不入库的空白，停在记录表（见 GHOST）。 */
 function oqcNone(){
-  OR=oqcBlank(); OQ_NONE=true;
+  OR=ghost(oqcBlank());
   oqcPaintAll(); oqcShow("rec");
 }
 async function oqcLoad(id, skipPhotos){
-  OQ_NONE=false;
   const rec=await dbGet(id);
   Object.keys(OQ_URLS).forEach(k=>oqSetURL(k,null));
   OR=oqcNorm(rec||oqcBlank());
@@ -10136,6 +10141,7 @@ async function oqcLoad(id, skipPhotos){
   if(!skipPhotos) oqcHydrate(id);
 }
 function oqcShow(view){
+  if(view==="entry" && isGhost(OR)) return;   /* 还没有可打开的柜（见 GHOST） */
   if(view==="entry") REC_SEEN.oqc=true;
   $("#oqcv").hidden = view!=="entry";
   $("#orec").hidden = view!=="rec";
@@ -10160,6 +10166,7 @@ async function enterOqc(recordId){
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#oqc").hidden=false;
   /* 落地屏在第一个 await 之前定，不然录入页会闪一下（见 enterModule 的注释） */
+  if(recordId) unghost(OR);
   oqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 装柜检验");
   await pmLoad();                          /* 货物明细的型号 / 类型建议要用 */
@@ -10219,7 +10226,7 @@ $("#onew").addEventListener("click",async()=>{
      炸掉的是同一个形状：上一条要是没日期，空值就传下去，而空日期的记录在
      记录表里筛不出来（"" >= from 恒为 false）。制程实测攒到过 22 条，装柜
      只是记录少（5 条）还没显出来。 */
-  OR=oqcBlank(); OQ_NONE=false;
+  OR=oqcBlank();
   oqcPaintAll(); await dbPut(OR);
   oqcShow("entry");
   toast(tr("新柜已建"));
@@ -10521,10 +10528,7 @@ async function orecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="orec-open" data-orpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#orecbtn").addEventListener("click",()=>{
-  if(!$("#orec").hidden && OQ_NONE) return;   /* 本机还没有柜（见 oqcNone），没有可打开的 */
-  oqcShow($("#orec").hidden?"rec":"entry");
-});
+$("#orecbtn").addEventListener("click",()=>oqcShow($("#orec").hidden?"rec":"entry"));
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));
 
 /* ── 数据分析 ──────────────────────────────────────────────────────────
@@ -10924,6 +10928,23 @@ $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); window.print(); });
    删不了记录，手滑点两下「+ 新记录」建出来的空壳子必须自己消失，不然记录表
    里会一直挂着。当前打开的那条永远不清，所以正在填的不会被端走。 */
 const BLANK_TTL = 60*60*1000;
+
+/* 「垫底」空白：本机一条记录都没有时，各板块不再建一条空记录存库（用户 2026-11-26）。
+   原来进板块发现本地没有记录，就当场建一条空白并 dbPut，它照常同步上服务器、记在当时
+   登录的人名下 —— 换手机、清过数据、刚登录第一轮同步还没拉完就点进来，都会冒一条，
+   11-21 以来六个板块 25 条，全靠管理员设备的 cleanupBlanks 一小时后再删。装柜最显眼：
+   「+ 新柜」只给管理员，QC 名下却冒出空柜。
+   现在只做一份**不入库**的空白放在 R / IR / PR / OR / FT / LR 里垫着（别的代码默认它们有值），
+   停在记录表。用 WeakSet 认：换成真记录（load / +新建）时变量指向别的对象，自然就不是了，
+   不用到处清标记。各板块的 xxxShow 遇到垫底的那份不进录入页 —— 不然在它上面一输入，
+   save 又把它存成一条新记录。 */
+const GHOST = new WeakSet();
+const ghost = rec => { GHOST.add(rec); return rec; };
+const isGhost = rec => !!rec && GHOST.has(rec);
+/* 带着 id 进板块（首页「最近的报告」、切回原来那一屏）：那条马上就要读进来，先把垫底的
+   那份摘掉标记，不然 enterXxx 开头那句「先切到录入页、免得闪」会被 xxxShow 挡掉，
+   读完了还停在记录表。读失败时 catch 里会重新垫一份。 */
+const unghost = rec => { if(rec) GHOST.delete(rec); };
 
 function isBlankReport(rec){
   if(!rec) return false;
@@ -11616,6 +11637,7 @@ async function ftLoad(id, skipPhotos){
 }
 
 function ftShow(view){
+  if(view==="entry" && isGhost(FT)) return;   /* 还没有可打开的记录（见 GHOST） */
   if(view==="entry") REC_SEEN.cfr1633=true;
   $("#ftentryv").hidden = view!=="entry";
   $("#ftrec").hidden = view!=="rec";
@@ -11835,11 +11857,17 @@ $("#ftd-clear").addEventListener("click",()=>{
   ftdashRender();
 });
 
+/* 本机一条阻燃记录都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
+function ftNone(){
+  FT=ghost(ftBlank());
+  ftPaintAll(); ftShow("rec");
+}
 async function enterCfr1633(recordId){
   CURRENT="cfr1633";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true;
   $("#cfr1633").hidden=false;
+  if(recordId) unghost(FT);
   ftShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 16 CFR 1633 阻燃检验");
   await pmLoad();                          /* SKU 建议要用产品基础资料 */
@@ -11849,9 +11877,9 @@ async function enterCfr1633(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await ftLoad(mine[0].id);
-      else { FT=ftBlank(); ftPaintAll(); await dbPut(FT); await ftrecRender(); }
+      else ftNone();
     }
-  }catch(e){ FT=ftBlank(); ftPaintAll(); }
+  }catch(e){ ftNone(); }
   if(!$("#ftrec").hidden) await ftrecRender();
   paintSync(); scheduleSync(300);
 }
@@ -11875,7 +11903,7 @@ $("#ftdel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ftLoad(mine[0].id);
-  else { FT=ftBlank(); ftPaintAll(); await dbPut(FT); }
+  else ftNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#ftrec").hidden) await ftrecRender();
   toast(tr("已删除"));
 });
@@ -13241,6 +13269,11 @@ function resetToBlank(){
   Object.keys(urls).forEach(k=>setURL(k,null));
   R=blank(); paintAll();
 }
+/* 本机这个板块一份报告都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
+function fqcNone(){
+  resetToBlank(); ghost(R);
+  frecShow(true);
+}
 function renderCards(rows){
   const host=$("#modcards"); host.innerHTML="";
   /* QC 只同步进过的板块，没进过的本地压根没数据。这时候显示「0 份记录」
@@ -13994,6 +14027,7 @@ async function enterModule(id,reportId){
      This has to run BEFORE the first await: deciding the view after the record
      loads means the form paints first and visibly flashes before the list
      replaces it. */
+  if(reportId) unghost(R);
   frecShow(!reportId);
   await pmLoad();                          /* 品名建议要用产品基础资料 */
   try{
@@ -14002,9 +14036,9 @@ async function enterModule(id,reportId){
     if(mine.length){ await load(mine[0].id); }
     /* the blank made for an empty database lands after the list above already
        rendered, so re-render to include it */
-    else { resetToBlank(); await dbPut(R); await refreshList(); await frecRender(); }
+    else fqcNone();
     scheduleSync(300);
-  }catch(e){ resetToBlank(); }
+  }catch(e){ fqcNone(); }
 }
 /* 切到别的板块再回来，停在原来那一屏（用户 2026-11-26：看明细 / 看图时点到别的板块，
    回来又是记录表，要重新点进去）。离开时记下每个板块停在哪：
@@ -17447,6 +17481,12 @@ function i18nFillDomain(){
 }
 
 /* ── screen entry / exit ──────────────────────────────────────────── */
+/* 本机一批实验室记录都没有：垫一份不入库的空白（见 GHOST）。落哪一屏由调用方定 ——
+   实验室的记录表要 labOpenSheet() 读一遍库才画得出来，不是 labShow 一句的事。 */
+function labNone(){
+  LR=ghost(labBlank());
+  labPaintAll();
+}
 async function enterLab(recordId){
   CURRENT="lab";
   $("#home").hidden=true; $("#mod").hidden=true; $("#iqc").hidden=true;
@@ -17457,6 +17497,7 @@ async function enterLab(recordId){
      Switched here, before the first await: labOpenSheet() below can only run
      once LR is loaded (it seeds 批号 from it), and leaving the view on "entry"
      until then makes the entry grid paint and visibly flash first. */
+  if(recordId) unghost(LR);
   labShow(recordId ? "entry" : "sheet");
   document.title=tr("荣升家居 · 实验室");
   await loadLabStd();
@@ -17467,10 +17508,10 @@ async function enterLab(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="lab")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await labLoad(mine[0].id);
-      else { LR=labBlank(); labPaintAll(); await dbPut(LR); await labRefreshList(); }
+      else labNone();
     }
-  }catch(e){ LR=labBlank(); labPaintAll(); }
-  if(!recordId) await labOpenSheet();
+  }catch(e){ labNone(); }
+  if(!recordId || isGhost(LR)) await labOpenSheet();
   paintSync(); scheduleSync(300);
 }
 
@@ -17494,8 +17535,10 @@ $("#lnew").addEventListener("click",async()=>{
      同一天之内才带 ymd 和 seq：ymd 可能被人手动改过（海绵前一天裁、第二天测，
      默认是昨天但不总是对），带过去省得每条都改一遍；seq 顺次 +1。
      线别跟日期无关，一直带。 */
-  const sameDay = !!(LR && LR.fields.testDate === today());
-  const keep = LR ? {ymd:LR.lab.ymd, line:LR.lab.line, seq:LR.lab.seq} : null;
+  /* 垫底的那份（见 GHOST）不是真的上一批，不从它带批号 */
+  const prev = isGhost(LR) ? null : LR;
+  const sameDay = !!(prev && prev.fields.testDate === today());
+  const keep = prev ? {ymd:prev.lab.ymd, line:prev.lab.line, seq:prev.lab.seq} : null;
   LR=labBlank();
   if(keep){
     LR.lab.line=keep.line;
@@ -17515,7 +17558,7 @@ $("#ldel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await labLoad(mine[0].id);
-  else { LR=labBlank(); labPaintAll(); await dbPut(LR); }
+  else labNone();   /* 删的是最后一批：不再补一批空白 */
   await labRefreshList();
   /* 在哪删就留在哪 —— 原来无条件 labShow("entry")，从记录表点删除会被踢进
      录入页，跟另外四个板块都不一样。
@@ -17523,6 +17566,7 @@ $("#ldel").addEventListener("click",async()=>{
      不重读画出来的还是含被删那条的旧数据。品号下拉一并重建。跟同步里
      labChanged 那段是同一套动作。 */
   if(!$("#lsheetv").hidden) await labSheetLoad();
+  else if(isGhost(LR)) await labOpenSheet();   /* 删光了，没有可留的录入页 */
   else labShow("entry");
   toast(tr("已删除"));
 });
@@ -17791,6 +17835,7 @@ function labShow(view){
   /* the standards table edits LAB_STD in place, so leaving it by ANY route —
      the 保存 button, another toolbar button, or clicking 标准表 again — has to
      persist. Hanging the save off the button alone lost edits. */
+  if(view==="entry" && isGhost(LR)) return;   /* 还没有可打开的批次（见 GHOST） */
   if(LAB_VIEW==="std" && view!=="std") saveLabStd();
   if(view==="entry") REC_SEEN.lab=true;
   LAB_VIEW=view;

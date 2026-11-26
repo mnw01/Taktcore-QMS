@@ -5028,7 +5028,7 @@ $("#del").addEventListener("click",async()=>{
   await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(mine[0].id); }
-  else { resetToBlank(); await dbPut(R); await refreshList(); }
+  else { fqcNone(); await refreshList(); } 
   if(!$("#frec").hidden) await frecRender();
   toast(tr("已删除"));
 });
@@ -5229,6 +5229,7 @@ function wireBatchHover(sel){
 wireBatchHover("#lrec-table");
 
 function fqcShow(view){
+  if(view==="form" && isGhost(R)) return; 
   if(view==="form") REC_SEEN.fqc=true;
   $(".wrap").hidden = view!=="form";
   $("#frec").hidden = view!=="rec";
@@ -5951,6 +5952,10 @@ $("#ilockbtn").addEventListener("click",async()=>{
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
 });
+function iqcNone(){
+  IR=ghost(iqcBlank());
+  iqcPaintAll(); iqcShow("rec");
+}
 async function iqcLoad(id){
   const rec=await dbGet(id);
   IR = rec || iqcBlank();
@@ -5962,6 +5967,7 @@ async function enterIqc(recordId){
   CURRENT="iqc";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#iqc").hidden=false;
+  if(recordId) unghost(IR);
   irecShow(!recordId);
   document.title=tr("荣升家居 · 来料检验");
   iqcBuildItems();
@@ -5973,9 +5979,9 @@ async function enterIqc(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="iqc")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await iqcLoad(mine[0].id);
-      else { IR=iqcBlank(); iqcPaintAll(); await dbPut(IR); await irecRender(); }
+      else iqcNone();
     }
-  }catch(e){ IR=iqcBlank(); iqcPaintAll(); }
+  }catch(e){ iqcNone(); }
   paintSync(); scheduleSync(300);
 }
 
@@ -5997,7 +6003,7 @@ $("#idel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await iqcLoad(mine[0].id);
-  else { IR=iqcBlank(); iqcPaintAll(); await dbPut(IR); }
+  else iqcNone(); 
   if(!$("#irec").hidden) await irecRender();
   toast(tr("已删除"));
 });
@@ -6124,6 +6130,7 @@ $("#iqitems").addEventListener("click",e=>{
 });
 
 function iqcShow(view){
+  if(view==="entry" && isGhost(IR)) return; 
   if(view==="entry") REC_SEEN.iqc=true;
   $("#iqcv").hidden = view!=="entry";
   $("#irec").hidden = view!=="rec";
@@ -7127,6 +7134,7 @@ async function ipqcLoad(id){
   ipqcPaintAll();
 }
 function ipqcShow(view){
+  if(view==="entry" && isGhost(PR)) return; 
   if(view==="entry") REC_SEEN.ipqc=true;
   $("#ipqcv").hidden = view!=="entry";
   $("#iprec").hidden = view!=="rec";
@@ -7138,10 +7146,15 @@ function ipqcShow(view){
   if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
 }
+function ipqcNone(){
+  PR=ghost(ipqcBlank());
+  ipqcPaintAll(); ipqcShow("rec");
+}
 async function enterIpqc(recordId){
   CURRENT="ipqc";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=true; $("#ipqc").hidden=false;
+  if(recordId) unghost(PR);
   ipqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 制程检验");
   ipqcFillFilters();
@@ -7152,9 +7165,9 @@ async function enterIpqc(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="ipqc")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await ipqcLoad(mine[0].id);
-      else { PR=ipqcBlank(); ipqcPaintAll(); await dbPut(PR); await iprecRender(); }
+      else ipqcNone();
     }
-  }catch(e){ PR=ipqcBlank(); ipqcPaintAll(); }
+  }catch(e){ ipqcNone(); }
   if(!$("#iprec").hidden) await iprecRender();
   paintSync(); scheduleSync(300);
 }
@@ -7177,7 +7190,7 @@ $("#pdel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ipqcLoad(mine[0].id);
-  else { PR=ipqcBlank(); ipqcPaintAll(); await dbPut(PR); }
+  else ipqcNone(); 
   if(!$("#iprec").hidden) await iprecRender();
   toast(tr("已删除"));
 });
@@ -7812,13 +7825,11 @@ function oqcHydrate(id){
   if(!SYNC.enabled || !id) return;
   hydratePhotos(id);
 }
-let OQ_NONE=false;
 function oqcNone(){
-  OR=oqcBlank(); OQ_NONE=true;
+  OR=ghost(oqcBlank());
   oqcPaintAll(); oqcShow("rec");
 }
 async function oqcLoad(id, skipPhotos){
-  OQ_NONE=false;
   const rec=await dbGet(id);
   Object.keys(OQ_URLS).forEach(k=>oqSetURL(k,null));
   OR=oqcNorm(rec||oqcBlank());
@@ -7826,6 +7837,7 @@ async function oqcLoad(id, skipPhotos){
   if(!skipPhotos) oqcHydrate(id);
 }
 function oqcShow(view){
+  if(view==="entry" && isGhost(OR)) return; 
   if(view==="entry") REC_SEEN.oqc=true;
   $("#oqcv").hidden = view!=="entry";
   $("#orec").hidden = view!=="rec";
@@ -7842,6 +7854,7 @@ async function enterOqc(recordId){
   CURRENT="oqc";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#oqc").hidden=false;
+  if(recordId) unghost(OR);
   oqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 装柜检验");
   await pmLoad(); 
@@ -7883,7 +7896,7 @@ $("#oback").addEventListener("click",()=>{
 });
 $("#osync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#onew").addEventListener("click",async()=>{
-  OR=oqcBlank(); OQ_NONE=false;
+  OR=oqcBlank();
   oqcPaintAll(); await dbPut(OR);
   oqcShow("entry");
   toast(tr("新柜已建"));
@@ -8159,10 +8172,7 @@ async function orecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="orec-open" data-orpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#orecbtn").addEventListener("click",()=>{
-  if(!$("#orec").hidden && OQ_NONE) return; 
-  oqcShow($("#orec").hidden?"rec":"entry");
-});
+$("#orecbtn").addEventListener("click",()=>oqcShow($("#orec").hidden?"rec":"entry"));
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));
 
 
@@ -8472,6 +8482,11 @@ function oqcBuildSheet(){
 $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); window.print(); });
 
 const BLANK_TTL = 60*60*1000;
+
+const GHOST = new WeakSet();
+const ghost = rec => { GHOST.add(rec); return rec; };
+const isGhost = rec => !!rec && GHOST.has(rec);
+const unghost = rec => { if(rec) GHOST.delete(rec); };
 
 function isBlankReport(rec){
   if(!rec) return false;
@@ -8988,6 +9003,7 @@ async function ftLoad(id, skipPhotos){
 }
 
 function ftShow(view){
+  if(view==="entry" && isGhost(FT)) return; 
   if(view==="entry") REC_SEEN.cfr1633=true;
   $("#ftentryv").hidden = view!=="entry";
   $("#ftrec").hidden = view!=="rec";
@@ -9174,11 +9190,16 @@ $("#ftd-clear").addEventListener("click",()=>{
   ftdashRender();
 });
 
+function ftNone(){
+  FT=ghost(ftBlank());
+  ftPaintAll(); ftShow("rec");
+}
 async function enterCfr1633(recordId){
   CURRENT="cfr1633";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
   $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true;
   $("#cfr1633").hidden=false;
+  if(recordId) unghost(FT);
   ftShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 16 CFR 1633 阻燃检验");
   await pmLoad(); 
@@ -9188,9 +9209,9 @@ async function enterCfr1633(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await ftLoad(mine[0].id);
-      else { FT=ftBlank(); ftPaintAll(); await dbPut(FT); await ftrecRender(); }
+      else ftNone();
     }
-  }catch(e){ FT=ftBlank(); ftPaintAll(); }
+  }catch(e){ ftNone(); }
   if(!$("#ftrec").hidden) await ftrecRender();
   paintSync(); scheduleSync(300);
 }
@@ -9213,7 +9234,7 @@ $("#ftdel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ftLoad(mine[0].id);
-  else { FT=ftBlank(); ftPaintAll(); await dbPut(FT); }
+  else ftNone(); 
   if(!$("#ftrec").hidden) await ftrecRender();
   toast(tr("已删除"));
 });
@@ -10354,6 +10375,10 @@ function resetToBlank(){
   Object.keys(urls).forEach(k=>setURL(k,null));
   R=blank(); paintAll();
 }
+function fqcNone(){
+  resetToBlank(); ghost(R);
+  frecShow(true);
+}
 function renderCards(rows){
   const host=$("#modcards"); host.innerHTML="";
   const only = (isAdmin() || isViewer()) ? null : usedMods();
@@ -10951,15 +10976,16 @@ async function enterModule(id,reportId){
   const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
   $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#mod").hidden=false;
+  if(reportId) unghost(R);
   frecShow(!reportId);
   await pmLoad(); 
   try{
     if(reportId){ await load(reportId); scheduleSync(300); return; } 
     const mine=ofModule(await metaAll(),id);
     if(mine.length){ await load(mine[0].id); }
-    else { resetToBlank(); await dbPut(R); await refreshList(); await frecRender(); }
+    else fqcNone();
     scheduleSync(300);
-  }catch(e){ resetToBlank(); }
+  }catch(e){ fqcNone(); }
 }
 const LAST_VIEW={};
 function snapView(){
@@ -13582,10 +13608,15 @@ function i18nFillDomain(){
     IPQC_DEFECTS[k].forEach(d=>{ if(d[1] && !I18N.has(d[0])) I18N.set(d[0],d[1]); });
 }
 
+function labNone(){
+  LR=ghost(labBlank());
+  labPaintAll();
+}
 async function enterLab(recordId){
   CURRENT="lab";
   $("#home").hidden=true; $("#mod").hidden=true; $("#iqc").hidden=true;
   $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#lab").hidden=false;
+  if(recordId) unghost(LR);
   labShow(recordId ? "entry" : "sheet");
   document.title=tr("荣升家居 · 实验室");
   await loadLabStd();
@@ -13596,10 +13627,10 @@ async function enterLab(recordId){
       const mine=(await metaAll()).filter(m=>m.type==="lab")
         .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
       if(mine.length) await labLoad(mine[0].id);
-      else { LR=labBlank(); labPaintAll(); await dbPut(LR); await labRefreshList(); }
+      else labNone();
     }
-  }catch(e){ LR=labBlank(); labPaintAll(); }
-  if(!recordId) await labOpenSheet();
+  }catch(e){ labNone(); }
+  if(!recordId || isGhost(LR)) await labOpenSheet();
   paintSync(); scheduleSync(300);
 }
 
@@ -13609,8 +13640,9 @@ $("#lback").addEventListener("click",()=>{
 });
 $("#lsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#lnew").addEventListener("click",async()=>{
-  const sameDay = !!(LR && LR.fields.testDate === today());
-  const keep = LR ? {ymd:LR.lab.ymd, line:LR.lab.line, seq:LR.lab.seq} : null;
+  const prev = isGhost(LR) ? null : LR;
+  const sameDay = !!(prev && prev.fields.testDate === today());
+  const keep = prev ? {ymd:prev.lab.ymd, line:prev.lab.line, seq:prev.lab.seq} : null;
   LR=labBlank();
   if(keep){
     LR.lab.line=keep.line;
@@ -13630,9 +13662,10 @@ $("#ldel").addEventListener("click",async()=>{
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await labLoad(mine[0].id);
-  else { LR=labBlank(); labPaintAll(); await dbPut(LR); }
+  else labNone(); 
   await labRefreshList();
   if(!$("#lsheetv").hidden) await labSheetLoad();
+  else if(isGhost(LR)) await labOpenSheet(); 
   else labShow("entry");
   toast(tr("已删除"));
 });
@@ -13855,6 +13888,7 @@ const LAB_VIEWS={
 };
 let LAB_VIEW="entry";
 function labShow(view){
+  if(view==="entry" && isGhost(LR)) return; 
   if(LAB_VIEW==="std" && view!=="std") saveLabStd();
   if(view==="entry") REC_SEEN.lab=true;
   LAB_VIEW=view;
