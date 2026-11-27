@@ -54,13 +54,18 @@ const KB_VER = 2;
 
    DeepSeek（用户 2026-11-27 加）：走 cephalon.cloud 的 OpenAI 兼容接口（provider "openai-compat"）。
    密钥**不进仓库、不进 config.json**：放在这台电脑的 %LOCALAPPDATA%\prestova-struct-agent\cephalon.key
-   （纯文本，只有密钥一行）。没有这个文件，这一项就不显示。 */
+   （纯文本，只有密钥一行）。没有这个文件，这一项就不显示。
+
+   rules：只加给这一个模型的规则，接在通用规则后面。DeepSeek 实测回答比 Sonnet 长一倍、也更慢
+   （同一问 860~990 字 vs 390~480 字），用户 2026-11-27 要它「回答简短一点」。 */
 const DEFAULT_MODELS = [
   { id: "sonnet", label: "Claude Sonnet", provider: "claude-cli", model: "sonnet" },
   { id: "opus", label: "Claude Opus", provider: "claude-cli", model: "opus", adminOnly: true },
   { id: "haiku", label: "Claude Haiku", provider: "claude-cli", model: "haiku" },
   { id: "deepseek", label: "DeepSeek V4.1 Flash", provider: "openai-compat",
-    baseUrl: "https://cephalon.cloud/user-center/v1/model", model: "deepseek-v4.1-flash-1017", keyFile: "cephalon.key" },
+    baseUrl: "https://cephalon.cloud/user-center/v1/model", model: "deepseek-v4.1-flash-1017", keyFile: "cephalon.key",
+    rules: "8. 回答要简短：先用一两句话给出结论；明细只列回答问题必需的，表格最多 10 行，记录链接最多 5 条；" +
+           "统计口径用一句话说明，不另外展开解释，也不要把查询用的 SQL、表名、字段名写进回答。" },
 ];
 const SCHEMA = 2;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26） */
 
@@ -578,7 +583,7 @@ export function makeQa(ctx) {
       hist.length ? "\n【之前的对话】\n" + hist.join("\n\n") : "",
       "\n【现在的问题】\n" + q,
     ].join("\n");
-    const system = RULES + "\n" + fs.readFileSync(path.join(HERE, "qa-guide.md"), "utf8");
+    const system = RULES + (entry.rules ? String(entry.rules) + "\n" : "") + "\n" + fs.readFileSync(path.join(HERE, "qa-guide.md"), "utf8");
     const t0 = Date.now();
     let r;
     try {

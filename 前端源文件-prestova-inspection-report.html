@@ -438,9 +438,14 @@ input,textarea,button,select{font:inherit;color:inherit}
   /* 底色从上到下渐变（用户 2026-11-27，参照 Gemini 侧边栏）：上半截是原来的卡片底色，往下慢慢透出一点主题蓝。
      用 token 混出来，深色主题跟着变暗，不用另写一份 */
   background:var(--card);
-  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) 12%,var(--card)) 100%);
+  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) var(--ak-tint),var(--card)) 100%);
   border:1px solid var(--card-line);border-radius:16px;
-  box-shadow:0 22px 56px -22px rgba(15,23,41,.5),0 2px 6px rgba(15,23,41,.06)}
+  box-shadow:0 22px 56px -22px rgba(15,23,41,.5),0 2px 6px rgba(15,23,41,.06);
+  --ak-tint:12%}
+/* 深色模式下蓝色再浅一点（用户 2026-11-27），浅色不变。跟着系统深色 + 手动选深色两种情况都要写；
+   [data-theme] 包在 @media screen 里，免得影响打印（面板本来也不打印） */
+@media screen and (prefers-color-scheme:dark){ :root:not([data-theme="light"]) #askwrap{--ak-tint:7%} }
+@media screen{ :root[data-theme="dark"] #askwrap{--ak-tint:7%} }
 #askwrap[hidden]{display:none}
 @media print{#askwrap{display:none!important}}
 /* 打开从右边滑进来、淡入；关闭滑出去、淡出（用户 2026-11-27）。关闭的动画在 askClose 里：先加 ak-out，动画放完再藏 */
