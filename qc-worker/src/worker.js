@@ -879,10 +879,17 @@ const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
    知识库（kdoc，用户 2026-11-26）：管理员在问答面板「资料」里上传的公司文件，问答只认系统数据和
    这些文件。一份文件一条 kdoc 记录，文件本身在它的 "src" 槽位（跟工艺单同一个 30MB 上限）。规矩跟
    ask 完全一样（读写只限管理员和问答服务、不进全量索引）；问答服务只回写抽字结果，不传文件。
-   文件下载（GET /api/photo/:id/src）没有按类型挡：id 是随机串，QC 从索引里拿不到。 */
+   **2026-11-27 起开放给所有角色**（用户：「开放给所有角色，除了管理员其他的不能选 opus」）：
+     · 问答记录**各看各的**：QC / 观察者只读写自己建的（created_by = 本人；观察者共用口令登录的都是
+       "@viewer"，共用一份），管理员和问答服务看全部。观察者「只读」那道闸给问答单独开了口子（见路由）。
+     · 资料（kdoc）所有人能读、能打开原文件；上传 / 删除仍只限管理员，问答服务只回写抽字结果。
+     · 哪些模型谁能用（Opus 只给管理员）由问答服务按提问人的角色把关，见 qa.mjs。 */
 const ASK_TYPE = "ask", KDOC_TYPE = "kdoc";
 const PRIVATE_TYPES = new Set([ASK_TYPE, KDOC_TYPE]);
+/* 看得到全部问答记录的：管理员和问答服务 */
 const canAsk = (role) => role === "admin" || role === "agent";
+/* 这条问答记录这个人能不能读：管理员 / 问答服务全部，别人只能读自己建的 */
+const askVisible = (row, role, who) => row.type !== ASK_TYPE || canAsk(role) || (!!who && row.created_by === who);
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -903,15 +910,18 @@ function parseTypes(url) {
    墓碑也在里面，所以删除照样传得到。回包带 now = 服务器这次查询开始的时间，客户端下次拿它（往前退
    一段重叠）当 since —— 用服务器的钟，不用设备的钟。不带 since 跟以前完全一样（全量）。
    读行数：有 since 时走 idx_reports_srv_at，只扫变化的那几行，跟表多大无关。 */
-async function apiIndex(env, types, wantPhotos, who, since) {
+/* owner：只要问答记录里这个人自己建的（QC / 观察者读问答历史时，见路由）；askBy：管理员读问答历史时
+   多带一列 created_by，面板上标出是谁问的（只有问答这一种，别的记录照旧不发「谁建的」给设备） */
+async function apiIndex(env, types, wantPhotos, who, since, owner, askBy) {
   const now = Date.now();
-  const cols = "id,type,item_no,po,updated_at,deleted,locked" + (who ? ",created_by,created_at,updated_by" : "");
+  const cols = "id,type,item_no,po,updated_at,deleted,locked" + (who ? ",created_by,created_at,updated_by" : askBy ? ",created_by" : "");
   const inc = since > 0 ? "srv_at > ? AND " : "", incArg = since > 0 ? [since] : [];
+  const own = owner != null ? " AND (type <> 'ask' OR created_by = ?)" : "", ownArg = owner != null ? [owner] : [];
   const reports = types
     ? await env.DB.prepare(
         `SELECT ${cols} FROM reports
-          WHERE ${inc}type IN (${types.map(() => "?").join(",")})`
-      ).bind(...incArg, ...types).all()
+          WHERE ${inc}type IN (${types.map(() => "?").join(",")})${own}`
+      ).bind(...incArg, ...types, ...ownArg).all()
     : await env.DB.prepare(
         `SELECT ${cols} FROM reports WHERE ${inc}type NOT IN ('ask','kdoc')`
       ).bind(...incArg).all();
@@ -928,7 +938,14 @@ async function apiIndex(env, types, wantPhotos, who, since) {
 
      不带 v=2 的老客户端照旧拿完整索引，所以升级期间新旧并存不会有窗口。 */
   if (!wantPhotos) return json({ reports: reports.results || [], photos: [], now, ...users });
-  const photos = await env.DB.prepare(
+  /* 老客户端的整张照片索引：问答记录本来没有照片，这里照样排除掉别人的（2026-11-27 检查时发现这张表
+     不分类型全发，当时资料只给管理员，资料编号就是从这里漏出去的） */
+  const photos = owner != null
+    ? await env.DB.prepare(
+        `SELECT report_id,slot,updated_at,size,deleted FROM photos
+          WHERE report_id NOT IN (SELECT id FROM reports WHERE type='ask' AND created_by IS NOT ?)`
+      ).bind(owner).all()
+    : await env.DB.prepare(
     "SELECT report_id,slot,updated_at,size,deleted FROM photos"
   ).all();
   return json({ reports: reports.results || [], photos: photos.results || [], now, ...users });
@@ -945,11 +962,11 @@ function reportBody(row, photos) {
   };
 }
 
-async function apiGetReport(env, id, askOk) {
+async function apiGetReport(env, id, role, who) {
   const row = await env.DB.prepare(
-    "SELECT id,type,item_no,po,updated_at,deleted,payload FROM reports WHERE id=?"
+    "SELECT id,type,item_no,po,updated_at,deleted,payload,created_by FROM reports WHERE id=?"
   ).bind(id).first();
-  if (!row || (PRIVATE_TYPES.has(row.type) && !askOk)) return json({ error: "not_found" }, 404);
+  if (!row || !askVisible(row, role, who)) return json({ error: "not_found" }, 404);
   const ph = await env.DB.prepare(
     "SELECT slot,updated_at,size,deleted FROM photos WHERE report_id=?"
   ).bind(id).all();
@@ -968,15 +985,15 @@ async function apiGetReport(env, id, askOk) {
    不存在的 id 不报错，放进 missing 里 —— 单条接口回 404，客户端按「这条没了」
    处理；批量里一条没了不该拖垮整批。 */
 const REPORTS_BATCH = 50;
-async function apiGetReports(env, raw, askOk) {
+async function apiGetReports(env, raw, role, who) {
   const ids = [...new Set(String(raw || "").split(",").map((s) => s.trim()).filter(Boolean))];
   if (!ids.length) return json({ error: "no_ids" }, 400);
   if (ids.length > REPORTS_BATCH) return json({ error: "too_many", max: REPORTS_BATCH }, 400);
   if (!ids.every((id) => ID_RE.test(id))) return json({ error: "bad_id" }, 400);
   const q = ids.map(() => "?").join(",");
   const rows = ((await env.DB.prepare(
-    `SELECT id,type,item_no,po,updated_at,deleted,payload FROM reports WHERE id IN (${q})`
-  ).bind(...ids).all()).results || []).filter((r) => askOk || !PRIVATE_TYPES.has(r.type));
+    `SELECT id,type,item_no,po,updated_at,deleted,payload,created_by FROM reports WHERE id IN (${q})`
+  ).bind(...ids).all()).results || []).filter((r) => askVisible(r, role, who));
   const phs = (await env.DB.prepare(
     `SELECT report_id,slot,updated_at,size,deleted FROM photos WHERE report_id IN (${q})`
   ).bind(...ids).all()).results || [];
@@ -1006,7 +1023,7 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   }
 
   // 同一句里把 locked 一起取出来 —— 多一个字段，不多读一行
-  const cur = await env.DB.prepare("SELECT updated_at, locked FROM reports WHERE id=?").bind(id).first();
+  const cur = await env.DB.prepare("SELECT updated_at, locked, created_by FROM reports WHERE id=?").bind(id).first();
 
   /* 已提交锁定的记录只有管理员能写。解锁本身也是一次写，所以这一条规则同时
      覆盖了"QC 不能自己解锁"。**这不是安全加固，是功能必需** —— 少了它，
@@ -1066,7 +1083,9 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   ).run();
 
   /* at：这一版的 updatedAt。设备按它判断本机那份是不是旧了，不用再去读索引 */
-  hubNotify(env, ctx, { kind: "changed", type, id, from: role, at: updatedAt });
+  /* 问答记录的通知只推给管理员和提问的那个人（owner = 谁建的这条） */
+  hubNotify(env, ctx, { kind: "changed", type, id, from: role, at: updatedAt,
+                        ...(type === ASK_TYPE ? { owner: cur ? String(cur.created_by || "") : String(who || "") } : {}) });
   return json({ status: "saved", updatedAt });
 }
 
@@ -1112,21 +1131,27 @@ const jobStatus = (raw) => {
   try { return ((typeof raw === "string" ? JSON.parse(raw) : raw || {}).structjob || {}).status || null; }
   catch (_) { return null; }
 };
-async function jobGateReport(request, env, id, role) {
+async function jobGateReport(request, env, id, role, who) {
   if (role === "admin") return null;
   let body = {};
   try { body = await request.clone().json(); } catch (_) {}
   const type = String(body.type || "fqc");
-  const cur = await env.DB.prepare("SELECT type, payload FROM reports WHERE id=?").bind(id).first();
+  const cur = await env.DB.prepare("SELECT type, payload, created_by FROM reports WHERE id=?").bind(id).first();
   const curType = cur ? cur.type : null;
   const no = (why) => json({ error: "forbidden", reason: why }, 403);
   if (role === "agent") {
     if ((type === JOB_TYPE || type === AGENT_TYPE) && (!cur || curType === type)) return null;
-    /* 问答 / 知识库：只能往管理员已经建好的那条里写（回答、抽字结果），不能新建 */
+    /* 问答 / 知识库：只能往已经建好的那条里写（回答、抽字结果），不能新建 */
     if (PRIVATE_TYPES.has(type) && cur && curType === type) return null;
     return no("agent_scope");
   }
-  if (PRIVATE_TYPES.has(type) || PRIVATE_TYPES.has(curType)) return no("admin_only");
+  /* 改类型只有管理员能做（2026-11-27 修）：原来「只有管理员能写」只看请求里自报的类型，QC 把一张已发布
+     结构图（ADMIN_TYPES，编号是随机串、不以 __ 打头）报成 fqc 就能整条覆盖掉。正常页面从不改一条记录的
+     类型（老记录没有 type 的，两边都按 fqc 算），所以这一刀不误伤。 */
+  if (cur && curType !== type) return no("type_change");
+  /* 问答（2026-11-27 起所有角色可用）：能新建，已有的只能写自己建的那条 */
+  if (type === ASK_TYPE) return !cur || (!!who && cur.created_by === who) ? null : no("not_owner");
+  if (type === KDOC_TYPE) return no("admin_only");
   if (type === AGENT_TYPE || curType === AGENT_TYPE) return no("agent_only");
   /* QC 交的任务先是 pending（待批准），管理员批准才改成 queued、画图服务才领（用户 2026-10-27：
      「不能一提交就全部自动去生成」）。所以 QC 只能写 pending，也只能改还在 pending 的。 */
@@ -1135,6 +1160,21 @@ async function jobGateReport(request, env, id, role) {
     if (cur && jobStatus(cur.payload) !== "pending") return no("job_taken");
   }
   return null;
+}
+/* 观察者「只读」那道闸给 AI 智能问答开的口子（2026-11-27 起所有角色可用）：只放行 PUT 一条问答记录
+   （新建，或改自己的 —— 归属 jobGateReport 还会再核一遍）和 DELETE 自己的问答对话。别的写照旧 403。 */
+async function viewerAskWrite(request, env, seg, m, who) {
+  if (seg[1] !== "report" || !seg[2] || seg[3]) return false;
+  if (m === "PUT") {
+    let b = null; try { b = await request.clone().json(); } catch (_) {}
+    return !!b && b.type === ASK_TYPE;
+  }
+  if (m === "DELETE") {
+    let id = ""; try { id = decodeURIComponent(seg[2]); } catch (_) { return false; }
+    const c = await env.DB.prepare("SELECT type, created_by FROM reports WHERE id=?").bind(id).first();
+    return !!c && c.type === ASK_TYPE && !!who && c.created_by === who;
+  }
+  return false;
 }
 async function jobGatePhoto(env, id, slot, role, method) {
   if (role === "admin") return null;
@@ -1156,11 +1196,20 @@ const photoKey = (id, slot) => `${id}/${slot}.jpg`;
 const SLOT_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
+/* 文件类型白名单（2026-11-27 修）：原来上传时请求里写什么类型就存什么、下载时原样回，QC 传一份 text/html
+   当照片，管理员直接打开那个网址，里面的脚本就在本站身份下执行（能以管理员身份调任何接口）。现在只认
+   图片（不含 SVG，SVG 能带脚本）、PDF、Office / 压缩包、纯文本 / CSV，其余一律当 octet-stream；
+   老数据下载时也过一遍。页面自己用到的都在名单里（照片 jpeg/webp/png、报告 PDF、工艺单 / 资料的 Office 文件）。 */
+const SAFE_CT_RE = /^(image\/(jpeg|jpg|png|webp|gif|heic|heif|avif|bmp)|application\/(pdf|octet-stream|zip|x-zip-compressed|msword|vnd\.[\w.+-]+)|text\/(plain|csv))$/;
+const safeCt = (ct) => { const c = String(ct || "").split(";")[0].trim().toLowerCase(); return SAFE_CT_RE.test(c) ? c : "application/octet-stream"; };
 async function apiGetPhoto(env, id, slot) {
   const obj = await env.PHOTOS.get(photoKey(id, slot));
   if (!obj) return new Response("not found", { status: 404 });
   const h = new Headers();
-  h.set("content-type", obj.httpMetadata?.contentType || "image/jpeg");
+  h.set("content-type", safeCt(obj.httpMetadata?.contentType || "image/jpeg"));
+  /* 再加两道：不许浏览器猜类型；就算被当成网页直接打开，也放进沙箱、不跑脚本（对 <img>、fetch 没影响） */
+  h.set("x-content-type-options", "nosniff");
+  h.set("content-security-policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
   h.set("etag", obj.httpEtag);
   h.set("cache-control", "private, max-age=31536000, immutable");
   return new Response(obj.body, { headers: h });
@@ -1194,7 +1243,7 @@ async function apiPutPhoto(request, env, id, slot) {
      照片那 8MB 装不下。跟前端 ST_SRC_MAX 是同一个数，改一个必须改另一个。 */
   if (buf.byteLength > (slot === "src" ? MAX_SRC_BYTES : MAX_PHOTO_BYTES)) return json({ error: "too_large" }, 413);
   await env.PHOTOS.put(photoKey(id, slot), buf, {
-    httpMetadata: { contentType: request.headers.get("content-type") || "image/jpeg" },
+    httpMetadata: { contentType: safeCt(request.headers.get("content-type") || "image/jpeg") },
   });
   const now = stamp || Date.now();
   await env.DB.prepare(
@@ -1224,8 +1273,8 @@ async function apiCopyPhoto(request, env, id, slot) {
   if (!src) return json({ error: "source_missing" }, 404);
   const buf = await src.arrayBuffer();
   if (!buf.byteLength) return json({ error: "empty" }, 400);
-  const type = CT_RE.test(String(body.type || "")) ? String(body.type)
-             : (src.httpMetadata?.contentType || "image/jpeg");
+  const type = safeCt(CT_RE.test(String(body.type || "")) ? String(body.type)
+             : (src.httpMetadata?.contentType || "image/jpeg"));
   await env.PHOTOS.put(photoKey(id, slot), buf, { httpMetadata: { contentType: type } });
   const now = stamp || Date.now();
   await env.DB.prepare(
@@ -1792,7 +1841,7 @@ export default {
          都不行」，那就按方法名一刀切：以后新增任何写接口都自动被这条盖住。
          GET 之外全挡，包括 PUT/DELETE/POST。登录/登出在这之前就处理完了，
          不受影响。 */
-      if (role === "viewer" && m !== "GET") {
+      if (role === "viewer" && m !== "GET" && !(await viewerAskWrite(request, env, seg, m, who))) {
         return json({ error: "forbidden", need: "qc", role: "viewer" }, 403);
       }
 
@@ -1811,14 +1860,13 @@ export default {
       }
 
       if (seg[1] === "index" && m === "GET") {
-        let types = parseTypes(url);
-        /* 问答记录只给管理员 / 问答服务；只要了 ask 的别人拿到空的，不回退成全量 */
-        if (types && !canAsk(role) && types.some((t) => PRIVATE_TYPES.has(t))) {
-          types = types.filter((t) => !PRIVATE_TYPES.has(t));
-          if (!types.length) return json({ reports: [], photos: [] });
-        }
+        const types = parseTypes(url);
+        /* 问答记录：管理员 / 问答服务拿全部，别人只拿自己建的（2026-11-27 起所有角色可用）；资料所有人都能读 */
+        const askIn = !!types && types.includes(ASK_TYPE);
         return apiIndex(env, types, url.searchParams.get("v") !== "2", role === "agent",
-                        Math.max(0, Number(url.searchParams.get("since")) || 0));
+                        Math.max(0, Number(url.searchParams.get("since")) || 0),
+                        askIn && !canAsk(role) ? String(who || "") : null,
+                        askIn && role === "admin" && types.length === 1);
       }
 
       /* 通知通道（Durable Object「Hub」，见文件末尾）：WebSocket。认证照常走上面的会话 / 画图服务密钥，
@@ -1828,27 +1876,33 @@ export default {
         if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") return json({ error: "upgrade_required" }, 426);
         const h = new Headers(request.headers);
         h.set("x-hub-role", role === "agent" ? "agent" : role === "admin" ? "admin" : "other");
+        /* 再按人打一个标签：问答的通知 / 进度只推给管理员和提问的那个人 */
+        h.set("x-hub-who", String(who || ""));
         return env.HUB.get(env.HUB.idFromName("hub")).fetch(new Request(request, { headers: h }));
       }
 
       if (seg[1] === "reports" && !seg[2]) {
-        if (m === "GET") return apiGetReports(env, url.searchParams.get("ids"), canAsk(role));
+        if (m === "GET") return apiGetReports(env, url.searchParams.get("ids"), role, who);
         return json({ error: "method" }, 405);
       }
 
       if (seg[1] === "report" && seg[2]) {
         const id = decodeURIComponent(seg[2]);
         if (!ID_RE.test(id)) return json({ error: "bad_id" }, 400);
-        if (m === "GET") return apiGetReport(env, id, canAsk(role));
+        if (m === "GET") return apiGetReport(env, id, role, who);
         if (m === "PUT") {
-          const jg = await jobGateReport(request, env, id, role);
+          const jg = await jobGateReport(request, env, id, role, who);
           if (jg) return jg;
           return apiPutReport(request, env, id, role, who, ctx);
         }
         /* 删除是**不可恢复**的：payload 清空、R2 里的照片直接删掉，只留墓碑。
            所以这一条只给管理员，前端藏按钮只是顺带。 */
         if (m === "DELETE") {
-          if (role !== "admin") return json({ error: "forbidden", need: "admin" }, 403);
+          /* 删之前先记下类型：删完 payload 清空了，通知要知道是哪种记录。
+             例外：自己的问答对话谁都能删（2026-11-27 起所有角色可用；问答服务不删） */
+          const dcur = (await env.DB.prepare("SELECT type, created_by FROM reports WHERE id=?").bind(id).first()) || {};
+          const ownAsk = dcur.type === ASK_TYPE && role !== "agent" && !!who && dcur.created_by === who;
+          if (role !== "admin" && !ownAsk) return json({ error: "forbidden", need: "admin" }, 403);
           /* 配置记录（__ 开头 / ADMIN_TYPES）**谁都不许删**，管理员也不行。
              跟锁定记录那道闸同一个道理：**这不是安全加固，是功能必需** ——
              删除是客户端发起的，而客户端可能是旧版本。
@@ -1864,10 +1918,9 @@ export default {
           if (isConfigRecord(id)) {
             return json({ error: "forbidden", reason: "config_record" }, 403);
           }
-          /* 删之前先记下类型：删完 payload 清空了，通知要知道是哪种记录 */
-          const dt = env.HUB ? ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type : null;
           const dres = await apiDeleteReport(env, id, who);
-          hubNotify(env, ctx, { kind: "changed", type: dt, id, from: role, deleted: true, at: Date.now() });
+          hubNotify(env, ctx, { kind: "changed", type: dcur.type || null, id, from: role, deleted: true, at: Date.now(),
+                                ...(dcur.type === ASK_TYPE ? { owner: String(dcur.created_by || "") } : {}) });
           return dres;
         }
         return json({ error: "method" }, 405);
@@ -1908,7 +1961,7 @@ export default {
         return json({ error: "method" }, 405);
       }
 
-      if (seg[1] === "whoami" && m === "GET") return json({ status: "ok", role });
+      if (seg[1] === "whoami" && m === "GET") return json({ status: "ok", role, who });
 
       return json({ error: "not_found" }, 404);
     }
@@ -1971,16 +2024,18 @@ export class Hub {
     if (!["agent", "admin", "other"].includes(tag)) return new Response("forbidden", { status: 403 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    this.ctx.acceptWebSocket(server, [tag]);
+    /* 第二个标签 u:<用户名>：问答的通知 / 进度只推给管理员和提问人（见 notify） */
+    const who = String(request.headers.get("x-hub-who") || "").slice(0, 120);
+    this.ctx.acceptWebSocket(server, who ? [tag, "u:" + who] : [tag]);
     if (tag === "agent") this.broadcast(["admin", "other"], { kind: "agent", online: true });
     else server.send(JSON.stringify({ kind: "hello", agent: this.agentOnline() }));
     return new Response(null, { status: 101, webSocket: client });
   }
   agentOnline(except) { return this.ctx.getWebSockets("agent").some((s) => s !== except); }
-  /* 谁该收到什么：问答 / 资料只给管理员页面；结构图给所有页面；服务自己写的不回推给服务 */
+  /* 谁该收到什么：问答只给管理员页面和提问人（owner）；资料、结构图等给所有页面；服务自己写的不回推给服务 */
   notify(ev) {
     if (ev.kind === "photo") return this.broadcast(["admin", "other"], { kind: "photo", id: ev.id });
-    const pages = ev.type === "ask" || ev.type === "kdoc" ? ["admin"] : ["admin", "other"];
+    const pages = ev.type === "ask" ? ["admin"].concat(ev.owner ? ["u:" + ev.owner] : []) : ["admin", "other"];
     const toAgent = HUB_TYPES.has(ev.type) && ev.from !== "agent" && ev.type !== "struct";
     const m = { kind: "changed", type: ev.type, id: ev.id, deleted: !!ev.deleted, file: !!ev.file, at: Number(ev.at) || 0 };
     this.broadcast(toAgent ? pages.concat("agent") : pages, m);
@@ -1988,7 +2043,11 @@ export class Hub {
   webSocketMessage(ws, msg) {
     if (!this.ctx.getTags(ws).includes("agent")) return;   /* 页面只听不说（ping 已经自动回了） */
     let m = null; try { m = JSON.parse(String(msg)); } catch (_) { return; }
-    if (m && m.kind === "ask-progress") this.broadcast(["admin"], m);
+    /* 答题进度：问答服务带上提问人（owner），推给管理员和那个人；owner 不往下传 */
+    if (m && m.kind === "ask-progress") {
+      const { owner, ...rest } = m;
+      this.broadcast(["admin"].concat(owner ? ["u:" + String(owner)] : []), rest);
+    }
   }
   webSocketClose(ws, code, reason) {
     try { ws.close(code, reason); } catch (_) {}
@@ -1997,7 +2056,10 @@ export class Hub {
   }
   webSocketError(ws) { this.webSocketClose(ws, 1011, "error"); }
   broadcast(tags, m) {
-    const s = JSON.stringify(m);
-    for (const t of tags) for (const ws of this.ctx.getWebSockets(t)) { try { ws.send(s); } catch (_) {} }
+    const s = JSON.stringify(m), sent = new Set();   /* 管理员问的：既是 admin 又是 u:本人，只发一次 */
+    for (const t of tags) for (const ws of this.ctx.getWebSockets(t)) {
+      if (sent.has(ws)) continue; sent.add(ws);
+      try { ws.send(s); } catch (_) {}
+    }
   }
 }

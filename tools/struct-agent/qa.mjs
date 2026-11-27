@@ -23,7 +23,7 @@ import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-11-27b";
+export const QA_VERSION = "2026-11-27c";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -47,11 +47,20 @@ const KB_VER = 2;
        tool     这个工具的名字 / 说明 / 参数格式（SQL_TOOL，大多数厂家的工具调用格式都能直接套）
      返回 { text } 回答；{ err } 失败原因（原样显示给提问的人）；{ quota: 恢复时间（毫秒）}；{ login: true }。
    做法一般是：把 system + prompt 发给厂家的对话接口并声明 tool；模型要调用就执行 sql() 把结果回传，
-   直到它给出最后的回答（轮数设个上限）。密钥写在 config.json 那一项里，别写进仓库。 */
+   直到它给出最后的回答（轮数设个上限）。密钥写在 config.json 那一项里，别写进仓库。
+
+   adminOnly：只有管理员能用的模型（用户 2026-11-27：开放给所有角色，「除了管理员其他的不能选 opus」）。
+   没写就按型号判断：带 opus 的算。页面按心跳里的这个标记藏掉，这里按提问人的角色再把一道关（见 handle）。
+
+   DeepSeek（用户 2026-11-27 加）：走 cephalon.cloud 的 OpenAI 兼容接口（provider "openai-compat"）。
+   密钥**不进仓库、不进 config.json**：放在这台电脑的 %LOCALAPPDATA%\prestova-struct-agent\cephalon.key
+   （纯文本，只有密钥一行）。没有这个文件，这一项就不显示。 */
 const DEFAULT_MODELS = [
   { id: "sonnet", label: "Claude Sonnet", provider: "claude-cli", model: "sonnet" },
-  { id: "opus", label: "Claude Opus", provider: "claude-cli", model: "opus" },
+  { id: "opus", label: "Claude Opus", provider: "claude-cli", model: "opus", adminOnly: true },
   { id: "haiku", label: "Claude Haiku", provider: "claude-cli", model: "haiku" },
+  { id: "deepseek", label: "DeepSeek V4.1 Flash", provider: "openai-compat",
+    baseUrl: "https://cephalon.cloud/user-center/v1/model", model: "deepseek-v4.1-flash-1017", keyFile: "cephalon.key" },
 ];
 const SCHEMA = 2;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26） */
 
@@ -337,7 +346,7 @@ export function makeQa(ctx) {
 
   /* ── 跑 claude ───────────────────────────────────────────────────── */
   const RULES = [
-    "你是印尼荣升（PT. Prestova）品质管理系统里的「智能问答」助手，回答管理员关于系统里检验数据的问题。",
+    "你是印尼荣升（PT. Prestova）品质管理系统里的「AI 智能问答」助手，回答系统用户关于系统里检验数据的问题。",
     "运行方式：无人值守。没有人会回答你的追问，也看不到你的中间过程，只看最后那段回答。",
     "",
     "规则：",
@@ -356,8 +365,108 @@ export function makeQa(ctx) {
     "7. 「今天、本月、上个月」按雅加达时间算；当前时间和数据副本的更新时间见提问前面。",
     "",
   ].join("\n");
-  /* 模型提供方（接口约定见文件开头「模型」那段）。现在只有本机 Claude Code 这一家 */
+  /* 别家接口的密钥：qaModels 那一项的 apiKey，或者 apiKeyEnv 指的环境变量，或者 keyFile（相对这台电脑的
+     HOME）里的一行字。记事本存的可能带 BOM，去掉 */
+  const keyOf = (m) => {
+    if (m.apiKey) return String(m.apiKey).trim();
+    if (m.apiKeyEnv && process.env[m.apiKeyEnv]) return String(process.env[m.apiKeyEnv]).trim();
+    if (m.keyFile) {
+      try { return fs.readFileSync(path.isAbsolute(m.keyFile) ? m.keyFile : path.join(HOME, m.keyFile), "utf8").replace(/^\uFEFF/, "").trim(); }
+      catch (_) {}
+    }
+    return "";
+  };
+  /* 模型提供方（接口约定见文件开头「模型」那段）：本机 Claude Code，和 OpenAI 兼容接口（DeepSeek 等） */
   const PROVIDERS = {
+    /* OpenAI 兼容的对话接口（/chat/completions，流式）。entry：baseUrl、model、keyFile / apiKey，可选 maxTurns、
+       params（原样并进请求体，比如 temperature）。查数据用同一个只读 sql 工具，模型要调就在本进程里执行、把结果回传，
+       直到它给出最后的回答。回答边写边经 onProgress 交给页面，跟 Claude 那条一样。 */
+    "openai-compat": async ({ system, prompt, entry, sql, tool, timeoutMs, onProgress }) => {
+      const key = keyOf(entry);
+      if (!key) return { login: true };
+      const url = String(entry.baseUrl || "").replace(/\/+$/, "") + "/chat/completions";
+      const tools = [{ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } }];
+      const msgs = [{ role: "system", content: system }, { role: "user", content: prompt }];
+      const deadline = Date.now() + timeoutMs, maxTurns = Number(entry.maxTurns) || 30;
+      const timeout = { err: "回答超时，请把问题问得更具体一些后重试。" };
+      let queries = 0;
+      for (let turn = 1; turn <= maxTurns; turn++) {
+        const left = deadline - Date.now();
+        if (left <= 0) return timeout;
+        const ac = new AbortController(), kill = setTimeout(() => ac.abort(), left);
+        let text = "", reasoning = "", calls = [], finish = "";
+        /* 一次回复里的东西：正文、思考过程（DeepSeek 的 reasoning_content，带工具调用时要原样传回去）、工具调用
+           （流式时按 index 分好几片到，拼起来） */
+        const take = (d) => {
+          if (!d) return;
+          if (d.content) text += d.content;
+          if (d.reasoning_content) reasoning += d.reasoning_content;
+          for (const tc of d.tool_calls || []) {
+            const i = tc.index != null ? tc.index : calls.length;
+            const c = calls[i] || (calls[i] = { id: "", name: "", args: "" });
+            if (tc.id) c.id = tc.id;
+            if (tc.function && tc.function.name) c.name += tc.function.name;
+            if (tc.function && tc.function.arguments) c.args += tc.function.arguments;
+          }
+        };
+        try {
+          const res = await fetch(url, { method: "POST", signal: ac.signal,
+            headers: { "content-type": "application/json", authorization: "Bearer " + key },
+            body: JSON.stringify({ model: entry.model, messages: msgs, tools, tool_choice: "auto", stream: true, ...(entry.params || {}) }) });
+          if (!res.ok) {
+            const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+            if (res.status === 401 || res.status === 403) return { login: true };
+            if (res.status === 402 || /insufficient|balance|余额|quota|额度/i.test(body)) return { err: entry.label + " 账户余额不足或额度已用完，请充值后重试。" };
+            if (res.status === 429) return { err: entry.label + " 请求过于频繁，请稍后重试。" };
+            return { err: "回答中断：" + entry.label + " 接口返回 " + res.status + (body ? "（" + body + "）" : "") + "。请稍后重试。" };
+          }
+          if (!/event-stream/i.test(res.headers.get("content-type") || "")) {
+            /* 不支持流式的接口直接回一整块 JSON */
+            const j = await res.json();
+            const ch = (j.choices || [])[0] || {};
+            take(ch.message); finish = ch.finish_reason || "";
+          } else {
+            const dec = new TextDecoder();
+            let buf = "";
+            for await (const chunk of res.body) {
+              buf += dec.decode(chunk, { stream: true });
+              for (let i; (i = buf.indexOf("\n")) >= 0;) {
+                const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+                if (!line.startsWith("data:")) continue;
+                const data = line.slice(5).trim();
+                if (!data || data === "[DONE]") continue;
+                let j = null; try { j = JSON.parse(data); } catch (_) { continue; }
+                if (j.error) return { err: "回答中断：" + String(j.error.message || JSON.stringify(j.error)).slice(0, 200) + "。请稍后重试。" };
+                const ch = (j.choices || [])[0];
+                if (!ch) continue;
+                take(ch.delta);
+                if (ch.finish_reason) finish = ch.finish_reason;
+                if (ch.delta && ch.delta.content && onProgress) onProgress({ text, queries });
+              }
+            }
+          }
+        } catch (e) {
+          return ac.signal.aborted ? timeout : { err: "连不上 " + entry.label + " 的接口：" + String(e.message || e).slice(0, 160) + "。请稍后重试。" };
+        } finally { clearTimeout(kill); }
+        calls = calls.filter((c) => c && c.name);
+        if (calls.length) {
+          const ids = calls.map((c, k) => c.id || "call_" + turn + "_" + k);
+          msgs.push({ role: "assistant", content: text || "", ...(reasoning ? { reasoning_content: reasoning } : {}),
+                      tool_calls: calls.map((c, k) => ({ id: ids[k], type: "function", function: { name: c.name, arguments: c.args || "{}" } })) });
+          calls.forEach((c, k) => {
+            queries++;
+            let a = {}; try { a = JSON.parse(c.args || "{}"); } catch (_) {}
+            const r = c.name === tool.name ? sql(a.query) : { err: "没有这个工具：" + c.name };
+            msgs.push({ role: "tool", tool_call_id: ids[k], content: r.err || r.text });
+          });
+          if (onProgress) onProgress({ text: "", queries });   /* 查询前那段过渡话不留，跟 Claude 那条一样 */
+          continue;
+        }
+        if (text.trim()) return { text: text.trim(), turns: turn };
+        return { err: "回答中断：" + entry.label + " 没有给出回答" + (finish ? "（" + finish + "）" : "") + "。请稍后重试。" };
+      }
+      return { err: "查询次数超过上限（" + maxTurns + " 轮），请把问题问得更具体一些后重试。" };
+    },
     /* claude -p：只读查询走 MCP（qa-mcp.mjs 起成一个子进程），内置工具全关；用这台电脑的 Claude 登录 / 长期令牌 */
     "claude-cli": async ({ system, prompt, entry, timeoutMs, onProgress }) => {
       fs.mkdirSync(WORK, { recursive: true });
@@ -415,27 +524,34 @@ export function makeQa(ctx) {
       return { err: "回答中断" + (why ? "：" + why : "（claude 退出码 " + r.code + "）") + "。请稍后重试。" };
     },
   };
-  /* 可选模型：config.json 的 qaModels（每次现读，改了不用重启），不合格的项跳过；一项都不剩就用默认三个 Claude */
+  /* 可选模型：config.json 的 qaModels（每次现读，改了不用重启），不合格的项跳过；一项都不剩就用默认那几个。
+     别家接口没有密钥的那一项不显示（DeepSeek 要等 cephalon.key 放好才出现） */
   let badModelsSaid = "";
+  const usable = (m) => m.provider !== "openai-compat" || !!keyOf(m);
+  const norm = (m) => ({ ...m, label: String(m.label || m.id),
+                         adminOnly: m.adminOnly != null ? !!m.adminOnly : /opus/i.test(String(m.model || m.id)) });
   function models() {
     const raw = opt("qaModels", null);
-    if (!Array.isArray(raw)) return DEFAULT_MODELS;
+    if (!Array.isArray(raw)) return DEFAULT_MODELS.filter(usable).map(norm);
     const ok = raw.filter((m) => m && /^[A-Za-z0-9_-]{1,32}$/.test(String(m.id || "")) && PROVIDERS[m.provider])
-                  .map((m) => ({ ...m, label: String(m.label || m.id) }));
+                  .filter(usable).map(norm);
     const bad = raw.length - ok.length;
     if (bad && badModelsSaid !== JSON.stringify(raw.map((m) => m && m.id))) {
       badModelsSaid = JSON.stringify(raw.map((m) => m && m.id));
       log("问答：config.json 的 qaModels 里有", bad, "项不认（id 不合规或 provider 不存在），已跳过");
     }
-    return ok.length ? ok : DEFAULT_MODELS;
+    return ok.length ? ok : DEFAULT_MODELS.filter(usable).map(norm);
   }
-  /* 报给页面的（心跳里）：只有编号和名字 */
-  const modelList = () => models().map((m) => ({ id: m.id, label: m.label }));
+  /* 报给页面的（心跳里）：只有编号、名字和「只给管理员」，密钥、接口地址不出这台电脑 */
+  const modelList = () => models().map((m) => ({ id: m.id, label: m.label, ...(m.adminOnly ? { adminOnly: true } : {}) }));
   const sqlFn = makeSql(DBF);
   const hm = (t) => { const s = wib(t); return s.slice(0, 10) === wib(Date.now()).slice(0, 10) ? s.slice(11) : s.slice(5); };
   /* 返回 { text, asOf, model, modelLabel } 或 { err, model, modelLabel } */
-  async function answer(history, q, modelId, onProgress) {
-    const list = models(), entry = list.find((m) => m.id === modelId) || list[0];
+  /* admin：提问人是不是管理员。不是的话 adminOnly 的模型不给用（选了也退回第一个能用的） */
+  async function answer(history, q, modelId, onProgress, admin) {
+    const list = models().filter((m) => admin || !m.adminOnly);
+    if (!list.length) return { err: "当前没有可用的模型，请联系管理员。" };
+    const entry = list.find((m) => m.id === modelId) || list[0];
     const tag = { model: entry.id, modelLabel: entry.label };
     const asOf = Number((openDb().prepare("SELECT v FROM meta WHERE k='asOf'").get() || {}).v) || 0;
     const now = new Date(), wd = "日一二三四五六"[new Date(now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" })).getDay()];
@@ -495,6 +611,9 @@ export function makeQa(ctx) {
     try { await syncKb(all.filter((r) => r.type === "kdoc")); }
     catch (e) { log("问答：资料同步出错：", String(e.message || e).slice(0, 200)); }
     const rows = all.filter((r) => r.type === "ask");
+    /* 提问人：最后一次写这条的人（问答服务自己写的不算），没有就是建这条的人。决定能不能用 Opus、进度推给谁 */
+    const by = new Map(rows.map((r) => [r.id, { owner: r.created_by || "",
+      asker: (r.updated_by && r.updated_by !== "@agent") ? r.updated_by : (r.created_by || "") }]));
     const changed = rows.filter((r) => seen.get(r.id) !== r.updated_at).map((r) => r.id);
     const todo = [];
     for (let i = 0; i < changed.length; i += 50) {
@@ -503,16 +622,23 @@ export function makeQa(ctx) {
         if (rec.deleted) continue;
         const t = lastTurn(rec);
         /* 上次领走了没答完就停了的（重启、崩溃）：重新答 */
-        if (t && (t.st === "queued" || (t.st === "running" && (first || Date.now() - (t.t0 || 0) > 20 * 60e3)))) todo.push({ rec, t });
+        if (t && (t.st === "queued" || (t.st === "running" && (first || Date.now() - (t.t0 || 0) > 20 * 60e3)))) todo.push({ rec, t, ...(by.get(rec.id) || {}) });
         else seen.set(rec.id, rec.updatedAt);
       }
     }
     first = false;
     return todo.sort((a, b) => (a.t.at || 0) - (b.t.at || 0));
   }
-  async function handle({ rec, t }) {
+  /* 提问人的角色：看副本里的账号表（问答服务的全量索引带着）；观察者共用口令登录的是 "@viewer"。
+     查不到的一律当非管理员 */
+  const roleOf = (name) => {
+    if (!name) return "";
+    if (name.startsWith("@")) return name.slice(1);
+    try { return String((openDb().prepare("SELECT role FROM users WHERE username=?").get(name) || {}).role || ""); } catch (_) { return ""; }
+  };
+  async function handle({ rec, t, owner, asker }) {
     const id = rec.id, tid = t.id;
-    log("问答：领到", id, String(t.q || "").slice(0, 60));
+    log("问答：领到", id, asker || "?", String(t.q || "").slice(0, 60));
     const p0 = await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x || x.st === "done" || x.st === "failed") return false;
       Object.assign(x, { st: "running", t0: Date.now(), host: os.hostname() }); });
     if (!p0) return;
@@ -520,7 +646,7 @@ export function makeQa(ctx) {
     /* 答题进度经通知通道推给管理员页面：最多每 0.4 秒一条，发的是到目前为止的全文（丢几条不要紧） */
     let lastSent = 0, pendingP = null, ptimer = null;
     const push = (p) => { lastSent = Date.now(); pendingP = null;
-      if (hub) hub.send({ kind: "ask-progress", id, tid, text: String(p.text || "").slice(-20000), queries: p.queries || 0, stage: p.stage || "" }); };
+      if (hub) hub.send({ kind: "ask-progress", id, tid, owner: owner || "", text: String(p.text || "").slice(-20000), queries: p.queries || 0, stage: p.stage || "" }); };
     const onProgress = (p) => {
       pendingP = p;
       if (ptimer) return;
@@ -528,7 +654,7 @@ export function makeQa(ctx) {
       ptimer = setTimeout(() => { ptimer = null; if (pendingP) push(pendingP); }, wait);
     };
     if (hub) push({ text: "", queries: 0, stage: "mirror" });   /* 告诉页面：已经领到了，正在更新数据 */
-    try { await refreshMirror(); res = await answer(p0.ask.turns.filter((x) => x.id !== tid), t.q, t.model, onProgress); }
+    try { await refreshMirror(); res = await answer(p0.ask.turns.filter((x) => x.id !== tid), t.q, t.model, onProgress, roleOf(asker) === "admin"); }
     catch (e) { res = { err: "问答服务出错：" + String(e.message || e).slice(0, 200) }; }
     clearTimeout(ptimer);
     await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x) return false;
@@ -555,7 +681,7 @@ export function makeQa(ctx) {
     await refreshMirror(true);
     const idx = await (await api("/api/index?types=kdoc&v=2")).json();
     await syncKb((idx.reports || []).filter((r) => !r.deleted && r.type === "kdoc"));
-    return answer([], q, modelId, onProgress);
+    return answer([], q, modelId, onProgress, true);
   }
   return { loop, askLocal, refreshMirror, modelList, wake: () => qaNap.wake() };
 }

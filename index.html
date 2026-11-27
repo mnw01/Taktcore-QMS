@@ -11212,7 +11212,7 @@ function askPaintStatus(){
 }
 const ASK_MODEL_KEY="qc-ask-model";
 function askPaintModels(){
-  const list=((ASK.beat||{}).qaModels||[]).filter(m=>m && m.id);
+  const list=((ASK.beat||{}).qaModels||[]).filter(m=>m && m.id && (isAdmin() || !m.adminOnly));
   const row=$("#akopts"), sel=$("#akmodel");
   row.hidden=!list.length;
   if(!list.length) return;
@@ -11229,7 +11229,8 @@ function askPaintModels(){
   $("#akmenu").innerHTML=list.map(m=>'<button type="button" class="ak-mi" role="menuitemradio" data-model="'+esc(m.id)+'" aria-checked="'+(m.id===sel.value)+'">'+
     '<span><b>'+esc(m.label||m.id)+'</b>'+(ASK_MODEL_NOTE[m.id]?'<small>'+esc(tr(ASK_MODEL_NOTE[m.id]))+'</small>':'')+'</span>'+tick+'</button>').join("");
 }
-const ASK_MODEL_NOTE={ sonnet:"速度与质量均衡，日常推荐", opus:"推理能力最强，速度较慢", haiku:"速度最快，适合简单查询" };
+const ASK_MODEL_NOTE={ sonnet:"速度与质量均衡，日常推荐", opus:"推理能力最强，速度较慢", haiku:"速度最快，适合简单查询",
+                       deepseek:"第三方模型，响应较快" };
 function askModelMenu(open){
   const m=$("#akmenu"), b=$("#akmbtn");
   m.hidden=!open; b.setAttribute("aria-expanded", String(!!open));
@@ -11337,8 +11338,10 @@ async function askLoadDocs(){
   ASK.docs=out.sort((a,b)=>at(b)-at(a));
 }
 function askRenderKb(body){
-  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(tr("AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。"))+'</p>'+
-    '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button></div>';
+  const adm=isAdmin();
+  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(adm ? tr("AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。")
+                                                                  : tr("AI 智能问答只依据系统里的检验数据和这里的资料。资料由管理员上传，点击可打开原文件。"))+'</p>'+
+    (adm ? '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button>' : '')+'</div>';
   if(!ASK.docs){
     body.innerHTML=top+'<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
     if(!ASK.docsLoading){
@@ -11353,7 +11356,7 @@ function askRenderKb(body){
     const k=(r.payload||{}).kdoc||{}, s=askDocState(r), f=askDocFile(r);
     return '<div class="ak-hrow"><button type="button" class="ak-hopen" data-docopen="'+esc(r.id)+'" title="'+esc(s.tip||tr("打开原文件"))+'"><b>'+esc(k.name||r.id)+'</b>'+
       '<small>'+esc((f?askSize(f.size)+" · ":"")+askHM(k.at||r.updatedAt))+' · <span class="'+s.cls+'">'+esc(s.t)+'</span></small></button>'+
-      '<button type="button" class="ak-ib" data-docdel="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button></div>';
+      (adm ? '<button type="button" class="ak-ib" data-docdel="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button>' : '')+'</div>';
   }).join("");
   body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("还没有资料。"))+'</p>');
   askKbPollNext();
@@ -11441,10 +11444,12 @@ function askRenderHist(body){
   const day0=new Date(); day0.setHours(0,0,0,0); const t0=day0.getTime();
   const grp=ms => ms>=t0 ? "今天" : ms>=t0-864e5 ? "昨天" : ms>=t0-6*864e5 ? "近 7 天" : "更早";
   let last="";
+  const me=WHO ? WHO.username : "";
+  const byOf=r => !r.created_by || r.created_by===me ? "" : r.created_by==="@viewer" ? tr("观察者") : r.created_by;
   body.innerHTML='<div class="ak-hist">'+ASK.list.map(r=>{
     const g=grp(r.updated_at||0), head = g!==last ? '<div class="ak-hgrp">'+esc(tr(g))+'</div>' : ""; last=g;
     return head+'<div class="ak-hrow'+(ASK.cur && ASK.cur.id===r.id?' cur':'')+'">'+
-      '<button type="button" class="ak-hopen" data-open="'+esc(r.id)+'"><b>'+esc(r.item_no||tr("（无标题）"))+'</b><small>'+esc(askHM(r.updated_at))+'</small></button>'+
+      '<button type="button" class="ak-hopen" data-open="'+esc(r.id)+'"><b>'+esc(r.item_no||tr("（无标题）"))+'</b><small>'+esc(askHM(r.updated_at)+(byOf(r) ? " · "+byOf(r) : ""))+'</small></button>'+
       '<button type="button" class="ak-ib" data-del="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button>'+
     '</div>'; }).join("")+'</div>';
 }
@@ -11547,7 +11552,6 @@ function askPlace(){
 window.addEventListener("resize",()=>askPlace());
 window.addEventListener("hashchange",()=>setTimeout(askPlace, 60));
 async function askOpen(){
-  if(!isAdmin()) return;
   const w=$("#askwrap");
   if(!$("#akx").firstChild){
     $("#akhist").innerHTML=sideSvg("hist"); $("#aknew").innerHTML=sideSvg("pen"); $("#akkb").innerHTML=sideSvg("book");
@@ -11833,7 +11837,7 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
-    (isAdmin() ? sideItem("ask", sideSvg("spark"), "AI 智能问答") : "")+
+    sideItem("ask", sideSvg("spark"), "AI 智能问答")+
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
@@ -13470,6 +13474,8 @@ const I18N_ID={
   "速度与质量均衡，日常推荐": "Seimbang antara kecepatan dan kualitas, disarankan",
   "推理能力最强，速度较慢": "Penalaran paling kuat, lebih lambat",
   "速度最快，适合简单查询": "Paling cepat, cocok untuk pertanyaan sederhana",
+  "第三方模型，响应较快": "Model pihak ketiga, respons lebih cepat",
+  "AI 智能问答只依据系统里的检验数据和这里的资料。资料由管理员上传，点击可打开原文件。": "Tanya Jawab AI hanya berdasarkan data inspeksi di sistem dan dokumen di sini. Dokumen diunggah oleh admin; klik untuk membuka file aslinya.",
   "页": "halaman",
   "张表": "sheet",
   "约": "sekitar",

@@ -740,6 +740,23 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
   ok("QC 写心跳 → 403", (await putJ(QC, "struct-agent", "structagent", { structagent: { at: 1 } })).status === 403);
   ok("QC 把任务改成别的类型 → 403", (await putJ(QC, "job-1", "ipqc", { fields: {} })).status === 403);
   ok("QC 写普通记录照旧 → 200", (await putJ(QC, "plain-2", "ipqc", { fields: {} })).status === 200);
+  /* 文件类型白名单（2026-11-27 修存储型 XSS）：网页 / SVG 一律存成 octet-stream，下载带 nosniff + 沙箱 */
+  {
+    const up = (slot, ct) => hitJ("/api/photo/plain-2/" + slot, { method: "PUT", headers: { ...QC, "content-type": ct, "x-updated-at": String(Date.now()) },
+                                                                 body: new TextEncoder().encode("<script>alert(1)</script>") });
+    const ctOf = async (slot) => (await hitJ("/api/photo/plain-2/" + slot, { headers: AD })).headers;
+    await up("x1", "text/html"); await up("x2", "image/svg+xml"); await up("x3", "image/jpeg"); await up("x4", "application/pdf");
+    await up("x5", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); await up("x6", "TEXT/HTML; charset=utf-8");
+    ok("传 text/html → 存成 octet-stream", (await ctOf("x1")).get("content-type") === "application/octet-stream");
+    ok("传 SVG → 存成 octet-stream", (await ctOf("x2")).get("content-type") === "application/octet-stream");
+    ok("大写 + 参数的 text/html 也挡", (await ctOf("x6")).get("content-type") === "application/octet-stream");
+    ok("jpeg / pdf / xlsx 原样", (await ctOf("x3")).get("content-type") === "image/jpeg" && (await ctOf("x4")).get("content-type") === "application/pdf" &&
+       /spreadsheetml/.test((await ctOf("x5")).get("content-type")));
+    const h = await ctOf("x3");
+    ok("下载带 nosniff 和沙箱 CSP", h.get("x-content-type-options") === "nosniff" && /sandbox/.test(h.get("content-security-policy") || ""));
+    await envJ.PHOTOS.put("plain-2/old.jpg", new TextEncoder().encode("<b>x</b>"), { httpMetadata: { contentType: "text/html" } });
+    ok("早先存进去的 text/html 下载时也改成 octet-stream", (await ctOf("old")).get("content-type") === "application/octet-stream");
+  }
   /* 发布：服务端把任务上的出图复制到结构图记录（用户 2026-11-16：原来下载再上传，厂里网慢要几分钟） */
   {
     await photoJ(AG, "job-1", "st_zh_pdf");
@@ -762,18 +779,43 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     ok("时间戳超前 → clock_skew，不写", sk.status === "clock_skew" &&
        !db.prepare("SELECT 1 FROM photos WHERE report_id='st-rec-1' AND slot='st_zh_img'").get());
   }
+  /* 2026-11-27 检查发现：「只有管理员能写」只看请求里自报的类型，QC 把结构图报成 fqc 就能覆盖 */
+  ok("管理员建结构图 → 200", (await putJ(AD, "st-x1", "struct", { fields: { itemNo: "M1" } })).status === 200);
+  ok("QC 把结构图报成 fqc 覆盖 → 403", (await putJ(QC, "st-x1", "fqc", { fields: {} })).status === 403);
+  ok("结构图没被改掉", db.prepare("SELECT type FROM reports WHERE id='st-x1'").get().type === "struct");
+  ok("QC 把自己的记录改成别的类型 → 403", (await putJ(QC, "plain-2", "fqc", { fields: {} })).status === 403);
+  ok("管理员改类型照旧可以", (await putJ(AD, "plain-1", "fqc", { fields: {} })).status === 200);
   ok("管理员发布（改任务）→ 200", (await putJ(AD, "job-1", "structjob", job("published"))).status === 200);
   ok("管理员删任务 → 200", (await hitJ("/api/report/job-1", { method: "DELETE", headers: AD })).status === 200);
 
-  /* 数据问答（ask）：走管理员本人的 Claude 订阅，只给管理员和问答服务（用户 2026-11-26）。
-     全量索引不含 ask —— 管理员设备的同步因此不碰问答记录，只有问答面板直接读写。 */
+  /* 数据问答（ask）：2026-11-26 只给管理员；2026-11-27 起所有角色可用，问答记录各看各的（管理员 / 问答服务看全部）。
+     全量索引不含 ask —— 各设备的同步因此不碰问答记录，只有问答面板直接读写。 */
   {
     const ask = (st) => ({ fields: { itemNo: "问" }, ask: { turns: [{ q: "问", st }] } });
     const idsOf = async (path, h) => ((await (await hitJ(path, { headers: h })).json()).reports || []).map((r) => r.id);
     ok("管理员提问（新建 ask）→ 200", (await putJ(AD, "ask-1", "ask", ask("queued"))).status === 200);
-    ok("QC 提问 → 403", (await putJ(QC, "ask-2", "ask", ask("queued"))).status === 403);
-    ok("观察者提问 → 403", (await putJ(VW, "ask-2", "ask", ask("queued"))).status === 403);
+    ok("QC 提问（新建自己的）→ 200", (await putJ(QC, "ask-q", "ask", ask("queued"))).status === 200);
+    ok("QC 接着问自己的 → 200", (await putJ(QC, "ask-q", "ask", ask("queued"))).status === 200);
+    ok("观察者提问（只读闸给问答开的口子）→ 200", (await putJ(VW, "ask-v", "ask", ask("queued"))).status === 200);
+    ok("观察者别的写照旧 403", (await putJ(VW, "vw-x", "ipqc", { fields: {} })).status === 403);
+    ok("观察者改别人的问答 → 403", (await putJ(VW, "ask-q", "ask", ask("done"))).status === 403);
     ok("QC 改管理员的问答 → 403", (await putJ(QC, "ask-1", "ask", ask("done"))).status === 403);
+    ok("QC 改观察者的问答 → 403", (await putJ(QC, "ask-v", "ask", ask("done"))).status === 403);
+    ok("QC 读自己的问答 → 200", (await hitJ("/api/report/ask-q", { headers: QC })).status === 200);
+    ok("观察者读自己的问答 → 200", (await hitJ("/api/report/ask-v", { headers: VW })).status === 200);
+    ok("QC 读观察者的问答 → 404", (await hitJ("/api/report/ask-v", { headers: QC })).status === 404);
+    ok("QC 的问答历史只有自己的", JSON.stringify(await idsOf("/api/index?types=ask&v=2", QC)) === '["ask-q"]');
+    ok("观察者的问答历史只有自己的", JSON.stringify(await idsOf("/api/index?types=ask&v=2", VW)) === '["ask-v"]');
+    ok("管理员问答历史有所有人的、带谁问的", await (async () => {
+      const rs = (await (await hitJ("/api/index?types=ask&v=2", { headers: AD })).json()).reports || [];
+      return ["ask-1", "ask-q", "ask-v"].every((id) => rs.some((r) => r.id === id)) && rs.every((r) => r.created_by); })());
+    ok("管理员混着要别的类型时不带谁问的", ((await (await hitJ("/api/index?types=ask,ipqc&v=2", { headers: AD })).json()).reports || []).every((r) => !("created_by" in r)));
+    ok("问答服务写 QC 那条的回答 → 200", (await putJ(AG, "ask-q", "ask", ask("done"))).status === 200);
+    ok("问答服务写回答后 QC 还能接着问", (await putJ(QC, "ask-q", "ask", ask("queued"))).status === 200);
+    ok("QC 删观察者的问答 → 403", (await hitJ("/api/report/ask-v", { method: "DELETE", headers: QC })).status === 403);
+    ok("观察者删自己的问答 → 200", (await hitJ("/api/report/ask-v", { method: "DELETE", headers: VW })).status === 200);
+    ok("QC 删自己的问答 → 200", (await hitJ("/api/report/ask-q", { method: "DELETE", headers: QC })).status === 200);
+    ok("QC 删普通记录照旧 403", (await hitJ("/api/report/plain-2", { method: "DELETE", headers: QC })).status === 403);
     ok("QC 把问答改成普通记录 → 403", (await putJ(QC, "ask-1", "ipqc", { fields: {} })).status === 403);
     ok("QC 往问答传照片 → 403", (await photoJ(QC, "ask-1", "p1")).status === 403);
     ok("问答服务写回答 → 200", (await putJ(AG, "ask-1", "ask", ask("done"))).status === 200);
@@ -785,7 +827,9 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     ok("观察者读问答 → 404", (await hitJ("/api/report/ask-1", { headers: VW })).status === 404);
     ok("QC 批量读拿不到问答", !(await idsOf("/api/reports?ids=ask-1,plain-2", QC)).includes("ask-1"));
     ok("管理员批量读拿得到问答", (await idsOf("/api/reports?ids=ask-1,plain-2", AD)).includes("ask-1"));
-    ok("QC 只要 ask 的索引 → 空（不回退成全量）", (await idsOf("/api/index?types=ask&v=2", QC)).length === 0);
+    ok("QC 只要 ask 的索引 → 只有自己删掉的那条墓碑（不回退成全量）", await (async () => {
+      const rs = (await (await hitJ("/api/index?types=ask&v=2", { headers: QC })).json()).reports || [];
+      return rs.length === 1 && rs[0].id === "ask-q" && rs[0].deleted === 1; })());
     ok("QC 混着要 ask 的索引 → 只有别的", !(await idsOf("/api/index?types=ask,ipqc&v=2", QC)).includes("ask-1"));
     ok("管理员 types=ask 拿得到", (await idsOf("/api/index?types=ask&v=2", AD)).includes("ask-1"));
     ok("问答服务 types=ask 拿得到", (await idsOf("/api/index?types=ask&v=2", AG)).includes("ask-1"));
@@ -803,8 +847,11 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     ok("QC 建资料 → 403", (await putJ(QC, "kd-2", "kdoc", kd("pending"))).status === 403);
     ok("QC 改资料 → 403", (await putJ(QC, "kd-1", "kdoc", kd("ok"))).status === 403);
     ok("QC 往资料传文件 → 403", (await photoJ(QC, "kd-1", "src")).status === 403);
-    ok("QC 读资料记录 → 404", (await hitJ("/api/report/kd-1", { headers: QC })).status === 404);
-    ok("QC types=kdoc 的索引 → 空", (await idsOf("/api/index?types=kdoc&v=2", QC)).length === 0);
+    ok("QC 读资料记录 → 200（2026-11-27 起所有人能看原文）", (await hitJ("/api/report/kd-1", { headers: QC })).status === 200);
+    ok("QC types=kdoc 的索引有资料", (await idsOf("/api/index?types=kdoc&v=2", QC)).includes("kd-1"));
+    ok("观察者能下载资料原文件", (await hitJ("/api/photo/kd-1/src", { headers: VW })).status === 200);
+    ok("观察者删资料 → 403", (await hitJ("/api/report/kd-1", { method: "DELETE", headers: VW })).status === 403);
+    ok("QC 删资料 → 403", (await hitJ("/api/report/kd-1", { method: "DELETE", headers: QC })).status === 403);
     ok("问答服务写抽字结果 → 200", (await putJ(AG, "kd-1", "kdoc", kd("ok"))).status === 200);
     ok("问答服务新建资料 → 403", (await putJ(AG, "kd-3", "kdoc", kd("ok"))).status === 403);
     ok("问答服务往资料传文件 → 403", (await photoJ(AG, "kd-1", "src")).status === 403);
@@ -872,7 +919,7 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   const hubReqs = [];
   const HUB = { idFromName: (n) => n, get: () => ({ fetch: async (u, init) => {
     const r = u instanceof Request ? u : new Request(u, init);
-    hubReqs.push({ url: r.url, role: r.headers.get("x-hub-role"), body: r.method === "POST" ? await r.text() : "" });
+    hubReqs.push({ url: r.url, role: r.headers.get("x-hub-role"), who: r.headers.get("x-hub-who"), body: r.method === "POST" ? await r.text() : "" });
     return new Response("ok"); } }) };
   const envH = { ...env, QC_ADMIN_PASSCODE: "boss9999", QC_AGENT_TOKEN: "agent-secret-123", HUB };
   const hitH = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envH);
@@ -886,6 +933,9 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   ok("管理员连上打 admin 标签", hubReqs[0] && hubReqs[0].role === "admin");
   hubReqs.length = 0; await hitH("/api/hub", { headers: { ...UP, ...QC, "x-hub-role": "agent" } });
   ok("QC 连上打 other 标签（自己带的 x-hub-role 被盖掉）", hubReqs[0] && hubReqs[0].role === "other");
+  ok("连上时带本人用户名（x-hub-who，问答只推给提问人）", hubReqs[0] && /^acct\d+qc$/.test(hubReqs[0].who || ""));
+  hubReqs.length = 0; await hitH("/api/hub", { headers: { ...UP, ...QC, "x-hub-who": "boss" } });
+  ok("自己带的 x-hub-who 被盖掉", hubReqs[0] && hubReqs[0].who !== "boss");
   hubReqs.length = 0; await hitH("/api/hub", { headers: { ...UP, ...AG } });
   ok("问答 / 画图服务连上打 agent 标签", hubReqs[0] && hubReqs[0].role === "agent");
   let t = Date.now() + 1000;
@@ -896,6 +946,16 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   hubReqs.length = 0; await putH(AD, "hub-ask-1", "ask", { ask: { turns: [{ id: "t", q: "?", st: "queued" }] } });
   await new Promise((r) => setTimeout(r, 10));
   ok("提问存上 → 通知 ask", notes().some((n) => n.type === "ask" && n.id === "hub-ask-1" && n.from === "admin"));
+  hubReqs.length = 0; await putH(QC, "hub-ask-2", "ask", { ask: { turns: [{ id: "t", q: "?", st: "queued" }] } });
+  await new Promise((r) => setTimeout(r, 10));
+  const qcName = (db.prepare("SELECT created_by FROM reports WHERE id='hub-ask-2'").get() || {}).created_by;
+  ok("QC 提问 → 通知带 owner（提问人）", notes().some((n) => n.type === "ask" && n.id === "hub-ask-2" && n.owner === qcName && !!qcName));
+  hubReqs.length = 0; await putH(AG, "hub-ask-2", "ask", { ask: { turns: [{ id: "t", q: "?", st: "done", a: "答" }] } });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("问答服务写回答 → owner 仍是提问人", notes().some((n) => n.id === "hub-ask-2" && n.from === "agent" && n.owner === qcName));
+  hubReqs.length = 0; await hitH("/api/report/hub-ask-2", { method: "DELETE", headers: QC });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("QC 删自己的问答 → 通知带 owner", notes().some((n) => n.id === "hub-ask-2" && n.deleted && n.owner === qcName));
   hubReqs.length = 0; await putH(QC, "hub-plain", "ipqc", { fields: {} });
   await new Promise((r) => setTimeout(r, 10));
   ok("普通记录存上 → 也通知（各板块同步靠它）", notes().some((n) => n.type === "ipqc" && n.id === "hub-plain"));
@@ -923,13 +983,19 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   /* Hub 自己的投递规则（WebSocket 收发只能在 Cloudflare 上跑，这里用假的 ctx / 连接测逻辑） */
   const { Hub } = await import(process.argv[2] ? pathToFileURL(process.argv[2]).href : "./src/worker.js");
   const socks = [];
-  const mk = (tag) => { const s = { tag, sent: [], send(x) { this.sent.push(JSON.parse(x)); }, close() {} }; socks.push(s); return s; };
-  const ctx = { getWebSockets: (tg) => socks.filter((s) => s.tag === tg), getTags: (s) => [s.tag] };
+  const mk = (tag, who) => { const s = { tags: who ? [tag, "u:" + who] : [tag], sent: [], send(x) { this.sent.push(JSON.parse(x)); }, close() {} }; socks.push(s); return s; };
+  const ctx = { getWebSockets: (tg) => socks.filter((s) => s.tags.includes(tg)), getTags: (s) => s.tags };
   const hub = new Hub(ctx, {});
-  const ad = mk("admin"), ot = mk("other"), ag = mk("agent");
+  const ad = mk("admin", "boss"), ot = mk("other", "budi"), ot2 = mk("other", "sari"), ag = mk("agent", "@agent");
   const clear = () => socks.forEach((s) => { s.sent = []; });
   hub.notify({ type: "ask", id: "a", from: "admin" });
   ok("提问：管理员页面和服务收到，别的页面收不到", ad.sent.length === 1 && ag.sent.length === 1 && ot.sent.length === 0);
+  clear(); hub.notify({ type: "ask", id: "q", from: "qc", owner: "budi" });
+  ok("QC 的提问：管理员、提问人、服务收到，别的 QC 收不到", ad.sent.length === 1 && ot.sent.length === 1 && ag.sent.length === 1 && ot2.sent.length === 0);
+  clear(); hub.notify({ type: "ask", id: "b", from: "admin", owner: "boss" });
+  ok("管理员自己的提问：同一个连接只收一次", ad.sent.length === 1 && ot.sent.length === 0);
+  clear(); hub.notify({ type: "kdoc", id: "k", from: "admin" });
+  ok("资料：所有页面都收到（所有人能看）", ad.sent.length === 1 && ot.sent.length === 1 && ot2.sent.length === 1 && ag.sent.length === 1);
   clear(); hub.notify({ type: "ask", id: "a", from: "agent" });
   ok("服务自己写的回答：不回推给服务", ag.sent.length === 0 && ad.sent.length === 1);
   clear(); hub.notify({ type: "structjob", id: "j", from: "qc" });
@@ -942,6 +1008,8 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   ok("照片：所有页面，不给服务", ad.sent[0] && ad.sent[0].kind === "photo" && ot.sent.length === 1 && ag.sent.length === 0);
   clear(); hub.webSocketMessage(ag, JSON.stringify({ kind: "ask-progress", id: "a", text: "写到一半" }));
   ok("服务发来的答题进度：只转给管理员", ad.sent.length === 1 && ad.sent[0].text === "写到一半" && ot.sent.length === 0);
+  clear(); hub.webSocketMessage(ag, JSON.stringify({ kind: "ask-progress", id: "q", text: "写到一半", owner: "budi" }));
+  ok("带 owner 的答题进度：管理员 + 提问人，owner 不往下传", ad.sent.length === 1 && ot.sent.length === 1 && ot2.sent.length === 0 && !("owner" in ot.sent[0]));
   clear(); hub.webSocketMessage(ad, JSON.stringify({ kind: "ask-progress", id: "a", text: "伪造" }));
   ok("页面发来的消息一律不转", ad.sent.length === 0 && ot.sent.length === 0 && ag.sent.length === 0);
   clear(); socks.splice(socks.indexOf(ag), 1); hub.webSocketClose(ag, 1000, "");

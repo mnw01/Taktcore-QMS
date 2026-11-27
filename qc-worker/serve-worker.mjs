@@ -81,7 +81,7 @@ const TEST_JS = readFileSync("./driver.js");
    用 node 的原始 socket 手写（帧只实现到够用：文本、ping/pong、close）。workerd 在这台机器上起不来，没有它
    本机就测不到推送那条路。认证跟线上一样：带着 cookie / 密钥去问 worker 的 /api/whoami。 */
 const hubSocks = [];
-const hubCtx = { getWebSockets: (t) => hubSocks.filter((s) => s.tag === t), getTags: (s) => [s.tag] };
+const hubCtx = { getWebSockets: (t) => hubSocks.filter((s) => s.tags.includes(t)), getTags: (s) => s.tags };
 const hub = new Hub(hubCtx, {});
 env.HUB = { idFromName: (n) => n, get: () => ({ fetch: (u, init) => hub.fetch(u instanceof Request ? u : new Request(u, init)) }) };
 function wsFrame(op, buf) {
@@ -95,11 +95,11 @@ async function hubUpgrade(req, sock) {
   if (req.url.split("?")[0] !== "/api/hub") return sock.destroy();
   const who = await worker.fetch(new Request("http://localhost:" + PORT + "/api/whoami", { headers: req.headers }), env);
   if (who.status !== 200) { sock.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
-  const role = (await who.json()).role;
+  const wj = await who.json(), role = wj.role;
   const tag = role === "agent" ? "agent" : role === "admin" ? "admin" : "other";
   const accept = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
   sock.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
-  const ws = { tag, send(t) { try { sock.write(wsFrame(1, Buffer.from(String(t)))); } catch (_) {} },
+  const ws = { tag, tags: wj.who ? [tag, "u:" + wj.who] : [tag], send(t) { try { sock.write(wsFrame(1, Buffer.from(String(t)))); } catch (_) {} },
                close() { try { sock.end(wsFrame(8, Buffer.alloc(0))); } catch (_) {} } };
   hubSocks.push(ws);
   if (tag === "agent") hub.broadcast(["admin", "other"], { kind: "agent", online: true });
