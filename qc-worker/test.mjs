@@ -833,6 +833,38 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
   ok("没配 QC_AGENT_TOKEN 时带什么都 401", r0.status === 401);
 }
 
+console.log("\n— 增量同步（since / srv_at）—");
+{
+  /* 按服务器收到的时间（srv_at）筛，不按设备的 updated_at —— 离线补传带着旧时间到，按 updated_at 会被永远漏掉 */
+  const AD = { cookie: await acctCookie(env, "admin") };
+  const put = (id, type, updatedAt) => hit("/api/report/" + id, { method: "PUT",
+    headers: { "content-type": "application/json", ...AD }, body: JSON.stringify({ type, updatedAt, payload: { fields: {} } }) });
+  const idx = async (q) => (await (await hit("/api/index?v=2" + q, { headers: AD })).json());
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const a = await idx("");
+  ok("全量索引回包带 now（服务器时间）", typeof a.now === "number" && Math.abs(a.now - Date.now()) < 5000);
+  await tick();
+  await put("inc-1", "ipqc", Date.now());
+  await put("inc-late", "ipqc", Date.now() - 3 * 3600e3);   /* 3 小时前离线录的，现在才推上来 */
+  const b = await idx("&since=" + a.now);
+  const ids = b.reports.map((r) => r.id);
+  ok("since 之后存的在里面", ids.includes("inc-1"));
+  ok("离线补传（updatedAt 是 3 小时前）也在里面", ids.includes("inc-late"));
+  ok("since 之前就有的记录不在里面", b.reports.length === 2, JSON.stringify(ids));
+  await tick();
+  ok("之后没有变化 → 空", (await idx("&since=" + b.now)).reports.length === 0);
+  await tick();
+  const stale = await (await put("inc-1", "ipqc", 1000)).json();   /* 比服务端旧：被拒，不算一次写入 */
+  ok("被判旧的写入不算变化", stale.status === "stale" && (await idx("&since=" + b.now)).reports.length === 0);
+  await hit("/api/report/inc-1", { method: "DELETE", headers: AD });
+  const d = await idx("&since=" + b.now);
+  ok("删除（墓碑）也在增量里", d.reports.length === 1 && d.reports[0].id === "inc-1" && d.reports[0].deleted === 1);
+  const e = await idx("&types=ipqc&since=" + a.now);
+  ok("types + since 一起用", e.reports.length === 2 && e.reports.every((r) => r.type === "ipqc"));
+  ok("types 过滤照旧", (await idx("&types=fqc&since=" + a.now)).reports.length === 0);
+  ok("since 不是数字 → 当全量", (await idx("&since=abc")).reports.length >= a.reports.length);
+}
+
 console.log("\n— 通知通道（Durable Object Hub）—");
 {
   /* 路由：认证照常，按角色打标签转给 Hub；客户端自己带的 x-hub-role 不算数。
@@ -866,7 +898,19 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   ok("提问存上 → 通知 ask", notes().some((n) => n.type === "ask" && n.id === "hub-ask-1" && n.from === "admin"));
   hubReqs.length = 0; await putH(QC, "hub-plain", "ipqc", { fields: {} });
   await new Promise((r) => setTimeout(r, 10));
-  ok("普通记录存上 → 不通知", notes().length === 0);
+  ok("普通记录存上 → 也通知（各板块同步靠它）", notes().some((n) => n.type === "ipqc" && n.id === "hub-plain"));
+  ok("通知带这一版的 updatedAt（设备按它判断要不要拉）", notes().some((n) => n.id === "hub-plain" && n.at === t));
+  hubReqs.length = 0;
+  await hitH("/api/photo/hub-plain/p1", { method: "PUT", headers: { ...QC, "content-type": "image/jpeg", "x-updated-at": String(++t) }, body: new Uint8Array([1]) });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("补传照片 → 通知 photo（正开着这条的页面重拿照片清单）", notes().some((n) => n.kind === "photo" && n.id === "hub-plain"));
+  hubReqs.length = 0;
+  await hitH("/api/photo/hub-plain/p1", { method: "DELETE", headers: { ...QC, "x-updated-at": String(++t) } });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("删照片 → 也通知 photo", notes().some((n) => n.kind === "photo" && n.id === "hub-plain"));
+  hubReqs.length = 0; await putH(AG, "struct-agent", "structagent", { structagent: { at: Date.now() } });
+  await new Promise((r) => setTimeout(r, 10));
+  ok("画图服务心跳 → 不通知", notes().length === 0);
   await putH(AD, "hub-kd-1", "kdoc", { kdoc: { name: "a.pdf" } });
   hubReqs.length = 0;
   await hitH("/api/photo/hub-kd-1/src", { method: "PUT", headers: { ...AD, "content-type": "application/pdf", "x-updated-at": String(++t) }, body: new Uint8Array([1]) });
@@ -892,6 +936,10 @@ console.log("\n— 通知通道（Durable Object Hub）—");
   ok("结构图任务：所有页面 + 服务", ad.sent.length === 1 && ot.sent.length === 1 && ag.sent.length === 1);
   clear(); hub.notify({ type: "struct", id: "s", from: "admin" });
   ok("结构图发布：所有页面，不给服务", ad.sent.length === 1 && ot.sent.length === 1 && ag.sent.length === 0);
+  clear(); hub.notify({ type: "oqc", id: "o", from: "qc", at: 123 });
+  ok("检验记录：所有页面，不给服务，带 at", ad.sent.length === 1 && ot.sent.length === 1 && ag.sent.length === 0 && ad.sent[0].at === 123);
+  clear(); hub.notify({ kind: "photo", id: "o" });
+  ok("照片：所有页面，不给服务", ad.sent[0] && ad.sent[0].kind === "photo" && ot.sent.length === 1 && ag.sent.length === 0);
   clear(); hub.webSocketMessage(ag, JSON.stringify({ kind: "ask-progress", id: "a", text: "写到一半" }));
   ok("服务发来的答题进度：只转给管理员", ad.sent.length === 1 && ad.sent[0].text === "写到一半" && ot.sent.length === 0);
   clear(); hub.webSocketMessage(ad, JSON.stringify({ kind: "ask-progress", id: "a", text: "伪造" }));

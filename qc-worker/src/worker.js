@@ -899,16 +899,22 @@ function parseTypes(url) {
    全量索引再附上账号的用户名和名字，让数据问答能答「这条记录谁删的」（用户 2026-11-26）。
    这几列仍然不发给任何设备 —— 跟 2026-11-21 定的「只在服务端查得到」一致，问答服务在管理员电脑上。
    同一批行多取三列，读行数不变；账号表才十几行。 */
-async function apiIndex(env, types, wantPhotos, who) {
+/* since（增量同步，用户 2026-11-27）：只要服务器在这个时刻之后收到过的行（srv_at，见迁移 0006），
+   墓碑也在里面，所以删除照样传得到。回包带 now = 服务器这次查询开始的时间，客户端下次拿它（往前退
+   一段重叠）当 since —— 用服务器的钟，不用设备的钟。不带 since 跟以前完全一样（全量）。
+   读行数：有 since 时走 idx_reports_srv_at，只扫变化的那几行，跟表多大无关。 */
+async function apiIndex(env, types, wantPhotos, who, since) {
+  const now = Date.now();
   const cols = "id,type,item_no,po,updated_at,deleted,locked" + (who ? ",created_by,created_at,updated_by" : "");
+  const inc = since > 0 ? "srv_at > ? AND " : "", incArg = since > 0 ? [since] : [];
   const reports = types
     ? await env.DB.prepare(
         `SELECT ${cols} FROM reports
-          WHERE type IN (${types.map(() => "?").join(",")})`
-      ).bind(...types).all()
+          WHERE ${inc}type IN (${types.map(() => "?").join(",")})`
+      ).bind(...incArg, ...types).all()
     : await env.DB.prepare(
-        `SELECT ${cols} FROM reports WHERE type NOT IN ('ask','kdoc')`
-      ).all();
+        `SELECT ${cols} FROM reports WHERE ${inc}type NOT IN ('ask','kdoc')`
+      ).bind(...incArg).all();
   const users = who && !types
     ? { users: (await env.DB.prepare("SELECT username,name,role FROM users").all()).results || [] } : {};
   /* v=2 的客户端不要这份照片索引：它改成从 /api/report/:id 的 photos 现拿，
@@ -921,11 +927,11 @@ async function apiIndex(env, types, wantPhotos, who) {
      还没铺开时的事，别照着它判断 —— 先跑 wrangler d1 insights 再说。）
 
      不带 v=2 的老客户端照旧拿完整索引，所以升级期间新旧并存不会有窗口。 */
-  if (!wantPhotos) return json({ reports: reports.results || [], photos: [], ...users });
+  if (!wantPhotos) return json({ reports: reports.results || [], photos: [], now, ...users });
   const photos = await env.DB.prepare(
     "SELECT report_id,slot,updated_at,size,deleted FROM photos"
   ).all();
-  return json({ reports: reports.results || [], photos: photos.results || [], ...users });
+  return json({ reports: reports.results || [], photos: photos.results || [], now, ...users });
 }
 
 /* 单条和批量共用这一个出口 —— 两边返回的形状必须一字不差，客户端拿到哪种都
@@ -1041,13 +1047,14 @@ async function apiPutReport(request, env, id, role, who, ctx) {
      updated_by 每次保存都换成这次的人。值来自会话（tokenAuth 的 who），客户端改不了。
      注意「建」是指**服务器第一次收到**：离线建的记录要等那台设备同步上来才有这一行。 */
   await env.DB.prepare(
-    `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by)
-     VALUES (?,?,?,?,?,0,?,?,?,?,?)
+    /* srv_at：服务器收到这次写入的时间（增量同步用，见迁移 0006） */
+    `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by,srv_at)
+     VALUES (?,?,?,?,?,0,?,?,?,?,?,?)
      ON CONFLICT(id) DO UPDATE SET
        type=excluded.type, item_no=excluded.item_no, po=excluded.po,
        updated_at=excluded.updated_at, deleted=0,
        locked=excluded.locked, payload=excluded.payload,
-       updated_by=excluded.updated_by`
+       updated_by=excluded.updated_by, srv_at=excluded.srv_at`
   ).bind(
     id, type,
     String(f.itemNo || "").trim(),
@@ -1055,10 +1062,11 @@ async function apiPutReport(request, env, id, role, who, ctx) {
     updatedAt,
     locked,
     JSON.stringify(payload),
-    String(who || ""), Date.now(), String(who || "")
+    String(who || ""), Date.now(), String(who || ""), Date.now()
   ).run();
 
-  hubNotify(env, ctx, { kind: "changed", type, id, from: role });
+  /* at：这一版的 updatedAt。设备按它判断本机那份是不是旧了，不用再去读索引 */
+  hubNotify(env, ctx, { kind: "changed", type, id, from: role, at: updatedAt });
   return json({ status: "saved", updatedAt });
 }
 
@@ -1066,8 +1074,8 @@ async function apiDeleteReport(env, id, who) {
   const now = Date.now();
   /* 删除也记一笔是谁删的（updated_by），created_by 留着 */
   await env.DB.prepare(
-    "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=? WHERE id=?"
-  ).bind(now, String(who || ""), id).run();
+    "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=?, srv_at=? WHERE id=?"
+  ).bind(now, String(who || ""), now, id).run();
   await env.DB.prepare(
     "UPDATE photos SET deleted=1, updated_at=?, size=0 WHERE report_id=?"
   ).bind(now, id).run();
@@ -1809,7 +1817,8 @@ export default {
           types = types.filter((t) => !PRIVATE_TYPES.has(t));
           if (!types.length) return json({ reports: [], photos: [] });
         }
-        return apiIndex(env, types, url.searchParams.get("v") !== "2", role === "agent");
+        return apiIndex(env, types, url.searchParams.get("v") !== "2", role === "agent",
+                        Math.max(0, Number(url.searchParams.get("since")) || 0));
       }
 
       /* 通知通道（Durable Object「Hub」，见文件末尾）：WebSocket。认证照常走上面的会话 / 画图服务密钥，
@@ -1858,7 +1867,7 @@ export default {
           /* 删之前先记下类型：删完 payload 清空了，通知要知道是哪种记录 */
           const dt = env.HUB ? ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type : null;
           const dres = await apiDeleteReport(env, id, who);
-          hubNotify(env, ctx, { kind: "changed", type: dt, id, from: role, deleted: true });
+          hubNotify(env, ctx, { kind: "changed", type: dt, id, from: role, deleted: true, at: Date.now() });
           return dres;
         }
         return json({ error: "method" }, 405);
@@ -1883,9 +1892,15 @@ export default {
             const t = ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type;
             hubNotify(env, ctx, { kind: "changed", type: t, id, from: role, file: true });
           }
+          /* 照片单独补传 / 删掉，记录本身不变：告诉正开着这条的页面重新拿照片清单 */
+          if (pres.status === 200) hubNotify(env, ctx, { kind: "photo", id });
           return pres;
         }
-        if (m === "DELETE") return apiDeletePhoto(env, id, slot);
+        if (m === "DELETE") {
+          const pd = await apiDeletePhoto(env, id, slot);
+          if (pd.status === 200) hubNotify(env, ctx, { kind: "photo", id });
+          return pd;
+        }
         if (m === "POST") {
           if (role !== "admin") return json({ error: "forbidden", need: "admin" }, 403);
           return apiCopyPhoto(request, env, id, slot);
@@ -1930,9 +1945,12 @@ export default {
    这里只认 Worker 打上的 x-hub-role 标签（agent / admin / other），客户端改不了。
    不继承 DurableObject（那要 import "cloudflare:workers"，本机 node 跑的测试加载不了），所以通知走
    stub.fetch，不走 RPC。 */
+/* HUB_TYPES：问答 / 画图服务关心的几种。别的类型（各板块的检验记录、基础资料……）也通知，但只给页面 ——
+   各板块同步改成「收到通知就增量同步一次」（用户 2026-11-27，先只给管理员的设备开）。
+   画图服务的心跳（structagent，每 2 分钟一次）不通知：没人需要为它同步。 */
 const HUB_TYPES = new Set(["ask", "kdoc", "structjob", "struct"]);
 function hubNotify(env, ctx, ev) {
-  if (!env.HUB || !ev || !HUB_TYPES.has(ev.type)) return;
+  if (!env.HUB || !ev || ev.type === "structagent" || (!ev.type && ev.kind !== "photo")) return;
   const p = env.HUB.get(env.HUB.idFromName("hub"))
     .fetch("https://hub/notify", { method: "POST", body: JSON.stringify(ev) }).catch(() => {});
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
@@ -1961,9 +1979,10 @@ export class Hub {
   agentOnline(except) { return this.ctx.getWebSockets("agent").some((s) => s !== except); }
   /* 谁该收到什么：问答 / 资料只给管理员页面；结构图给所有页面；服务自己写的不回推给服务 */
   notify(ev) {
+    if (ev.kind === "photo") return this.broadcast(["admin", "other"], { kind: "photo", id: ev.id });
     const pages = ev.type === "ask" || ev.type === "kdoc" ? ["admin"] : ["admin", "other"];
-    const toAgent = ev.from !== "agent" && ev.type !== "struct";
-    const m = { kind: "changed", type: ev.type, id: ev.id, deleted: !!ev.deleted, file: !!ev.file };
+    const toAgent = HUB_TYPES.has(ev.type) && ev.from !== "agent" && ev.type !== "struct";
+    const m = { kind: "changed", type: ev.type, id: ev.id, deleted: !!ev.deleted, file: !!ev.file, at: Number(ev.at) || 0 };
     this.broadcast(toAgent ? pages.concat("agent") : pages, m);
   }
   webSocketMessage(ws, msg) {

@@ -7,7 +7,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import worker from "./src/worker.js";
+import worker, { Hub } from "./src/worker.js";
+import { createHash } from "node:crypto";
 import { schemaSQL } from "./load-schema.mjs";
 
 /* 一个响应里有两张 cookie（qc_session + qc_role），而遍历 Headers 会把同名的
@@ -76,6 +77,54 @@ const env = {
    exists in the deployed Worker. */
 const TEST_JS = readFileSync("./driver.js");
 
+/* 通知通道（Durable Object「Hub」）的本机替身：「谁该收到什么」用 worker.js 里真的 Hub 类，WebSocket 收发
+   用 node 的原始 socket 手写（帧只实现到够用：文本、ping/pong、close）。workerd 在这台机器上起不来，没有它
+   本机就测不到推送那条路。认证跟线上一样：带着 cookie / 密钥去问 worker 的 /api/whoami。 */
+const hubSocks = [];
+const hubCtx = { getWebSockets: (t) => hubSocks.filter((s) => s.tag === t), getTags: (s) => [s.tag] };
+const hub = new Hub(hubCtx, {});
+env.HUB = { idFromName: (n) => n, get: () => ({ fetch: (u, init) => hub.fetch(u instanceof Request ? u : new Request(u, init)) }) };
+function wsFrame(op, buf) {
+  const n = buf.length; let h;
+  if (n < 126) h = Buffer.from([0x80 | op, n]);
+  else if (n < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(n, 2); }
+  else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); }
+  return Buffer.concat([h, buf]);
+}
+async function hubUpgrade(req, sock) {
+  if (req.url.split("?")[0] !== "/api/hub") return sock.destroy();
+  const who = await worker.fetch(new Request("http://localhost:" + PORT + "/api/whoami", { headers: req.headers }), env);
+  if (who.status !== 200) { sock.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
+  const role = (await who.json()).role;
+  const tag = role === "agent" ? "agent" : role === "admin" ? "admin" : "other";
+  const accept = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+  sock.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+  const ws = { tag, send(t) { try { sock.write(wsFrame(1, Buffer.from(String(t)))); } catch (_) {} },
+               close() { try { sock.end(wsFrame(8, Buffer.alloc(0))); } catch (_) {} } };
+  hubSocks.push(ws);
+  if (tag === "agent") hub.broadcast(["admin", "other"], { kind: "agent", online: true });
+  else ws.send(JSON.stringify({ kind: "hello", agent: hub.agentOnline() }));
+  let buf = Buffer.alloc(0);
+  sock.on("data", (d) => {
+    buf = Buffer.concat([buf, d]);
+    for (;;) {
+      if (buf.length < 2) return;
+      const op = buf[0] & 15; let len = buf[1] & 127, off = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+      const mk = buf[1] & 128 ? buf.subarray(off, off + 4) : null; if (mk) off += 4;
+      if (buf.length < off + len) return;
+      let p = Buffer.from(buf.subarray(off, off + len)); buf = buf.subarray(off + len);
+      if (mk) for (let i = 0; i < p.length; i++) p[i] ^= mk[i % 4];
+      if (op === 8) { sock.end(); return; }
+      if (op === 9) { sock.write(wsFrame(10, p)); continue; }
+      if (op === 1) { const t = p.toString(); if (t === "ping") ws.send("pong"); else hub.webSocketMessage(ws, t); }
+    }
+  });
+  const gone = () => { const i = hubSocks.indexOf(ws); if (i >= 0) { hubSocks.splice(i, 1); hub.webSocketClose(ws, 1000, ""); } };
+  sock.on("close", gone); sock.on("error", gone);
+}
+
 /* 启动时建一个管理员账号给 driver.js 自动登录（库是内存的，每次启动都是空的） */
 {
   const reg = await worker.fetch(new Request("http://localhost:" + PORT + "/api/register", {
@@ -86,7 +135,7 @@ const TEST_JS = readFileSync("./driver.js");
   console.log("harness admin account:", reg.status);
 }
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   if (req.url.split("?")[0] === "/__test.js") {
     res.setHeader("content-type", "application/javascript");
     return res.end(TEST_JS);
@@ -117,4 +166,6 @@ createServer(async (req, res) => {
   res.statusCode = r.status;
   forwardHeaders(r, res);
   res.end(Buffer.from(await r.arrayBuffer()));
-}).listen(PORT, "127.0.0.1", () => console.log("harness listening on " + PORT));
+});
+server.on("upgrade", (req, sock) => { hubUpgrade(req, sock).catch(() => sock.destroy()); });
+server.listen(PORT, "127.0.0.1", () => console.log("harness listening on " + PORT));

@@ -14091,25 +14091,70 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
      · {kind:"hello"|"agent", agent/online} —— 问答 / 画图服务连没连着，面板的「在线 / 离线」。
    连不上（老服务端、网络不通）就当没有：面板和结构图页照旧靠轮询，只是慢一点。 */
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
-const hubWanted = () => !document.hidden && (!$("#askwrap").hidden || !$("#struct").hidden);
+/* 各板块同步也走通道（用户 2026-11-27）：别的设备一存 / 一删，这台马上增量同步一次（见 fetchIndex），
+   不用等 60 秒那一轮；连着通道时那一轮放慢到 HUB_POLL_MS 当兜底。分步打开：先只给管理员的设备，
+   观察几天没问题再给所有人 —— 到时把 hubSyncOn 改成恒为真。 */
+const hubSyncOn = () => isAdmin();
+const HUB_POLL_MS = 5*60*1000;
+const hubWanted = () => !document.hidden && (hubSyncOn() || !$("#askwrap").hidden || !$("#struct").hidden);
+/* 这台设备同步哪些类型（跟 fetchIndex 一致）：管理员 / 观察者全部，QC 是近 7 天进过的板块 + 配置记录 */
+const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
+/* 收到通知后 1.5 秒内的攒成一批处理：连着存好几条、批量导入一百条，都只拉一两次。
+   通知里带着记录编号和这一版的 updatedAt（row），所以**只按编号拉那几条**，不读索引；
+   拉的时候走的是 pullAll 同一套判断（本机有没推上去的修改就不覆盖）。
+   不带 row 的（刚连上要补、通知里缺时间）走一次增量同步。正在同步的话等它跑完再来。 */
+let HUB_SYNC_T=0, HUB_FULL=false;
+const HUB_ROWS=new Map();
+function hubSyncSoon(row){
+  if(row) HUB_ROWS.set(row.id,row); else HUB_FULL=true;
+  if(HUB_SYNC_T) return;
+  HUB_SYNC_T=setTimeout(async()=>{
+    HUB_SYNC_T=0;
+    if(syncInflight){ try{ await syncInflight; }catch(e){} }
+    if(syncInflight){ hubSyncSoon(); return; }            /* 等的时候又有一轮开了：再排一次 */
+    if(HUB_FULL){ HUB_FULL=false; HUB_ROWS.clear(); syncNow(); return; }   /* 增量同步会把这几条一起带上 */
+    const rows=[...HUB_ROWS.values()]; HUB_ROWS.clear();
+    if(!rows.length || !SYNC.enabled || !navigator.onLine) return;
+    syncInflight = pullPushed(rows).finally(()=>{ syncInflight=null; });
+  }, 1500);
+}
+/* 只拉推来的那几条，拉完跟一轮同步一样把屏幕交代清楚。拉失败（断网）就排一次增量同步兜底 */
+async function pullPushed(rows){
+  let r=null;
+  try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }
+  if(r && r.failed) scheduleSync(3000);
+  await refreshPending();
+  if($("#pickbtn") && !$("#mod").hidden) relabel();
+  if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
+  await refreshHomeIfVisible();
+}
 function hubEnsure(){
   if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;
   let s;
   try{ s=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/hub"); }catch(e){ return hubLater(); }
   HUB.ws=s;
-  s.onopen=()=>{ HUB.open=true; HUB.retry=0;
-    HUB.ping=setInterval(()=>{ if(!hubWanted()) return hubClose(); try{ s.send("ping"); }catch(e){} }, 30000);
+  s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now();
+    /* 每 30 秒 ping 一次（服务端自动回 pong，不计费）。75 秒什么都没收到 = 连接其实已经死了
+       （工厂路由器悄悄丢掉空闲连接时，浏览器自己要很久才发现）：主动断开、重连，重连时补同步一次 */
+    HUB.ping=setInterval(()=>{
+      if(!hubWanted()) return hubClose();
+      if(Date.now()-HUB.last > 75000){ hubClose(); hubLater(); return; }
+      try{ s.send("ping"); }catch(e){}
+    }, 30000);
     /* 刚连上：断线期间可能漏了消息，各读一遍 */
     if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb"){ ASK.docs=null; askRender(); } }
-    if(!$("#struct").hidden) scheduleSync(0);
+    if(!$("#struct").hidden || hubSyncOn()) hubSyncSoon();
   };
-  s.onmessage=e=>{ if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
+  s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
   s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping);
     if(ASK.hubAgent!==null){ ASK.hubAgent=null; if(!$("#askwrap").hidden) askPaintStatus(); }
     if(hubWanted()) hubLater(); };
   s.onerror=()=>{};
 }
-function hubLater(){ if(HUB.timer) return; HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)))); }
+/* 重连等待加随机：发布新版本时服务端会断开所有连接，几十台设备别在同一秒一起重连、一起同步 */
+function hubLater(){ if(HUB.timer) return;
+  const base=Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)));
+  HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
 function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} }
 function hubOn(m){
   if(m.kind==="hello" || m.kind==="agent"){ ASK.hubAgent = m.kind==="hello" ? !!m.agent : !!m.online; if(!$("#askwrap").hidden) askPaintStatus(); return; }
@@ -14119,8 +14164,14 @@ function hubOn(m){
     ASK.prog={ tid:m.tid, text:String(m.text||""), queries:m.queries||0, stage:m.stage||"", start:prev ? prev.start : Date.now() };
     askLiveUpdate(); return;
   }
+  /* 照片单独补传 / 删了：正开着这条的话重新拿照片清单（hydratePhotos 10 秒内只问一次，先把那个记号清掉） */
+  if(m.kind==="photo"){
+    if([R,OR,FT].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    return;
+  }
   if(m.kind!=="changed") return;
-  if((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden){ scheduleSync(0); return; }
+  if(hubSyncOn() ? hubInScope(m.type) : ((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden))
+    hubSyncSoon(m.at ? { id:m.id, type:m.type, updated_at:m.at, deleted:m.deleted?1:0 } : null);
   if($("#askwrap").hidden) return;
   if(m.type==="ask"){
     if(ASK.cur && m.id===ASK.cur.id) askPollStart(true);       /* 回答写回来了（或被删了）：马上读 */
@@ -14129,6 +14180,8 @@ function hubOn(m){
   if(m.type==="kdoc" && ASK.view==="kb" && !ASK.uploading.length){ ASK.docs=null; askRender(); }
 }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
+/* 开机：走同步通道的设备（hubSyncOn）一打开就连；角色在开机早期就从 cookie 定了，等两秒让第一轮同步先跑 */
+setTimeout(hubEnsure, 2000);
 window.addEventListener("online",hubEnsure);
 const ASK_EX=["10899 这个布用在哪些床垫上？","上个月来料检验哪个供应商不合格批次最多？","本月成品检验的不合格项主要是哪些？","今天装柜检验了几个柜？"];
 const askTurns = r => (((r||{}).payload||{}).ask||{}).turns||[];
@@ -15552,6 +15605,50 @@ function indexUrl(){
   if(isAdmin() || isViewer()) return "/api/index?v=2";
   return "/api/index?types="+usedMods().concat(CFG_TYPES).join(",")+"&v=2";
 }
+/* ── 增量同步（用户 2026-11-27）────────────────────────────────────────
+   原来每一轮都把这台设备同步的板块的**整个**索引拉一遍（管理员那份上万行），记录越多越重。
+   现在只拉「上次以后服务器收到过的」：带 since = 上次服务器给的时间（往前退 WM_OVERLAP 重叠）。
+   判据是服务器收到的时间（srv_at，见迁移 0006），**不是**记录自己的 updatedAt —— 那是设备的钟，
+   离线录的记录有网才推上来、带的是当初的旧时间，按它筛会被永远漏掉。
+
+   水位（每个板块上次同步到服务器的哪个时刻）记在 localStorage，按角色分开存。只在**这一轮该拉的记录
+   全部拉成功**之后才往前挪（pullAll 末尾 commit）—— 拉到一半断网的话水位不动，下一轮从原处再来，
+   不会因为水位跑到前面而漏掉中间那几条。
+
+   全量照旧保留，三种情况走全量：这个页面打开后的第一轮（等于原来每分钟一次的自愈，现在每次打开做一次）、
+   距上次全量超过 SYNC_FULL_EVERY、本机一条记录都没有（新设备 / 清过数据）；QC 新进一个板块，那个板块
+   还没有水位，也是全量拉它。服务端是老版本（回包里没有 now）就不记水位，等于跟原来一样每轮全量。
+   pullAll 不依赖「完整列表」（只处理回来的行，没有「本地有、列表里没有就删」），所以增量不改变任何语义。 */
+const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
+let SYNC_LAST_FULL=0;
+function wmLoad(){
+  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}"); const k=isAdmin()?"A":isViewer()?"V":"Q";
+       return (o && o[k] && typeof o[k]==="object") ? o[k] : {}; }catch(e){ return {}; }
+}
+function wmSave(w){
+  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}")||{}; o[isAdmin()?"A":isViewer()?"V":"Q"]=w;
+       localStorage.setItem(SYNC_WM_KEY, JSON.stringify(o)); }catch(e){}
+}
+/* 返回 { idx:{reports}, commit() }：commit 在这一轮全部拉成功之后调，才把水位记下来 */
+async function fetchIndex(localEmpty){
+  const W=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
+  const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
+  if(isAdmin() || isViewer()){
+    const since = full ? 0 : (W["*"]||0);
+    const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+    return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
+  }
+  const types=usedMods().concat(CFG_TYPES);
+  const inc = full ? [] : types.filter(t=>W[t]), fresh = types.filter(t=>inc.indexOf(t)<0);
+  const parts=[];
+  if(fresh.length) parts.push(get("/api/index?types="+fresh.join(",")+"&v=2", true));
+  if(inc.length) parts.push(get("/api/index?types="+inc.join(",")+"&v=2&since="+Math.min.apply(null, inc.map(t=>W[t])), false));
+  const res = await Promise.all(parts);
+  const now = res.every(r=>r && r.now) ? Math.min.apply(null, res.map(r=>r.now)) : 0;
+  return { idx:{ reports:[].concat.apply([], res.map(r=>(r && r.reports)||[])) },
+           commit(){ if(!now) return; const w=wmLoad(); types.forEach(t=>{ w[t]=now-WM_OVERLAP; }); wmSave(w);
+                     if(full) SYNC_LAST_FULL=Date.now(); } };
+}
 try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
 
 /* fetch 本身没有超时。仓库 Wi-Fi 掉一半（连着但发不出去）、或者撞上要登录的
@@ -15973,11 +16070,15 @@ function adoptServer(full, base, id){
   return rec;
 }
 
-async function pullAll(){
+async function pullAll(override){
   /* 索引给长超时（bigReply：响应头仍 30 秒，body 可以下到 180 秒，见 api()）。管理员那份不带 types，
      2026-11-14 已经 9,497 行、1.3MB 原文 / 316KB 压缩，用户电脑实测 2.5~3.5 秒；手机弱网、再赶上
      线路绕到欧洲机房（实测 colo=MRS），30 秒下不完就整轮报「同步失败」，下一轮又从头下。 */
-  const idx = await (await api(indexUrl(), {bigReply:true})).json();
+  /* 增量：只拿上次以后服务器收到过的（见 fetchIndex）。本机一条都没有就走全量 */
+  /* override：通知通道推来的那几条（{id, updated_at, deleted}），只拉它们，不读索引、不动水位 */
+  const IDX = override ? { idx:{ reports:override }, commit(){} } : await fetchIndex(!(await metaAll()).length), idx = IDX.idx;
+  let pullFailed = false;   /* 这一轮有记录没拉成：水位不挪，下一轮从原处再来 */
+  /* 本地索引在拿到服务端索引**之后**再读（跟原来一样）：拉索引那几秒里人新建 / 改的记录也要算进来 */
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
 
@@ -16017,6 +16118,7 @@ async function pullAll(){
     if(stale) toFetch.push(row);
   }
 
+  const noteFail = rs => { if((rs||[]).some(x=>!x || !x.ok)) pullFailed=true; };
   let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false;
   let stChanged=false, stOpenChanged=false;
   /* 拉回一条之后对屏幕的交代：正开着的那条要重画、记录表要不要重画。逐条和
@@ -16071,17 +16173,17 @@ async function pullAll(){
      api() 已经把 SYNC.err 置成 "auth"，跟逐条那条路一样交给它去报，这里直接收手。 */
   const pullBatch = async batch=>{
     /* 前面几批已经确认服务端没有批量接口了，后面的别再白问一次 */
-    if(SYNC_BATCH_OFF){ await withPool(batch, SYNC_CONCURRENCY, pullOne); return; }
+    if(SYNC_BATCH_OFF){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
     let body;
     try{
       body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
                               {bigReply:true})).json();
       if(!body || !Array.isArray(body.reports)) throw new Error("bad batch reply");
     }catch(e){
-      if(e && e.status===401) return;
+      if(e && e.status===401){ pullFailed=true; return; }
       /* 404/405/400 = 服务端还是老版本（没有这个路由），这个会话里别再试了 */
       if(e && (e.status===404 || e.status===405 || e.status===400)) SYNC_BATCH_OFF=true;
-      await withPool(batch, SYNC_CONCURRENCY, pullOne);
+      noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
       return;
     }
     const done=[];
@@ -16107,12 +16209,15 @@ async function pullAll(){
     for(const rec of done) await shown(rec, rec.id);
   };
   if(toFetch.length<=1 || SYNC_BATCH_OFF){
-    await withPool(toFetch, SYNC_CONCURRENCY, pullOne);
+    noteFail(await withPool(toFetch, SYNC_CONCURRENCY, pullOne));
   }else{
     const batches=[];
     for(let i=0;i<toFetch.length;i+=SYNC_BATCH) batches.push(toFetch.slice(i,i+SYNC_BATCH));
-    await withPool(batches, SYNC_BATCH_CONC, pullBatch);
+    noteFail(await withPool(batches, SYNC_BATCH_CONC, pullBatch));
   }
+  /* 该拉的全拉成了才记水位（增量同步）。有一条没成就不记，下一轮从原处再拉一遍，宁可多读几行 */
+  if(!pullFailed) IDX.commit();
+  const result = { failed: pullFailed };
   if(labChanged){
     await labRefreshList();
     /* 测试表画的是 LAB_SHEET，打开时读一次 —— 不重读就还是旧数据。品号下拉
@@ -16143,6 +16248,7 @@ async function pullAll(){
      要最新的：切走再切回来，或者动一下筛选，都会重算。
      防火原来多写了一句 ftdashRender()，是六个板块里唯一会自己跳的那个，随
      3a528cf 加看板时带进来的，不是为修什么问题加的 —— 已删，改回跟另外五个一致。 */
+  return result;
 }
 
 /* 下载一格照片 / 文件的网址，带上服务端那一张的版本（updatedAt）。
@@ -16595,7 +16701,13 @@ window.addEventListener("offline",paintSync);
 
    所以这不是"额度宽裕就放开花"，是那个妥协的前提没有了，把原设计改回来。
    要再动这个数之前先跑 wrangler d1 insights 看当下谁在烧，别照着旧结论调。 */
-setInterval(()=>{ if(!document.hidden) syncNow(); }, 60000);
+/* 2026-11-27：连着通知通道时（hubSyncOn 的设备），别的设备一改就会推过来、马上同步，这一轮就只当兜底，
+   放慢到 HUB_POLL_MS；没连上照旧 60 秒。自己这台没推上去的修改也靠这一轮重试，所以不能整个关掉。 */
+setInterval(()=>{
+  if(document.hidden) return;
+  if(HUB.open && hubSyncOn() && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
+  syncNow();
+}, 60000);
 /* 切回标签页立刻同步一次。没有这一条的话，切回来会先盯着一屏最多一个轮询
    周期那么旧的数据。30 秒内刚同步过就不重复 —— 有人会在两个标签之间来回切，
    别让每次切换都打一枪。 */

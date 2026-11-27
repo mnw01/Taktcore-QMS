@@ -11033,24 +11033,57 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
              docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null, hubAgent:null };
 
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
-const hubWanted = () => !document.hidden && (!$("#askwrap").hidden || !$("#struct").hidden);
+const hubSyncOn = () => isAdmin();
+const HUB_POLL_MS = 5*60*1000;
+const hubWanted = () => !document.hidden && (hubSyncOn() || !$("#askwrap").hidden || !$("#struct").hidden);
+const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
+let HUB_SYNC_T=0, HUB_FULL=false;
+const HUB_ROWS=new Map();
+function hubSyncSoon(row){
+  if(row) HUB_ROWS.set(row.id,row); else HUB_FULL=true;
+  if(HUB_SYNC_T) return;
+  HUB_SYNC_T=setTimeout(async()=>{
+    HUB_SYNC_T=0;
+    if(syncInflight){ try{ await syncInflight; }catch(e){} }
+    if(syncInflight){ hubSyncSoon(); return; } 
+    if(HUB_FULL){ HUB_FULL=false; HUB_ROWS.clear(); syncNow(); return; } 
+    const rows=[...HUB_ROWS.values()]; HUB_ROWS.clear();
+    if(!rows.length || !SYNC.enabled || !navigator.onLine) return;
+    syncInflight = pullPushed(rows).finally(()=>{ syncInflight=null; });
+  }, 1500);
+}
+async function pullPushed(rows){
+  let r=null;
+  try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }
+  if(r && r.failed) scheduleSync(3000);
+  await refreshPending();
+  if($("#pickbtn") && !$("#mod").hidden) relabel();
+  if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
+  await refreshHomeIfVisible();
+}
 function hubEnsure(){
   if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;
   let s;
   try{ s=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/hub"); }catch(e){ return hubLater(); }
   HUB.ws=s;
-  s.onopen=()=>{ HUB.open=true; HUB.retry=0;
-    HUB.ping=setInterval(()=>{ if(!hubWanted()) return hubClose(); try{ s.send("ping"); }catch(e){} }, 30000);
+  s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now();
+    HUB.ping=setInterval(()=>{
+      if(!hubWanted()) return hubClose();
+      if(Date.now()-HUB.last > 75000){ hubClose(); hubLater(); return; }
+      try{ s.send("ping"); }catch(e){}
+    }, 30000);
     if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb"){ ASK.docs=null; askRender(); } }
-    if(!$("#struct").hidden) scheduleSync(0);
+    if(!$("#struct").hidden || hubSyncOn()) hubSyncSoon();
   };
-  s.onmessage=e=>{ if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
+  s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
   s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping);
     if(ASK.hubAgent!==null){ ASK.hubAgent=null; if(!$("#askwrap").hidden) askPaintStatus(); }
     if(hubWanted()) hubLater(); };
   s.onerror=()=>{};
 }
-function hubLater(){ if(HUB.timer) return; HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)))); }
+function hubLater(){ if(HUB.timer) return;
+  const base=Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)));
+  HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
 function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} }
 function hubOn(m){
   if(m.kind==="hello" || m.kind==="agent"){ ASK.hubAgent = m.kind==="hello" ? !!m.agent : !!m.online; if(!$("#askwrap").hidden) askPaintStatus(); return; }
@@ -11060,8 +11093,13 @@ function hubOn(m){
     ASK.prog={ tid:m.tid, text:String(m.text||""), queries:m.queries||0, stage:m.stage||"", start:prev ? prev.start : Date.now() };
     askLiveUpdate(); return;
   }
+  if(m.kind==="photo"){
+    if([R,OR,FT].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    return;
+  }
   if(m.kind!=="changed") return;
-  if((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden){ scheduleSync(0); return; }
+  if(hubSyncOn() ? hubInScope(m.type) : ((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden))
+    hubSyncSoon(m.at ? { id:m.id, type:m.type, updated_at:m.at, deleted:m.deleted?1:0 } : null);
   if($("#askwrap").hidden) return;
   if(m.type==="ask"){
     if(ASK.cur && m.id===ASK.cur.id) askPollStart(true); 
@@ -11070,6 +11108,7 @@ function hubOn(m){
   if(m.type==="kdoc" && ASK.view==="kb" && !ASK.uploading.length){ ASK.docs=null; askRender(); }
 }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
+setTimeout(hubEnsure, 2000);
 window.addEventListener("online",hubEnsure);
 const ASK_EX=["10899 这个布用在哪些床垫上？","上个月来料检验哪个供应商不合格批次最多？","本月成品检验的不合格项主要是哪些？","今天装柜检验了几个柜？"];
 const askTurns = r => (((r||{}).payload||{}).ask||{}).turns||[];
@@ -12240,6 +12279,35 @@ function indexUrl(){
   if(isAdmin() || isViewer()) return "/api/index?v=2";
   return "/api/index?types="+usedMods().concat(CFG_TYPES).join(",")+"&v=2";
 }
+const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
+let SYNC_LAST_FULL=0;
+function wmLoad(){
+  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}"); const k=isAdmin()?"A":isViewer()?"V":"Q";
+       return (o && o[k] && typeof o[k]==="object") ? o[k] : {}; }catch(e){ return {}; }
+}
+function wmSave(w){
+  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}")||{}; o[isAdmin()?"A":isViewer()?"V":"Q"]=w;
+       localStorage.setItem(SYNC_WM_KEY, JSON.stringify(o)); }catch(e){}
+}
+async function fetchIndex(localEmpty){
+  const W=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
+  const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
+  if(isAdmin() || isViewer()){
+    const since = full ? 0 : (W["*"]||0);
+    const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+    return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
+  }
+  const types=usedMods().concat(CFG_TYPES);
+  const inc = full ? [] : types.filter(t=>W[t]), fresh = types.filter(t=>inc.indexOf(t)<0);
+  const parts=[];
+  if(fresh.length) parts.push(get("/api/index?types="+fresh.join(",")+"&v=2", true));
+  if(inc.length) parts.push(get("/api/index?types="+inc.join(",")+"&v=2&since="+Math.min.apply(null, inc.map(t=>W[t])), false));
+  const res = await Promise.all(parts);
+  const now = res.every(r=>r && r.now) ? Math.min.apply(null, res.map(r=>r.now)) : 0;
+  return { idx:{ reports:[].concat.apply([], res.map(r=>(r && r.reports)||[])) },
+           commit(){ if(!now) return; const w=wmLoad(); types.forEach(t=>{ w[t]=now-WM_OVERLAP; }); wmSave(w);
+                     if(full) SYNC_LAST_FULL=Date.now(); } };
+}
 try{ window.__SYNC = SYNC; }catch(e){} 
 
 const API_TIMEOUT = 30000, API_TIMEOUT_UPLOAD = 180000;
@@ -12430,8 +12498,9 @@ function adoptServer(full, base, id){
   return rec;
 }
 
-async function pullAll(){
-  const idx = await (await api(indexUrl(), {bigReply:true})).json();
+async function pullAll(override){
+  const IDX = override ? { idx:{ reports:override }, commit(){} } : await fetchIndex(!(await metaAll()).length), idx = IDX.idx;
+  let pullFailed = false; 
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
 
@@ -12447,6 +12516,7 @@ async function pullAll(){
     if(stale) toFetch.push(row);
   }
 
+  const noteFail = rs => { if((rs||[]).some(x=>!x || !x.ok)) pullFailed=true; };
   let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false;
   let stChanged=false, stOpenChanged=false;
   const shown = async (rec, rowId)=>{
@@ -12484,16 +12554,16 @@ async function pullAll(){
     await shown(rec, row.id);
   };
   const pullBatch = async batch=>{
-    if(SYNC_BATCH_OFF){ await withPool(batch, SYNC_CONCURRENCY, pullOne); return; }
+    if(SYNC_BATCH_OFF){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
     let body;
     try{
       body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
                               {bigReply:true})).json();
       if(!body || !Array.isArray(body.reports)) throw new Error("bad batch reply");
     }catch(e){
-      if(e && e.status===401) return;
+      if(e && e.status===401){ pullFailed=true; return; }
       if(e && (e.status===404 || e.status===405 || e.status===400)) SYNC_BATCH_OFF=true;
-      await withPool(batch, SYNC_CONCURRENCY, pullOne);
+      noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
       return;
     }
     const done=[];
@@ -12516,12 +12586,14 @@ async function pullAll(){
     for(const rec of done) await shown(rec, rec.id);
   };
   if(toFetch.length<=1 || SYNC_BATCH_OFF){
-    await withPool(toFetch, SYNC_CONCURRENCY, pullOne);
+    noteFail(await withPool(toFetch, SYNC_CONCURRENCY, pullOne));
   }else{
     const batches=[];
     for(let i=0;i<toFetch.length;i+=SYNC_BATCH) batches.push(toFetch.slice(i,i+SYNC_BATCH));
-    await withPool(batches, SYNC_BATCH_CONC, pullBatch);
+    noteFail(await withPool(batches, SYNC_BATCH_CONC, pullBatch));
   }
+  if(!pullFailed) IDX.commit();
+  const result = { failed: pullFailed };
   if(labChanged){
     await labRefreshList();
     if(!$("#lsheetv").hidden) await labSheetLoad();
@@ -12538,6 +12610,7 @@ async function pullAll(){
       if(f){ ST=f; stPaint(); }
     }
   }
+  return result;
 }
 
 const photoUrl = (id, slot, at) =>
@@ -12822,7 +12895,11 @@ function paintSyncInto(el){
 
 window.addEventListener("online",()=>{ paintSync(); syncNow(); });
 window.addEventListener("offline",paintSync);
-setInterval(()=>{ if(!document.hidden) syncNow(); }, 60000);
+setInterval(()=>{
+  if(document.hidden) return;
+  if(HUB.open && hubSyncOn() && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
+  syncNow();
+}, 60000);
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     if(syncTimer){
