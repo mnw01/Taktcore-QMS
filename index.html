@@ -348,9 +348,12 @@ input,textarea,button,select{font:inherit;color:inherit}
   padding:8px 9px;border:1px solid var(--hairline);border-radius:5px;
   background:var(--paper);color:var(--ink);resize:vertical}
 .ntcrow{display:flex;justify-content:flex-end;margin-top:8px}
-#askwrap{position:fixed;top:0;right:0;bottom:0;z-index:94;width:min(500px,100vw);box-sizing:border-box;
-  display:flex;flex-direction:column;background:var(--card);color:var(--ink);font-size:14px;
-  border-left:1px solid var(--card-line);box-shadow:-24px 0 56px -32px rgba(20,26,36,.55)}
+#askwrap{position:fixed;top:var(--ak-top,66px);right:12px;bottom:12px;z-index:94;width:min(500px,calc(100vw - 24px));box-sizing:border-box;
+  display:flex;flex-direction:column;color:var(--ink);font-size:14px;overflow:hidden;
+  background:var(--card);
+  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) 19%,var(--card)) 100%);
+  border:1px solid var(--card-line);border-radius:16px;
+  box-shadow:0 22px 56px -22px rgba(15,23,41,.5),0 2px 6px rgba(15,23,41,.06)}
 #askwrap[hidden]{display:none}
 @media print{#askwrap{display:none!important}}
 #askwrap:not([hidden]){animation:akIn .24s cubic-bezier(.2,.8,.2,1)}
@@ -460,17 +463,31 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap .ak-tools{display:flex;align-items:center;gap:8px;min-height:32px}
 #askwrap .ak-model{position:relative;display:inline-flex;align-items:center;margin-left:-6px}
 #askwrap .ak-model[hidden]{display:none}
-#askwrap .ak-model select{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;color:var(--ink-2);background:transparent;
-  border:0;border-radius:8px;height:30px;padding:0 24px 0 8px;cursor:pointer}
-#askwrap .ak-model select:hover{background:var(--seg-bg);color:var(--ink)}
-#askwrap .ak-model option{background:var(--card);color:var(--ink)}
-#askwrap .ak-model svg{position:absolute;right:7px;width:12px;height:12px;pointer-events:none;color:var(--ink-3)}
+#askwrap .ak-mbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border:0;border-radius:8px;background:transparent;
+  color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
+#askwrap .ak-mbtn:hover,#askwrap .ak-mbtn[aria-expanded="true"]{background:var(--seg-bg);color:var(--ink)}
+#askwrap .ak-mbtn svg{width:12px;height:12px;color:var(--ink-3);transition:transform .15s}
+#askwrap .ak-mbtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+#askwrap .ak-menu{position:absolute;left:0;bottom:calc(100% + 8px);min-width:250px;background:var(--card);border:1px solid var(--card-line);
+  border-radius:12px;box-shadow:0 14px 36px -14px rgba(15,23,41,.4);padding:5px;z-index:3;animation:akMenu .14s ease-out}
+#askwrap .ak-menu[hidden]{display:none}
+@keyframes akMenu{from{opacity:0;transform:translateY(4px)}}
+#askwrap .ak-mi{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:8px;padding:8px 10px;
+  text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+#askwrap .ak-mi:hover,#askwrap .ak-mi:focus-visible{background:var(--seg-bg);outline:none}
+#askwrap .ak-mi > span{flex:1 1 auto;display:flex;flex-direction:column;gap:1px;min-width:0}
+#askwrap .ak-mi b{font-weight:500;font-size:13px}
+#askwrap .ak-mi small{font-size:11.5px;color:var(--ink-3)}
+#askwrap .ak-mi svg{width:16px;height:16px;color:var(--accent);flex:none;visibility:hidden}
+#askwrap .ak-mi[aria-checked="true"] svg{visibility:visible}
+@media (prefers-reduced-motion:reduce){#askwrap .ak-menu{animation:none}}
 #askwrap .ak-send{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:var(--accent-fill);color:var(--accent-on);cursor:pointer;
   display:flex;align-items:center;justify-content:center;flex:none;padding:0;transition:opacity .15s}
 #askwrap .ak-send:disabled{opacity:.3;cursor:default}
 #askwrap .ak-send svg{width:17px;height:17px;display:block;stroke-width:2.2}
 #askwrap .ak-disc{margin:8px 4px 0;font-size:11.5px;color:var(--ink-3);text-align:center;line-height:1.5}
-@media (max-width:720px){#askwrap{width:100vw;border-left:0} #askwrap .ak-box textarea,#askwrap .ak-model select{font-size:16px}}
+@media (max-width:720px){#askwrap{top:0;right:0;bottom:0;width:100vw;border:0;border-radius:0;box-shadow:none}
+  #askwrap .ak-box textarea{font-size:16px} #askwrap .ak-mi{padding:11px 10px}}
 
 #acctwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
   display:flex;align-items:center;justify-content:center;padding:16px}
@@ -2922,7 +2939,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="askwrap" hidden role="dialog" aria-labelledby="aktitle">
   <div class="ak-head">
     <span class="ak-logo" id="aklogo" aria-hidden="true"></span>
-    <div class="ak-ttl"><b id="aktitle">数据问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
+    <div class="ak-ttl"><b id="aktitle">智能问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
     <button type="button" class="ak-ib" id="aknew" title="新对话" aria-label="新对话"></button>
     <button type="button" class="ak-ib" id="akhist" title="历史对话" aria-label="历史对话"></button>
     <button type="button" class="ak-ib" id="akkb" title="知识库资料" aria-label="知识库资料"></button>
@@ -2934,7 +2951,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <div class="ak-box">
       <textarea id="akin" rows="2" placeholder="输入问题，按 Enter 发送"></textarea>
       <div class="ak-tools">
-        <label class="ak-model" id="akopts" hidden><select id="akmodel" aria-label="模型" title="模型"></select><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></label>
+        <div class="ak-model" id="akopts" hidden>
+          <select id="akmodel" hidden aria-hidden="true" tabindex="-1"></select>
+          <button type="button" class="ak-mbtn" id="akmbtn" aria-haspopup="menu" aria-expanded="false" title="选择模型"><span id="akmname"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5"/></svg></button>
+          <div class="ak-menu" id="akmenu" role="menu" aria-label="模型" hidden></div>
+        </div>
         <button type="button" class="ak-send" id="aksend" title="发送" aria-label="发送"></button>
       </div>
     </div>
@@ -11121,7 +11142,7 @@ function hubEnsure(){
       if(Date.now()-HUB.last > 75000){ hubClose(); hubLater(); return; }
       try{ s.send("ping"); }catch(e){}
     }, 30000);
-    if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb"){ ASK.docs=null; askRender(); } }
+    if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb") askRefreshDocs(); }
     hubSyncSoon();
   };
   s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
@@ -11154,7 +11175,7 @@ function hubOn(m){
     if(ASK.cur && m.id===ASK.cur.id) askPollStart(true); 
     if(ASK.view==="hist"){ ASK.list=null; askRender(); }
   }
-  if(m.type==="kdoc" && ASK.view==="kb" && !ASK.uploading.length){ ASK.docs=null; askRender(); }
+  if(m.type==="kdoc" && ASK.view==="kb" && !ASK.uploading.length) askRefreshDocs();
 }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
 setTimeout(hubEnsure, 2000);
@@ -11202,6 +11223,17 @@ function askPaintModels(){
   }
   let want=""; try{ want=localStorage.getItem(ASK_MODEL_KEY)||""; }catch(e){}
   sel.value = list.some(m=>m.id===want) ? want : list[0].id;
+  const cur=list.find(m=>m.id===sel.value)||list[0];
+  $("#akmname").textContent=cur.label||cur.id;
+  const tick='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+  $("#akmenu").innerHTML=list.map(m=>'<button type="button" class="ak-mi" role="menuitemradio" data-model="'+esc(m.id)+'" aria-checked="'+(m.id===sel.value)+'">'+
+    '<span><b>'+esc(m.label||m.id)+'</b>'+(ASK_MODEL_NOTE[m.id]?'<small>'+esc(tr(ASK_MODEL_NOTE[m.id]))+'</small>':'')+'</span>'+tick+'</button>').join("");
+}
+const ASK_MODEL_NOTE={ sonnet:"速度与质量均衡，日常推荐", opus:"推理能力最强，速度较慢", haiku:"速度最快，适合简单查询" };
+function askModelMenu(open){
+  const m=$("#akmenu"), b=$("#akmbtn");
+  m.hidden=!open; b.setAttribute("aria-expanded", String(!!open));
+  if(open){ const c=m.querySelector('[aria-checked="true"]')||m.querySelector(".ak-mi"); if(c) c.focus(); }
 }
 const askModel = () => $("#akopts").hidden ? "" : $("#akmodel").value;
 
@@ -11271,13 +11303,28 @@ function askRender(){
 const ASK_DOC_EXT=/\.(pdf|docx|xlsx|xlsm|xls|txt|md|csv)$/i, ASK_DOC_MAX=30*1024*1024;
 const askSize = n => n>=1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB";
 const askDocFile = r => ((r&&r.photos)||[]).find(p=>p.slot==="src" && !p.deleted);
+function askDocSize(k){
+  const ext=(/\.([a-z0-9]+)$/i.exec(k.name||"")||[])[1]||"";
+  const kind=k.kind || (/^pdf$/i.test(ext) ? "pdf" : /^xls/i.test(ext) ? "excel" : "word");
+  if(kind==="pdf") return (k.pages||k.parts||0)+" "+tr("页");
+  if(kind==="excel") return (k.sheets||k.parts||0)+" "+tr("张表");
+  return tr("约")+" "+Number(k.chars||0).toLocaleString()+" "+tr("字");
+}
 function askDocState(r){
   const k=(r.payload||{}).kdoc||{};
   if(!askDocFile(r)) return { t:tr("文件没有传完整，请删除后重新上传"), cls:"ak-bad" };
-  if(k.st==="ok") return { t:tr("已就绪")+" · "+(k.parts||0)+" "+tr("段"), cls:"ak-ok" };
+  if(k.st==="ok") return { t:tr("已就绪")+" · "+askDocSize(k), cls:"ak-ok" };
   if(k.st==="empty") return { t:tr("没有可检索的文字（可能是扫描件）"), cls:"ak-bad" };
   if(k.st==="error") return { t:tr("读取失败"), cls:"ak-bad", tip:k.err||"" };
   return { t:askOnline() ? tr("等待问答服务处理…") : tr("问答服务离线，恢复后处理"), cls:"", wait:true };
+}
+const askDocSig = list => JSON.stringify((list||[]).map(r=>{ const k=(r.payload||{}).kdoc||{}, f=askDocFile(r);
+  return [r.id, k.name, k.st, k.kind, k.pages, k.sheets, k.chars, k.err, f ? f.size : 0]; }));
+async function askRefreshDocs(){
+  const before=askDocSig(ASK.docs);
+  try{ await askLoadDocs(); }catch(e){ return; }
+  if(ASK.view==="kb" && askDocSig(ASK.docs)!==before) askRender();
+  else if(ASK.view==="kb") askKbPollNext();
 }
 async function askLoadDocs(){
   const idx=await (await api("/api/index?types=kdoc&v=2")).json();
@@ -11290,7 +11337,7 @@ async function askLoadDocs(){
   ASK.docs=out.sort((a,b)=>at(b)-at(a));
 }
 function askRenderKb(body){
-  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(tr("数据问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。"))+'</p>'+
+  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(tr("智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。"))+'</p>'+
     '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button></div>';
   if(!ASK.docs){
     body.innerHTML=top+'<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
@@ -11309,9 +11356,12 @@ function askRenderKb(body){
       '<button type="button" class="ak-ib" data-docdel="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button></div>';
   }).join("");
   body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("还没有资料。"))+'</p>');
-  if(ASK.docs.some(r=>askDocState(r).wait))
-    ASK.kbPoll=setTimeout(()=>{ if(ASK.view!=="kb" || $("#askwrap").hidden) return;
-      askLoadDocs().then(()=>{ if(ASK.view==="kb") askRender(); }).catch(()=>{ ASK.kbPoll=setTimeout(()=>askRender(),8000); }); }, 4000);
+  askKbPollNext();
+}
+function askKbPollNext(){
+  clearTimeout(ASK.kbPoll);
+  if(!(ASK.docs||[]).some(r=>askDocState(r).wait)) return;
+  ASK.kbPoll=setTimeout(()=>{ if(ASK.view==="kb" && !$("#askwrap").hidden) askRefreshDocs(); }, HUB.open ? 15000 : 4000);
 }
 async function askUpload(f){
   if(!ASK_DOC_EXT.test(f.name)){ toast(tr("不支持这种文件：")+f.name, 4000); return; }
@@ -11332,7 +11382,7 @@ async function askUpload(f){
     toast(tr("上传失败，请检查网络后重试：")+f.name, 4500);
   }
   ASK.uploading=ASK.uploading.filter(x=>x!==up);
-  ASK.docs=null; askRender();
+  if(ASK.docs){ askRender(); askRefreshDocs(); } else askRender();
 }
 async function askOpenDoc(id, page){
   let r=(ASK.docs||[]).find(d=>d.id===id);
@@ -11488,6 +11538,14 @@ async function askOpenRec(id){
   history.replaceState(null,"","#/"+t);
   await enterModule(t,id);
 }
+function askPlace(){
+  const w=$("#askwrap"); if(!w || w.hidden) return;
+  const bars=[...document.querySelectorAll("#home .hd-top, .bar")].filter(b=>b.offsetParent && b.getBoundingClientRect().height>0);
+  const bottom=bars.reduce((m,b)=>Math.max(m, b.getBoundingClientRect().bottom), 0);
+  w.style.setProperty("--ak-top", Math.round(Math.max(12, Math.min(bottom, 160))+8)+"px");
+}
+window.addEventListener("resize",()=>askPlace());
+window.addEventListener("hashchange",()=>setTimeout(askPlace, 60));
 async function askOpen(){
   if(!isAdmin()) return;
   const w=$("#askwrap");
@@ -11497,7 +11555,7 @@ async function askOpen(){
     $("#akx").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
     $("#aksend").innerHTML=sideSvg("send");
   }
-  w.classList.remove("ak-out"); w.hidden=false;
+  w.classList.remove("ak-out"); w.hidden=false; askPlace();
   askRender(); askPaintStatus(); askBeat(); askPollStart(); hubEnsure();
   if(matchMedia("(hover:hover)").matches) $("#akin").focus();
 }
@@ -11519,7 +11577,18 @@ $("#akfile").addEventListener("change",async e=>{
   for(const f of files) await askUpload(f); 
 });
 $("#aksend").addEventListener("click",()=>askSend($("#akin").value));
-$("#akmodel").addEventListener("change",e=>{ try{ localStorage.setItem(ASK_MODEL_KEY, e.target.value); }catch(err){} });
+$("#akmbtn").addEventListener("click",()=>askModelMenu($("#akmenu").hidden));
+$("#akmenu").addEventListener("click",e=>{
+  const it=e.target.closest("[data-model]"); if(!it) return;
+  try{ localStorage.setItem(ASK_MODEL_KEY, it.dataset.model); }catch(err){}
+  askPaintModels(); askModelMenu(false); $("#akin").focus();
+});
+$("#akmenu").addEventListener("keydown",e=>{
+  const items=[...$("#akmenu").querySelectorAll(".ak-mi")], i=items.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); const n=items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length]; if(n) n.focus(); }
+  if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); askModelMenu(false); $("#akmbtn").focus(); }
+});
+document.addEventListener("click",e=>{ if(!$("#akmenu").hidden && !e.target.closest("#akopts")) askModelMenu(false); });
 $("#akin").addEventListener("input",()=>{ askGrow(); askPaintFoot(); });
 $("#akin").addEventListener("keydown",e=>{
   if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); askSend($("#akin").value); }
@@ -11546,7 +11615,7 @@ $("#akbody").addEventListener("click",async e=>{
   if(dop){ askOpenDoc(dop.dataset.docopen); return; }
   const ddel=e.target.closest("[data-docdel]");
   if(ddel){
-    if(!confirm(tr("确定删除这份资料？删除后数据问答不再依据它，且不可恢复。"))) return;
+    if(!confirm(tr("确定删除这份资料？删除后智能问答不再依据它，且不可恢复。"))) return;
     try{ await api("/api/report/"+encodeURIComponent(ddel.dataset.docdel),{ method:"DELETE" }); }
     catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
     ASK.docs=(ASK.docs||[]).filter(r=>r.id!==ddel.dataset.docdel);
@@ -11574,7 +11643,10 @@ $("#akbody").addEventListener("keydown",e=>{
   if(a && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); a.dataset.rec ? askOpenRec(a.dataset.rec) : askOpenDoc(a.dataset.doc, a.dataset.page); }
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape" && !$("#askwrap").hidden && $("#acctwrap").hidden && $("#ntcwrap").hidden) askClose();
+  if(e.key==="Escape" && !$("#askwrap").hidden && $("#acctwrap").hidden && $("#ntcwrap").hidden){
+    if(!$("#akmenu").hidden){ askModelMenu(false); return; }
+    askClose();
+  }
 });
 window.addEventListener("online",()=>{ if(!$("#askwrap").hidden){ askPaintStatus(); askPaintFoot(); } });
 window.addEventListener("offline",()=>{ if(!$("#askwrap").hidden){ askPaintStatus(); askPaintFoot(); } });
@@ -11761,7 +11833,7 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
-    (isAdmin() ? sideItem("ask", sideSvg("ask"), "数据问答") : "")+
+    (isAdmin() ? sideItem("ask", sideSvg("spark"), "智能问答") : "")+
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
@@ -13362,7 +13434,7 @@ async function labLoad(id){
 }
 
 const I18N_ID={
-  "数据问答": "Tanya data",
+  "智能问答": "Tanya Jawab Cerdas",
   "历史对话": "Riwayat percakapan",
   "新对话": "Percakapan baru",
   "发送": "Kirim",
@@ -13395,6 +13467,14 @@ const I18N_ID={
   "依据系统里的检验记录和知识库资料回答，每次提问前数据会更新到最新。": "Dijawab berdasarkan catatan inspeksi di sistem dan dokumen basis pengetahuan. Data diperbarui setiap kali bertanya.",
   "工艺物料": "Material produk",
   "复制回答": "Salin jawaban",
+  "选择模型": "Pilih model",
+  "速度与质量均衡，日常推荐": "Seimbang antara kecepatan dan kualitas, disarankan",
+  "推理能力最强，速度较慢": "Penalaran paling kuat, lebih lambat",
+  "速度最快，适合简单查询": "Paling cepat, cocok untuk pertanyaan sederhana",
+  "页": "halaman",
+  "张表": "sheet",
+  "约": "sekitar",
+  "字": "karakter",
   "复制": "Salin",
   "今天": "Hari ini",
   "昨天": "Kemarin",
@@ -13414,7 +13494,7 @@ const I18N_ID={
   "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",
   "删除失败，请检查网络后重试。": "Gagal menghapus, periksa koneksi lalu coba lagi.",
   "知识库资料": "Dokumen basis pengetahuan",
-  "数据问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "Tanya data hanya berdasarkan data inspeksi di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
+  "智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "Tanya data hanya berdasarkan data inspeksi di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
   "上传资料": "Unggah dokumen",
   "正在上传…": "Sedang mengunggah…",
   "打开原文件": "Buka file asli",
@@ -13430,7 +13510,7 @@ const I18N_ID={
   "文件超过 30MB：": "File lebih dari 30MB: ",
   "上传失败，请检查网络后重试：": "Gagal mengunggah, periksa koneksi lalu coba lagi: ",
   "这份资料已删除。": "Dokumen ini sudah dihapus.",
-  "确定删除这份资料？删除后数据问答不再依据它，且不可恢复。": "Hapus dokumen ini? Tanya data tidak akan memakainya lagi, dan tidak bisa dikembalikan.",
+  "确定删除这份资料？删除后智能问答不再依据它，且不可恢复。": "Hapus dokumen ini? Tanya Jawab Cerdas tidak akan memakainya lagi, dan tidak bisa dikembalikan.",
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
   "设置密码": "Buat kata sandi",

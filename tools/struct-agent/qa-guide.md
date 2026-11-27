@@ -71,10 +71,12 @@ created_by / created_at 原来谁建的。删除时内容已清空，**删之前
 
 ### 知识库（管理员上传的公司资料）
 - kb_docs —— 一份资料一行：id、name 文件名、uploaded 上传时间、parts 段数、chars 字数。
-- kb_text —— 资料抽出的文字，一段一行：doc_id、doc_name、loc 位置（「第 3 页」「表「Sheet1」」「第 2 段」）、seq 顺序、text 原文。
+- kb_text —— 资料抽出的文字，切成块，一块一行：doc_id、doc_name、loc 位置、seq 顺序、text 原文。loc 的写法：
+  PDF「第 3 页」；Word 是那一块开头的条款 / 标题（「「5.3 含水率」」，标题前面的内容是「开头」）；Excel「表「防火材料」第 1–28 行」，
+  text 里每行开头带「第 N 行」；文本文件「第 N 部分」。回答里引用时照规则写条款号 / 项目名 / 行号，不要写「第 N 段」。
   搜关键词用 LIKE：`SELECT doc_id, doc_name, loc, text FROM kb_text WHERE text LIKE '%氧指数%' LIMIT 20`。
   中文资料里同一个意思可能有几种写法（如「回弹率 / 回弹性」「来料 / 进料」），一个词搜不到就换近义词再搜；
-  找到相关段落后，必要时按 seq 把前后几段也读出来，看完整的条款再回答。
+  找到相关的块后，必要时按 seq 把前后几块也读出来，看完整的条款再回答。
 - 知识库是空的（kb_docs 没有行）或搜不到，就说知识库里没有，不要用常识补。
 
 ## 型号规则
