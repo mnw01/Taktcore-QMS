@@ -2939,7 +2939,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="askwrap" hidden role="dialog" aria-labelledby="aktitle">
   <div class="ak-head">
     <span class="ak-logo" id="aklogo" aria-hidden="true"></span>
-    <div class="ak-ttl"><b id="aktitle">智能问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
+    <div class="ak-ttl"><b id="aktitle">AI 智能问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
     <button type="button" class="ak-ib" id="aknew" title="新对话" aria-label="新对话"></button>
     <button type="button" class="ak-ib" id="akhist" title="历史对话" aria-label="历史对话"></button>
     <button type="button" class="ak-ib" id="akkb" title="知识库资料" aria-label="知识库资料"></button>
@@ -11337,7 +11337,7 @@ async function askLoadDocs(){
   ASK.docs=out.sort((a,b)=>at(b)-at(a));
 }
 function askRenderKb(body){
-  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(tr("智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。"))+'</p>'+
+  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(tr("AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。"))+'</p>'+
     '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button></div>';
   if(!ASK.docs){
     body.innerHTML=top+'<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
@@ -11615,7 +11615,7 @@ $("#akbody").addEventListener("click",async e=>{
   if(dop){ askOpenDoc(dop.dataset.docopen); return; }
   const ddel=e.target.closest("[data-docdel]");
   if(ddel){
-    if(!confirm(tr("确定删除这份资料？删除后智能问答不再依据它，且不可恢复。"))) return;
+    if(!confirm(tr("确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。"))) return;
     try{ await api("/api/report/"+encodeURIComponent(ddel.dataset.docdel),{ method:"DELETE" }); }
     catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
     ASK.docs=(ASK.docs||[]).filter(r=>r.id!==ddel.dataset.docdel);
@@ -11833,7 +11833,7 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
-    (isAdmin() ? sideItem("ask", sideSvg("spark"), "智能问答") : "")+
+    (isAdmin() ? sideItem("ask", sideSvg("spark"), "AI 智能问答") : "")+
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
@@ -13434,7 +13434,7 @@ async function labLoad(id){
 }
 
 const I18N_ID={
-  "智能问答": "Tanya Jawab Cerdas",
+  "AI 智能问答": "Tanya Jawab AI",
   "历史对话": "Riwayat percakapan",
   "新对话": "Percakapan baru",
   "发送": "Kirim",
@@ -13493,7 +13493,7 @@ const I18N_ID={
   "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",
   "删除失败，请检查网络后重试。": "Gagal menghapus, periksa koneksi lalu coba lagi.",
   "知识库资料": "Dokumen basis pengetahuan",
-  "智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "Tanya data hanya berdasarkan data inspeksi di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
+  "AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "Tanya data hanya berdasarkan data inspeksi di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
   "上传资料": "Unggah dokumen",
   "正在上传…": "Sedang mengunggah…",
   "打开原文件": "Buka file asli",
@@ -13509,7 +13509,7 @@ const I18N_ID={
   "文件超过 30MB：": "File lebih dari 30MB: ",
   "上传失败，请检查网络后重试：": "Gagal mengunggah, periksa koneksi lalu coba lagi: ",
   "这份资料已删除。": "Dokumen ini sudah dihapus.",
-  "确定删除这份资料？删除后智能问答不再依据它，且不可恢复。": "Hapus dokumen ini? Tanya Jawab Cerdas tidak akan memakainya lagi, dan tidak bisa dikembalikan.",
+  "确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。": "Hapus dokumen ini? Tanya Jawab AI tidak akan memakainya lagi, dan tidak bisa dikembalikan.",
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
   "设置密码": "Buat kata sandi",
