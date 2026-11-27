@@ -577,17 +577,22 @@ input,textarea,button,select{font:inherit;color:inherit}
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.5A7.5 7.5 0 0 1 17.8 7.3l1.7 1.6'/%3E%3Cpath d='M19.5 4.6v4.3h-4.3'/%3E%3Cpath d='M19.4 13.5a7.5 7.5 0 0 1-13.2 3.2l-1.7-1.6'/%3E%3Cpath d='M4.5 19.4v-4.3h4.3'/%3E%3C/svg%3E") center/contain no-repeat}
 .bar .sync.spin::before{opacity:1;animation:syncspin .9s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
+.bar .sync.live::before{-webkit-mask:none;mask:none;width:.6em;height:.6em;border-radius:50%;margin:0 .5em 0 .2em;
+  vertical-align:.04em;opacity:1;animation:syncbreath 2.4s ease-in-out infinite}
+@keyframes syncbreath{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb,currentColor 45%,transparent)}
+  50%{opacity:.4;box-shadow:0 0 0 .32em color-mix(in srgb,currentColor 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){ .bar .sync.live::before{animation:none} }
 .bar .sync:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .bar .sync.ok{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 32%,transparent)}
-.bar .sync.busy{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+.bar .sync.busy{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
 .bar .sync.bad{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 40%,transparent);font-weight:600}
-.bar .sync.off{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
+.bar .sync.off{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 38%,transparent)}
 @media (prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) .bar .sync.ok{color:#5fbf8d} :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#8fb6f0}
-  :where(:root:not([data-theme="light"])) .bar .sync.bad{color:#e88b81} :where(:root:not([data-theme="light"])) .bar .sync.off{color:#d9b45e}
+  :where(:root:not([data-theme="light"])) .bar .sync.ok{color:#5fbf8d} :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#e3b341}
+  :where(:root:not([data-theme="light"])) .bar .sync.bad{color:#e88b81}
 }
-:where(:root[data-theme="dark"]) .bar .sync.ok{color:#5fbf8d} :where(:root[data-theme="dark"]) .bar .sync.busy{color:#8fb6f0}
-:where(:root[data-theme="dark"]) .bar .sync.bad{color:#e88b81} :where(:root[data-theme="dark"]) .bar .sync.off{color:#d9b45e}
+:where(:root[data-theme="dark"]) .bar .sync.ok{color:#5fbf8d} :where(:root[data-theme="dark"]) .bar .sync.busy{color:#e3b341}
+:where(:root[data-theme="dark"]) .bar .sync.bad{color:#e88b81}
 .sheet select,.sheet option{background-color:var(--paper);color:var(--ink)}
 
 .wrap{padding:18px 14px 64px;display:flex;flex-direction:column;align-items:center;gap:18px}
@@ -2666,7 +2671,8 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-sync.off{color:var(--ink-3)} #home .hd-sync.off i{background:var(--ink-3)}
 #home .hd-sync.busy i{animation:hdSyncBlink 1s ease-in-out infinite}
 @keyframes hdSyncBlink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i{animation:none} }
+#home .hd-sync.live i{animation:syncbreath 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i,#home .hd-sync.live i{animation:none} }
 #home .hd-tip.hd-synctip{position:fixed;z-index:60;transform:translate(-100%,0)}
 #home .hd-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:32px}
 #home .hd-title .ic{display:none}
@@ -11066,7 +11072,7 @@ function hubEnsure(){
   let s;
   try{ s=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/hub"); }catch(e){ return hubLater(); }
   HUB.ws=s;
-  s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now();
+  s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now(); paintSync();
     HUB.ping=setInterval(()=>{
       if(!hubWanted()) return hubClose();
       if(Date.now()-HUB.last > 75000){ hubClose(); hubLater(); return; }
@@ -11076,7 +11082,7 @@ function hubEnsure(){
     if(!$("#struct").hidden || hubSyncOn()) hubSyncSoon();
   };
   s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
-  s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping);
+  s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); paintSync();
     if(ASK.hubAgent!==null){ ASK.hubAgent=null; if(!$("#askwrap").hidden) askPaintStatus(); }
     if(hubWanted()) hubLater(); };
   s.onerror=()=>{};
@@ -11084,7 +11090,7 @@ function hubEnsure(){
 function hubLater(){ if(HUB.timer) return;
   const base=Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)));
   HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
-function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} }
+function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws, was=HUB.open; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} if(was) paintSync(); }
 function hubOn(m){
   if(m.kind==="hello" || m.kind==="agent"){ ASK.hubAgent = m.kind==="hello" ? !!m.agent : !!m.online; if(!$("#askwrap").hidden) askPaintStatus(); return; }
   if(m.kind==="ask-progress"){
@@ -12855,6 +12861,9 @@ function paintSync(){
   [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#stsync")].forEach(n=>n&&paintSyncInto(n));
   paintHomeSync();
 }
+const syncLive = () => HUB.open && hubSyncOn();
+function syncLiveTip(){ const d=new Date(SYNC.at||Date.now()), p=n=>String(n).padStart(2,"0");
+  return tr("实时同步中")+" · "+tr("最近一次全面核对")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
 function paintHomeSync(){
   const el=$("#hdsync"); if(!el) return;
   if(!SYNC.enabled){ el.hidden=true; return; }
@@ -12866,6 +12875,7 @@ function paintHomeSync(){
   else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
   else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
   else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
+  else if(syncLive()){ cls="ok live"; txt=tr("已同步")+" · "+syncLiveTip(); }
   else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
   el.className="hd-sync "+cls;
   el.title=txt; el.setAttribute("aria-label",txt);
@@ -12887,10 +12897,14 @@ function paintSyncInto(el){
     el.classList.add("busy"); el.textContent=SYNC.pending+" "+tr("条待同步");
   }else if(SYNC.stuck){
     el.classList.add("bad"); el.textContent=SYNC.stuck+" "+tr("条无法上传");
+  }else if(syncLive()){
+    el.classList.add("ok","live"); el.textContent=tr("已同步"); el.title=syncLiveTip();
+    return;
   }else{
     const d=new Date(SYNC.at||Date.now());
     el.classList.add("ok"); el.textContent=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes());
   }
+  el.title=tr("同步状态，点击立即同步");
 }
 
 window.addEventListener("online",()=>{ paintSync(); syncNow(); });
@@ -13291,6 +13305,8 @@ const I18N_ID={
   "问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。": "Layanan tanya data berjalan di komputer yang sama dengan layanan gambar struktur. Saat tidak aktif, pertanyaan tetap bisa dikirim dan akan dijawab otomatis setelah layanan aktif kembali.",
   "正在查询数据…": "Sedang mencari data…",
   "正在更新数据…": "Sedang memperbarui data…",
+  "实时同步中": "Sinkron langsung",
+  "最近一次全面核对": "pemeriksaan penuh terakhir",
   "已查询": "sudah",
   "次": "kueri",
   "秒": "detik",

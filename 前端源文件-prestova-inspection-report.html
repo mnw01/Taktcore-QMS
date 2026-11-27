@@ -698,18 +698,29 @@ input,textarea,button,select{font:inherit;color:inherit}
    prefers-reduced-motion 会把动画关掉，⟳ 静止不动，文字照样写「同步中…」。 */
 .bar .sync.spin::before{opacity:1;animation:syncspin .9s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
+/* 实时同步中（用户 2026-11-27：「直接变成绿色呼吸灯」）：连着通知通道、没有待上传的，同步图标换成一个
+   一明一暗的绿点，文字只写「已同步」不带时间 —— 别人一改就推过来，时间反而让人以为数据是旧的。
+   系统开了「减少动态效果」就不闪，静止的绿点。 */
+.bar .sync.live::before{-webkit-mask:none;mask:none;width:.6em;height:.6em;border-radius:50%;margin:0 .5em 0 .2em;
+  vertical-align:.04em;opacity:1;animation:syncbreath 2.4s ease-in-out infinite}
+@keyframes syncbreath{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb,currentColor 45%,transparent)}
+  50%{opacity:.4;box-shadow:0 0 0 .32em color-mix(in srgb,currentColor 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){ .bar .sync.live::before{animation:none} }
 .bar .sync:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .bar .sync.ok{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 32%,transparent)}
-.bar .sync.busy{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+/* 颜色跟首页那颗状态点统一（用户 2026-11-27「按首页的颜色改」，首页五态是 10-17 定的）：
+   绿 = 已同步，黄 = 同步中 / 有待上传，红 = 失败 / 传不上去，灰 = 离线。原来这里同步中、待上传是蓝，离线是琥珀。
+   顶栏是文字不是点：白底上首页那种亮黄（#e0a100）字看不清，浅色主题用同色系深一档的 --flag，深色主题用亮黄。 */
+.bar .sync.busy{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
 .bar .sync.bad{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 40%,transparent);font-weight:600}
-.bar .sync.off{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
+.bar .sync.off{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 38%,transparent)}
 @media (prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) .bar .sync.ok{color:#5fbf8d} :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#8fb6f0}
-  :where(:root:not([data-theme="light"])) .bar .sync.bad{color:#e88b81} :where(:root:not([data-theme="light"])) .bar .sync.off{color:#d9b45e}
+  :where(:root:not([data-theme="light"])) .bar .sync.ok{color:#5fbf8d} :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#e3b341}
+  :where(:root:not([data-theme="light"])) .bar .sync.bad{color:#e88b81}
 }
 /* 手动切到深色（系统是浅色）时也要这几个色 —— 原来只写了跟系统走的那份 */
-:where(:root[data-theme="dark"]) .bar .sync.ok{color:#5fbf8d} :where(:root[data-theme="dark"]) .bar .sync.busy{color:#8fb6f0}
-:where(:root[data-theme="dark"]) .bar .sync.bad{color:#e88b81} :where(:root[data-theme="dark"]) .bar .sync.off{color:#d9b45e}
+:where(:root[data-theme="dark"]) .bar .sync.ok{color:#5fbf8d} :where(:root[data-theme="dark"]) .bar .sync.busy{color:#e3b341}
+:where(:root[data-theme="dark"]) .bar .sync.bad{color:#e88b81}
 /* 下拉弹窗必须显式配色。不写的话 Chrome 用系统默认的浅底画弹窗，字色却从
    <select> 继承过去 —— 深色下就是 #e8ecf3 压白底，选项基本看不见。
    弹窗不参与打印；打印时 --paper/--ink 本来就是白纸黑字，这条照样成立。 */
@@ -3911,7 +3922,8 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-sync.off{color:var(--ink-3)} #home .hd-sync.off i{background:var(--ink-3)}
 #home .hd-sync.busy i{animation:hdSyncBlink 1s ease-in-out infinite}
 @keyframes hdSyncBlink{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i{animation:none} }
+#home .hd-sync.live i{animation:syncbreath 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i,#home .hd-sync.live i{animation:none} }
 /* 手机长按出来的那句说明 */
 /* 两个类叠起来：要压过后面 .hd-tip 那条 translate(-50%,-100%)（同特异性、它写在后面） */
 #home .hd-tip.hd-synctip{position:fixed;z-index:60;transform:translate(-100%,0)}
@@ -14133,7 +14145,7 @@ function hubEnsure(){
   let s;
   try{ s=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/hub"); }catch(e){ return hubLater(); }
   HUB.ws=s;
-  s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now();
+  s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now(); paintSync();
     /* 每 30 秒 ping 一次（服务端自动回 pong，不计费）。75 秒什么都没收到 = 连接其实已经死了
        （工厂路由器悄悄丢掉空闲连接时，浏览器自己要很久才发现）：主动断开、重连，重连时补同步一次 */
     HUB.ping=setInterval(()=>{
@@ -14146,7 +14158,7 @@ function hubEnsure(){
     if(!$("#struct").hidden || hubSyncOn()) hubSyncSoon();
   };
   s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
-  s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping);
+  s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); paintSync();
     if(ASK.hubAgent!==null){ ASK.hubAgent=null; if(!$("#askwrap").hidden) askPaintStatus(); }
     if(hubWanted()) hubLater(); };
   s.onerror=()=>{};
@@ -14155,7 +14167,7 @@ function hubEnsure(){
 function hubLater(){ if(HUB.timer) return;
   const base=Math.min(60000, 2000*Math.pow(2, Math.min(HUB.retry++,5)));
   HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
-function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} }
+function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws, was=HUB.open; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} if(was) paintSync(); }
 function hubOn(m){
   if(m.kind==="hello" || m.kind==="agent"){ ASK.hubAgent = m.kind==="hello" ? !!m.agent : !!m.online; if(!$("#askwrap").hidden) askPaintStatus(); return; }
   if(m.kind==="ask-progress"){
@@ -16646,6 +16658,10 @@ function paintSync(){
 }
 /* 首页顶栏那颗点：判断跟 paintSyncInto 一模一样（含先后顺序），只是把文字收进提示里、
    颜色按五态分：已同步绿、同步中黄闪、有待同步黄、失败 / 推不上去红、离线灰 */
+/* 实时同步中：连着通知通道（会把别人的修改推过来）、这台设备也走通道同步（hubSyncOn）。其余状态优先 */
+const syncLive = () => HUB.open && hubSyncOn();
+function syncLiveTip(){ const d=new Date(SYNC.at||Date.now()), p=n=>String(n).padStart(2,"0");
+  return tr("实时同步中")+" · "+tr("最近一次全面核对")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
 function paintHomeSync(){
   const el=$("#hdsync"); if(!el) return;
   if(!SYNC.enabled){ el.hidden=true; return; }
@@ -16657,6 +16673,7 @@ function paintHomeSync(){
   else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
   else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
   else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
+  else if(syncLive()){ cls="ok live"; txt=tr("已同步")+" · "+syncLiveTip(); }
   else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
   el.className="hd-sync "+cls;
   el.title=txt; el.setAttribute("aria-label",txt);
@@ -16678,10 +16695,14 @@ function paintSyncInto(el){
     el.classList.add("busy"); el.textContent=SYNC.pending+" "+tr("条待同步");
   }else if(SYNC.stuck){
     el.classList.add("bad"); el.textContent=SYNC.stuck+" "+tr("条无法上传");
+  }else if(syncLive()){
+    el.classList.add("ok","live"); el.textContent=tr("已同步"); el.title=syncLiveTip();
+    return;
   }else{
     const d=new Date(SYNC.at||Date.now());
     el.classList.add("ok"); el.textContent=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes());
   }
+  el.title=tr("同步状态，点击立即同步");
 }
 
 window.addEventListener("online",()=>{ paintSync(); syncNow(); });
@@ -17224,6 +17245,8 @@ const I18N_ID={
   "问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。": "Layanan tanya data berjalan di komputer yang sama dengan layanan gambar struktur. Saat tidak aktif, pertanyaan tetap bisa dikirim dan akan dijawab otomatis setelah layanan aktif kembali.",
   "正在查询数据…": "Sedang mencari data…",
   "正在更新数据…": "Sedang memperbarui data…",
+  "实时同步中": "Sinkron langsung",
+  "最近一次全面核对": "pemeriksaan penuh terakhir",
   "已查询": "sudah",
   "次": "kueri",
   "秒": "detik",
