@@ -438,7 +438,7 @@ input,textarea,button,select{font:inherit;color:inherit}
   /* 底色从上到下渐变（用户 2026-11-27，参照 Gemini 侧边栏）：上半截是原来的卡片底色，往下慢慢透出一点主题蓝。
      用 token 混出来，深色主题跟着变暗，不用另写一份 */
   background:var(--card);
-  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) 19%,var(--card)) 100%);
+  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) 12%,var(--card)) 100%);
   border:1px solid var(--card-line);border-radius:16px;
   box-shadow:0 22px 56px -22px rgba(15,23,41,.5),0 2px 6px rgba(15,23,41,.06)}
 #askwrap[hidden]{display:none}
@@ -14373,15 +14373,17 @@ function askMd(src){
   return out.join("");
 }
 const askProg = t => (ASK.prog && t && ASK.prog.tid===t.id) ? ASK.prog : null;
+/* 服务在线时，问题排着的那一下（通知通道一推，不到一秒就被领走）不再单独写「已提交，等待…」，
+   直接按「正在查询」显示，秒数从点发送算起（用户 2026-11-27）。离线才另说一句，告诉人问题排着、恢复后才答 */
 function askWaitText(t){
   const p=askProg(t);
-  if(t.st==="running" || p){
-    const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||Date.now()))/1000))+" "+tr("秒");
+  if(t.st==="running" || p || askOnline()){
+    const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||t.at||Date.now()))/1000))+" "+tr("秒");
     if(p && p.stage==="mirror") return tr("正在更新数据…")+"（"+s+"）";
     if(p && p.queries) return tr("正在查询数据…")+"（"+tr("已查询")+" "+p.queries+" "+tr("次")+"，"+s+"）";
     return tr("正在查询数据…")+"（"+s+"）";
   }
-  return askOnline() ? tr("已提交，等待问答服务处理…") : tr("问答服务离线，恢复后自动回答。");
+  return tr("问答服务离线，恢复后自动回答。");
 }
 function askMeta(t){
   const parts=[];
@@ -17402,7 +17404,6 @@ const I18N_ID={
   "已查询": "sudah",
   "次": "kueri",
   "秒": "detik",
-  "已提交，等待问答服务处理…": "Terkirim, menunggu diproses…",
   "问答服务离线，恢复后自动回答。": "Layanan tidak aktif, pertanyaan akan dijawab otomatis setelah aktif kembali.",
   "用时": "Waktu",
   "数据截至": "Data per",

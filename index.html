@@ -351,7 +351,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap{position:fixed;top:var(--ak-top,66px);right:12px;bottom:12px;z-index:94;width:min(500px,calc(100vw - 24px));box-sizing:border-box;
   display:flex;flex-direction:column;color:var(--ink);font-size:14px;overflow:hidden;
   background:var(--card);
-  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) 19%,var(--card)) 100%);
+  background:linear-gradient(180deg,var(--card) 0%,var(--card) 38%,color-mix(in srgb,var(--accent) 12%,var(--card)) 100%);
   border:1px solid var(--card-line);border-radius:16px;
   box-shadow:0 22px 56px -22px rgba(15,23,41,.5),0 2px 6px rgba(15,23,41,.06)}
 #askwrap[hidden]{display:none}
@@ -11276,13 +11276,13 @@ function askMd(src){
 const askProg = t => (ASK.prog && t && ASK.prog.tid===t.id) ? ASK.prog : null;
 function askWaitText(t){
   const p=askProg(t);
-  if(t.st==="running" || p){
-    const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||Date.now()))/1000))+" "+tr("秒");
+  if(t.st==="running" || p || askOnline()){
+    const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||t.at||Date.now()))/1000))+" "+tr("秒");
     if(p && p.stage==="mirror") return tr("正在更新数据…")+"（"+s+"）";
     if(p && p.queries) return tr("正在查询数据…")+"（"+tr("已查询")+" "+p.queries+" "+tr("次")+"，"+s+"）";
     return tr("正在查询数据…")+"（"+s+"）";
   }
-  return askOnline() ? tr("已提交，等待问答服务处理…") : tr("问答服务离线，恢复后自动回答。");
+  return tr("问答服务离线，恢复后自动回答。");
 }
 function askMeta(t){
   const parts=[];
@@ -13453,7 +13453,6 @@ const I18N_ID={
   "已查询": "sudah",
   "次": "kueri",
   "秒": "detik",
-  "已提交，等待问答服务处理…": "Terkirim, menunggu diproses…",
   "问答服务离线，恢复后自动回答。": "Layanan tidak aktif, pertanyaan akan dijawab otomatis setelah aktif kembali.",
   "用时": "Waktu",
   "数据截至": "Data per",
