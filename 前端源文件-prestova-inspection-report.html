@@ -13409,7 +13409,7 @@ function renderCards(rows){
   const host=$("#modcards"); host.innerHTML="";
   /* QC 只同步进过的板块，没进过的本地压根没数据。这时候显示「0 份记录」
      是在撒谎（看着像数据丢了），显示「—」才对：还没看过，点进去就有。
-     观察者跟管理员一样拉全量（见 indexUrl），本地每个板块都有数，照实显示。
+     观察者跟管理员一样拉全量（见 fetchIndex），本地每个板块都有数，照实显示。
      原来这里只认管理员，观察者没进过的板块全是「—」。 */
   const only = (isAdmin() || isViewer()) ? null : usedMods();
   MODULES.forEach(m=>{
@@ -13574,7 +13574,7 @@ async function labNgOf(metas){
    **单独成一个函数**：原来是日历（renderHeat）顺带算的，刷新时停在记录表 / 数据分析，
    首页那段根本不跑，角标要点一下首页才出来（用户报的）。现在开机算一次、每次同步完
    算一次、首页画日历时也走这里。只看那一天，实验室记录也只读那天的几条，很轻。 */
-/* 首页统计算哪些板块（2026-10-08）。检验员的设备只同步近 7 天进过的板块（见 indexUrl），
+/* 首页统计算哪些板块（2026-10-08）。检验员的设备只同步近 7 天进过的板块（见 fetchIndex），
    本机里其它板块要么没有数据、要么是停止同步前留下的旧数据 —— 旧数据还在本机，
    原来照样被算进总数，而没同步的板块显示「本月暂无已提交」，像是那个板块没人检验。
    现在看板、不合格日历、侧边栏角标都只算正在同步的板块，其余的标出来。
@@ -14103,12 +14103,11 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
      · {kind:"hello"|"agent", agent/online} —— 问答 / 画图服务连没连着，面板的「在线 / 离线」。
    连不上（老服务端、网络不通）就当没有：面板和结构图页照旧靠轮询，只是慢一点。 */
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
-/* 各板块同步也走通道（用户 2026-11-27）：别的设备一存 / 一删，这台马上增量同步一次（见 fetchIndex），
-   不用等 60 秒那一轮；连着通道时那一轮放慢到 HUB_POLL_MS 当兜底。分步打开：先只给管理员的设备，
-   观察几天没问题再给所有人 —— 到时把 hubSyncOn 改成恒为真。 */
-const hubSyncOn = () => isAdmin();
+/* 各板块同步也走通道（用户 2026-11-27，当天定「直接给所有设备都打开推送」，所有角色都走）：
+   别的设备一存 / 一删，这台马上按编号把那几条拉下来；页面开着（没切到后台）就连着。
+   连着通道时定时同步放慢到 HUB_POLL_MS 当兜底（见 setInterval 那段）。 */
 const HUB_POLL_MS = 5*60*1000;
-const hubWanted = () => !document.hidden && (hubSyncOn() || !$("#askwrap").hidden || !$("#struct").hidden);
+const hubWanted = () => !document.hidden;
 /* 这台设备同步哪些类型（跟 fetchIndex 一致）：管理员 / 观察者全部，QC 是近 7 天进过的板块 + 配置记录 */
 const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
 /* 收到通知后 1.5 秒内的攒成一批处理：连着存好几条、批量导入一百条，都只拉一两次。
@@ -14155,7 +14154,7 @@ function hubEnsure(){
     }, 30000);
     /* 刚连上：断线期间可能漏了消息，各读一遍 */
     if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb"){ ASK.docs=null; askRender(); } }
-    if(!$("#struct").hidden || hubSyncOn()) hubSyncSoon();
+    hubSyncSoon();
   };
   s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
   s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); paintSync();
@@ -14182,7 +14181,7 @@ function hubOn(m){
     return;
   }
   if(m.kind!=="changed") return;
-  if(hubSyncOn() ? hubInScope(m.type) : ((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden))
+  if(hubInScope(m.type))
     hubSyncSoon(m.at ? { id:m.id, type:m.type, updated_at:m.at, deleted:m.deleted?1:0 } : null);
   if($("#askwrap").hidden) return;
   if(m.type==="ask"){
@@ -14192,7 +14191,7 @@ function hubOn(m){
   if(m.type==="kdoc" && ASK.view==="kb" && !ASK.uploading.length){ ASK.docs=null; askRender(); }
 }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
-/* 开机：走同步通道的设备（hubSyncOn）一打开就连；角色在开机早期就从 cookie 定了，等两秒让第一轮同步先跑 */
+/* 开机：页面一打开就连通知通道；角色在开机早期就从 cookie 定了，等两秒让第一轮同步先跑 */
 setTimeout(hubEnsure, 2000);
 window.addEventListener("online",hubEnsure);
 const ASK_EX=["10899 这个布用在哪些床垫上？","上个月来料检验哪个供应商不合格批次最多？","本月成品检验的不合格项主要是哪些？","今天装柜检验了几个柜？"];
@@ -15608,15 +15607,10 @@ function markModUsed(id){
   const o=modsMap(); o[id]=Date.now();          /* 每次进都续期 */
   try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){}
 }
-/* 两个参数各管一件事：
-     types= —— 只同步这台设备近 7 天进过的板块（管理员不带，要跨板块看全局）
-     v=2    —— 「照片索引不用发了」。每条记录的照片行由 /api/report/:id 自带，
-               那条查询本来就在跑，所以 /api/index 里那份全库快照是白读的。
-   不带 v=2 的老客户端拿到的还是完整索引，所以升级期间新旧并存没有窗口。 */
-function indexUrl(){
-  if(isAdmin() || isViewer()) return "/api/index?v=2";
-  return "/api/index?types="+usedMods().concat(CFG_TYPES).join(",")+"&v=2";
-}
+/* 索引请求的几个参数（拼在下面 fetchIndex 里）：
+     types= —— 只同步这台设备近 7 天进过的板块（管理员 / 观察者不带，要跨板块看全局）
+     v=2    —— 「照片索引不用发了」。每条记录的照片行由 /api/report/:id 自带
+     since= —— 增量，见下 */
 /* ── 增量同步（用户 2026-11-27）────────────────────────────────────────
    原来每一轮都把这台设备同步的板块的**整个**索引拉一遍（管理员那份上万行），记录越多越重。
    现在只拉「上次以后服务器收到过的」：带 since = 上次服务器给的时间（往前退 WM_OVERLAP 重叠）。
@@ -16658,8 +16652,8 @@ function paintSync(){
 }
 /* 首页顶栏那颗点：判断跟 paintSyncInto 一模一样（含先后顺序），只是把文字收进提示里、
    颜色按五态分：已同步绿、同步中黄闪、有待同步黄、失败 / 推不上去红、离线灰 */
-/* 实时同步中：连着通知通道（会把别人的修改推过来）、这台设备也走通道同步（hubSyncOn）。其余状态优先 */
-const syncLive = () => HUB.open && hubSyncOn();
+/* 实时同步中：连着通知通道（别人的修改会推过来）。其余状态（同步中、待上传、失败、离线）优先 */
+const syncLive = () => HUB.open;
 function syncLiveTip(){ const d=new Date(SYNC.at||Date.now()), p=n=>String(n).padStart(2,"0");
   return tr("实时同步中")+" · "+tr("最近一次全面核对")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
 function paintHomeSync(){
@@ -16673,7 +16667,7 @@ function paintHomeSync(){
   else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
   else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
   else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
-  else if(syncLive()){ cls="ok live"; txt=tr("已同步")+" · "+syncLiveTip(); }
+  else if(syncLive()){ cls="ok live"; txt=syncLiveTip(); }   /* 绿点在呼吸就是已同步，不用再写（用户 2026-11-27） */
   else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
   el.className="hd-sync "+cls;
   el.title=txt; el.setAttribute("aria-label",txt);
@@ -16707,26 +16701,13 @@ function paintSyncInto(el){
 
 window.addEventListener("online",()=>{ paintSync(); syncNow(); });
 window.addEventListener("offline",paintSync);
-/* 60 秒。定时器**只影响一种场景**：你停在同一屏不动、等着别人刚做的改动冒出来。
-   其余路径都不走它 —— 自己的改动保存后 2.5 秒就推上去（scheduleSync），
-   进板块会同步一次（scheduleSync(300)），网络重连会同步，点徽标会同步。
-
-   这里一度改成 180 秒，为的是把轮询次数压到三分之一 —— 那时候每次轮询都要读
-   photos 全表（3,656 行，占整库读行数的 81.7%），间隔是唯一的止血手段。
-   b9e6190 把那条查询去掉之后（客户端带 ?v=2，照片行改从 /api/report/:id 拿），
-   一次轮询只剩 reports 那 370~2,541 行，60 秒的账反而比当初 180 秒还便宜：
-
-       180 秒 + photos 全表   1,553 万行/天   额度的 1.9%
-       180 秒（现在）          约 300 万       0.4%
-       60 秒（这一版）         约 860 万       1.0%
-
-   所以这不是"额度宽裕就放开花"，是那个妥协的前提没有了，把原设计改回来。
-   要再动这个数之前先跑 wrangler d1 insights 看当下谁在烧，别照着旧结论调。 */
-/* 2026-11-27：连着通知通道时（hubSyncOn 的设备），别的设备一改就会推过来、马上同步，这一轮就只当兜底，
-   放慢到 HUB_POLL_MS；没连上照旧 60 秒。自己这台没推上去的修改也靠这一轮重试，所以不能整个关掉。 */
+/* 定时同步（2026-11-27 起是**兜底**）：别人的修改靠通知通道推过来（hubOn → 按编号拉），这一轮管的是推送
+   照顾不到的：连接断开期间漏掉的、自己这台没推上去要重试的。所以不能关，只是连着通道时放慢到 HUB_POLL_MS
+   （而且是增量，一次只读几行）；通道连不上（网络拦了 WebSocket、服务端故障）就退回每 60 秒一次。
+   其余路径照旧：自己的改动保存后约 2 秒推上去（scheduleSync），进板块同步一次，网络重连、点徽标都会同步。 */
 setInterval(()=>{
   if(document.hidden) return;
-  if(HUB.open && hubSyncOn() && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
+  if(HUB.open && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
   syncNow();
 }, 60000);
 /* 切回标签页立刻同步一次。没有这一条的话，切回来会先盯着一屏最多一个轮询

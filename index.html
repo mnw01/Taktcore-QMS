@@ -11039,9 +11039,8 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
              docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null, hubAgent:null };
 
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
-const hubSyncOn = () => isAdmin();
 const HUB_POLL_MS = 5*60*1000;
-const hubWanted = () => !document.hidden && (hubSyncOn() || !$("#askwrap").hidden || !$("#struct").hidden);
+const hubWanted = () => !document.hidden;
 const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
 let HUB_SYNC_T=0, HUB_FULL=false;
 const HUB_ROWS=new Map();
@@ -11079,7 +11078,7 @@ function hubEnsure(){
       try{ s.send("ping"); }catch(e){}
     }, 30000);
     if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb"){ ASK.docs=null; askRender(); } }
-    if(!$("#struct").hidden || hubSyncOn()) hubSyncSoon();
+    hubSyncSoon();
   };
   s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
   s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); paintSync();
@@ -11104,7 +11103,7 @@ function hubOn(m){
     return;
   }
   if(m.kind!=="changed") return;
-  if(hubSyncOn() ? hubInScope(m.type) : ((m.type==="struct" || m.type==="structjob") && !$("#struct").hidden))
+  if(hubInScope(m.type))
     hubSyncSoon(m.at ? { id:m.id, type:m.type, updated_at:m.at, deleted:m.deleted?1:0 } : null);
   if($("#askwrap").hidden) return;
   if(m.type==="ask"){
@@ -12281,10 +12280,6 @@ function markModUsed(id){
   const o=modsMap(); o[id]=Date.now(); 
   try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){}
 }
-function indexUrl(){
-  if(isAdmin() || isViewer()) return "/api/index?v=2";
-  return "/api/index?types="+usedMods().concat(CFG_TYPES).join(",")+"&v=2";
-}
 const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
 let SYNC_LAST_FULL=0;
 function wmLoad(){
@@ -12861,7 +12856,7 @@ function paintSync(){
   [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#stsync")].forEach(n=>n&&paintSyncInto(n));
   paintHomeSync();
 }
-const syncLive = () => HUB.open && hubSyncOn();
+const syncLive = () => HUB.open;
 function syncLiveTip(){ const d=new Date(SYNC.at||Date.now()), p=n=>String(n).padStart(2,"0");
   return tr("实时同步中")+" · "+tr("最近一次全面核对")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
 function paintHomeSync(){
@@ -12875,7 +12870,7 @@ function paintHomeSync(){
   else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
   else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
   else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
-  else if(syncLive()){ cls="ok live"; txt=tr("已同步")+" · "+syncLiveTip(); }
+  else if(syncLive()){ cls="ok live"; txt=syncLiveTip(); } 
   else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
   el.className="hd-sync "+cls;
   el.title=txt; el.setAttribute("aria-label",txt);
@@ -12911,7 +12906,7 @@ window.addEventListener("online",()=>{ paintSync(); syncNow(); });
 window.addEventListener("offline",paintSync);
 setInterval(()=>{
   if(document.hidden) return;
-  if(HUB.open && hubSyncOn() && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
+  if(HUB.open && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
   syncNow();
 }, 60000);
 document.addEventListener("visibilitychange",()=>{
