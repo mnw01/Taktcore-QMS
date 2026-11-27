@@ -14383,6 +14383,8 @@ function askMd(src){
   return out.join("");
 }
 const askProg = t => (ASK.prog && t && ASK.prog.tid===t.id) ? ASK.prog : null;
+/* 边写边显示时，加粗的结束符号可能还没到，「**2536…」会把星号原样露出来：先去掉落单的那个，等成对了再加粗 */
+const askLiveMd = s => { s=String(s||""); return ((s.match(/\*\*/g)||[]).length % 2) ? s.replace(/\*\*(?!.*\*\*)/s, "") : s; };
 /* 服务在线时，问题排着的那一下（通知通道一推，不到一秒就被领走）不再单独写「已提交，等待…」，
    直接按「正在查询」显示，秒数从点发送算起（用户 2026-11-27）。离线才另说一句，告诉人问题排着、恢复后才答 */
 function askWaitText(t){
@@ -14545,7 +14547,7 @@ function askRenderChat(body){
       (i===turns.length-1?'<button type="button" class="ak-lnk" data-retry>'+esc(tr("重试"))+'</button>':'')+'</div>';
     /* 还在答：问答服务经通知通道推来的半截回答放在上面，下面是「正在查询…」那一行。只有最后一问会是这样 */
     else { const p=askProg(t);
-      a='<div id="aklive"><div class="ak-a" id="aklivea"'+(p && p.text ? '>'+askMd(p.text) : ' hidden>')+'</div>'+
+      a='<div id="aklive"><div class="ak-a" id="aklivea"'+(p && p.text ? '>'+askMd(askLiveMd(p.text)) : ' hidden>')+'</div>'+
         '<div class="ak-wait"><span class="ak-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ak-wt">'+esc(askWaitText(t))+'</span></div></div>'; }
     return '<div class="ak-q">'+esc(t.q)+'</div><div class="ak-turn">'+av+'<div class="ak-ans">'+a+'</div></div>';
   }).join("");
@@ -14638,7 +14640,7 @@ function askLiveUpdate(){
   if(!t || !live || ASK.view!=="chat" || !askPending(ASK.cur)) return;
   const body=$("#akbody"), atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<60;
   const p=askProg(t), a=$("#aklivea"), w=live.querySelector(".ak-wt");
-  if(p && p.text && a.dataset.len!==String(p.text.length)){ a.dataset.len=String(p.text.length); a.innerHTML=askMd(p.text); a.hidden=false; }
+  if(p && p.text && a.dataset.len!==String(p.text.length)){ a.dataset.len=String(p.text.length); a.innerHTML=askMd(askLiveMd(p.text)); a.hidden=false; }
   if(w) w.textContent=askWaitText(t);
   if(atBottom) body.scrollTop=body.scrollHeight;
 }
