@@ -350,59 +350,94 @@ input,textarea,button,select{font:inherit;color:inherit}
 .ntcrow{display:flex;justify-content:flex-end;margin-top:8px}
 #askwrap{position:fixed;top:0;right:0;bottom:0;z-index:94;width:min(500px,100vw);box-sizing:border-box;
   display:flex;flex-direction:column;background:var(--card);color:var(--ink);font-size:14px;
-  border-left:1px solid var(--card-line);box-shadow:-20px 0 48px -28px rgba(20,26,36,.5)}
+  border-left:1px solid var(--card-line);box-shadow:-24px 0 56px -32px rgba(20,26,36,.55)}
 #askwrap[hidden]{display:none}
 @media print{#askwrap{display:none!important}}
-#askwrap .ak-head{display:flex;align-items:center;gap:4px;padding:12px 10px 12px 18px;border-bottom:1px solid var(--hairline);flex:none}
-#askwrap .ak-ttl{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
-#askwrap .ak-ttl b{font-size:15px;font-weight:600;letter-spacing:-.01em}
-#askwrap .ak-st{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);min-height:16px}
-#askwrap .ak-st i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:none}
+#askwrap:not([hidden]){animation:akIn .24s cubic-bezier(.2,.8,.2,1)}
+#askwrap.ak-out{animation:akOut .18s ease-in forwards}
+@keyframes akIn{from{transform:translateX(28px);opacity:0}}
+@keyframes akOut{to{transform:translateX(28px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#askwrap:not([hidden]),#askwrap.ak-out{animation:none}}
+#askwrap .ak-head{display:flex;align-items:center;gap:2px;padding:10px 10px 10px 16px;min-height:58px;box-sizing:border-box;
+  border-bottom:1px solid var(--hairline);flex:none}
+#askwrap .ak-logo{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;flex:none;margin-right:10px}
+#askwrap .ak-logo svg{width:18px;height:18px;display:block}
+#askwrap .ak-ttl{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
+#askwrap .ak-ttl b{font-size:14.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+#askwrap .ak-st{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3);min-height:15px}
+#askwrap .ak-st i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
 #askwrap .ak-st.on i{background:var(--ok)}
 #askwrap .ak-st.off i{background:var(--lock-off)}
-#askwrap .ak-ib{border:0;background:transparent;color:var(--ink-2);width:34px;height:34px;border-radius:var(--r-ctl);
+#askwrap .ak-sep{width:1px;height:18px;background:var(--hairline);margin:0 4px;flex:none}
+#askwrap .ak-ib{border:0;background:transparent;color:var(--ink-2);width:32px;height:32px;border-radius:8px;
   cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 #askwrap .ak-ib svg{width:18px;height:18px;display:block}
 #askwrap .ak-ib:hover{background:var(--seg-bg);color:var(--ink)}
 #askwrap .ak-ib.on{color:var(--accent);background:var(--accent-soft)}
-#askwrap button:focus-visible,#askwrap textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#askwrap .ak-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:18px 18px 10px;display:flex;flex-direction:column;gap:18px}
-#askwrap .ak-q{align-self:flex-end;max-width:86%;background:var(--accent-soft);color:var(--ink);border-radius:12px 12px 4px 12px;
-  padding:9px 13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-#askwrap .ak-a{line-height:1.7;overflow-wrap:anywhere}
-#askwrap .ak-a p{margin:0 0 8px}
-#askwrap .ak-a ul,#askwrap .ak-a ol{margin:0 0 8px;padding-left:20px}
-#askwrap .ak-a li{margin:2px 0}
+#askwrap button:focus-visible,#askwrap textarea:focus-visible,#askwrap select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#askwrap .ak-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:20px 18px 12px;display:flex;flex-direction:column;gap:22px}
+#askwrap .ak-q{align-self:flex-end;max-width:85%;background:var(--sunk);color:var(--ink);border-radius:16px 16px 4px 16px;
+  padding:9px 14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#askwrap .ak-turn{display:flex;gap:10px;align-items:flex-start}
+#askwrap .ak-av{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;flex:none;margin-top:1px}
+#askwrap .ak-av svg{width:15px;height:15px;display:block}
+#askwrap .ak-ans{flex:1 1 auto;min-width:0;padding-top:3px}
+#askwrap .ak-a{line-height:1.75;overflow-wrap:anywhere}
+#askwrap .ak-a p{margin:0 0 9px}
+#askwrap .ak-a ul,#askwrap .ak-a ol{margin:0 0 9px;padding-left:20px}
+#askwrap .ak-a li{margin:3px 0}
 #askwrap .ak-a > :last-child{margin-bottom:0}
 #askwrap .ak-a code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--sunk);padding:1px 5px;border-radius:4px}
-#askwrap .ak-a a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-#askwrap .ak-tw{overflow-x:auto;margin:4px 0 10px;border:1px solid var(--card-line);border-radius:var(--r-ctl)}
+#askwrap .ak-a a{color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent);
+  text-underline-offset:3px;cursor:pointer}
+#askwrap .ak-a a:hover{text-decoration-color:var(--accent)}
+#askwrap .ak-tw{overflow-x:auto;margin:6px 0 12px;border:1px solid var(--card-line);border-radius:10px}
 #askwrap .ak-a table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-#askwrap .ak-a th,#askwrap .ak-a td{padding:6px 10px;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top;white-space:nowrap}
+#askwrap .ak-a th,#askwrap .ak-a td{padding:7px 11px;border-bottom:1px solid var(--hairline);text-align:left;vertical-align:top;white-space:nowrap}
 #askwrap .ak-a th{background:var(--bar-bg);color:var(--ink-2);font-weight:600;font-size:12px}
 #askwrap .ak-a tr:last-child td{border-bottom:0}
-#askwrap .ak-meta{margin-top:6px;font-size:12px;color:var(--ink-3)}
-#askwrap .ak-wait{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13.5px;line-height:1.5}
+#askwrap .ak-acts{display:flex;align-items:center;gap:2px;margin:8px 0 0 -8px;flex-wrap:wrap}
+#askwrap .ak-act{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;
+  color:var(--ink-3);font:inherit;font-size:12px;cursor:pointer}
+#askwrap .ak-act svg{width:15px;height:15px;display:block}
+#askwrap .ak-act:hover{background:var(--seg-bg);color:var(--ink)}
+#askwrap .ak-meta{font-size:12px;color:var(--ink-3);padding-left:6px}
+#askwrap .ak-wait{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px;line-height:1.5;padding-top:2px}
+#askwrap .ak-a:not([hidden]) + .ak-wait{margin-top:10px}
 #askwrap .ak-dots{display:inline-flex;gap:4px;flex:none}
 #askwrap .ak-dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.25;animation:akDot 1.2s infinite}
 #askwrap .ak-dots i:nth-child(2){animation-delay:.2s}
 #askwrap .ak-dots i:nth-child(3){animation-delay:.4s}
 @keyframes akDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#askwrap .ak-dots i{animation:none;opacity:.7}}
-#askwrap .ak-err{color:var(--no);background:var(--nobg);border-radius:var(--r-ctl);padding:9px 12px;font-size:13.5px;line-height:1.55}
+#askwrap .ak-err{color:var(--no);background:var(--nobg);border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.55}
 #askwrap .ak-lnk{font:inherit;font-size:12.5px;border:0;background:transparent;color:var(--accent);cursor:pointer;padding:0;margin-left:8px;text-decoration:underline;text-underline-offset:2px}
-#askwrap .ak-empty{margin:auto 0;display:flex;flex-direction:column;gap:10px;padding:8px 0 20px}
-#askwrap .ak-empty p{margin:0 0 4px;color:var(--ink-2);line-height:1.6}
-#askwrap .ak-ex{text-align:left;font:inherit;font-size:13.5px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);
-  border-radius:10px;padding:10px 12px;cursor:pointer;line-height:1.45}
-#askwrap .ak-ex:hover{border-color:var(--accent);color:var(--accent)}
+#askwrap .ak-empty{margin:auto 0;display:flex;flex-direction:column;gap:24px;padding:12px 0 6px}
+#askwrap .ak-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+#askwrap .ak-hero-ic{width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:4px}
+#askwrap .ak-hero-ic svg{width:25px;height:25px;display:block}
+#askwrap .ak-hero h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+#askwrap .ak-hero p{margin:0;font-size:13px;color:var(--ink-3);line-height:1.65;max-width:28em}
+#askwrap .ak-exs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#askwrap .ak-ex{display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);background:var(--card);
+  border:1px solid var(--card-line);border-radius:12px;padding:12px 13px;cursor:pointer;transition:border-color .15s,background-color .15s}
+#askwrap .ak-ex:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--card-line));background:var(--accent-soft)}
+#askwrap .ak-ex-k{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)}
+#askwrap .ak-ex-k svg{width:15px;height:15px;display:block;flex:none}
+#askwrap .ak-ex-q{font-size:13.5px;line-height:1.45}
+@media (max-width:380px){#askwrap .ak-exs{grid-template-columns:1fr}}
 #askwrap .ak-hist{display:flex;flex-direction:column;gap:2px}
-#askwrap .ak-hrow{display:flex;align-items:center;gap:4px;border-radius:var(--r-ctl);padding-right:4px}
+#askwrap .ak-hgrp{font-size:11.5px;font-weight:600;color:var(--ink-3);padding:12px 10px 4px;letter-spacing:.02em}
+#askwrap .ak-hgrp:first-child{padding-top:0}
+#askwrap .ak-hrow{display:flex;align-items:center;gap:4px;border-radius:9px;padding-right:4px}
 #askwrap .ak-hrow:hover{background:var(--seg-bg)}
 #askwrap .ak-hopen{flex:1 1 auto;min-width:0;text-align:left;border:0;background:transparent;font:inherit;color:var(--ink);
-  padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-radius:var(--r-ctl)}
+  padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-radius:9px}
 #askwrap .ak-hopen b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #askwrap .ak-hopen small{font-size:12px;color:var(--ink-3)}
+#askwrap .ak-hrow.cur{background:var(--accent-soft)}
 #askwrap .ak-hrow.cur .ak-hopen b{color:var(--accent)}
 #askwrap .ak-hrow .ak-ib{width:30px;height:30px;opacity:0}
 #askwrap .ak-hrow:hover .ak-ib,#askwrap .ak-hrow .ak-ib:focus-visible{opacity:1}
@@ -411,27 +446,31 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap .ak-note{font-size:13px;color:var(--ink-3);line-height:1.6;margin:0}
 #askwrap .ak-kbtop{display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
 #askwrap .ak-up{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;height:34px;
-  padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-on);cursor:pointer}
+  padding:0 14px;border-radius:9px;border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-on);cursor:pointer}
 #askwrap .ak-up svg{width:16px;height:16px;display:block}
 #askwrap .ak-hopen small .ak-ok{color:var(--ok)}
 #askwrap .ak-hopen small .ak-bad{color:var(--no)}
-#askwrap .ak-foot{flex:none;padding:10px 14px 14px;border-top:1px solid var(--hairline)}
-#askwrap .ak-box{display:flex;align-items:flex-end;gap:8px;background:var(--field);border:1px solid var(--field-line);border-radius:12px;padding:6px 6px 6px 12px}
-#askwrap .ak-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-#askwrap .ak-box textarea{flex:1 1 auto;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:1.5;
-  resize:none;max-height:140px;padding:5px 0;min-height:22px;box-sizing:content-box}
+#askwrap .ak-foot{flex:none;padding:6px 14px 12px}
+#askwrap .ak-box{display:flex;flex-direction:column;gap:4px;background:var(--field);border:1px solid var(--field-line);border-radius:16px;
+  padding:11px 9px 8px 14px;box-shadow:0 2px 8px -4px rgba(15,23,41,.12)}
+#askwrap .ak-box:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--field-line));box-shadow:0 0 0 3px var(--accent-soft)}
+#askwrap .ak-box textarea{display:block;width:100%;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:1.55;
+  resize:none;max-height:160px;min-height:44px;padding:0 4px 0 0;box-sizing:border-box}
 #askwrap .ak-box textarea::placeholder{color:var(--ink-3)}
-#askwrap .ak-send{width:34px;height:34px;border-radius:9px;border:0;background:var(--accent-fill);color:var(--accent-on);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;flex:none;padding:0}
-#askwrap .ak-send:disabled{opacity:.35;cursor:default}
-#askwrap .ak-send svg{width:18px;height:18px;display:block;stroke-width:2}
-#askwrap .ak-opts{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--ink-3)}
-#askwrap .ak-opts[hidden]{display:none}
-#askwrap .ak-opts select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);
-  border-radius:6px;height:28px;padding:0 6px;cursor:pointer;max-width:70%}
-#askwrap .ak-opts select:hover{border-color:var(--accent)}
-@media (max-width:720px){#askwrap{width:100vw;border-left:0} #askwrap .ak-box textarea,#askwrap .ak-opts select{font-size:16px}
-  #askwrap .ak-opts select{height:34px}}
+#askwrap .ak-tools{display:flex;align-items:center;gap:8px;min-height:32px}
+#askwrap .ak-model{position:relative;display:inline-flex;align-items:center;margin-left:-6px}
+#askwrap .ak-model[hidden]{display:none}
+#askwrap .ak-model select{appearance:none;-webkit-appearance:none;font:inherit;font-size:12.5px;color:var(--ink-2);background:transparent;
+  border:0;border-radius:8px;height:30px;padding:0 24px 0 8px;cursor:pointer}
+#askwrap .ak-model select:hover{background:var(--seg-bg);color:var(--ink)}
+#askwrap .ak-model option{background:var(--card);color:var(--ink)}
+#askwrap .ak-model svg{position:absolute;right:7px;width:12px;height:12px;pointer-events:none;color:var(--ink-3)}
+#askwrap .ak-send{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:var(--accent-fill);color:var(--accent-on);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex:none;padding:0;transition:opacity .15s}
+#askwrap .ak-send:disabled{opacity:.3;cursor:default}
+#askwrap .ak-send svg{width:17px;height:17px;display:block;stroke-width:2.2}
+#askwrap .ak-disc{margin:8px 4px 0;font-size:11.5px;color:var(--ink-3);text-align:center;line-height:1.5}
+@media (max-width:720px){#askwrap{width:100vw;border-left:0} #askwrap .ak-box textarea,#askwrap .ak-model select{font-size:16px}}
 
 #acctwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
   display:flex;align-items:center;justify-content:center;padding:16px}
@@ -2882,19 +2921,24 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
 <div id="askwrap" hidden role="dialog" aria-labelledby="aktitle">
   <div class="ak-head">
+    <span class="ak-logo" id="aklogo" aria-hidden="true"></span>
     <div class="ak-ttl"><b id="aktitle">数据问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
+    <button type="button" class="ak-ib" id="aknew" title="新对话" aria-label="新对话"></button>
     <button type="button" class="ak-ib" id="akhist" title="历史对话" aria-label="历史对话"></button>
     <button type="button" class="ak-ib" id="akkb" title="知识库资料" aria-label="知识库资料"></button>
-    <button type="button" class="ak-ib" id="aknew" title="新对话" aria-label="新对话"></button>
+    <span class="ak-sep" aria-hidden="true"></span>
     <button type="button" class="ak-ib" id="akx" title="关闭" aria-label="关闭"></button>
   </div>
   <div class="ak-body" id="akbody"></div>
   <div class="ak-foot">
     <div class="ak-box">
-      <textarea id="akin" rows="1" placeholder="输入问题，按 Enter 发送"></textarea>
-      <button type="button" class="ak-send" id="aksend" title="发送" aria-label="发送"></button>
+      <textarea id="akin" rows="2" placeholder="输入问题，按 Enter 发送"></textarea>
+      <div class="ak-tools">
+        <label class="ak-model" id="akopts" hidden><select id="akmodel" aria-label="模型" title="模型"></select><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></label>
+        <button type="button" class="ak-send" id="aksend" title="发送" aria-label="发送"></button>
+      </div>
     </div>
-    <div class="ak-opts" id="akopts" hidden><label for="akmodel">模型</label><select id="akmodel"></select></div>
+    <p class="ak-disc">回答依据系统检验数据与知识库资料生成，重要数据请核对原记录。</p>
   </div>
   <input type="file" id="akfile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.xls,.txt,.md,.csv">
 
@@ -11115,7 +11159,12 @@ function hubOn(m){
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
 setTimeout(hubEnsure, 2000);
 window.addEventListener("online",hubEnsure);
-const ASK_EX=["10899 这个布用在哪些床垫上？","上个月来料检验哪个供应商不合格批次最多？","本月成品检验的不合格项主要是哪些？","今天装柜检验了几个柜？"];
+const ASK_EX=[
+  { k:"工艺物料", ic:()=>sideSvg("struct"), q:"10899 这个布用在哪些床垫上？" },
+  { k:"来料检验", ic:()=>micon("iqc"),      q:"上个月来料检验哪个供应商不合格批次最多？" },
+  { k:"成品检验", ic:()=>micon("fqc"),      q:"本月成品检验的不合格项主要是哪些？" },
+  { k:"装柜检验", ic:()=>micon("oqc"),      q:"今天装柜检验了几个柜？" }
+];
 const askTurns = r => (((r||{}).payload||{}).ask||{}).turns||[];
 const askLast = r => { const t=askTurns(r); return t.length ? t[t.length-1] : null; };
 const askPending = r => { const t=askLast(r); return !!t && (t.st==="queued" || t.st==="running"); };
@@ -11303,20 +11352,26 @@ function askRenderChat(body){
   const turns=askTurns(ASK.cur);
   ASK.sig=JSON.stringify(turns);
   if(!turns.length){
-    body.innerHTML='<div class="ak-empty"><p>'+esc(tr("根据系统里的检验记录和知识库资料回答问题，每次提问前数据会更新到最新。例如："))+'</p>'+
-      ASK_EX.map(q=>'<button type="button" class="ak-ex" data-ex="'+esc(tr(q))+'">'+esc(tr(q))+'</button>').join("")+'</div>';
+    body.innerHTML='<div class="ak-empty"><div class="ak-hero"><span class="ak-hero-ic" aria-hidden="true">'+sideSvg("spark")+'</span>'+
+      '<h3>'+esc(tr("需要查询什么？"))+'</h3>'+
+      '<p>'+esc(tr("依据系统里的检验记录和知识库资料回答，每次提问前数据会更新到最新。"))+'</p></div>'+
+      '<div class="ak-exs">'+ASK_EX.map(x=>'<button type="button" class="ak-ex" data-ex="'+esc(tr(x.q))+'">'+
+        '<span class="ak-ex-k">'+x.ic()+esc(tr(x.k))+'</span><span class="ak-ex-q">'+esc(tr(x.q))+'</span></button>').join("")+'</div></div>';
     return;
   }
   const atBottom = body.scrollHeight-body.scrollTop-body.clientHeight < 60;
+  const av='<span class="ak-av" aria-hidden="true">'+sideSvg("spark")+'</span>';
   body.innerHTML=turns.map((t,i)=>{
     let a;
-    if(t.st==="done") a='<div class="ak-a">'+askMd(t.a)+'</div>'+(askMeta(t)?'<div class="ak-meta">'+esc(askMeta(t))+'</div>':'');
+    if(t.st==="done") a='<div class="ak-a">'+askMd(t.a)+'</div>'+
+      '<div class="ak-acts"><button type="button" class="ak-act" data-copy title="'+esc(tr("复制回答"))+'">'+sideSvg("copy")+esc(tr("复制"))+'</button>'+
+      (askMeta(t)?'<span class="ak-meta">'+esc(askMeta(t))+'</span>':'')+'</div>';
     else if(t.st==="failed") a='<div class="ak-err">'+esc(t.err||tr("回答失败。"))+
       (i===turns.length-1?'<button type="button" class="ak-lnk" data-retry>'+esc(tr("重试"))+'</button>':'')+'</div>';
     else { const p=askProg(t);
       a='<div id="aklive"><div class="ak-a" id="aklivea"'+(p && p.text ? '>'+askMd(p.text) : ' hidden>')+'</div>'+
         '<div class="ak-wait"><span class="ak-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ak-wt">'+esc(askWaitText(t))+'</span></div></div>'; }
-    return '<div class="ak-q">'+esc(t.q)+'</div><div>'+a+'</div>';
+    return '<div class="ak-q">'+esc(t.q)+'</div><div class="ak-turn">'+av+'<div class="ak-ans">'+a+'</div></div>';
   }).join("");
   if(atBottom || ASK.jump){ body.scrollTop=body.scrollHeight; ASK.jump=false; }
 }
@@ -11333,11 +11388,15 @@ function askRenderHist(body){
     return;
   }
   if(!ASK.list.length){ body.innerHTML='<p class="ak-note">'+esc(tr("还没有历史对话。"))+'</p>'; return; }
-  body.innerHTML='<div class="ak-hist">'+ASK.list.map(r=>
-    '<div class="ak-hrow'+(ASK.cur && ASK.cur.id===r.id?' cur':'')+'">'+
+  const day0=new Date(); day0.setHours(0,0,0,0); const t0=day0.getTime();
+  const grp=ms => ms>=t0 ? "今天" : ms>=t0-864e5 ? "昨天" : ms>=t0-6*864e5 ? "近 7 天" : "更早";
+  let last="";
+  body.innerHTML='<div class="ak-hist">'+ASK.list.map(r=>{
+    const g=grp(r.updated_at||0), head = g!==last ? '<div class="ak-hgrp">'+esc(tr(g))+'</div>' : ""; last=g;
+    return head+'<div class="ak-hrow'+(ASK.cur && ASK.cur.id===r.id?' cur':'')+'">'+
       '<button type="button" class="ak-hopen" data-open="'+esc(r.id)+'"><b>'+esc(r.item_no||tr("（无标题）"))+'</b><small>'+esc(askHM(r.updated_at))+'</small></button>'+
       '<button type="button" class="ak-ib" data-del="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button>'+
-    '</div>').join("")+'</div>';
+    '</div>'; }).join("")+'</div>';
 }
 function askPaintFoot(){
   const inp=$("#akin"), hist=ASK.view==="hist";
@@ -11433,16 +11492,21 @@ async function askOpen(){
   if(!isAdmin()) return;
   const w=$("#askwrap");
   if(!$("#akx").firstChild){
-    $("#akhist").innerHTML=sideSvg("hist"); $("#aknew").innerHTML=sideSvg("plus"); $("#akkb").innerHTML=sideSvg("book");
+    $("#akhist").innerHTML=sideSvg("hist"); $("#aknew").innerHTML=sideSvg("pen"); $("#akkb").innerHTML=sideSvg("book");
+    $("#aklogo").innerHTML=sideSvg("spark");
     $("#akx").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
     $("#aksend").innerHTML=sideSvg("send");
   }
-  w.hidden=false;
+  w.classList.remove("ak-out"); w.hidden=false;
   askRender(); askPaintStatus(); askBeat(); askPollStart(); hubEnsure();
   if(matchMedia("(hover:hover)").matches) $("#akin").focus();
 }
 function askClose(){
-  $("#askwrap").hidden=true;
+  const w=$("#askwrap");
+  if(!w.hidden && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+    w.classList.add("ak-out");
+    setTimeout(()=>{ if(w.classList.contains("ak-out")){ w.classList.remove("ak-out"); w.hidden=true; } }, 190);
+  }else w.hidden=true;
   clearTimeout(ASK.poll); clearInterval(ASK.tick); clearTimeout(ASK.kbPoll);
   if(!hubWanted()) hubClose();
 }
@@ -11466,6 +11530,15 @@ $("#akbody").addEventListener("click",async e=>{
   if(e.target.closest("[data-retry]")){ const t=askLast(ASK.cur); if(t) askSend(t.q, true); return; }
   const a=e.target.closest("a[data-rec]");
   if(a){ askOpenRec(a.dataset.rec); return; }
+  const cp=e.target.closest("[data-copy]");
+  if(cp){
+    const ans=cp.closest(".ak-ans"), el=ans && ans.querySelector(".ak-a");
+    const txt=el ? el.innerText.trim() : "";
+    try{ await navigator.clipboard.writeText(txt); }
+    catch(err){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select();
+                try{ document.execCommand("copy"); }catch(e2){} ta.remove(); }
+    toast(tr("已复制")); return;
+  }
   const dl=e.target.closest("a[data-doc]");
   if(dl){ askOpenDoc(dl.dataset.doc, dl.dataset.page); return; }
   if(e.target.closest("[data-up]")){ $("#akfile").click(); return; }
@@ -11656,6 +11729,9 @@ const SIDE_IC={
   plus:'<path d="M12 5v14M5 12h14"/>',
   send:'<path d="M12 19V5.5M6 11l6-6 6 6"/>',
   trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5a1 1 0 0 0 1 .9h6.4a1 1 0 0 0 1-.9L17 7"/>',
+  spark:'<path d="M11 3.5l1.7 4.6a2 2 0 0 0 1.2 1.2l4.6 1.7-4.6 1.7a2 2 0 0 0-1.2 1.2L11 18.5l-1.7-4.6a2 2 0 0 0-1.2-1.2L3.5 11l4.6-1.7a2 2 0 0 0 1.2-1.2z"/><path d="M18.5 15v4M16.5 17h4"/>',
+  pen:'<path d="M11.5 4.5h-5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.8 3.8a1.9 1.9 0 0 1 2.7 2.7l-7.3 7.3-3.4.7.7-3.4z"/>',
+  copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2a2.2 2.2 0 0 0-2.2-2.2H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3"/>',
   book:'<path d="M5 5.5A2 2 0 0 1 7 3.5h11.5V17H7a2 2 0 0 0-2 2z"/><path d="M5 19a2 2 0 0 0 2 2h11.5v-4"/><path d="M9 8h6M9 11h4"/>',
   up:'<path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/>',
   clip:'<rect x="5.5" y="4.5" width="13" height="16.5" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M8.8 10h6.4M8.8 13.5h6.4M8.8 17h4"/>',
@@ -13315,6 +13391,17 @@ const I18N_ID={
   "本月成品检验的不合格项主要是哪些？": "Apa saja item NG utama di inspeksi produk jadi bulan ini?",
   "今天装柜检验了几个柜？": "Berapa kontainer yang diinspeksi hari ini?",
   "回答失败。": "Gagal menjawab.",
+  "需要查询什么？": "Apa yang ingin Anda cari?",
+  "依据系统里的检验记录和知识库资料回答，每次提问前数据会更新到最新。": "Dijawab berdasarkan catatan inspeksi di sistem dan dokumen basis pengetahuan. Data diperbarui setiap kali bertanya.",
+  "工艺物料": "Material produk",
+  "复制回答": "Salin jawaban",
+  "复制": "Salin",
+  "今天": "Hari ini",
+  "昨天": "Kemarin",
+  "更早": "Lebih lama",
+  "已复制": "Tersalin",
+  "近 7 天": "7 hari terakhir",
+  "回答依据系统检验数据与知识库资料生成，重要数据请核对原记录。": "Jawaban dibuat dari data inspeksi sistem dan dokumen basis pengetahuan. Periksa kembali data penting di catatan aslinya.",
   "重试": "Coba lagi",
   "正在读取…": "Sedang memuat…",
   "读取失败，请检查网络后重试。": "Gagal memuat, periksa koneksi lalu coba lagi.",
