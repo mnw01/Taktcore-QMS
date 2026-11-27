@@ -410,9 +410,21 @@ export function makeQa(ctx) {
           }
         };
         try {
-          const res = await fetch(url, { method: "POST", signal: ac.signal,
-            headers: { "content-type": "application/json", authorization: "Bearer " + key },
-            body: JSON.stringify({ model: entry.model, messages: msgs, tools, tool_choice: "auto", stream: true, ...(entry.params || {}) }) });
+          /* 连接这一步失败（还没收到任何回复，对方没算钱）就再连，最多 3 次：cephalon 服务器在国内，从厂里连
+             平时 1~6 秒，偶尔超过 fetch 自带的 10 秒连接上限（2026-11-27 实测连着两次 UND_ERR_CONNECT_TIMEOUT） */
+          const reqBody = JSON.stringify({ model: entry.model, messages: msgs, tools, tool_choice: "auto", stream: true, ...(entry.params || {}) });
+          let res;
+          for (let a = 1; ; a++) {
+            try {
+              res = await fetch(url, { method: "POST", signal: ac.signal,
+                headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: reqBody });
+              break;
+            } catch (e) {
+              const code = String((e && e.cause && e.cause.code) || "");
+              if (ac.signal.aborted || a >= 3 || !/CONNECT_TIMEOUT|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|UND_ERR_SOCKET/.test(code)) throw e;
+              log("问答：", entry.label, "第", turn, "轮连接失败（" + code + "），第", a, "次重连");
+            }
+          }
           if (!res.ok) {
             const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
             if (res.status === 401 || res.status === 403) return { login: true };
@@ -446,7 +458,10 @@ export function makeQa(ctx) {
             }
           }
         } catch (e) {
-          return ac.signal.aborted ? timeout : { err: "连不上 " + entry.label + " 的接口：" + String(e.message || e).slice(0, 160) + "。请稍后重试。" };
+          /* fetch 自己只说「fetch failed」，真正的原因（连接被重置、证书、DNS…）在 cause 里 */
+          const c = e && e.cause, why = [String(e.message || e), c && (c.code || c.message)].filter(Boolean).join(" / ");
+          log("问答：", entry.label, "第", turn, "轮请求出错：", why, "已查询", queries, "次");
+          return ac.signal.aborted ? timeout : { err: "连不上 " + entry.label + " 的接口：" + why.slice(0, 160) + "。请稍后重试。" };
         } finally { clearTimeout(kill); }
         calls = calls.filter((c) => c && c.name);
         if (calls.length) {
