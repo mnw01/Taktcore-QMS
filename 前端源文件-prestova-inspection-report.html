@@ -14375,7 +14375,9 @@ function askMd(src){
       out.push("<"+tag+">"+items.map(x=>"<li>"+askInline(x)+"</li>").join("")+"</"+tag+">");
       continue;
     }
-    const para=[];
+    /* 第一行无条件收进来，再往下接：以「|」开头但不成表格的行（边写边显示时表头到了、分隔行还没到，
+       或者回答里本来就有一行竖线开头的字）原来进不了任何一支，i 不动 —— 死循环，整个页面卡死（2026-11-27 录宣传片时发现） */
+    const para=[askInline(lines[i++].replace(/^#{1,6}\s+(.*)$/,"<b>$1</b>"))];
     while(i<lines.length && lines[i].trim() && !/^\s*\|/.test(lines[i]) && !ul.test(lines[i]) && !ol.test(lines[i]))
       para.push(askInline(lines[i++].replace(/^#{1,6}\s+(.*)$/,"<b>$1</b>")));
     out.push("<p>"+para.join("<br>")+"</p>");
