@@ -4162,6 +4162,52 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #home .hd-kpi .n{font-size:20px}
 }
 @media print{#home .hd-tip{display:none}}
+/* ── 各板块顶栏的同步状态（用户 2026-11-28：「就已同步那个改的还可以」）─────────────
+   原来是带边框的小方框，跟旁边的按钮、分段控件长得像，分不出哪个能点、哪个只是看状态。
+   改成没有边框的「状态点 + 小字」，三类状态同一个格式，只换点和颜色：
+     · 已同步（含实时同步）：绿点 + 灰字。实时同步时绿点照旧一明一暗（11-27 定的呼吸灯）
+     · 同步中（真的在跑，.spin）：保留原来那个转圈的双箭头图标 + 灰字
+     · 有待同步（排队、没在跑）：黄点 + 灰字
+     · 离线 / 失败 / 传不上去：红点 + 红字
+   不跳动：图标一律占同一个 12px 的方格（点画在格子正中，转圈图标填满格子），字号、字重、
+   高度三态一样 —— 原来失败时加粗，字一宽整排就挪一下。
+   仍然是 <button>、点一下立即同步；只在有鼠标的设备上给一点 hover 底色，手机上点完不会留着灰底。
+   放在全部工具栏样式之后、选择器带上 button：要压过 .bar button（边框、卡片底）和
+   深色下 .bar .sync.ok 那几条字色。 */
+.bar button.sync{
+  --sd:var(--ink-3);
+  border:0;background:transparent;box-shadow:none;border-radius:6px;
+  display:inline-flex;align-items:center;gap:6px;padding:0 6px;
+  font-size:12.5px;font-weight:400;color:var(--ink-3);line-height:1;
+}
+.bar button.sync::before{
+  flex:0 0 12px;width:12px;height:12px;margin:0;vertical-align:0;opacity:1;animation:none;
+  -webkit-mask:none;mask:none;border-radius:0;box-shadow:none;
+  background:radial-gradient(circle,var(--sd) 0 3.6px,transparent 4.1px);
+}
+@media (hover:hover){ .bar button.sync:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink-2)} }
+.bar button.sync.ok{--sd:var(--pass);color:var(--ink-3)}
+.bar button.sync.busy{--sd:var(--flag);color:var(--ink-3)}
+.bar button.sync.bad,.bar button.sync.off{--sd:var(--fail);color:var(--fail);font-weight:400}
+/* 实时同步：同一颗绿点，只动透明度，不画外圈光晕（光晕会溢出格子、看着像在抖） */
+.bar button.sync.live::before{animation:syncdot 2.4s ease-in-out infinite}
+@keyframes syncdot{0%,100%{opacity:1}50%{opacity:.35}}
+/* 同步中：换回原来的转圈图标，颜色跟着字走（灰） */
+.bar button.sync.spin::before{
+  background:currentColor;opacity:.9;animation:syncspin .9s linear infinite;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.5A7.5 7.5 0 0 1 17.8 7.3l1.7 1.6'/%3E%3Cpath d='M19.5 4.6v4.3h-4.3'/%3E%3Cpath d='M19.4 13.5a7.5 7.5 0 0 1-13.2 3.2l-1.7-1.6'/%3E%3Cpath d='M4.5 19.4v-4.3h4.3'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.5A7.5 7.5 0 0 1 17.8 7.3l1.7 1.6'/%3E%3Cpath d='M19.5 4.6v4.3h-4.3'/%3E%3Cpath d='M19.4 13.5a7.5 7.5 0 0 1-13.2 3.2l-1.7-1.6'/%3E%3Cpath d='M4.5 19.4v-4.3h4.3'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@media (prefers-reduced-motion:reduce){ .bar button.sync.live::before,.bar button.sync.spin::before{animation:none} }
+/* 深色：点和红字用顶栏原来那套亮一档的色（白字压深底看得清） */
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) .bar button.sync.ok{--sd:#5fbf8d}
+  :where(:root:not([data-theme="light"])) .bar button.sync.busy{--sd:#e3b341}
+  :where(:root:not([data-theme="light"])) .bar button.sync:is(.bad,.off){--sd:#e88b81;color:#e88b81}
+}
+:where(:root[data-theme="dark"]) .bar button.sync.ok{--sd:#5fbf8d}
+:where(:root[data-theme="dark"]) .bar button.sync.busy{--sd:#e3b341}
+:where(:root[data-theme="dark"]) .bar button.sync:is(.bad,.off){--sd:#e88b81;color:#e88b81}
 </style>
 
 <nav id="sidenav" aria-label="导航">
