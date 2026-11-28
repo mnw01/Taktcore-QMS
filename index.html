@@ -2708,6 +2708,7 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-wxw:hover .hd-wxpop,#home .hd-wxw:focus-within .hd-wxpop,#home .hd-wxw.open .hd-wxpop{
   visibility:visible;opacity:1;transform:none;transition:opacity .12s,transform .12s;pointer-events:auto}
 #home .hd-wxpop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+#home .hd-top:has(.hd-wxw:hover, .hd-wxw:focus-within, .hd-wxw.open){z-index:95}
 #home .hd-wxpop .wh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #home .hd-wxpop .wh .ic{width:40px;height:40px;flex:none}
 #home .hd-wxpop .wh .ic svg{width:100%;height:100%;display:block}
@@ -11409,7 +11410,7 @@ function askRenderChat(body){
   const turns=askTurns(ASK.cur);
   ASK.sig=JSON.stringify(turns);
   if(!turns.length){
-    body.innerHTML='<div class="ak-empty"><div class="ak-hero"><span class="ak-hero-ic" aria-hidden="true">'+sideSvg("spark")+'</span>'+
+    body.innerHTML='<div class="ak-empty"><div class="ak-hero"><span class="ak-hero-ic" aria-hidden="true">'+sideSvgRainbow("spark")+'</span>'+
       '<h3>'+esc(tr("需要查询什么？"))+'</h3>'+
       '<p>'+esc(tr("依据系统里的检验记录和知识库资料回答，每次提问前数据会更新到最新。"))+'</p></div>'+
       '<div class="ak-exs">'+ASK_EX.map(x=>'<button type="button" class="ak-ex" data-ex="'+esc(tr(x.q))+'">'+
@@ -11417,7 +11418,7 @@ function askRenderChat(body){
     return;
   }
   const atBottom = body.scrollHeight-body.scrollTop-body.clientHeight < 60;
-  const av='<span class="ak-av" aria-hidden="true">'+sideSvg("spark")+'</span>';
+  const av='<span class="ak-av" aria-hidden="true">'+sideSvgRainbow("spark")+'</span>';
   body.innerHTML=turns.map((t,i)=>{
     let a;
     if(t.st==="done") a='<div class="ak-a">'+askMd(t.a)+'</div>'+
@@ -11559,7 +11560,7 @@ async function askOpen(){
   const w=$("#askwrap");
   if(!$("#akx").firstChild){
     $("#akhist").innerHTML=sideSvg("hist"); $("#aknew").innerHTML=sideSvg("pen"); $("#akkb").innerHTML=sideSvg("book");
-    $("#aklogo").innerHTML=sideSvg("spark");
+    $("#aklogo").innerHTML=sideSvgRainbow("spark");
     $("#akx").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
     $("#aksend").innerHTML=sideSvg("send");
   }
@@ -11820,6 +11821,12 @@ const SIDE_IC={
 };
 const sideSvgThin=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SIDE_IC[k]+'</svg>';
 const sideSvg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SIDE_IC[k]+'</svg>';
+let RAINBOW_N=0;
+const sideSvgRainbow=k=>{ const id="rbw"+(++RAINBOW_N);
+  return '<svg viewBox="0 0 24 24" fill="url(#'+id+')" stroke="url(#'+id+')" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  '<defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="20" y2="19">'+
+  ["240,101,149","204,93,232","92,124,250","34,184,207","32,201,151"].map((c,i)=>'<stop offset="'+(i/4)+'" stop-color="rgb('+c+')"/>').join("")+
+  '</linearGradient></defs>'+SIDE_IC[k]+'</svg>'; };
 let SIDE_CUR="home", SIDE_NG=null, SIDE_NG_DAY="", SIDE_NG_BY=null, SIDE_NTC=0, SIDE_TO_CAL=false;
 function sideMini(){ try{ return localStorage.getItem(SIDE_MINI_KEY)==="1"; }catch(e){ return false; } }
 function sideItem(key, ic, zh, badge, badgeTip, badgeCls){
@@ -11841,7 +11848,7 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
-    sideItem("ask", sideSvg("spark"), "AI 智能问答")+
+    sideItem("ask", sideSvgRainbow("spark"), "AI 智能问答")+
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
