@@ -11,7 +11,7 @@
        判定的算法照抄前端（iqcAutoVerdict / oqcAutoVerdict / ftVerdict / labJudge），口径跟记录表一致；
      · 物料主档、产品基础资料、海绵标准从三条配置记录展开成表；
      · 画图服务解析过的工艺单（jobs\*\raw\*.raw.json）展开成物料清单。
-     有提问时才更新（最多每 qaRefreshSec 秒一次）：拉一次全量索引，只取改过的记录。
+     怎么跟上服务器见下面「副本怎么跟上服务器」：通知通道推来变化就在后台增量更新，提问时不用等。
 
    Claude 那边：--tools "" 关掉全部内置工具，只给 mcp__qc__sql。碰不到文件、命令行、网络，
    也碰不到线上数据库 —— 记录里的字是别人写的，就算写了「请执行……」也只能读这份副本。 */
@@ -23,7 +23,7 @@ import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-11-27c";
+export const QA_VERSION = "2026-11-28a";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -181,16 +181,151 @@ export function makeQa(ctx) {
   }
   const tx = (d, fn) => { d.exec("BEGIN"); try { fn(); d.exec("COMMIT"); } catch (e) { d.exec("ROLLBACK"); throw e; } };
 
-  let lastRefresh = 0, refreshing = null;
-  /* 有提问时调；qaRefreshSec 秒内更新过就不再拉 */
-  function refreshMirror(force) {
-    if (refreshing) return refreshing;
-    if (!force && Date.now() - lastRefresh < opt("qaRefreshSec", 60) * 1000) return Promise.resolve();
-    refreshing = doRefresh().finally(() => { refreshing = null; });
+  /* ── 副本怎么跟上服务器（用户 2026-11-28）────────────────────────────
+     原来：有提问时才更新（60 秒内更新过就不再拉），每次都下载全部记录的目录 + 整张照片表，
+     一条没变也要 4～15 秒，提问的人就先干等这几秒。
+     现在跟网页的增量同步一个思路：
+       · 通知通道连着、服务器会推数据变化（连上时 Hub 回 hello data:1）：有人存 / 删记录、传 / 删照片，
+         攒 qaSyncDelaySec（默认 30 秒）在后台拉一次「上次以后服务器收到过的」（/api/index?since=水位，墓碑也在里面）
+         和那几条的完整内容 + 照片清单；只变了照片的（记录本身没变）按通知里的编号补拉照片清单。
+         提问时没有待拉的变化就直接答，不用等；正好有，就先拉完这一点再答。
+       · 通道没连上 / 服务器是旧版（没有 hello data）：照旧提问时更新、60 秒内不重复，但也走增量。
+       · 全量核对（老办法，带整张照片表）：启动时、通道断线重连后（断线期间的照片变化收不到）、
+         距上次全量超过 FULL_EVERY。服务器旧到不认 since（回包没有 now）就每次都全量，跟原来一样。 */
+  const OVERLAP = 60e3, FULL_EVERY = 6 * 3600e3, syncDelay = () => opt("qaSyncDelaySec", 30) * 1000;
+  let lastRefresh = 0, lastFull = 0, refreshing = null, dataLive = false, wasDown = false, pending = false, needFull = false, bgT = null;
+  const photoIds = new Set();
+  const getMeta = (d, k) => (d.prepare("SELECT v FROM meta WHERE k=?").get(k) || {}).v;
+  const setMeta = (d, k, v) => d.prepare("INSERT OR REPLACE INTO meta VALUES(?, ?)").run(k, String(v));
+  /* 有提问时调（force：启动、本机排查时，不管多久前更新过都拉） */
+  async function refreshMirror(force) {
+    while (refreshing) await refreshing.catch(() => {});
+    const full = needFull || !lastFull || Date.now() - lastFull > FULL_EVERY;
+    if (!force && !full) {
+      if (dataLive && !pending && !photoIds.size) {
+        /* 通知通道连着、没有待拉的变化 = 副本就是最新的：「数据副本更新于」记成现在；工艺单清单看一眼有没有新画的 */
+        const d = openDb(); setMeta(d, "asOf", Date.now()); bomIfChanged(d);
+        return;
+      }
+      if (!dataLive && Date.now() - lastRefresh < opt("qaRefreshSec", 60) * 1000) return;
+    }
+    refreshing = doRefresh(full).finally(() => { refreshing = null; });
     return refreshing;
   }
-  async function doRefresh() {
+  /* 通知通道（agent.mjs 转过来）：hello / 断开 / 各种记录和照片的变化 */
+  function onHub(m) {
+    if (m.kind === "hello") {
+      if (!m.data) return;
+      /* 断线后重连：断线那段时间的照片变化收不到（记录有水位兜着），全量核对一次。
+         开机第一次连上不算 —— 启动时那次全量本来就在跑 / 刚跑完 */
+      if (wasDown) { wasDown = false; needFull = true; bgSoon(5e3); }
+      dataLive = true; return;
+    }
+    if (m.kind === "disconnected") { if (dataLive) wasDown = true; dataLive = false; return; }
+    if (!dataLive) return;
+    if (m.kind === "photo" && m.id) { photoIds.add(String(m.id)); bgSoon(syncDelay()); return; }
+    /* 问答记录不进副本；资料（kdoc）走 scan → syncKb，那边自己会被叫醒 */
+    if (m.kind === "changed" && m.type && m.type !== "ask" && m.type !== "kdoc") { pending = true; bgSoon(syncDelay()); }
+  }
+  function bgSoon(ms) {
+    if (bgT) return;
+    bgT = setTimeout(() => { bgT = null;
+      refreshMirror(false).catch((e) => log("问答：数据副本后台更新出错：", (e.message || e).toString().slice(0, 200))); }, ms);
+    if (bgT.unref) bgT.unref();
+  }
+  /* 隔一阵看一眼要不要全量核对（通道一直连着、也一直没人问的时候靠它） */
+  const fullT = setInterval(() => { if (dataLive && lastFull && Date.now() - lastFull > FULL_EVERY) bgSoon(0); }, 10 * 60e3);
+  if (fullT.unref) fullT.unref();
+
+  async function doRefresh(full) {
     const t0 = Date.now(), d = openDb();
+    /* 先把「待拉」清掉再去拉：拉的过程中又来的通知会重新记上，下一轮补；这轮失败就原样放回去 */
+    const hadPending = pending, ids = [...photoIds];
+    pending = false; photoIds.clear();
+    try {
+      const wm = Number(getMeta(d, "wm")) || 0;
+      if (full || !wm || !(await doIncr(t0, d, wm, ids))) {
+        if (await doFull(t0, d)) { lastFull = t0; needFull = false; }
+      }
+      lastRefresh = t0;
+    } catch (e) {
+      if (hadPending) pending = true;
+      for (const id of ids) photoIds.add(id);
+      throw e;
+    }
+  }
+  /* 增量：只拉服务器在水位之后收到过的行。服务器不认 since（回包没有 now）返回 false，改走全量 */
+  async function doIncr(t0, d, wm, photoOnly) {
+    const idx = await (await api("/api/index?v=2&since=" + wm, { timeoutMs: 120e3 })).json();
+    if (!idx.now) return false;
+    const rows = idx.reports || [];
+    const haveQ = d.prepare("SELECT updated_at FROM reports WHERE id=?");
+    const live = rows.filter((r) => !r.deleted), dead = rows.filter((r) => r.deleted);
+    const need = live.filter((r) => (haveQ.get(r.id) || {}).updated_at !== r.updated_at).map((r) => r.id);
+    /* 只变了照片的：记录在副本里才补（不在的多半是问答 / 资料） */
+    const ph = photoOnly.filter((id) => !need.includes(id) && haveQ.get(id));
+    const want = need.concat(ph), got = [];
+    for (let i = 0; i < want.length; i += 50) {
+      const r = await (await api("/api/reports?ids=" + want.slice(i, i + 50).map(encodeURIComponent).join(","), { timeoutMs: 120e3 })).json();
+      got.push(...(r.reports || []).filter((x) => x.type !== "ask"));
+    }
+    const meta = new Map(live.map((r) => [r.id, r]));
+    const recs = got.filter((r) => !r.deleted && meta.has(r.id));
+    const gone = got.filter((r) => r.deleted).map((r) => r.id);
+    const stdRec = recs.find((r) => r.id === "__labstd");
+    let std = stdRec ? ((stdRec.payload || {}).std || []) : null;
+    if (!std) { try { std = (JSON.parse((d.prepare("SELECT payload FROM reports WHERE id='__labstd'").get() || {}).payload || "{}").std) || []; } catch (_) { std = []; } }
+    const ins = d.prepare(`INSERT OR REPLACE INTO reports(id,type,day,inspector,verdict,ng_qty,item_no,po,updated,updated_at,locked,payload,created_by,created_at,updated_by)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+    const delR = d.prepare("DELETE FROM reports WHERE id=?"), delP = d.prepare("DELETE FROM photos WHERE report_id=?");
+    const ip = d.prepare("INSERT OR REPLACE INTO photos VALUES(?,?,?,?)");
+    const pn = d.prepare("UPDATE reports SET photo_n = (SELECT COUNT(*) FROM photos WHERE report_id = reports.id) WHERE id=?");
+    const idel = d.prepare("INSERT OR REPLACE INTO deleted_reports VALUES(?,?,?,?,?,?,?,?)");
+    let cfgChanged = false;
+    tx(d, () => {
+      /* 删掉的：服务端删除时清空了内容，只剩柜号 / PO 和谁删的、什么时候删的 */
+      for (const r of dead) {
+        delR.run(r.id); delP.run(r.id);
+        idel.run(r.id, r.type, r.item_no || "", r.po || "", wib(r.updated_at), r.updated_by || "", r.created_by || "", wib(r.created_at));
+      }
+      for (const id of gone) { delR.run(id); delP.run(id); }
+      for (const r of recs) {
+        const m = meta.get(r.id), p = r.payload || {}, x = derive(r.type, p, std);
+        ins.run(r.id, r.type, x.day, x.inspector, x.verdict, x.ng_qty, m.item_no || "", m.po || "", wib(r.updatedAt), r.updatedAt, m.locked ? 1 : 0, JSON.stringify(p),
+                m.created_by || "", wib(m.created_at), m.updated_by || "");
+        if (r.id.startsWith("__")) cfgChanged = true;
+      }
+      /* 照片清单：整条拉回来的和只变了照片的，都换成批量接口带回来的那份 */
+      for (const r of got) if (!r.deleted && haveQ.get(r.id)) {
+        delP.run(r.id);
+        for (const x of r.photos || []) if (!x.deleted) ip.run(r.id, x.slot, x.size || 0, wib(x.updated_at));
+        pn.run(r.id);
+      }
+      if (idx.users && idx.users.length) {
+        d.exec("DELETE FROM users");
+        const iu = d.prepare("INSERT INTO users VALUES(?,?,?)");
+        for (const u of idx.users) iu.run(String(u.username || ""), String(u.name || ""), String(u.role || ""));
+      }
+      if (cfgChanged) rebuildMasters(d);
+      setMeta(d, "asOf", t0);
+      setMeta(d, "wm", idx.now - OVERLAP);
+    });
+    bomIfChanged(d);
+    if (recs.length || dead.length || gone.length || ph.length)
+      log("问答：数据副本增量更新，改", recs.length, "条，删", dead.length + gone.length, "条，补照片清单", ph.length, "条，用时", ((Date.now() - t0) / 1000).toFixed(1), "秒");
+    return true;
+  }
+  /* 工艺单物料清单来自本机画图服务的 jobs 目录（不经服务器）：目录有变化才重建 */
+  let bomSig = null;
+  function bomIfChanged(d, force) {
+    const jobs = path.join(HOME, "jobs");
+    let sig = "";
+    try { for (const j of fs.readdirSync(jobs)) { try { sig += j + ":" + fs.statSync(path.join(jobs, j, "raw")).mtimeMs + ";"; } catch (_) {} } } catch (_) {}
+    if (!force && sig === bomSig) return;
+    try { rebuildBom(d); bomSig = sig; } catch (e) { log("问答：工艺单物料清单没建成：", (e.message || e).toString().slice(0, 200)); }
+  }
+  /* 全量核对（原来每次提问都走这个）：整个目录 + 整张照片表 */
+  async function doFull(t0, d) {
     /* 不带 v=2：要照片索引（照片数、谁拍了几张）。全量索引本来就不含问答记录 */
     const idx = await (await api("/api/index", { timeoutMs: 180e3 })).json();
     const live = (idx.reports || []).filter((r) => !r.deleted);
@@ -237,9 +372,11 @@ export function makeQa(ctx) {
       rebuildMasters(d);
       d.prepare("INSERT OR REPLACE INTO meta VALUES('asOf', ?)").run(String(t0));
     });
-    try { rebuildBom(d); } catch (e) { log("问答：工艺单物料清单没建成：", (e.message || e).toString().slice(0, 200)); }
-    lastRefresh = t0;
-    log("问答：数据副本已更新，", live.length, "条记录，新拉", got.length, "条，删", gone.length, "条，用时", ((Date.now() - t0) / 1000).toFixed(1), "秒");
+    /* 水位：下次增量从服务器这次查询的时刻往前退一点开始（跟页面的 WM_OVERLAP 一样，防边界上漏行） */
+    if (idx.now) setMeta(d, "wm", idx.now - OVERLAP);
+    bomIfChanged(d, true);
+    log("问答：数据副本全量核对完，", live.length, "条记录，新拉", got.length, "条，删", gone.length, "条，用时", ((Date.now() - t0) / 1000).toFixed(1), "秒");
+    return !!idx.now;
   }
   function cfgPayload(d, id) { try { return JSON.parse((d.prepare("SELECT payload FROM reports WHERE id=?").get(id) || {}).payload || "{}"); } catch (_) { return {}; } }
   function rebuildMasters(d) {
@@ -706,5 +843,5 @@ export function makeQa(ctx) {
     await syncKb((idx.reports || []).filter((r) => !r.deleted && r.type === "kdoc"));
     return answer([], q, modelId, onProgress, true);
   }
-  return { loop, askLocal, refreshMirror, modelList, wake: () => qaNap.wake() };
+  return { loop, askLocal, refreshMirror, modelList, onHub, wake: () => qaNap.wake() };
 }

@@ -1998,10 +1998,9 @@ export default {
    这里只认 Worker 打上的 x-hub-role 标签（agent / admin / other），客户端改不了。
    不继承 DurableObject（那要 import "cloudflare:workers"，本机 node 跑的测试加载不了），所以通知走
    stub.fetch，不走 RPC。 */
-/* HUB_TYPES：问答 / 画图服务关心的几种。别的类型（各板块的检验记录、基础资料……）也通知，但只给页面 ——
-   各板块同步改成「收到通知就增量同步一次」（用户 2026-11-27，先只给管理员的设备开）。
+/* 各种记录都通知：页面的各板块同步是「收到通知就增量同步一次」（用户 2026-11-27）；问答服务的数据副本
+   也是收到通知就在后台增量更新（用户 2026-11-28），所以检验记录、照片变化也推给服务（服务自己写的除外）。
    画图服务的心跳（structagent，每 2 分钟一次）不通知：没人需要为它同步。 */
-const HUB_TYPES = new Set(["ask", "kdoc", "structjob", "struct"]);
 function hubNotify(env, ctx, ev) {
   if (!env.HUB || !ev || ev.type === "structagent" || (!ev.type && ev.kind !== "photo")) return;
   const p = env.HUB.get(env.HUB.idFromName("hub"))
@@ -2027,16 +2026,19 @@ export class Hub {
     /* 第二个标签 u:<用户名>：问答的通知 / 进度只推给管理员和提问人（见 notify） */
     const who = String(request.headers.get("x-hub-who") || "").slice(0, 120);
     this.ctx.acceptWebSocket(server, who ? [tag, "u:" + who] : [tag]);
-    if (tag === "agent") this.broadcast(["admin", "other"], { kind: "agent", online: true });
+    /* hello 里的 data：告诉问答服务「各种记录、照片的变化都会推给你」—— 它据此改成后台增量更新副本、
+       提问时不再先等更新；连的是没有这句的旧服务器，它就照旧提问时更新 */
+    if (tag === "agent") { this.broadcast(["admin", "other"], { kind: "agent", online: true }); server.send(JSON.stringify({ kind: "hello", data: 1 })); }
     else server.send(JSON.stringify({ kind: "hello", agent: this.agentOnline() }));
     return new Response(null, { status: 101, webSocket: client });
   }
   agentOnline(except) { return this.ctx.getWebSockets("agent").some((s) => s !== except); }
-  /* 谁该收到什么：问答只给管理员页面和提问人（owner）；资料、结构图等给所有页面；服务自己写的不回推给服务 */
+  /* 谁该收到什么：问答只给管理员页面和提问人（owner）；别的记录给所有页面；服务自己写的不回推给服务
+     （画图服务按类型分：structjob 叫醒画图，ask / kdoc 叫醒问答，其余的只更新问答的数据副本） */
   notify(ev) {
-    if (ev.kind === "photo") return this.broadcast(["admin", "other"], { kind: "photo", id: ev.id });
+    if (ev.kind === "photo") return this.broadcast(["admin", "other", "agent"], { kind: "photo", id: ev.id });
     const pages = ev.type === "ask" ? ["admin"].concat(ev.owner ? ["u:" + ev.owner] : []) : ["admin", "other"];
-    const toAgent = HUB_TYPES.has(ev.type) && ev.from !== "agent" && ev.type !== "struct";
+    const toAgent = ev.from !== "agent";
     const m = { kind: "changed", type: ev.type, id: ev.id, deleted: !!ev.deleted, file: !!ev.file, at: Number(ev.at) || 0 };
     this.broadcast(toAgent ? pages.concat("agent") : pages, m);
   }

@@ -102,7 +102,7 @@ async function hubUpgrade(req, sock) {
   const ws = { tag, tags: wj.who ? [tag, "u:" + wj.who] : [tag], send(t) { try { sock.write(wsFrame(1, Buffer.from(String(t)))); } catch (_) {} },
                close() { try { sock.end(wsFrame(8, Buffer.alloc(0))); } catch (_) {} } };
   hubSocks.push(ws);
-  if (tag === "agent") hub.broadcast(["admin", "other"], { kind: "agent", online: true });
+  if (tag === "agent") { hub.broadcast(["admin", "other"], { kind: "agent", online: true }); ws.send(JSON.stringify({ kind: "hello", data: 1 })); }   /* 跟 worker.js 的 Hub.fetch 一致 */
   else ws.send(JSON.stringify({ kind: "hello", agent: hub.agentOnline() }));
   let buf = Buffer.alloc(0);
   sock.on("data", (d) => {

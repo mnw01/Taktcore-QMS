@@ -724,6 +724,8 @@ const flag = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : n
 const structNap = makeNap();
 let qa = null;
 const hub = makeHub({ cfg, log, onEvent: (m) => {
+  /* 问答的数据副本：hello / 断开 / 各种记录和照片的变化都给它，它自己挑（见 qa.mjs「副本怎么跟上服务器」） */
+  if (qa) qa.onHub(m);
   if (m.kind === "connected") { structNap.wake(); if (qa) qa.wake(); return; }   /* 刚连上：断线期间可能漏了，各看一遍 */
   if (m.kind !== "changed") return;
   if (m.type === "structjob") structNap.wake();
