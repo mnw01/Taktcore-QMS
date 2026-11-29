@@ -3008,7 +3008,8 @@ body.sn-on #home .hhead{display:none}
 #home .hd-trend .mo{fill:var(--ink-2);font-size:11.5px;font-weight:500}
 #home .hd-trend .hot{fill:var(--sunk)}
 #home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
-#home .hd-trend .pop{animation:hdPop .3s ease-out both}
+#home .hd-trend .pop,#home .spark .pop{animation:hdPop .3s ease-out both}
+#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .8s linear .15s both}
 #home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
 @keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
 @keyframes hdPop{from{opacity:0}to{opacity:1}}
@@ -12336,7 +12337,7 @@ function segInit(){
   });
 }
 
-let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false, DASH_TREND_SIG="";
+let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false, DASH_TREND_SIG="", DASH_CARDS_SIG="";
 let DASH_YM=null;
 const DASH_MONTHS=12; 
 async function renderDash(rows){
@@ -12377,6 +12378,8 @@ async function renderDash(rows){
   });
   const labNg=await labNgOf(pick.filter(x=>x.m.type==="lab").map(x=>x.m));
   if(seq!==DASH_SEQ) return;
+  const anim = !DASH_DREW;
+  DASH_DREW=true;
   const agg={}; months.forEach(x=>{ agg[x.ym]={n:0,ng:0,by:{}}; });
   const dom=today.getDate(), upto = isNow ? dom-1 : selDays, pCut = isNow ? upto : 31;
   const prevTD={n:0,ng:0}, curTD={n:0,ng:0};
@@ -12413,12 +12416,13 @@ async function renderDash(rows){
     : "本月 1–"+upto+" 日 对比 上月 1–"+pUpto+" 日（今天的报告多数次日才提交，不计入对比）");
   const cmpAttr = cmpTip ? ' title="'+esc(cmpTip)+'"' : '';
   const kT=x=> isNow ? tr("本月"+x) : LANG==="id" ? ({"已提交":"Terkirim ","不合格":"NG ","合格率":"Persen OK "})[x]+monName(selD) : (selD.getMonth()+1)+"月"+x;
-  kh.innerHTML=
+  const kHtml=
     '<div class="hd-kpi k-sub"><span class="mwm">'+sideSvgThin("clip")+'</span><div class="kb"><div class="t">'+esc(kT("已提交"))+'</div><div class="n">'+cur.n+'<small> '+esc(tr("份"))+'</small></div><div class="d"'+cmpAttr+'>'+diff(curTD.n,prev.n,"n",null)+'</div></div></div>'+
     '<div class="hd-kpi k-ng"><span class="mwm">'+sideSvgThin("tri")+'</span><div class="kb"><div class="t">'+esc(kT("不合格"))+'</div><div class="n">'+cur.ng+'<small> '+esc(tr("份"))+'</small></div><div class="d"'+cmpAttr+'>'+diff(curTD.ng,prev.ng,"n",false)+'</div></div></div>'+
     '<div class="hd-kpi k-ok"><span class="mwm">'+sideSvgThin("gauge")+'</span><div class="kb"><div class="t">'+esc(kT("合格率"))+'</div><div class="n">'+f1(rc)+(rc==null?'':'<small>%</small>')+'</div><div class="d"'+cmpAttr+'>'+diff(rcTD,rp,"pt",true)+'</div></div></div>';
 
   const daysIn = isNow ? Math.max(2, dom) : selDays;
+  let spAn=false;
   const sparkOf=dd=>{
     const pts=[];
     for(let d=1; d<=daysIn; d++){ const a=dd[d]; if(!a||!a.n) continue;
@@ -12426,14 +12430,15 @@ async function renderDash(rows){
     const last=pts[pts.length-1];
     return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),p[2],p[3],p[4]])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
-      (pts.length>1?'<polyline points="'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
-      pts.slice(0,-1).map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
-      (last?'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
+      (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
+      pts.slice(0,-1).map(p=>'<circle'+spPop(p[0])+' cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
+      (last?'<circle'+spPop(last[0])+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
       '<circle class="sp-hot" r="3.4" visibility="hidden"/>'+
     '</svg>';
   };
+  const spPop=x=>spAn ? ' class="pop" style="animation-delay:'+(0.15+(x-4)/132*0.8).toFixed(2)+'s"' : '';
   const spark=t=>sparkOf(daily[t]||{});
-  mh.innerHTML=MODULES.filter(m=>m.ready).map(m=>{
+  const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
       return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
         '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
@@ -12456,8 +12461,17 @@ async function renderDash(rows){
   const allDaily={};
   Object.values(daily).forEach(dd=>Object.entries(dd).forEach(([d,a])=>{
     const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng; }));
-  const kOk=kh.querySelector(".k-ok");
-  if(kOk) kOk.insertAdjacentHTML("beforeend", sparkOf(allDaily));
+  const cardsSig=kHtml+"|"+modsHtml()+"|"+sparkOf(allDaily);
+  if(anim || cardsSig!==DASH_CARDS_SIG){
+    spAn=anim;
+    kh.innerHTML=kHtml;
+    mh.innerHTML=modsHtml();
+    const kOk=kh.querySelector(".k-ok");
+    if(kOk) kOk.insertAdjacentHTML("beforeend", sparkOf(allDaily));
+    spAn=false;
+    if(anim) [kh,mh].forEach(h=>h.querySelectorAll(".spark .spl.draw").forEach(p=>{ try{ p.style.setProperty("--len", Math.ceil(p.getTotalLength())); }catch(e){} }));
+    DASH_CARDS_SIG=cardsSig;
+  }
 
   const tot=months.map(x=>agg[x.ym]);
   const vals=tot.map(a=>rate(a));
@@ -12473,8 +12487,6 @@ async function renderDash(rows){
   const maxN=Math.max(...tot.map(a=>a.n));
   const pxPer=(B2-T2)/Math.max(1,maxN);
   const bw=Math.min(narrow?16:32, slot*.5);
-  const anim = !DASH_DREW; 
-  DASH_DREW=true;
   const iMax=vals.reduce((b,v,i)=>v!=null&&(b<0||v>vals[b])?i:b,-1);
   const iMin=vals.reduce((b,v,i)=>v!=null&&(b<0||v<vals[b])?i:b,-1);
   const keyPts=new Set([iMax,iMin,LAST].filter(i=>i>=0&&vals[i]!=null));

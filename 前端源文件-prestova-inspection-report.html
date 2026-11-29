@@ -4376,7 +4376,8 @@ body.sn-on #home .hhead{display:none}
    比较平滑的曲线和流式效果」）。起始状态都写在关键帧里、用 both 填充：开了「减少动态效果」时全局把
    animation 关掉，线和点直接就是画完的样子（原来 dashoffset 写在规则上，动画一关线就一直藏着） */
 #home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
-#home .hd-trend .pop{animation:hdPop .3s ease-out both}
+#home .hd-trend .pop,#home .spark .pop{animation:hdPop .3s ease-out both}
+#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .8s linear .15s both}
 #home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
 @keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
 @keyframes hdPop{from{opacity:0}to{opacity:1}}
@@ -15692,7 +15693,7 @@ function segInit(){
    口径跟不合格日历一模一样：只算已提交锁定的；按检验日期落月（reportDayOf）；
    判定沿用各板块自己的（metaIsNg，实验室走 labNgOf —— 同一份缓存，不会多读）。
    范围固定近一年（DASH_MONTHS，含本月），跟日历的窗口宽度无关。 */
-let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false, DASH_TREND_SIG="";
+let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false, DASH_TREND_SIG="", DASH_CARDS_SIG="";
 /* 看板看哪个月："YYYY-M"；null = 本月。点「不合格日历」上方的月份标签时设（用户 2026-10-16：
    点了月份，上面的看板也要跟着那个月走）；点某一天不动它；进首页、点「回到本月」清掉 */
 let DASH_YM=null;
@@ -15739,6 +15740,10 @@ async function renderDash(rows){
   });
   const labNg=await labNgOf(pick.filter(x=>x.m.type==="lab").map(x=>x.m));
   if(seq!==DASH_SEQ) return;
+  /* 这一次要不要播入场动画：进首页时（showHome 把 DASH_DREW 清掉）播一次，60 秒轮询不播。
+     卡片上的小折线和下面的近一年曲线共用（原来只管下面那张，放在后面） */
+  const anim = !DASH_DREW;
+  DASH_DREW=true;
   /* agg["2026-10"] = {n, ng, by:{type:{n,ng}}} */
   const agg={}; months.forEach(x=>{ agg[x.ym]={n:0,ng:0,by:{}}; });
   /* 「较上月」比的是**上月同期**：本月才过了几天，拿去跟上月整月比，份数自然少一大截，
@@ -15785,7 +15790,7 @@ async function renderDash(rows){
     : "本月 1–"+upto+" 日 对比 上月 1–"+pUpto+" 日（今天的报告多数次日才提交，不计入对比）");
   const cmpAttr = cmpTip ? ' title="'+esc(cmpTip)+'"' : '';
   const kT=x=> isNow ? tr("本月"+x) : LANG==="id" ? ({"已提交":"Terkirim ","不合格":"NG ","合格率":"Persen OK "})[x]+monName(selD) : (selD.getMonth()+1)+"月"+x;
-  kh.innerHTML=
+  const kHtml=
     '<div class="hd-kpi k-sub"><span class="mwm">'+sideSvgThin("clip")+'</span><div class="kb"><div class="t">'+esc(kT("已提交"))+'</div><div class="n">'+cur.n+'<small> '+esc(tr("份"))+'</small></div><div class="d"'+cmpAttr+'>'+diff(curTD.n,prev.n,"n",null)+'</div></div></div>'+
     '<div class="hd-kpi k-ng"><span class="mwm">'+sideSvgThin("tri")+'</span><div class="kb"><div class="t">'+esc(kT("不合格"))+'</div><div class="n">'+cur.ng+'<small> '+esc(tr("份"))+'</small></div><div class="d"'+cmpAttr+'>'+diff(curTD.ng,prev.ng,"n",false)+'</div></div></div>'+
     '<div class="hd-kpi k-ok"><span class="mwm">'+sideSvgThin("gauge")+'</span><div class="kb"><div class="t">'+esc(kT("合格率"))+'</div><div class="n">'+f1(rc)+(rc==null?'':'<small>%</small>')+'</div><div class="d"'+cmpAttr+'>'+diff(rcTD,rp,"pt",true)+'</div></div></div>';
@@ -15796,6 +15801,9 @@ async function renderDash(rows){
      前后有数的直接连起来；最后一个有数的点加粗。
      纵轴 0~100%，一个月里一天全合格、一天一半不合格，起伏一眼看得出。 */
   const daysIn = isNow ? Math.max(2, dom) : selDays;
+  /* 平滑曲线 + 流式（用户 2026-11-29：「卡片上的不改吗」，跟下面近一年曲线一样）：an = 这次播动画，
+     线 0.15s 起 0.8s 匀速画完，各天的点按横坐标跟着淡入 */
+  let spAn=false;
   const sparkOf=dd=>{
     const pts=[];
     for(let d=1; d<=daysIn; d++){ const a=dd[d]; if(!a||!a.n) continue;
@@ -15804,14 +15812,15 @@ async function renderDash(rows){
     /* data-sp：每个点 [x, y, 日, 已提交, 不合格]，悬停时找最近的那天（见 #hdmods 的 pointermove） */
     return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),p[2],p[3],p[4]])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
-      (pts.length>1?'<polyline points="'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
-      pts.slice(0,-1).map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
-      (last?'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
+      (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
+      pts.slice(0,-1).map(p=>'<circle'+spPop(p[0])+' cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
+      (last?'<circle'+spPop(last[0])+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
       '<circle class="sp-hot" r="3.4" visibility="hidden"/>'+
     '</svg>';
   };
+  const spPop=x=>spAn ? ' class="pop" style="animation-delay:'+(0.15+(x-4)/132*0.8).toFixed(2)+'s"' : '';
   const spark=t=>sparkOf(daily[t]||{});
-  mh.innerHTML=MODULES.filter(m=>m.ready).map(m=>{
+  const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
       return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
         '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
@@ -15837,8 +15846,19 @@ async function renderDash(rows){
   const allDaily={};
   Object.values(daily).forEach(dd=>Object.entries(dd).forEach(([d,a])=>{
     const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng; }));
-  const kOk=kh.querySelector(".k-ok");
-  if(kOk) kOk.insertAdjacentHTML("beforeend", sparkOf(allDaily));
+  /* 卡片内容没变就不重建：进首页时小折线正在流式画，紧跟着的同步刷新会把它换掉；60 秒轮询也不用每次重建。
+     卡片上的点击 / 悬停都是挂在 #hdkpis / #hdmods 上的委托，不受影响 */
+  const cardsSig=kHtml+"|"+modsHtml()+"|"+sparkOf(allDaily);
+  if(anim || cardsSig!==DASH_CARDS_SIG){
+    spAn=anim;
+    kh.innerHTML=kHtml;
+    mh.innerHTML=modsHtml();
+    const kOk=kh.querySelector(".k-ok");
+    if(kOk) kOk.insertAdjacentHTML("beforeend", sparkOf(allDaily));
+    spAn=false;
+    if(anim) [kh,mh].forEach(h=>h.querySelectorAll(".spark .spl.draw").forEach(p=>{ try{ p.style.setProperty("--len", Math.ceil(p.getTotalLength())); }catch(e){} }));
+    DASH_CARDS_SIG=cardsSig;
+  }
 
   /* 3) 近一年：上下两层、共用横轴（2026-10-07 重做，参考了 lieflat-charts 的几条
      设计原则 —— 只学原则没抄代码，那个仓库是 PolyForm 非商用许可）：
@@ -15874,8 +15894,6 @@ async function renderDash(rows){
   const maxN=Math.max(...tot.map(a=>a.n));
   const pxPer=(B2-T2)/Math.max(1,maxN);
   const bw=Math.min(narrow?16:32, slot*.5);
-  const anim = !DASH_DREW;            /* 只在第一次画的时候播动画 */
-  DASH_DREW=true;
   const iMax=vals.reduce((b,v,i)=>v!=null&&(b<0||v>vals[b])?i:b,-1);
   const iMin=vals.reduce((b,v,i)=>v!=null&&(b<0||v<vals[b])?i:b,-1);
   /* 每个月都标数（用户要的）；最高 / 最低 / 本月三个点仍然画大一号 */
