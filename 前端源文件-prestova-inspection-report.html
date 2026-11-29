@@ -2608,7 +2608,9 @@ table.frec-table tbody tr.draft .lockdot,
 #lab table.lstdt th{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
   font-size:11.5px;color:var(--ink-2);font-weight:600;
   position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--hairline)}
-#lab table.lstdt td:first-child{text-align:left;font-weight:600}
+/* 第一列是序号（用户 2026-11-29 加的，样式其余不动），品号挪到第二列 */
+#lab table.lstdt td:nth-child(2){text-align:left;font-weight:600}
+#lab table.lstdt .seq{color:var(--ink-3);font-variant-numeric:tabular-nums;width:1%;white-space:nowrap}
 #lab table.lstdt input{font:inherit;font-size:13px;width:100%;min-width:52px;border:1px solid transparent;
   background:transparent;color:inherit;text-align:center;padding:2px;border-radius:3px}
 /* 焦点底色用 --field，不是 --paper。--paper 是"纸"，深色下仍然是浅色
@@ -2619,7 +2621,14 @@ table.frec-table tbody tr.draft .lockdot,
    所以这里直接换 token 就行，不用再往那个补丁块里加一条 —— 那条块得排在
    base 规则**后面**才生效，而这条 base 规则在它下面 30 行。 */
 #lab table.lstdt input:focus{outline:0;border-color:var(--accent);background:var(--field)}
-#lab table.lstdt .drv{color:var(--ink-3);font-variant-numeric:tabular-nums;font-size:12px}
+/* 表是 width:100% 挤着排的，最后这列会被压到 0 宽，图标跟着缩没了：按钮和图标都定死尺寸 */
+#lab table.lstdt .plx{display:inline-flex;align-items:center;justify-content:center;padding:4px;min-width:26px}
+#lab table.lstdt .plx svg{width:16px;height:16px;flex:none}
+#lab table.lstdt .plx:hover{color:var(--no)}
+#lab table.lstdt .drv{color:var(--ink-3);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+/* 列宽按内容（用户 2026-11-29：「有的很空有的一行挤不下」）：范围那几列不折行；输入框按 size（几个字宽）
+   算自身宽度，不再按浏览器默认的 20 个字宽去抢位置，多出来的宽度表格自己再分 */
+#lab table.lstdt input{width:100%;min-width:0;box-sizing:border-box}
 
 @media(max-width:760px){
   #lab .lwrap{padding:12px 10px 50px}
@@ -3774,7 +3783,8 @@ table.frec-table tbody tr.draft .lockdot,
   @media (max-width:900px){ #ldash .qbox-bare table.lmodel th,#ldash .qbox-bare table.lmodel td{padding:5px 3px;font-size:11px;letter-spacing:0} }
   /* 卡片内边距收小，框离卡片边近一点，多留位置给数据（用户 2026-11-29） */
   :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qpanel{padding:12px}
-  .qtrend{position:relative;height:250px}
+  /* touch-action:pan-y —— 手机上手指在曲线上左右划 = 逐月看（不会把页面横着拖），上下划照常滚动 */
+  .qtrend{position:relative;height:250px;touch-action:pan-y}
   .qtrend svg{display:block;width:100%;height:100%;overflow:visible}
   .qtrend .qt-gl{stroke:var(--hairline);stroke-width:1}
   .qtrend .qt-ax{fill:var(--ink-3);font-size:11.5px;font-family:inherit}
@@ -3882,6 +3892,12 @@ table.frec-table tbody tr.draft .lockdot,
        多的挤成一团。统一从左排，只把「已同步」推到最右（用户 2026-11-29） */
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px;justify-content:flex-start}
     .bar.qbar .sync{margin-left:auto}
+    /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
+       选中的才显示文字；七个板块一个样。文字还在按钮里（字号 0），读屏照样读得到。
+       物料 / 产品资料后面的条数角标手机上不显示 */
+    .bar.qbar .segnav button{padding:0 9px;gap:5px}
+    .bar.qbar .segnav button:not(.cur){font-size:0;gap:0}
+    :is(#iqc,#ipqc) > .bar.qbar .iqtabn{display:none}
     .bar .qmark{margin-right:2px}
     .bar.qbar .segnav button{white-space:nowrap}
     #iqc .iqbox{padding:10px}
@@ -6121,9 +6137,12 @@ const WHO=(()=>{
    （白得全套只读 CSS 和照片仍可看大图），lockGate 也认这个角色。 */
 const isViewer = () => ROLE==="viewer";
 /* 管理员专属的按钮：一改就影响所有人的（基础资料 / 标准表 / 覆盖式导入），
-   加上删除（服务端会清空内容并把 R2 里的照片真删掉，救不回来）。 */
+   加上删除（服务端会清空内容并把 R2 里的照片真删掉，救不回来）。
+   实验室标准表 2026-11-29 起所有人能看（用户：「把实验室标准表也开放吧，但是只有管理员能删除修改保存，
+   QC和观察者不显示这些按钮」）：标签不再藏，藏的是「+ 新增品号」「保存」；表格里的输入框和 ✕
+   由 labRenderStd 按角色决定画不画，服务端 labstd 本来就只收管理员写的（ADMIN_TYPES） */
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel",
-                  "#lstdbtn","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
+                  "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
                   /* 装柜「+ 新柜」也只给管理员（用户 2026-11-16）：柜都由管理员
                      「导入计划表」建好、同步到各台，QC 在记录表里点开导入的柜填就行；
                      小工老是乱按「新柜」，冒出一堆空柜。 */
@@ -8663,7 +8682,10 @@ function qTrendDraw(host,ms,mode,unit,still){
     if(svg) svg.classList.add("qt-anim");
   }
   const cx=host.querySelector(".qt-cx"), cd=host.querySelector(".qt-cd"), tp=host.querySelector(".qt-tip");
-  host.onpointermove=ev=>{
+  /* 手机（用户 2026-11-29：「想点上去看每个月的情况很难」）：原来只跟 pointermove，手指一抬起就触发
+     pointerleave，提示框立刻没了。现在点一下就显示最近那个月、留着不收；手指左右划逐月看；
+     点曲线外面才收起（下面那个全局 pointerdown）。鼠标照旧：移上去显示、移开收起 */
+  const show=ev=>{
     const r=host.getBoundingClientRect();
     const i=Math.max(0,Math.min(ms.length-1,Math.round((ev.clientX-r.left-L)/((W-L-R)/(ms.length-1)))));
     const p=pts[i], X=x(i);
@@ -8674,8 +8696,16 @@ function qTrendDraw(host,ms,mode,unit,still){
     tp.innerHTML=esc(p.m.d.getFullYear()+"/"+(p.m.d.getMonth()+1))+'<br>'+(!p.m.judged ? esc(tr("没有已提交的批次"))
       : '<b>'+pctS(p.m.judged-p.m.bad,p.m.judged)+'%</b> · '+p.m.judged+' '+esc(unit||tr("批"))+(p.m.bad?'，'+esc(tr("不合格"))+' '+p.m.bad:''));
   };
-  host.onpointerleave=()=>{ cx.setAttribute("visibility","hidden"); cd.setAttribute("visibility","hidden"); tp.hidden=true; };
+  const hide=()=>{ cx.setAttribute("visibility","hidden"); cd.setAttribute("visibility","hidden"); tp.hidden=true; };
+  host._qhide=hide;
+  host.onpointermove=show;
+  host.onpointerdown=show;
+  host.onpointerleave=ev=>{ if(ev.pointerType!=="mouse") return; hide(); };
 }
+/* 点在曲线外面：收起开着的提示框（手机上提示框点出来以后不会自己收） */
+document.addEventListener("pointerdown",ev=>{
+  document.querySelectorAll(".qtrend").forEach(h=>{ if(h._qhide && !h.contains(ev.target)) h._qhide(); });
+}, true);
 let Q_GRAD_N=0;
 /* 月度折线的 12 个格子：截到 anchor 那个月，往前 12 个月；months 是看板算出来的按月统计（带 ym），
    get(m) 返回 [判过的数, 不合格数] */
@@ -12902,19 +12932,56 @@ function stHM(t){
 const stJobWait = j => j && j.status==="queued" && j.waitUntil && j.waitUntil>Date.now() ? j.waitUntil : 0;
 const stWaitText = t => LANG==="id" ? "dicoba lagi otomatis "+stHM(t) : stHM(t)+" 后自动重试";
 
-/* 画图服务在线没有：心跳 3 个周期没来就算离线（电脑关机 / 休眠 / 程序没开）。
+/* ── 画图服务 / 问答服务在不在线：两边一套判断（用户 2026-11-29：「走的不是同一个通道吗？为啥不统一」）──
+   两个服务是同一个程序（tools/struct-agent），共用一条心跳（struct-agent 这条记录）和同一个通知通道：
+     1. 心跳 3 个周期（至少 6 分钟）内来过。心跳是那台电脑自己定时写的，休眠 / 关机就停；
+     2. 通知通道没明确说它断了（AGENT_HUB：true 连着 / false 断了 / null 不知道）。只看通道不行——
+        电脑休眠时连接不会正常关闭，服务器那头要很久才发现，通道会一直说「连着」；
+     3. 交过去的活该被领走时没被领走：服务领到问题 / 任务会马上补一次心跳（agent.mjs beat(true)、
+        qa.mjs onBusy），所以「交出去以后一次心跳都没来、也不在忙别的」就是那台电脑睡着了。
+        问题见 askStuck，任务见 stJobStuck。 */
+let AGENT_HUB=null;
+const agentBeatFresh = b => !!(b && b.at) && Date.now()-b.at < Math.max(3*(b.beatSec||120)*1000, 6*60e3);
+const agentReachable = b => agentBeatFresh(b) && AGENT_HUB!==false;
+/* 画图任务排着没人领：画图服务收到通道推送马上领，最迟 60 秒轮询一次（agent.mjs pollSec），给 90 秒。
+   正在画别的（有「生成中」的 / 心跳说 busy）、暂停中（hold）、等额度（waitUntil）都是正常排队，不算 */
+const ST_PICKUP_MS=90e3;
+function stJobStuck(jobs,a){
+  if(!a || a.busy || (a.hold && a.hold.kind)) return false;
+  if(jobs.some(r=>stJobOf(r).status==="running")) return false;
+  return jobs.some(r=>{ const j=stJobOf(r);
+    if(j.status!=="queued" || stJobWait(j)) return false;
+    const since=Math.max(r.updatedAt||0, j.waitUntil||0);
+    return Date.now()-since > ST_PICKUP_MS && (a.at||0) < since; });
+}
+let ST_AGENT_TIMER=0, ST_BEAT=null, ST_BEAT_AT=0;
+/* 心跳直接问服务器（跟问答面板 askBeat 一样）：服务器不推心跳的变化（worker.js「心跳不通知」），
+   本机那份要等定时同步（连着通道时最长 5 分钟）才更新，拿它判「6 分钟没来」会误报离线。
+   30 秒内问过就用上次的；断网时退回本机那份 */
+async function stBeatGet(){
+  if(ST_BEAT_AT && (Date.now()-ST_BEAT_AT < 30e3 || document.hidden)) return ST_BEAT;   /* 切到后台不再问 */
+  try{ ST_BEAT=((await (await api("/api/report/"+ST_AGENT_ID)).json()).payload||{}).structagent||null; ST_BEAT_AT=Date.now(); return ST_BEAT; }
+  catch(e){
+    if(e && e.status===404){ ST_BEAT=null; ST_BEAT_AT=Date.now(); return null; }
+    const r=await dbGet(ST_AGENT_ID).catch(()=>null); return (r && r.structagent) || null;
+  }
+}
+/* 画图服务在线没有：按上面那套判断。
    在线时还要看 hold —— 画图服务暂停领任务时随心跳报上来（tools/struct-agent/agent.mjs）：
      { kind:"quota",  reason, until }  Claude 额度用完，到 until 自己继续
      { kind:"script", reason }         画图脚本版本落后 / 读不到脚本文件夹，换好了自己继续
      { kind:"login",  reason }         Claude 登录失效，在画图电脑上重新登录后自己继续
    两种都不用在页面上点什么，但「脚本」那种要有人去换文件，所以把原因原文写出来。
    离线时不看 hold：那是关机前的旧状态。 */
-async function stAgentPaint(){
+async function stAgentPaint(jobs){
   const el=$("#st-agent"); if(!el) return;
-  const r=await dbGet(ST_AGENT_ID).catch(()=>null);
-  const a=(r && r.structagent) || null;
-  const on=!!(a && a.at && Date.now()-a.at < 3*(a.beatSec||120)*1000);
+  const a=await stBeatGet();
+  if(!jobs) jobs=await stLoadType("structjob").catch(()=>[]);
+  const stuck=!!a && agentReachable(a) && stJobStuck(jobs,a);
+  const on=!!a && agentReachable(a) && !stuck;
   const h=on && a.hold && a.hold.kind ? a.hold : null, id=LANG==="id";
+  /* 离线 / 没响应时还有没做完的任务：告诉人任务没丢，服务恢复后接着做 */
+  const pending=!on && jobs.some(x=>["queued","running"].includes(stJobOf(x).status));
   el.classList.toggle("on", on && !h);
   el.classList.toggle("hold", !!h);
   el.title = h ? (h.reason||"") : "";
@@ -12923,18 +12990,30 @@ async function stAgentPaint(){
           ? (id ? "kuota Claude habis, lanjut "+stHM(h.until) : "Claude 额度已用完，"+stHM(h.until)+" 后继续")
           : h.kind==="login" ? tr("Claude 登录已失效") : tr("画图脚本需更新"))
     : on ? tr(a.busy ? "画图服务在线 · 正在绘制" : "画图服务在线")
+    : stuck ? tr("画图服务没有响应")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
   /* 详细原因单独一行：额度那种一句话已经说完；脚本那种要告诉人去换哪个文件。
      原因是画图服务写的中文原文（带文件名和版本号），印尼语界面给一句通用说明。 */
   const hl=$("#st-hold");
   if(hl){
-    const show = !!h && h.kind!=="quota";
+    const show = (!!h && h.kind!=="quota") || (!!a && pending);
     hl.hidden=!show;
-    hl.textContent = !show ? "" : id && h.kind==="login"
+    hl.textContent = !show ? "" : !h
+      ? tr("运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。")
+      : id && h.kind==="login"
       ? "Login Claude di komputer gambar sudah tidak berlaku. Perlu login ulang di komputer itu. Tugas yang masuk tetap antre."
       : id
       ? "Skrip gambar di komputer admin lebih lama dari versi yang diminta skill. Taruh skrip baru di folder 「结构图skill」, layanan lanjut sendiri. Tugas yang masuk tetap antre."
       : (h.reason||tr("画图脚本需更新"))+" "+tr("期间提交的工艺单将进入排队。");
+  }
+  /* 状态会随时间变（心跳过期、任务排太久），没有新数据进来也要到点重画一次；页面开着时至少每分钟重读一次心跳 */
+  clearTimeout(ST_AGENT_TIMER);
+  if(!el.closest("[hidden]")){
+    const waits=[60e3];
+    if(a && agentBeatFresh(a)) waits.push(a.at+Math.max(3*(a.beatSec||120)*1000, 6*60e3)-Date.now());
+    jobs.forEach(x=>{ const j=stJobOf(x); if(j.status==="queued" && !stJobWait(j)) waits.push(Math.max(x.updatedAt||0, j.waitUntil||0)+ST_PICKUP_MS-Date.now()); });
+    const next=Math.min(...waits.filter(w=>w>0));
+    if(isFinite(next)) ST_AGENT_TIMER=setTimeout(()=>stAgentPaint(), next+1000);
   }
 }
 
@@ -12986,7 +13065,7 @@ async function stJobsRender(){
       '</button></td></tr>' : '')+'</tbody>';
   const more=$("#stjob-more");
   if(more) more.addEventListener("click",()=>{ ST_JOB_OLD=!ST_JOB_OLD; stJobsRender(); });
-  await stAgentPaint();
+  await stAgentPaint(jobs);
 }
 
 /* 查看页里任务那一块：状态、提交信息、待确认清单、管理员的按钮 */
@@ -14271,7 +14350,7 @@ $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeCl
    Opus 只给管理员（模型菜单按心跳里的 adminOnly 藏掉，问答服务那边按提问人角色再把一道关）；
    资料所有人能看、能打开原文件，上传 / 删除只限管理员。权限的真正闸门都在 worker.js。 */
 const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, beat:null, beatAt:0, busy:false, jump:false, sig:"",
-             docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null, hubAgent:null };
+             docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null };
 
 /* ── 通知通道（用户 2026-11-26）：跟服务端的 Durable Object「Hub」保持一条 WebSocket ──────────
    只在用得着的时候连：问答面板开着（管理员），或者结构图页开着。页面切到后台就断开，回来再连。
@@ -14337,7 +14416,7 @@ function hubEnsure(){
   };
   s.onmessage=e=>{ HUB.last=Date.now(); if(e.data==="pong") return; let m=null; try{ m=JSON.parse(e.data); }catch(err){ return; } hubOn(m); };
   s.onclose=()=>{ if(HUB.ws!==s) return; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); paintSync();
-    if(ASK.hubAgent!==null){ ASK.hubAgent=null; if(!$("#askwrap").hidden) askPaintStatus(); }
+    if(AGENT_HUB!==null){ AGENT_HUB=null; agentRepaint(); }
     if(hubWanted()) hubLater(); };
   s.onerror=()=>{};
 }
@@ -14347,7 +14426,7 @@ function hubLater(){ if(HUB.timer) return;
   HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
 function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws, was=HUB.open; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} if(was) paintSync(); }
 function hubOn(m){
-  if(m.kind==="hello" || m.kind==="agent"){ ASK.hubAgent = m.kind==="hello" ? !!m.agent : !!m.online; if(!$("#askwrap").hidden) askPaintStatus(); return; }
+  if(m.kind==="hello" || m.kind==="agent"){ AGENT_HUB = m.kind==="hello" ? !!m.agent : !!m.online; agentRepaint(); return; }
   if(m.kind==="ask-progress"){
     if(!ASK.cur || m.id!==ASK.cur.id) return;
     const prev=ASK.prog && ASK.prog.tid===m.tid ? ASK.prog : null;
@@ -14392,19 +14471,35 @@ async function askBeat(){
   catch(e){ if(e && e.status===404) ASK.beat=null; }
   ASK.beatAt=Date.now(); askPaintStatus();
 }
-/* 在线 = 心跳是新的（3 个周期内来过），而且通知通道没说它断了。
+/* 在线不在线跟画图服务同一套判断（agentReachable，见 stAgentPaint 上面那段）。
    原来是「通道说连着」就算在线（用户 2026-11-29 报：那台电脑休眠 / 关机后，画图服务已经显示离线，
-   问答还显示在线，提问一直「正在查询」）—— 电脑休眠时连接不会正常关闭，服务器那头要很久才发现，
-   通道就一直说「连着」。心跳是那台电脑自己定时写的，休眠了就停，比通道可靠，所以以心跳为准。
-   另外：刚提的问题 45 秒还没被领走，也按离线算（在线时通道一推，一秒内就会被领走）。 */
+   问答还显示在线，提问一直「正在查询」）。
+   问题排着没被领走：问答服务是一个一个答的（qa.mjs loop），正在答别人的问题时，后面的问题排几十秒是正常的。
+   所以要看心跳里的 qaBusy（正在答题，开始时间）：忙 = 正常排队；不忙、而且提问以后一次心跳都没来过
+   （服务领题时会马上补一次心跳）= 那台电脑睡着了。判断用的心跳必须是 45 秒之后才读的，读得太早看不出来。 */
 const ASK_PICKUP_MS=45e3;
-const askBeatFresh = () => { const b=ASK.beat; return !!(b && b.qa) && Date.now()-(b.at||0) < Math.max(3*(b.beatSec||120)*1000, 6*60e3); };
-/* 问题排着、一直没被领走 */
-const askStuck = t => !!t && t.st==="queued" && !askProg(t) && Date.now()-(t.at||Date.now()) > ASK_PICKUP_MS;
+const askBeatFresh = () => !!(ASK.beat && ASK.beat.qa) && agentBeatFresh(ASK.beat);
+/* 正在答别的问题（超过 20 分钟还说在答，服务自己都会当它卡死重答，这里也不信了） */
+const askBusyOther = () => { const b=ASK.beat; return !!(b && b.qaBusy) && agentBeatFresh(b) && Date.now()-b.qaBusy < 20*60e3; };
+let ASK_BEAT_REQ=false;
+function askBeatSoon(){ if(ASK_BEAT_REQ) return; ASK_BEAT_REQ=true; askBeat().finally(()=>{ ASK_BEAT_REQ=false; }); }
+/* 问题排着、该领的时候没被领走 */
+const askStuck = t => {
+  if(!t || t.st!=="queued" || askProg(t) || Date.now()-(t.at||Date.now()) <= ASK_PICKUP_MS) return false;
+  if((ASK.beatAt||0) < (t.at||0)+ASK_PICKUP_MS){ askBeatSoon(); return false; }
+  const b=ASK.beat;
+  if(!b || !("qaBusy" in b)) return true;          /* 老版本服务不报忙不忙：按 45 秒算 */
+  return !askBusyOther() && (b.at||0) < (t.at||0);
+};
 const askOnline = () => {
-  if(!askBeatFresh() || ASK.hubAgent===false) return false;
+  if(!askBeatFresh() || AGENT_HUB===false) return false;
   return !(ASK.cur && askStuck(askLast(ASK.cur)));
 };
+/* 通道说服务连上 / 断了：问答面板和结构示意图页（开着的那个）一起重画状态 */
+function agentRepaint(){
+  if(!$("#askwrap").hidden) askPaintStatus();
+  const st=$("#st-agent"); if(st && !st.closest("[hidden]")) stAgentPaint();
+}
 function askPaintStatus(){
   const b=ASK.beat; let cls="", t="";
   if(!navigator.onLine){ cls="off"; t="未联网，无法提问"; }
@@ -14500,6 +14595,8 @@ function askWaitText(t){
   /* 等了 45 秒还没被领走 / 正在答的时候那台电脑没了心跳：别一直显示「正在查询」，说清楚怎么回事 */
   if(askStuck(t)) return tr("问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。");
   if(t.st==="running" && !askBeatFresh()) return tr("问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。");
+  if(t.st==="queued" && !p && askBusyOther() && Date.now()-(t.at||Date.now()) > ASK_PICKUP_MS)
+    return tr("问答服务正在回答其他问题，请稍候")+"（"+Math.round((Date.now()-t.at)/1000)+" "+tr("秒")+"）";
   if(t.st==="running" || p || askOnline()){
     const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||t.at||Date.now()))/1000))+" "+tr("秒");
     if(p && p.stage==="mirror") return tr("正在更新数据…")+"（"+s+"）";
@@ -17237,6 +17334,9 @@ async function loadLabStd(){
   await saveLabStd();
 }
 async function saveLabStd(){
+  /* 只有管理员写得了标准表（服务端也只收管理员的）。QC / 观察者这边不写本机：写了推不上去，
+     还会比服务器那份新，挡住同步下来的正式标准 */
+  if(!isAdmin()) return true;
   const rec={ id:LAB_STD_ID, type:"labstd", updatedAt:Date.now(),
               fields:{}, std:LAB_STD, syncedAt:0, photoOps:{}, serverPhotos:{},
               caps:{}, flags:{}, fits:{}, photos:{} };
@@ -18599,7 +18699,10 @@ const I18N_ID={
   "没有已提交的批次": "Tidak ada batch yang diserahkan",
   "件": "pcs",
   "问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。": "Layanan tanya jawab tidak merespons (komputer layanan mungkin sedang tidur atau mati). Pertanyaan sudah disimpan dan akan dijawab otomatis setelah layanan kembali.",
-  "问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。": "Layanan tanya jawab terputus (komputer layanan mungkin sedang tidur atau mati). Pertanyaan akan dijawab ulang setelah layanan kembali."
+  "问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。": "Layanan tanya jawab terputus (komputer layanan mungkin sedang tidur atau mati). Pertanyaan akan dijawab ulang setelah layanan kembali.",
+  "问答服务正在回答其他问题，请稍候": "Layanan tanya jawab sedang menjawab pertanyaan lain, mohon tunggu",
+  "画图服务没有响应": "Layanan gambar tidak merespons",
+  "运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。": "Komputer layanan gambar mungkin sedang tidur atau mati. Tugas sudah disimpan dan akan dilanjutkan otomatis setelah layanan kembali."
 };
 /* 照片格里的「拍照 / 相册」要单独刷一遍。两个原因叠在一起让它翻不过来：
      · 这两个按钮是 mount() 在脚本执行早期建的，那时 I18N 还是空 Map
@@ -18790,29 +18893,34 @@ $("#lwhy").addEventListener("input",e=>{ LR.lab.why=e.target.value; labSave(); }
 /* ── 标准表 editor ────────────────────────────────────────────────── */
 function labRenderStd(){
   const t=$("#lstdt");
-  t.innerHTML='<thead><tr><th>品号</th><th>密度</th><th>密度范围</th><th>硬度</th><th>硬度范围</th>'+
+  /* QC / 观察者只看（用户 2026-11-29）：数值画成文字，不出输入框、不出 ✕ 那一列。
+     留空的格子照编辑时的占位显示：回弹「—」= 不测；疲劳两项显示默认值、颜色淡一档 = 没单独设 */
+  const ro=!isAdmin();
+  const cell=(k,v,ph,mode)=> ro
+    ? (v==null||v==="" ? '<td class="drv">'+esc(ph||"")+'</td>' : '<td>'+esc(String(v))+'</td>')
+    : '<td><input data-s="'+k+'" size="'+(k==="m"?10:4)+'" value="'+(v==null?"":esc(String(v)))+'"'+(mode?' inputmode="decimal"':'')+(ph?' placeholder="'+esc(ph)+'"':'')+'></td>';
+  t.innerHTML='<thead><tr><th class="seq">序号</th><th>品号</th><th>密度</th><th>密度范围</th><th>硬度</th><th>硬度范围</th>'+
     '<th>回弹≥</th><th>40%抗压</th><th>抗压范围</th><th>压缩≤</th>'+
-    '<th>疲劳厚度减少%</th><th>疲劳抗压硬度减少%</th><th></th></tr></thead>'+
+    '<th>疲劳厚度减少%</th><th>疲劳抗压硬度减少%</th>'+(ro?'':'<th></th>')+'</tr></thead>'+
     '<tbody>'+LAB_STD.map((s,i)=>{
       const b=labBounds(s.m);
-      return '<tr data-i="'+i+'">'+
-        '<td><input data-s="m" value="'+esc(s.m)+'"></td>'+
-        '<td><input data-s="d" value="'+(s.d==null?"":s.d)+'" inputmode="decimal"></td>'+
+      return '<tr data-i="'+i+'"><td class="seq">'+(i+1)+'</td>'+
+        cell("m",s.m,"",false)+
+        cell("d",s.d,"",true)+
         '<td class="drv">'+b.den.lo+' ~ '+b.den.hi+'</td>'+
-        '<td><input data-s="h" value="'+(s.h==null?"":s.h)+'" inputmode="decimal"></td>'+
+        cell("h",s.h,"",true)+
         '<td class="drv">'+b.hard.lo+' ~ '+b.hard.hi+'</td>'+
-        '<td><input data-s="rb" value="'+(s.rb==null?"":s.rb)+'" inputmode="decimal" placeholder="—"></td>'+
-        '<td><input data-s="p" value="'+(s.p==null?"":s.p)+'" inputmode="decimal"></td>'+
+        cell("rb",s.rb,"—",true)+
+        cell("p",s.p,"",true)+
         '<td class="drv">'+b.ifd.lo+' ~ '+b.ifd.hi+'</td>'+
-        '<td><input data-s="cs" value="'+(s.cs==null?"":s.cs)+'" inputmode="decimal"></td>'+
+        cell("cs",s.cs,"",true)+
         /* 留空不是"不测"（这两个不像 rb 那样有品号真的不测的情况），是"没有
            为这个品号单独设，用全局默认"——占位符就是那个默认值，跟输入框里
            真填了同样的数字看起来一样，但语义不同：真填了就算这个品号覆盖过。 */
-        '<td><input data-s="fh" value="'+(s.fh==null?"":s.fh)+
-          '" inputmode="decimal" placeholder="'+FAT_H_MAX+'"></td>'+
-        '<td><input data-s="fi" value="'+(s.fi==null?"":s.fi)+
-          '" inputmode="decimal" placeholder="'+FAT_IFD_MAX+'"></td>'+
-        '<td><button type="button" class="plx" data-del="'+i+'" title="删除">✕</button></td>'+
+        cell("fh",s.fh,String(FAT_H_MAX),true)+
+        cell("fi",s.fi,String(FAT_IFD_MAX),true)+
+        /* 删除用垃圾桶图标（用户 2026-11-29：「后面的X顺便改成垃圾桶图标」），跟问答面板删除同一个 */
+        (ro?'':'<td><button type="button" class="plx" data-del="'+i+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button></td>')+
       '</tr>';
     }).join('')+'</tbody>';
 }

@@ -23,7 +23,7 @@ import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-11-28a";
+export const QA_VERSION = "2026-11-29a";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -802,6 +802,8 @@ export function makeQa(ctx) {
     const p0 = await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x || x.st === "done" || x.st === "failed") return false;
       Object.assign(x, { st: "running", t0: Date.now(), host: os.hostname() }); });
     if (!p0) return;
+    if (ctx.onBusy) ctx.onBusy(true);
+    try {
     let res;
     /* 答题进度经通知通道推给管理员页面：最多每 0.4 秒一条，发的是到目前为止的全文（丢几条不要紧） */
     let lastSent = 0, pendingP = null, ptimer = null;
@@ -822,6 +824,7 @@ export function makeQa(ctx) {
                     /* 实际用的模型（页面传来的编号不认识时退回默认那个，这里写的是真正用的） */
                     res.modelLabel ? { modelUsed: res.model, modelLabel: res.modelLabel } : {}, { t1: Date.now() }); });
     log("问答：", id, res.err ? "失败：" + res.err : "已回答");
+    } finally { if (ctx.onBusy) ctx.onBusy(false); }
   }
   async function loop() {
     log("问答服务启动", QA_VERSION);

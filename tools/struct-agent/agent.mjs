@@ -129,7 +129,9 @@ async function patchJob(id, fn) {
      { kind: "quota",  reason, until }  Claude 额度用完，到 until 再试
      { kind: "script", reason }         画图脚本版本落后于 skill 的要求，每一轮重查，对上了就继续
      { kind: "login",  reason }         Claude 登录 / 令牌失效：凭据换过就继续，没换也每 30 分钟试一次 */
-let lastBeat = 0, busy = null, hold = null;
+/* qaBusy：问答正在答题的开始时间（没在答 = 0）。问答是一个一个答的，页面据此分清「在答别人的、你的排着」
+   和「那台电脑睡着了」（前端 askStuck） */
+let lastBeat = 0, busy = null, hold = null, qaBusy = 0;
 async function beat(force) {
   if (!force && Date.now() - lastBeat < cfg.beatSec * 1000) return;
   lastBeat = Date.now();
@@ -140,7 +142,7 @@ async function beat(force) {
       /* qa：问答服务的版本，页面据此判断这台电脑的服务装没装问答（老版本没有这个字段）；
          qaModels：问答能选的模型，只有编号和名字（qa.mjs 的 modelList），页面的下拉框照这个画 */
       structagent: { at: Date.now(), host: os.hostname(), busy, hold, version: VERSION, beatSec: cfg.beatSec,
-                     qa: QA_VERSION, qaModels: qa.modelList(), hub: hub.connected() } } }),
+                     qa: QA_VERSION, qaModels: qa.modelList(), qaBusy, hub: hub.connected() } } }),
   });
 }
 
@@ -733,6 +735,8 @@ const hub = makeHub({ cfg, log, onEvent: (m) => {
 } });
 /* 数据问答（qa.mjs）：跟画图共用密钥、Claude 登录、日志和通知通道 */
 qa = makeQa({ cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, quotaUntil, readJson, configFile: CONFIG_FILE, hub,
+              /* 领到 / 答完一个问题：马上报一次心跳（跟画图领任务时一样），页面才分得清忙和睡着 */
+              onBusy: (on) => { qaBusy = on ? Date.now() : 0; beat(true).catch(() => {}); },
               qaDir: argv.includes("--qa") ? "qa-cli" : "qa" });
 if (argv.includes("--qa")) {
   /* 本机直接问一句，不经过系统里的问答记录（排查用）：node agent.mjs --qa "问题" [--model 模型编号] */
