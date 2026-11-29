@@ -3914,12 +3914,12 @@ table.frec-table tbody tr.draft .lockdot,
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
       /* 下边距：原来是 10px + 整个安全区（iPhone 34px），按钮下面空一大截（用户 2026-11-29「往下放一点」，
          第二次又说「再往下一点」）。按钮压进安全区，只躲开底部那条横杠（离底 8～13px）：iPhone 上约 14px。
-         左右 22px：按钮往中间收一点（用户：「分开的往中间靠一点」） */
-      padding:8px 22px max(8px, calc(env(safe-area-inset-bottom) - 20px));background:var(--card);
+         左右 23px：按钮往中间收一点（用户：「分开的往中间靠一点」，边距定的是 23px） */
+      padding:8px 23px max(8px, calc(env(safe-area-inset-bottom) - 20px));background:var(--card);
       border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    /* 录入页：按钮撑满中间那段，左右边距跟记录表那条一样（22px），整段长度跟记录表选中一行时一样
+    /* 录入页：按钮撑满中间那段，左右边距跟记录表那条一样（23px），整段长度跟记录表选中一行时一样
        （用户 2026-11-29：先 168px「太短」，再两边多收 22px 还是短，定的是「长度和第三个一样」）。
        有删除时两个一起排在这段宽度里 */
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
