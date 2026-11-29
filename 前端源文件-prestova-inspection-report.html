@@ -2469,6 +2469,10 @@ table.frec-table tbody tr.draft .lockdot,
    .labsheet is unaffected: its print rules pin #000 on #fff explicitly. */
 
 #lab .lwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+/* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 215px，是按别的板块「框下面只有卡片 19px 内边距」算的。
+   这里 .lwrap 底下还多 60px，表格一顶满整页就高出屏幕、多出一条页面滚动条（用户 2026-11-29：
+   「实验室有滚动条其他的没有」）。电脑上这两屏去掉；手机底部要给提交条让位，另有规则 */
+@media screen and (min-width:761px){ #lab #lsheetv .lwrap,#lab #lstd .lwrap{padding-bottom:0} }
 /* 记录表这张表本身就宽（5 个测试项各占两列，加上疲劳那两列能到 ~1120px 内容
    宽度），跟其它屏幕共用 1180px 的上限时，减掉容器和卡片的内边距，可用宽度
    常常只比表格本身宽个位数像素——只要一有疲劳数据就会溢出，回到用户想避免的
