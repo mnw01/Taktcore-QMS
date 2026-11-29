@@ -3007,9 +3007,11 @@ body.sn-on #home .hhead{display:none}
 #home .hd-trend .cnt{fill:var(--ink-2);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 #home .hd-trend .mo{fill:var(--ink-2);font-size:11.5px;font-weight:500}
 #home .hd-trend .hot{fill:var(--sunk)}
-#home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000);animation:hdDraw .9s cubic-bezier(.25,1,.5,1) .15s forwards}
+#home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
+#home .hd-trend .pop{animation:hdPop .3s ease-out both}
 #home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
-@keyframes hdDraw{to{stroke-dashoffset:0}}
+@keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
+@keyframes hdPop{from{opacity:0}to{opacity:1}}
 @keyframes hdRise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 #home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
   border-radius:8px;box-shadow:0 4px 12px -2px rgba(0,0,0,.14);padding:7px 10px;
@@ -11853,6 +11855,7 @@ $("#ntclist").addEventListener("click",async e=>{
   noticeRender(); noticePaintBadge();
 });
 async function showHome(){
+  DASH_DREW=false; 
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
@@ -12333,7 +12336,7 @@ function segInit(){
   });
 }
 
-let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false;
+let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false, DASH_TREND_SIG="";
 let DASH_YM=null;
 const DASH_MONTHS=12; 
 async function renderDash(rows){
@@ -12459,7 +12462,7 @@ async function renderDash(rows){
   const tot=months.map(x=>agg[x.ym]);
   const vals=tot.map(a=>rate(a));
   const have=vals.filter(v=>v!=null);
-  if(!have.length){ th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
+  if(!have.length){ DASH_TREND_SIG=""; th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
   const W=Math.max(300, th.clientWidth-40), narrow=th.clientWidth<520, L=narrow?30:36, R=narrow?12:20;
   DASH_TREND_W=th.clientWidth;
   const T1=22, B1=narrow?118:134, T2=B1+30, B2=T2+(narrow?78:92), H=B2+26;
@@ -12475,8 +12478,11 @@ async function renderDash(rows){
   const iMax=vals.reduce((b,v,i)=>v!=null&&(b<0||v>vals[b])?i:b,-1);
   const iMin=vals.reduce((b,v,i)=>v!=null&&(b<0||v<vals[b])?i:b,-1);
   const keyPts=new Set([iMax,iMin,LAST].filter(i=>i>=0&&vals[i]!=null));
-  let path="", pen=false;
-  vals.forEach((v,i)=>{ if(v==null){ pen=false; return; } path+=(pen?"L":"M")+cx(i).toFixed(1)+" "+yR(v).toFixed(1)+" "; pen=true; });
+  const segs=[]; let seg=[];
+  vals.forEach((v,i)=>{ if(v==null){ if(seg.length) segs.push(seg); seg=[]; } else seg.push([+cx(i).toFixed(1), +yR(v).toFixed(1)]); });
+  if(seg.length) segs.push(seg);
+  const path=segs.map(P=>iqcSmooth(P, yR(hi), yR(lo))).join(" ");
+  const popAt=i=>anim ? ' pop" style="animation-delay:'+(0.15+((cx(i)-L)/Math.max(1,W-L-R))*1).toFixed(2)+'s' : '';
   const line =
     guides.map(g=>'<line class="gd" x1="'+L+'" x2="'+(W-R)+'" y1="'+yR(g).toFixed(1)+'" y2="'+yR(g).toFixed(1)+'"/>'+
       '<text class="ax" x="'+(L-6)+'" y="'+(yR(g)+3.5).toFixed(1)+'" text-anchor="end">'+g+'%</text>').join("")+
@@ -12484,8 +12490,8 @@ async function renderDash(rows){
     vals.map((v,i)=>{
       if(v==null) return '';
       const k=keyPts.has(i), x=cx(i).toFixed(1), y=yR(v);
-      return '<circle class="'+(k?'dot key':'dot')+'" cx="'+x+'" cy="'+y.toFixed(1)+'" r="'+(k?4.5:2.6)+'"/>'+
-        (k || !narrow || i%2===LAST%2 ? '<text class="lab'+(k?'':' sm')+'" x="'+x+'" y="'+(y-(k?10:8)).toFixed(1)+'" text-anchor="middle">'+f1(v)+'%</text>' : '');
+      return '<circle class="'+(k?'dot key':'dot')+popAt(i)+'" cx="'+x+'" cy="'+y.toFixed(1)+'" r="'+(k?4.5:2.6)+'"/>'+
+        (k || !narrow || i%2===LAST%2 ? '<text class="lab'+(k?'':' sm')+popAt(i)+'" x="'+x+'" y="'+(y-(k?10:8)).toFixed(1)+'" text-anchor="middle">'+f1(v)+'%</text>' : '');
     }).join("");
   const bars = tot.map((a,i)=>{
     if(!a.n) return '<text class="ax" x="'+cx(i).toFixed(1)+'" y="'+(B2-4)+'" text-anchor="middle">—</text>';
@@ -12502,6 +12508,9 @@ async function renderDash(rows){
   const head = rNow==null ? tr("本月暂无已提交的报告")
     : tr("本月合格率")+' '+f1(rNow)+'%'+best;
   const range = have.length>1 ? tr("近一年")+' '+f1(vals[iMin])+'% – '+f1(vals[iMax])+'%' : '';
+  const tSig=[LANG,W,narrow,selIdx,isNow,months[0].ym,tot.map(a=>a.n+"/"+a.ng).join(",")].join("|");
+  if(!anim && tSig===DASH_TREND_SIG && th.querySelector("svg")) return;
+  DASH_TREND_SIG=tSig;
   th.innerHTML=
     '<div class="hd-th">'+esc(head)+(range?' <span class="vs">· '+esc(range)+'</span>':'')+'</div>'+
     '<svg viewBox="0 0 '+W+' '+H+'" style="height:'+H+'px" role="img" aria-label="'+esc(tr("近一年合格率"))+'">'+

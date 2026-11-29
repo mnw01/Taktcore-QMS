@@ -4371,10 +4371,15 @@ body.sn-on #home .hhead{display:none}
 #home .hd-trend .cnt{fill:var(--ink-2);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 #home .hd-trend .mo{fill:var(--ink-2);font-size:11.5px;font-weight:500}
 #home .hd-trend .hot{fill:var(--sunk)}
-/* 入场：折线描出来、柱子一根根升起（只第一次） */
-#home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000);animation:hdDraw .9s cubic-bezier(.25,1,.5,1) .15s forwards}
+/* 入场（每次进首页播一次，60 秒自动刷新不播）：平滑曲线从左往右匀速画出，各月的点和数字等线画到那里才淡入
+   （.pop，延迟按横坐标算，见 dashRender），柱子一根根升起（用户 2026-11-29：「像数据分析里合格率那样
+   比较平滑的曲线和流式效果」）。起始状态都写在关键帧里、用 both 填充：开了「减少动态效果」时全局把
+   animation 关掉，线和点直接就是画完的样子（原来 dashoffset 写在规则上，动画一关线就一直藏着） */
+#home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
+#home .hd-trend .pop{animation:hdPop .3s ease-out both}
 #home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
-@keyframes hdDraw{to{stroke-dashoffset:0}}
+@keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
+@keyframes hdPop{from{opacity:0}to{opacity:1}}
 @keyframes hdRise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 #home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
   border-radius:8px;box-shadow:0 4px 12px -2px rgba(0,0,0,.14);padding:7px 10px;
@@ -15092,6 +15097,7 @@ $("#ntclist").addEventListener("click",async e=>{
   noticeRender(); noticePaintBadge();
 });
 async function showHome(){
+  DASH_DREW=false;   /* 进首页时曲线流式画一次（跟数据分析每次打开都画一样）；60 秒自动刷新不重播 */
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
@@ -15686,7 +15692,7 @@ function segInit(){
    口径跟不合格日历一模一样：只算已提交锁定的；按检验日期落月（reportDayOf）；
    判定沿用各板块自己的（metaIsNg，实验室走 labNgOf —— 同一份缓存，不会多读）。
    范围固定近一年（DASH_MONTHS，含本月），跟日历的窗口宽度无关。 */
-let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false;
+let DASH_SEQ=0, DASH_ROWS=null, DASH_TREND_W=0, DASH_DREW=false, DASH_TREND_SIG="";
 /* 看板看哪个月："YYYY-M"；null = 本月。点「不合格日历」上方的月份标签时设（用户 2026-10-16：
    点了月份，上面的看板也要跟着那个月走）；点某一天不动它；进首页、点「回到本月」清掉 */
 let DASH_YM=null;
@@ -15850,7 +15856,7 @@ async function renderDash(rows){
   const tot=months.map(x=>agg[x.ym]);
   const vals=tot.map(a=>rate(a));
   const have=vals.filter(v=>v!=null);
-  if(!have.length){ th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
+  if(!have.length){ DASH_TREND_SIG=""; th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
   const W=Math.max(300, th.clientWidth-40), narrow=th.clientWidth<520, L=narrow?30:36, R=narrow?12:20;
   DASH_TREND_W=th.clientWidth;
   /* 竖向分区：上层折线 T1~B1，下层柱子 T2~B2，最下一行月份 */
@@ -15874,9 +15880,14 @@ async function renderDash(rows){
   const iMin=vals.reduce((b,v,i)=>v!=null&&(b<0||v<vals[b])?i:b,-1);
   /* 每个月都标数（用户要的）；最高 / 最低 / 本月三个点仍然画大一号 */
   const keyPts=new Set([iMax,iMin,LAST].filter(i=>i>=0&&vals[i]!=null));
-  /* 折线 */
-  let path="", pen=false;
-  vals.forEach((v,i)=>{ if(v==null){ pen=false; return; } path+=(pen?"L":"M")+cx(i).toFixed(1)+" "+yR(v).toFixed(1)+" "; pen=true; });
+  /* 折线：平滑曲线经过各月的点（跟数据分析的月度合格率同一个 iqcSmooth，控制点压在图框里，
+     不会把 100% 画出顶）；没数据的月份断开 */
+  const segs=[]; let seg=[];
+  vals.forEach((v,i)=>{ if(v==null){ if(seg.length) segs.push(seg); seg=[]; } else seg.push([+cx(i).toFixed(1), +yR(v).toFixed(1)]); });
+  if(seg.length) segs.push(seg);
+  const path=segs.map(P=>iqcSmooth(P, yR(hi), yR(lo))).join(" ");
+  /* 点和数字跟着线出现：线 0.15s 开始、1s 匀速画完，按横坐标算它什么时候画到 */
+  const popAt=i=>anim ? ' pop" style="animation-delay:'+(0.15+((cx(i)-L)/Math.max(1,W-L-R))*1).toFixed(2)+'s' : '';
   const line =
     guides.map(g=>'<line class="gd" x1="'+L+'" x2="'+(W-R)+'" y1="'+yR(g).toFixed(1)+'" y2="'+yR(g).toFixed(1)+'"/>'+
       '<text class="ax" x="'+(L-6)+'" y="'+(yR(g)+3.5).toFixed(1)+'" text-anchor="end">'+g+'%</text>').join("")+
@@ -15884,9 +15895,9 @@ async function renderDash(rows){
     vals.map((v,i)=>{
       if(v==null) return '';
       const k=keyPts.has(i), x=cx(i).toFixed(1), y=yR(v);
-      return '<circle class="'+(k?'dot key':'dot')+'" cx="'+x+'" cy="'+y.toFixed(1)+'" r="'+(k?4.5:2.6)+'"/>'+
+      return '<circle class="'+(k?'dot key':'dot')+popAt(i)+'" cx="'+x+'" cy="'+y.toFixed(1)+'" r="'+(k?4.5:2.6)+'"/>'+
         /* 手机上 12 个数挤不下：跟月份标签一样隔一个标一个，关键点照标 */
-        (k || !narrow || i%2===LAST%2 ? '<text class="lab'+(k?'':' sm')+'" x="'+x+'" y="'+(y-(k?10:8)).toFixed(1)+'" text-anchor="middle">'+f1(v)+'%</text>' : '');
+        (k || !narrow || i%2===LAST%2 ? '<text class="lab'+(k?'':' sm')+popAt(i)+'" x="'+x+'" y="'+(y-(k?10:8)).toFixed(1)+'" text-anchor="middle">'+f1(v)+'%</text>' : '');
     }).join("");
   /* 柱子：绿色在下（合格），红色在上（不合格），都按比例 */
   const bars = tot.map((a,i)=>{
@@ -15909,6 +15920,11 @@ async function renderDash(rows){
   const head = rNow==null ? tr("本月暂无已提交的报告")
     : tr("本月合格率")+' '+f1(rNow)+'%'+best;
   const range = have.length>1 ? tr("近一年")+' '+f1(vals[iMin])+'% – '+f1(vals[iMax])+'%' : '';
+  /* 数据没变就不重画这张图：进首页时曲线正在流式画，紧跟着的同步刷新（refreshHomeIfVisible）会把它
+     整张换掉，动画就看不到了；60 秒轮询也不用每次重建一遍。悬停照旧用原来那张图上的监听 */
+  const tSig=[LANG,W,narrow,selIdx,isNow,months[0].ym,tot.map(a=>a.n+"/"+a.ng).join(",")].join("|");
+  if(!anim && tSig===DASH_TREND_SIG && th.querySelector("svg")) return;
+  DASH_TREND_SIG=tSig;
   th.innerHTML=
     '<div class="hd-th">'+esc(head)+(range?' <span class="vs">· '+esc(range)+'</span>':'')+'</div>'+
     '<svg viewBox="0 0 '+W+' '+H+'" style="height:'+H+'px" role="img" aria-label="'+esc(tr("近一年合格率"))+'">'+
