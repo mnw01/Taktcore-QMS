@@ -453,7 +453,8 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap .ak-st{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3);min-height:15px}
 #askwrap .ak-st i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
 #askwrap .ak-st.on i{background:var(--ok)}
-#askwrap .ak-st.off i{background:var(--lock-off)}
+/* 离线 = 灰点，跟结构示意图页「画图服务离线」一样（用户 2026-11-29：原来是待处理那种黄色） */
+#askwrap .ak-st.off i{background:var(--ink-3)}
 #askwrap .ak-sep{width:1px;height:18px;background:var(--hairline);margin:0 4px;flex:none}
 #askwrap .ak-ib{border:0;background:transparent;color:var(--ink-2);width:32px;height:32px;border-radius:8px;
   cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
@@ -3774,6 +3775,9 @@ table.frec-table tbody tr.draft .lockdot,
   /* 写成 .qbox.qbox-bare table：要压过各板块记录表的「#ipqc table.iprec-table th」那一级 */
   /* 实验室「按品号」不在内：13 列、品号要一行写完，折行会把品号拆成一个字一行（用户 2026-11-29 截图） */
   :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+  /* 序号、数字不能拆：「10」拆成两行（用户 2026-11-29：出货数量排名序号 10 以后换行了） */
+  :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td).seq,
+  :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
   /* 手机上数据分析里的表格收小间距和字号，五列的也能放下（表头本来就是小字，不动字号） */
   @media (max-width:760px){
     :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
@@ -3890,6 +3894,10 @@ table.frec-table tbody tr.draft .lockdot,
   @media (max-width:760px){
     /* 手机上两组 .grp 是 display:contents，元素直接摊在顶栏上；两端分散会让标签少的板块拉得很开、
        多的挤成一团。统一从左排，只把「已同步」推到最右（用户 2026-11-29） */
+    /* 记录表 / 物料资料 / 产品资料的卡片：手机上原来贴满屏宽（margin:18px auto，屏比卡片窄就没边距了），
+       实验室那边 .lwrap 留了 10px。统一成实验室那样：上 12px、左右 10px（用户 2026-11-29「实验室的才是对的」） */
+    #mod .frec-card,#cfr1633 .frec-card,#struct .frec-card,
+    #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px;justify-content:flex-start}
     .bar.qbar .sync{margin-left:auto}
     /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
@@ -3903,7 +3911,9 @@ table.frec-table tbody tr.draft .lockdot,
     #iqc .iqbox{padding:10px}
     /* 手机：提交并锁定 / 删除做成屏幕底部一条，左边写选中的是哪一批 */
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
-      padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);
+      /* 下边距：原来是 10px + 整个安全区（iPhone 34px），按钮下面空一大截（用户 2026-11-29「往下放一点」）。
+         按钮可以压进安全区一部分，只躲开底部那条横杠 */
+      padding:10px 14px max(10px, calc(env(safe-area-inset-bottom) - 14px));background:var(--card);
       border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -369,7 +369,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap .ak-st{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3);min-height:15px}
 #askwrap .ak-st i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
 #askwrap .ak-st.on i{background:var(--ok)}
-#askwrap .ak-st.off i{background:var(--lock-off)}
+#askwrap .ak-st.off i{background:var(--ink-3)}
 #askwrap .ak-sep{width:1px;height:18px;background:var(--hairline);margin:0 4px;flex:none}
 #askwrap .ak-ib{border:0;background:transparent;color:var(--ink-2);width:32px;height:32px;border-radius:8px;
   cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
@@ -2575,6 +2575,8 @@ table.frec-table tbody tr.draft .lockdot,
   :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox-bare table{min-width:0}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox-bare > div{min-height:0;max-height:none}
   :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+  :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td).seq,
+  :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
   @media (max-width:760px){
     :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
     :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table td{font-size:12px}
@@ -2676,6 +2678,8 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqrow-s{font-size:12px;color:var(--ink-3)}
 
   @media (max-width:760px){
+    #mod .frec-card,#cfr1633 .frec-card,#struct .frec-card,
+    #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px;justify-content:flex-start}
     .bar.qbar .sync{margin-left:auto}
     .bar.qbar .segnav button{padding:0 9px;gap:5px}
@@ -2685,7 +2689,7 @@ table.frec-table tbody tr.draft .lockdot,
     .bar.qbar .segnav button{white-space:nowrap}
     #iqc .iqbox{padding:10px}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
-      padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);
+      padding:10px 14px max(10px, calc(env(safe-area-inset-bottom) - 14px));background:var(--card);
       border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
