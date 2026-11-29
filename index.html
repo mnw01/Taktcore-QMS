@@ -2569,7 +2569,7 @@ table.frec-table tbody tr.draft .lockdot,
   .qbox.qbox-bare{border:0;padding:0;background:none;border-radius:0}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox-bare table{min-width:0}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox-bare > div{min-height:0;max-height:none}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+  :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
   @media (max-width:760px){
     :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
     :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table td{font-size:12px}
@@ -2671,7 +2671,8 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqrow-s{font-size:12px;color:var(--ink-3)}
 
   @media (max-width:760px){
-    .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
+    .bar.qbar{padding-left:10px;padding-right:10px;gap:8px;justify-content:flex-start}
+    .bar.qbar .sync{margin-left:auto}
     .bar .qmark{margin-right:2px}
     .bar.qbar .segnav button{white-space:nowrap}
     #iqc .iqbox{padding:10px}
@@ -15098,7 +15099,9 @@ async function labDashLoad(){
   if(!LAB_CACHE) $("#ld-kpis").innerHTML='<div class="lkpi"><div class="n">…</div><div class="t">读取中</div></div>';
   let metas=[]; try{ metas=(await metaAll()).filter(m=>m.type==="lab" && m.locked); }catch(e){}
   const w=labRangeOf($("#ld-range").value, dashAnchor("#ld-date"));
-  const lo=w.from?w.from.getTime():0, hi=w.to?w.to.getTime():Infinity;
+  const w12=labRangeOf("t12", dashAnchor("#ld-date"));
+  const lo=Math.min(w.from?w.from.getTime():0, w12.from?w12.from.getTime():0),
+        hi=Math.max(w.to?w.to.getTime():Infinity, w12.to?w12.to.getTime():Infinity);
   const want=metas.filter(m=>{ const d=parseDMY(m.testDate); return d && d.getTime()>=lo && d.getTime()<hi; });
   let recs=[]; try{ recs=(await dbGetMany(want.map(m=>m.id))).filter(Boolean); }catch(e){}
   if(seq!==LAB_DASH_SEQ) return;
