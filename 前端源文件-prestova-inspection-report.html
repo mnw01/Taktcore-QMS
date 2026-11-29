@@ -2542,12 +2542,14 @@ table.frec-table tbody tr.draft .lockdot,
 /* :not(.recbtn) —— 记录表上的操作按钮走共用的 .recbtn，别被这条更"specific"
    的规则压回成小一号的透明按钮。关闭键 .plx 之类的还是走这里。 */
 /* :not(.qacts > button) —— 记录表标题里那组「提交并锁定 / 删除」（.qacts）走各板块共用的样式；
-   原来被这条 (1,3,2) 压成 12px、4px 圆角，跟别的板块不一样（用户 2026-11-29 截图） */
-#lab .lcard > h2 button:not(.recbtn):not(.qacts > button){
+   原来被这条 (1,3,2) 压成 12px、4px 圆角，跟别的板块不一样（用户 2026-11-29 截图）。
+   排除要包在 :where() 里（优先级算 0）：直接写 :not(.qacts > button) 会把整条抬到 (1,4,3)，
+   反过来压掉「+ 新批次」(.recnew) 的蓝底主按钮样式（当天就出过一次） */
+#lab .lcard > h2 button:not(.recbtn):not(:where(.qacts > button)){
   border:1px solid color-mix(in srgb,currentColor 26%,transparent);
   background:transparent;color:inherit;border-radius:4px;
   padding:4px 9px;font-size:12px;font-weight:400;cursor:pointer}
-#lab .lcard > h2 button:not(.recbtn):not(.qacts > button):hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+#lab .lcard > h2 button:not(.recbtn):not(:where(.qacts > button)):hover{background:color-mix(in srgb,currentColor 9%,transparent)}
 /* the corner ✕ opts out of the pill-button look above (higher specificity
    than plain .plx wins here) and sits pinned to the card regardless of how
    long the rest of the h2's buttons run — a "收起" text button at the end of
