@@ -23,7 +23,7 @@ import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-11-29a";
+export const QA_VERSION = "2026-11-29b";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -627,9 +627,12 @@ export function makeQa(ctx) {
     /* claude -p：只读查询走 MCP（qa-mcp.mjs 起成一个子进程），内置工具全关；用这台电脑的 Claude 登录 / 长期令牌 */
     "claude-cli": async ({ system, prompt, entry, timeoutMs, onProgress }) => {
       fs.mkdirSync(WORK, { recursive: true });
-      const sys = path.join(QDIR, "system.md");
+      /* 每题一份系统提示 / MCP 配置：几题同时答时（qaConcurrency）不能共用一个文件 ——
+         系统提示里有按模型加的附加规则（rules），后写的会盖掉先写的。答完删掉 */
+      const ftag = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const sys = path.join(WORK, "system-" + ftag + ".md");
       fs.writeFileSync(sys, system);
-      const mcpf = path.join(QDIR, "mcp.json");
+      const mcpf = path.join(WORK, "mcp-" + ftag + ".json");
       fs.writeFileSync(mcpf, JSON.stringify({ mcpServers: { qc: { command: process.execPath, args: [path.join(HERE, "qa-mcp.mjs"), DBF] } } }));
       const model = String(entry.model || "").trim();
       /* 边生成边输出（stream-json + 逐字片段）：一行一个事件。正在写的字、调了几次查询随时交给 onProgress，
@@ -672,6 +675,7 @@ export function makeQa(ctx) {
         ch.on("error", (e) => done(-1, String(e)));
         ch.on("close", (code) => done(code));
       });
+      for (const f of [sys, mcpf]) { try { fs.unlinkSync(f); } catch (_) {} }
       let o = null; try { o = JSON.parse(r.out); } catch (_) {}
       if (o && !o.is_error && r.code === 0 && String(o.result || "").trim()) return { text: String(o.result).trim(), turns: o.num_turns };
       if (loginExpired(r)) return { login: true };
@@ -802,8 +806,7 @@ export function makeQa(ctx) {
     const p0 = await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x || x.st === "done" || x.st === "failed") return false;
       Object.assign(x, { st: "running", t0: Date.now(), host: os.hostname() }); });
     if (!p0) return;
-    if (ctx.onBusy) ctx.onBusy(true);
-    try {
+    busyReport();   /* 领到了：马上报一次心跳（页面据此知道服务醒着，见前端 askStuck） */
     let res;
     /* 答题进度经通知通道推给管理员页面：最多每 0.4 秒一条，发的是到目前为止的全文（丢几条不要紧） */
     let lastSent = 0, pendingP = null, ptimer = null;
@@ -824,8 +827,15 @@ export function makeQa(ctx) {
                     /* 实际用的模型（页面传来的编号不认识时退回默认那个，这里写的是真正用的） */
                     res.modelLabel ? { modelUsed: res.model, modelLabel: res.modelLabel } : {}, { t1: Date.now() }); });
     log("问答：", id, res.err ? "失败：" + res.err : "已回答");
-    } finally { if (ctx.onBusy) ctx.onBusy(false); }
   }
+  /* 同时答几题：config.json 的 qaConcurrency（默认 3，1～6；每次现读，改了不用重启）。
+     原来一题答完才领下一题，答别人的时候后面的人干等（用户 2026-11-29：「后台不能多开几个 -P 窗口吗？」）。
+     多开要注意：Claude 订阅额度用得更快；每个 claude -p 几百 MB 内存。 */
+  const cap = () => Math.max(1, Math.min(6, Math.floor(+opt("qaConcurrency", 3)) || 3));
+  const active = new Map();   /* 正在答的：ask 记录编号 → 开始时间 */
+  /* 报给页面的 qaBusy = 位置全占满了（这时新问题才真的要排队），值是占着的里面最早开始的时间；没满 = 0。
+     每次领到 / 答完都报（agent.mjs 收到就立刻发一次心跳） */
+  const busyReport = () => { if (ctx.onBusy) ctx.onBusy(active.size >= cap() ? Math.min(...active.values()) : 0); };
   async function loop() {
     log("问答服务启动", QA_VERSION);
     /* 先在后台把副本建起来（第一次要拉全部记录，一两分钟），免得第一个问题等太久 */
@@ -833,7 +843,13 @@ export function makeQa(ctx) {
     for (;;) {
       try {
         const todo = await scan();
-        for (const x of todo) await handle(x);
+        for (const x of todo) {
+          if (active.size >= cap()) break;          /* 没位置了：剩下的下一轮再领（没记成看过，会再扫到） */
+          if (active.has(x.rec.id)) continue;        /* 正在答的这条，状态还没写回去之前又被扫到 */
+          active.set(x.rec.id, Date.now());
+          handle(x).catch((e) => log("问答：", x.rec.id, "出错：", String(e.message || e).slice(0, 200)))
+            .finally(() => { active.delete(x.rec.id); busyReport(); qaNap.wake(); });   /* 空出位置：马上看还有没有排着的 */
+        }
       } catch (e) { log("问答这一轮出错：", (e.message || e).toString().slice(0, 200)); }
       /* 通知通道连着：有新提问会被叫醒，轮询放慢到 60 秒兜底；没连上就照旧每 5 秒问一次 */
       await qaNap.nap((hub && hub.connected() ? 60 : opt("qaPollSec", 5)) * 1000);
