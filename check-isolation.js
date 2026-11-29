@@ -24,6 +24,12 @@ const SHARED = new Set([
      记录表卡片头的「+ 新建」。五个板块共用同一个形状，样式写在样式表最后的
      「界面视觉系统」那一段里 —— 跟 .bar / .plbox 一样属于有意复用的公共外壳。 */
   'segnav', 'recnew',
+  /* 2026-11-29 新顶栏（板块图标 + 分段标签）和「提交并锁定 / 删除」那一组，
+     从来料检验铺到全部板块，样式写在「界面视觉系统」那段里 */
+  'qbar', 'qmark', 'q-bic', 'q-tic', 'qacts', 'qacts-sel',
+  /* 数据分析共用：面板头、里面那层框、月度折线、指标块 */
+  'qpanel', 'qph', 'qph-ic', 'qph-t', 'qbox', 'qtrend',
+  'qbox-bare', 'qgrid', 'qgrid-21', 'qgrid-2', 'qgrid-3', 'qtm', 'qmix', 'qmix-big', 'qmix-leg', 'qmix-d', 'qmix-ok', 'qmix-no', 'qmix-na', 'qmix-empty',
   /* 记录表里「人工改判」那个小角标 */
   'recmark',
   /* 记录表外壳：五个板块 + cfr1633 共用 frec-card / frec-table 那套样式 */
@@ -62,7 +68,7 @@ const MODULES = [
                   '/* ── 实验室看板', '/* ── 实验室检验报告：A4'],
     /* 这个板块的 DOM：静态 markup 的起止，以及生成 HTML 的 JS 区间 */
     htmlFrom: '<section id="lab" hidden>',
-    htmlTo: '<!-- 批次选择器 -->',
+    htmlTo: '<!-- 打印用：实验室检验报告 -->',   /* 原来截到批次选择器，选择器 2026-11-29 撤了 */
     jsFrom: 'function labBuildGrid',
     jsTo: '/* Paint the right shell',
   },

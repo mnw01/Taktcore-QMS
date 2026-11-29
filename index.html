@@ -87,7 +87,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 }
 }
 
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -101,7 +101,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -113,7 +113,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -124,7 +124,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -300,11 +300,6 @@ input,textarea,button,select{font:inherit;color:inherit}
 .bar button.danger{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 34%,transparent)}
 .bar button.danger:hover{background:var(--fail);border-color:var(--fail);color:#fff}
 @media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) .bar button.danger{color:#e88b81;border-color:#7a3a34}}
-#pickbtn,#lpickbtn,#ipickbtn{max-width:min(46vw,320px);display:inline-flex;align-items:center;gap:6px}
-#picklabel,#lpicklabel,#ipicklabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pickbtn .caret,#lpickbtn .caret,#ipickbtn .caret{flex:0 0 auto;opacity:.6}
-#picklist,#lpicklist,#ipicklist,#ppicklist,#opicklist,#ftpicklist{
-  position:fixed;inset:0;z-index:95;background:transparent}
 #ntcwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
   display:flex;align-items:center;justify-content:center;padding:16px}
 .ntcbox{
@@ -656,6 +651,8 @@ input,textarea,button,select{font:inherit;color:inherit}
 
 .wrap{padding:18px 14px 64px;display:flex;flex-direction:column;align-items:center;gap:18px}
 @media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:6px;right:6px;padding:3px 7px} }
+@media screen{ #mod #s1:has(> .qacts){padding-top:calc(10mm + 40px)} }
+@media screen and (max-width:760px){ #mod #s1:has(> .qacts){padding-top:14px} }
 @media print{ #mod .fe-x{display:none!important} }
 .sheet{
   width:210mm;max-width:100%;background:var(--paper);color:var(--ink);
@@ -972,7 +969,7 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
+  .bar,.qacts,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
   .val > input[type="date"]{display:none!important}
   .val > .dpr{display:block;padding:1.4mm 1.8mm;font-size:9.6pt;
     font-variant-numeric:tabular-nums;min-height:8.2mm;background:var(--accent-soft)}
@@ -1302,7 +1299,7 @@ table.frec-table tbody tr.draft .lockdot,
 
 #iqc .iqsheet{display:none}
 @media print{
-  #iqc .bar,#iqc .iqwrap,#iqc #irec,#iqc #idash,#iqc #ipicklist{display:none!important}
+  #iqc .bar,#iqc .iqwrap,#iqc #irec,#iqc #idash{display:none!important}
   #iqc .iqsheet{display:block;width:auto;background:#fff;color:#000;
     font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
   #iqc .iqsheet .iqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
@@ -1757,7 +1754,7 @@ table.frec-table tbody tr.draft .lockdot,
 
 #oqc .oqsheet{display:none}
 @media print{
-  #oqc .oqwrap,#oqc #orec,#oqc #opicklist{display:none!important}
+  #oqc .oqwrap,#oqc #orec{display:none!important}
   #oqc .oqsheet{display:block;width:auto;background:#fff;color:#000;
     font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
   #oqc .oqsheet .oqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
@@ -1983,7 +1980,7 @@ table.frec-table tbody tr.draft .lockdot,
 
 #lab .labsheet{display:none}
 @media print{
-  #lab .lwrap,#lab #lstd,#lab #ldash,#lab #lsheetv,#lab #lpicklist{display:none!important}
+  #lab .lwrap,#lab #lstd,#lab #ldash,#lab #lsheetv{display:none!important}
   #lab .labsheet{display:block;width:auto;background:#fff;color:#000;
     font-family:var(--rpt);font-size:10pt;
     padding:16.4mm 10mm} 
@@ -2472,7 +2469,7 @@ table.frec-table tbody tr.draft .lockdot,
   :root[data-theme="light"]{ color-scheme:light }
   body{letter-spacing:-.01em}
 
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -2482,7 +2479,7 @@ table.frec-table tbody tr.draft .lockdot,
     --sh-1:0 1px 2px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -2491,7 +2488,7 @@ table.frec-table tbody tr.draft .lockdot,
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -2516,9 +2513,183 @@ table.frec-table tbody tr.draft .lockdot,
     background:var(--seg-on);box-shadow:0 0 0 1px var(--card-line),0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);
     transition:transform .2s cubic-bezier(.4,0,.2,1),width .2s cubic-bezier(.4,0,.2,1);pointer-events:none}
   .segnav .seg-ind.still{transition:none}
-  :is(#frec,#fdash,#irec,#idash,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftdash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
+  .bar .tabrow .segnav{background:transparent;padding:0;gap:4px;border-radius:0}
+  .bar .tabrow .segnav button{padding:0 12px;border-radius:0}
+  .bar .tabrow .segnav button.cur,.bar .tabrow .segnav button.cur:hover{background:transparent;box-shadow:inset 0 -2px 0 var(--accent)}
+  .bar .tabrow .segnav.has-ind button.cur,.bar .tabrow .segnav.has-ind button.cur:hover{box-shadow:none}
+  .bar .tabrow .segnav .seg-ind{top:auto;bottom:0;height:2px;border-radius:0;background:transparent;box-shadow:none}
+  .bar .tabrow .segnav .seg-ind::after{content:"";position:absolute;left:12px;right:12px;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+  .bar.has-tabs{padding-bottom:0;row-gap:2px}
+  .bar .tabrow{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-width:0}
+  .bar .tabrow .segnav{align-self:stretch;height:44px;gap:6px;margin-left:-14px}
+  .bar .tabrow .segnav button{height:44px;min-height:44px;padding:0 14px;font-size:15px}
+  .bar .tabrow .segnav .seg-ind{bottom:-1px}
+  .bar .tabrow .segnav .seg-ind::after{left:14px;right:14px}
+  .bar .tabrow .tabacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
+  .bar .tabrow .tabacts[hidden]{display:none}
+  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-height:52px;padding-top:6px;padding-bottom:6px}
+  .bar.qbar > .grp{align-items:center}
+  .bar.qbar [data-snmenu],.bar.qbar .qmark,.bar.qbar .sync{flex:none;align-self:center}
+  .bar.qbar .sync{border:0;background:transparent;min-height:0;height:auto;padding:3px 5px;
+    font-size:11px;font-weight:500;line-height:1.3;border-radius:6px}
+  .bar.qbar .sync:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .bar.qbar .segnav{min-width:0;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .bar .qmark{display:inline-flex;align-items:center;color:var(--ink-2);margin-right:10px}
+  .bar .qmark .q-bic{width:22px;height:22px}
+  .bar .qmark .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .bar.qbar .segnav button{display:inline-flex;align-items:center;gap:6px}
+  .bar.qbar .q-tic{width:15px;height:15px;flex:none}
+  :is(#iqc,#ipqc) > .bar.qbar .iqtabn{font-size:11px;font-weight:500;color:var(--ink-3);background:var(--sunk);border-radius:99px;padding:0 7px;line-height:18px}
+  :is(#iqc,#ipqc) > .bar.qbar .iqtabn:empty{display:none}
+
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts{display:inline-flex;align-items:center;gap:8px;margin-left:auto;letter-spacing:0}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{font:inherit;font-size:13px;font-weight:500;min-height:32px;height:auto;padding:0 13px;border-radius:var(--r-ctl);cursor:pointer;
+    border:1px solid var(--field-line);background:var(--card);color:var(--ink-2)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button[hidden]{display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"]:has(> [data-qlock][hidden]),
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts:not(:has(> button:not([hidden]))){display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts-sel{display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button.danger:not([data-qlock]){color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--no);border-color:var(--no);color:#fff}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]:hover{filter:brightness(1.1)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
+  h2:has(> .qacts){display:flex;align-items:center;gap:10px}
+  h2:has(> .plx):has(> .qacts){padding-right:40px}
+  .qpanel{display:flex;flex-direction:column;gap:14px}
+  .qph{display:flex;align-items:flex-start;gap:12px}
+  .qph-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--card-line);border-radius:9px;color:var(--ink-2)}
+  .qph-ic svg{width:16px;height:16px}
+  .qph-t{flex:1;min-width:0}
+  .qph-t h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+  .qph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .qph-t p:empty{display:none}
+  .qbox{min-width:0;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
+  .qbox.qbox-bare{border:0;padding:0;background:none;border-radius:0}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox-bare table{min-width:0}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox-bare > div{min-height:0;max-height:none}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+  @media (max-width:760px){
+    :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
+    :is(#fdash,#ipdash,#oqdash,#ftdash) .qbox.qbox-bare table td{font-size:12px}
+  }
+  @media (max-width:900px){ #ldash .qbox-bare table.lmodel th,#ldash .qbox-bare table.lmodel td{padding:5px 3px;font-size:11px;letter-spacing:0} }
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qpanel{padding:12px}
+  .qtrend{position:relative;height:250px}
+  .qtrend svg{display:block;width:100%;height:100%;overflow:visible}
+  .qtrend .qt-gl{stroke:var(--hairline);stroke-width:1}
+  .qtrend .qt-ax{fill:var(--ink-3);font-size:11.5px;font-family:inherit}
+  .qtrend .qt-ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .qtrend .qt-g0{stop-color:var(--accent);stop-opacity:.2}
+  .qtrend .qt-g1{stop-color:var(--accent);stop-opacity:0}
+  .qtrend .qt-dot,.qtrend .qt-end,.qtrend .qt-cd{fill:var(--accent);stroke:var(--card);stroke-width:2}
+  .qtrend .qt-endv{fill:var(--ink);font-size:12.5px;font-weight:600}
+  .qtrend .qt-cx{stroke:var(--ink-3);stroke-width:1}
+  .qtrend .qt-tip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--card);
+    font-size:12px;line-height:1.5;border-radius:8px;padding:6px 10px;transform:translate(-50%,calc(-100% - 12px));box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .qtrend .qt-tip[hidden]{display:none}
+  .qtrend .qt-tip b{font-size:13.5px}
+  .qtrend svg.qt-anim .qt-ln{stroke-dasharray:var(--qtlen);stroke-dashoffset:var(--qtlen);animation:qtdraw .9s cubic-bezier(.4,0,.2,1) forwards}
+  .qtrend svg.qt-anim .qt-ar{opacity:0;animation:qtfade .6s .3s ease-out forwards}
+  .qtrend svg.qt-anim .qt-end,.qtrend svg.qt-anim .qt-endv,.qtrend svg.qt-anim .qt-dot{opacity:0;animation:qtfade .3s .8s ease-out forwards}
+  @keyframes qtdraw{to{stroke-dashoffset:0}}
+  @keyframes qtfade{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){ .qtrend svg.qt-anim *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} }
+  @media (max-width:760px){ .qbox{padding:10px} .qtrend{height:210px} }
+  .qgrid{display:grid;gap:18px;min-width:0}
+  .qgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .qgrid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qgrid > .qpanel{margin:0;max-width:none;min-width:0}
+  .qpanel > .qbox{flex:1}
+  #fdash > .qgrid{max-width:1180px;margin:18px auto}
+  #fdash > .qpanel{margin-top:18px}
+  .qph > .qtm{flex:none;height:30px}
+  .qph > .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .qc-bars,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .fd-dist,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ipan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .oqan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ftan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .litems{display:flex;flex-direction:column;gap:14px;margin:0}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .qc-bar,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .fd-dist-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ipan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .oqan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ftan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .litem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .qc-bar > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .fd-dist-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ipan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .oqan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ftan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .litem > :first-child{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .qc-bar .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .fd-dist-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ipan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .oqan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ftan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .litem .track{grid-area:2/1/3/3;height:6px;border-radius:3px;justify-self:stretch}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .qc-bar .track{justify-self:start}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .qc-bar .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .fd-dist-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ipan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .oqan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ftan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .litem .num{grid-area:1/2;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .ftan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#ldash) i){border-radius:3px}
+  .qmix-big{font-size:13px;color:var(--ink-3)}
+  .qmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
+  .qmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
+  .qmix i{display:block;min-width:4px;border-radius:3px}
+  .qmix-ok{background:var(--ok)} .qmix-no{background:var(--no)} .qmix-na{background:var(--ink-3)}
+  .qmix-leg{display:flex;flex-direction:column;gap:12px}
+  .qmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+  .qmix-d{width:8px;height:8px;border-radius:50%}
+  .qmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  .qmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+  .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
+  @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
+  .sheet > .qacts{position:absolute;top:10px;right:48px;z-index:2}
+
+  #iqc .iqdash{gap:18px}
+  #iqc .iqdash > .iqan-bar{margin-bottom:0}
+  #iqc .iqdash > #id-scope{margin:-8px 0 0}
+  #iqc .iqgrid{display:grid;gap:18px}
+  #iqc .iqgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  #iqc .iqgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #iqc .iqpanel{min-width:0;display:flex;flex-direction:column;gap:14px;padding:12px;background:var(--card);
+    border:1px solid var(--card-line);border-radius:14px;box-shadow:var(--sh-1)}
+  #iqc .iqph{display:flex;align-items:flex-start;gap:12px}
+  #iqc .iqph-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--card-line);border-radius:9px;color:var(--ink-2)}
+  #iqc .iqph-ic svg{width:16px;height:16px}
+  #iqc .iqph-t{flex:1;min-width:0}
+  #iqc .iqph-t h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+  #iqc .iqph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+  #iqc .segnav.iqseg{flex:none;height:30px}
+  #iqc .segnav.iqseg button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
+  #iqc .iqmix-big{font-size:13px;color:var(--ink-3)}
+  #iqc .iqmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
+  #iqc .iqmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
+  #iqc .iqmix i{display:block;min-width:4px;border-radius:3px}
+  #iqc :is(.iqmix i,.iqmix-d).iqok{background:var(--ok)}
+  #iqc :is(.iqmix i,.iqmix-d).iqno{background:var(--no)}
+  #iqc :is(.iqmix i,.iqmix-d).iqna{background:var(--ink-3)}
+  #iqc .iqmix-leg{display:flex;flex-direction:column;gap:12px}
+  #iqc .iqmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+  #iqc .iqmix-d{width:8px;height:8px;border-radius:50%}
+  #iqc .iqmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  #iqc .iqmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+  #iqc .iqlist{display:flex;flex-direction:column;gap:14px;max-height:380px;overflow:auto}
+  #iqc .iqbox{flex:1;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
+  #iqc .iqrow{display:flex;flex-direction:column;gap:6px}
+  #iqc .iqrow-t{display:flex;align-items:baseline;gap:10px}
+  #iqc .iqrow-n{flex:1;min-width:0;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #iqc .iqrow-v{display:flex;gap:8px;align-items:baseline;font-variant-numeric:tabular-nums}
+  #iqc .iqrow-v b{font-size:13.5px;font-weight:600;color:var(--ink)}
+  #iqc .iqrow-v em{font-style:normal;font-size:12px;color:var(--ink-3);min-width:46px;text-align:right}
+  #iqc .iqrbar{display:block;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+  #iqc .iqrbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+  #iqc .iqrbar.iqno i{background:var(--no)}
+  #iqc .iqrbar.iqwarn i{background:var(--lock-off)}
+  #iqc .iqrow-s{font-size:12px;color:var(--ink-3)}
+
+  @media (max-width:760px){
+    .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
+    .bar .qmark{margin-right:2px}
+    .bar.qbar .segnav button{white-space:nowrap}
+    #iqc .iqbox{padding:10px}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
+      padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);
+      border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{min-height:40px;font-size:14px;flex:none}
+    :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftentryv,#lsheetv){padding-bottom:84px}
+    #lab > .lwrap{padding-bottom:84px}
+    #iqc .iqgrid-21,#iqc .iqgrid-3{grid-template-columns:minmax(0,1fr)}
+    #iqc .iqpanel{padding:12px}
+  }
+  :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftdash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
   @keyframes qcfade{from{opacity:0}to{opacity:1}}
-  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:58px}
+  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:52px} 
   .bar .brand{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
 }
 
@@ -2560,7 +2731,7 @@ table.frec-table tbody tr.draft .lockdot,
     select:not(.sheet select) option:disabled{color:var(--ink-3);cursor:default}
   }
 }
-#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:58px;flex:0 0 58px;padding:0 14px 0 18px;
+#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:52px;flex:0 0 52px;padding:0 14px 0 18px;
   border-bottom:1px solid var(--card-line)}
 #sidenav .sn-logo{flex:0 0 30px;width:30px;height:30px;border-radius:8px;overflow:hidden;
   box-shadow:0 0 0 1px var(--card-line)}
@@ -2638,6 +2809,7 @@ table.frec-table tbody tr.draft .lockdot,
   body.sn-on #iqc .irec-card,body.sn-on #ipqc .iprec-card,body.sn-on #oqc .orec-card{max-width:none;margin-left:8px;margin-right:8px}
   body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
+  body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
 }
 @media screen{
   body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
@@ -2676,7 +2848,7 @@ body.sn-on #back,body.sn-on #iback,body.sn-on #pback,
 body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 @media print{#sidenav,#snshade{display:none!important}}
 
-#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:58px;background:var(--cf-canvas,#fbfbfb);
+#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:52px;background:var(--cf-canvas,#fbfbfb);
   border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
 #home .hd-crumb{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home .hd-crumb b{color:var(--ink);font-weight:500}
@@ -2980,20 +3152,17 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 
 <div id="mod" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="back" title="返回板块">← 板块</button>
-    <span class="brand" id="modname">成品检验</span>
-    <button type="button" id="pickbtn" aria-haspopup="dialog" title="切换报告"><span id="picklabel">—</span><span class="caret">▾</span></button>
-    <button type="button" id="del" class="danger">删除</button>
+    <span class="qmark" title="成品检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20.5 7.8-8.5-4.6-8.5 4.6v8.4l8.5 4.6 8.5-4.6V7.8Z"/><path d="m3.5 7.8 8.5 4.7 8.5-4.7"/><path d="M12 12.5v8.3"/></svg><span class="brand" id="modname">成品检验</span></span>
+    <span class="segnav">
+      <button type="button" id="frecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="fdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="sync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="frecbtn">记录表</button>
-      <button type="button" id="fdashbtn">数据分析</button>
-    </span>
-    <button type="button" id="lockbtn">提交并锁定</button>
   </span>
 </div>
 
@@ -3123,6 +3292,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="frec-head">
     <h2>记录表 <span id="frec-scope"></span></h2>
     <button type="button" class="recnew" id="new">+ 新报告</button>
+    <span class="qacts" id="facts"><span class="qacts-sel" id="facts-sel"></span><button type="button" data-lockok data-qlock id="lockbtn">提交并锁定</button><button type="button" data-lockok id="del" class="danger">删除</button></span>
   </div>
   <div class="frec-bar">
     <label class="frec-field"><span>项目编号</span><input type="text" id="frec-itemNo" placeholder="全部"></label>
@@ -3180,52 +3350,54 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <p class="fd-note" id="fd-scope"></p>
 </section>
 
-<section class="frec-card">
-  <h2>月度合格率</h2>
-  <div class="qc-bars" id="fd-months"></div>
+<div class="qgrid qgrid-21">
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="fd-months"></div></div>
 </section>
-
-
-<section class="frec-card">
-  <h2>按床垫类型</h2>
-  <div class="qc-bars" id="fd-mattresses"></div>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定分布</h3><p>区间内已提交的报告</p></div></div>
+  <div class="qbox"><div id="fd-mix"></div></div>
 </section>
+</div>
 
-<section class="frec-card">
-  <h2>不合格项分析 <span class="note">仅列出已出现的项</span></h2>
-  <div class="fd-dist fd-items" id="fd-items"></div>
+<div class="qgrid qgrid-3">
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不合格项分析</h3><p>仅列出已出现的项</p></div></div>
+  <div class="qbox"><div class="fd-dist fd-items" id="fd-items"></div></div>
 </section>
-
-<section class="frec-card">
-  <h2>软硬度分布</h2>
-  <div class="fd-dist" id="fd-hard"></div>
-  <p class="fd-note" id="fd-hardnote"></p>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按床垫类型</h3><p></p></div></div>
+  <div class="qbox"><div class="qc-bars" id="fd-mattresses"></div></div>
 </section>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>软硬度分布</h3><p></p></div></div>
+  <div class="qbox"><div class="fd-dist" id="fd-hard"></div>
+  <p class="fd-note" id="fd-hardnote"></p></div>
+</section>
+</div>
 
-<section class="frec-card">
-  <h2>按型号 <span class="note">不良最多的前 15 个</span></h2>
-  <div class="anwrap" style="overflow-x:auto"><table class="frec-table" id="fd-descs"></table></div>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不良最多的前 15 个</p></div></div>
+  <div class="qbox qbox-bare"><div class="anwrap" style="overflow-x:auto"><table class="frec-table" id="fd-descs"></table></div></div>
 </section>
 </div>
 
 </div>
 
 <section id="iqc" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="iback" title="返回板块">← 板块</button>
-    <span class="brand">来料检验</span>
-    <button type="button" id="ipickbtn" aria-haspopup="dialog" title="切换批次"><span id="ipicklabel">—</span><span class="caret">▾</span></button>
-    <button type="button" id="idel" class="danger">删除</button>
+    <span class="qmark" title="来料检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.2V19a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5.8"/><path d="M3.5 13.2h4.3l1.2 2.2h6l1.2-2.2h4.3"/><path d="M12 3v7.2"/><path d="m8.9 7.2 3.1 3 3.1-3"/></svg><span class="brand">来料检验</span></span>
+    <span class="segnav">
+      <button type="button" id="irecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="idashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="imattab"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>物料资料<span class="iqtabn" id="imatn"></span></button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="isync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="irecbtn">记录表</button>
-      <button type="button" id="idashbtn">数据分析</button>
-    </span>
-    <button type="button" id="ilockbtn">提交并锁定</button>
-    <button type="button" id="imatbtn">物料基础资料</button>
   </span>
 </div>
 
@@ -3287,6 +3459,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="irec-head">
     <h2>记录表 <span id="irec-scope"></span></h2>
     <button type="button" class="recnew" id="inew">+ 新批次</button>
+    <span class="qacts" id="iqacts">
+      <span class="qacts-sel" id="iqacts-sel"></span>
+      <button type="button" id="ilockbtn" data-lockok data-qlock>提交并锁定</button>
+      <button type="button" id="idel" class="danger" data-lockok>删除</button>
+    </span>
   </div>
   <div class="irec-bar">
     <label class="irec-field"><span>品号 / 品名</span><input type="text" id="irec-code" placeholder="全部"></label>
@@ -3309,52 +3486,72 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 </div>
 
-<div id="ipicklist" hidden>
-  <div class="plbox" role="dialog" aria-label="选择批次">
-    <div class="plhead">
-      <span class="plt">批次</span>
-      <span class="pln" id="iplcount"></span>
-      <button type="button" class="plx" id="ipl-close" title="关闭">✕</button>
-    </div>
-    <div class="plbody" id="iplbody"></div>
+
+<div id="imat" hidden>
+<section class="irec-card">
+  <div class="irec-head">
+    <h2>物料资料 <span id="imat-scope"></span></h2>
+    <button type="button" class="recbtn" id="imatbtn">导入 Excel 表</button>
   </div>
+  <div class="irec-bar">
+    <label class="irec-field"><span>搜索</span><input type="text" id="imat-q" placeholder="品号、名称、规格"></label>
+    <label class="irec-field"><span>类别</span><select id="imat-cat"><option value="">全部</option></select></label>
+  </div>
+  <div class="irec-wrap"><table class="irec-table" id="imat-table"></table></div>
+</section>
 </div>
 
 <div id="idash" hidden>
-  <div class="iqwrap">
+  <div class="iqwrap iqdash">
     <section class="iqcard">
-      <h2 class="dtitle">数据分析
-      </h2>
-      <div class="iqan-bar">
-        <label class="iqan-field"><span>起始日期</span><input type="date" id="id-from"></label>
-        <label class="iqan-field"><span>结束日期</span><input type="date" id="id-to"></label>
-        <label class="iqan-field"><span>类别</span><select id="id-cat"><option value="">全部</option></select></label>
-        <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" placeholder="全部"></label>
-        <button type="button" class="recbtn" id="id-clear">清除筛选</button>
-      </div>
-      <div class="iqan-kpis" id="id-kpis"></div>
-      <p class="iqhint" id="id-scope"></p>
+    <h2 class="dtitle">数据分析</h2>
+    <div class="iqan-bar">
+      <label class="iqan-field"><span>起始日期</span><input type="date" id="id-from"></label>
+      <label class="iqan-field"><span>结束日期</span><input type="date" id="id-to"></label>
+      <label class="iqan-field"><span>类别</span><select id="id-cat"><option value="">全部</option></select></label>
+      <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" placeholder="全部"></label>
+      <button type="button" class="recbtn" id="id-clear">清除筛选</button>
+    </div>
+    <div class="iqan-kpis" id="id-kpis"></div>
+    <p class="iqhint" id="id-scope"></p>
     </section>
 
-    <section class="iqcard">
-      <h2>月度合格率</h2>
-      <div class="qc-bars" id="id-months"></div>
-    </section>
+    <div class="iqgrid iqgrid-21">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span>
+          <div class="iqph-t"><h3>月度趋势</h3><p>近 12 个月，随类别 / 供应商筛选变化</p></div>
+          <span class="segnav iqseg qtm" id="id-tmode"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">批次</button></span>
+        </div>
+        <div class="iqbox"><div class="qtrend" id="id-months"></div></div>
+      </section>
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span>
+          <div class="iqph-t"><h3>判定分布</h3><p>区间内已提交的批次</p></div>
+        </div>
+        <div class="iqbox"><div id="id-mix"></div></div>
+      </section>
+    </div>
 
-    <section class="iqcard">
-      <h2>不合格项分析 <span class="iqhint">按检查项逐行统计，同一批次可能多项同时超差</span></h2>
-      <div class="iqan-items" id="id-items"></div>
-    </section>
-
-    <section class="iqcard">
-      <h2>按类别</h2>
-      <div class="iqan-tblwrap"><table class="irec-table" id="id-cats"></table></div>
-    </section>
-
-    <section class="iqcard">
-      <h2>按供应商</h2>
-      <div class="iqan-tblwrap"><table class="irec-table" id="id-suppliers"></table></div>
-    </section>
+    <div class="iqgrid iqgrid-3">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span>
+          <div class="iqph-t"><h3>不合格项</h3><p>按检查项逐行统计，同一批次可能多项超差</p></div>
+        </div>
+        <div class="iqbox"><div class="iqlist" id="id-items"></div></div>
+      </section>
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span>
+          <div class="iqph-t"><h3>按类别</h3><p>批次占比和合格率</p></div>
+        </div>
+        <div class="iqbox"><div class="iqlist" id="id-cats"></div></div>
+      </section>
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5V10l5 3v-3l5 3V5.5h7v15z"/><path d="M3.5 20.5h17M16.5 9.5h1.5M16.5 13h1.5M16.5 16.5h1.5"/></svg></span>
+          <div class="iqph-t"><h3>按供应商</h3><p>合格率从低到高排列</p></div>
+        </div>
+        <div class="iqbox"><div class="iqlist" id="id-suppliers"></div></div>
+      </section>
+    </div>
   </div>
 </div>
 
@@ -3363,21 +3560,18 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 
 <section id="ipqc" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="pback" title="返回板块">← 板块</button>
-    <span class="brand">制程检验</span>
-    <button type="button" id="ppickbtn" aria-haspopup="dialog" title="切换记录"><span id="ppicklabel">—</span><span class="caret">▾</span></button>
-    <button type="button" id="pdel" class="danger">删除</button>
+    <span class="qmark" title="制程检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/><circle cx="9" cy="6.5" r="2.1"/><circle cx="15.5" cy="12" r="2.1"/><circle cx="8" cy="17.5" r="2.1"/></svg><span class="brand">制程检验</span></span>
+    <span class="segnav">
+      <button type="button" id="precbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="pdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="pmattab"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>产品资料<span class="iqtabn" id="pmatn"></span></button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="psync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="precbtn">记录表</button>
-      <button type="button" id="pdashbtn">数据分析</button>
-    </span>
-    <button type="button" id="plockbtn">提交并锁定</button>
-    <button type="button" id="pmatbtn">产品基础资料</button>
   </span>
 </div>
 
@@ -3413,6 +3607,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="iprec-head">
     <h2>记录表 <span id="iprec-scope"></span></h2>
     <button type="button" class="recnew" id="pnew">+ 新记录</button>
+    <span class="qacts" id="pacts"><span class="qacts-sel" id="pacts-sel"></span><button type="button" data-lockok data-qlock id="plockbtn">提交并锁定</button><button type="button" data-lockok id="pdel" class="danger">删除</button></span>
   </div>
   <div class="iprec-bar">
     <label class="iprec-field wide"><span>起始日期</span><input type="date" id="iprec-from"></label>
@@ -3424,6 +3619,20 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" class="recbtn" id="iprec-csv">导出明细</button>
   </div>
   <div class="iprec-wrap"><table class="iprec-table" id="iprec-table"></table></div>
+</section>
+</div>
+
+<div id="ipmat" hidden>
+<section class="iprec-card">
+  <div class="iprec-head">
+    <h2>产品资料 <span id="ipmat-scope"></span></h2>
+    <button type="button" class="recbtn" id="pmatbtn">导入 Excel 表</button>
+  </div>
+  <div class="iprec-bar">
+    <label class="iprec-field wide"><span>搜索</span><input type="text" id="ipmat-q" placeholder="型号、规格"></label>
+    <label class="iprec-field"><span>类型</span><select id="ipmat-type"><option value="">全部</option></select></label>
+  </div>
+  <div class="iprec-wrap"><table class="iprec-table" id="ipmat-table"></table></div>
 </section>
 </div>
 
@@ -3444,58 +3653,51 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <p class="iphint" id="ipd-scope"></p>
     </section>
 
-    <section class="ipcard">
-      <h2>月度合格率</h2>
-      <div class="qc-bars" id="ipd-months"></div>
-    </section>
+    <div class="qgrid qgrid-21">
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="ipd-months"></div></div>
+</section>
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>良品 / 不良</h3><p>按检查数量计</p></div></div>
+  <div class="qbox"><div id="ipd-mix"></div></div>
+</section>
+</div>
 
-    <section class="ipcard">
-      <h2>按工序</h2>
-      <div class="iprec-wrap"><table class="iprec-table" id="ipd-procs"></table></div>
-    </section>
+<div class="qgrid qgrid-2">
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不良描述排行</h3><p>前 15 项</p></div></div>
+  <div class="qbox"><div class="ipan-items" id="ipd-defects"></div></div>
+</section>
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不良最多的前 15 个型号</p></div></div>
+  <div class="qbox qbox-bare"><div class="iprec-wrap"><table class="iprec-table" id="ipd-models"></table></div></div>
+</section>
+</div>
 
-    <section class="ipcard">
-      <h2>不良描述排行 <span class="iphint">前 15 项</span></h2>
-      <div class="ipan-items" id="ipd-defects"></div>
-    </section>
-
-    <section class="ipcard">
-      <h2>按型号 <span class="iphint">不良最多的前 15 个型号</span></h2>
-      <div class="iprec-wrap"><table class="iprec-table" id="ipd-models"></table></div>
-    </section>
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按工序</h3><p></p></div></div>
+  <div class="qbox qbox-bare"><div class="iprec-wrap"><table class="iprec-table" id="ipd-procs"></table></div></div>
+</section>
   </div>
 </div>
 
-<div id="ppicklist" hidden>
-  <div class="plbox" role="dialog" aria-label="选择记录">
-    <div class="plhead">
-      <span class="plt">记录</span>
-      <span class="pln" id="pplcount"></span>
-      <button type="button" class="plx" id="ppl-close" title="关闭">✕</button>
-    </div>
-    <div class="plbody" id="pplbody"></div>
-  </div>
-</div>
 
 <input type="file" id="ipmatpick" accept=".xlsx" hidden>
 </section>
 
 <section id="oqc" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="oback" title="返回板块">← 板块</button>
-    <span class="brand">装柜检验</span>
-    <button type="button" id="opickbtn" aria-haspopup="dialog" title="切换柜"><span id="opicklabel">—</span><span class="caret">▾</span></button>
-    <button type="button" id="odel" class="danger">删除</button>
+    <span class="qmark" title="装柜检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="6" width="12.6" height="10.4" rx="1.4"/><path d="M15.2 9.6h3.6l2.6 2.9v3.9h-6.2"/><circle cx="7" cy="18.6" r="1.7"/><circle cx="17.6" cy="18.6" r="1.7"/></svg><span class="brand">装柜检验</span></span>
+    <span class="segnav">
+      <button type="button" id="orecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="odashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="osync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="orecbtn">记录表</button>
-      <button type="button" id="odashbtn">数据分析</button>
-    </span>
-    <button type="button" id="olockbtn">提交并锁定</button>
-    <button type="button" id="oimpbtn">导入计划表</button>
   </span>
 </div>
 
@@ -3559,6 +3761,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="orec-head">
     <h2>记录表 <span id="orec-scope"></span></h2>
     <button type="button" class="recnew" id="onew">+ 新柜</button>
+    <button type="button" class="recbtn" id="oimpbtn">导入计划表</button>
+    <span class="qacts" id="oacts"><span class="qacts-sel" id="oacts-sel"></span><button type="button" data-lockok data-qlock id="olockbtn">提交并锁定</button><button type="button" data-lockok id="odel" class="danger">删除</button></span>
   </div>
   <div class="orec-bar">
     <label class="orec-field"><span>PO/DI</span><input type="text" id="orec-podi" placeholder="全部"></label>
@@ -3607,33 +3811,30 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <p class="oqhint" id="oqd-scope"></p>
   </section>
 
-  <section class="oqcard">
-    <h2>月度合格率 <span class="oqhint">按柜计 · 绿=合格 红=不合格</span></h2>
-    <div class="qc-bars" id="oqd-months"></div>
-  </section>
+  <div class="qgrid qgrid-21">
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月 · 按柜计，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="oqd-months"></div></div>
+</section>
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定分布</h3><p>区间内已锁定的柜</p></div></div>
+  <div class="qbox"><div id="oqd-mix"></div></div>
+</section>
+</div>
 
-  <section class="oqcard">
-    <h2>不合格项分析 <span class="oqhint">仅列出已出现的项</span></h2>
-    <div class="oqan-items" id="oqd-checks"></div>
-  </section>
-
-  <section class="oqcard">
-    <h2>出货数量排名 <span class="oqhint">数量前 15 的型号</span></h2>
-    <div class="orec-wrap"><table class="orec-table" id="oqd-skus"></table></div>
-  </section>
+<div class="qgrid qgrid-2">
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不合格项分析</h3><p>仅列出已出现的项</p></div></div>
+  <div class="qbox"><div class="oqan-items" id="oqd-checks"></div></div>
+</section>
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>出货数量排名</h3><p>数量前 15 的型号</p></div></div>
+  <div class="qbox qbox-bare"><div class="orec-wrap"><table class="orec-table" id="oqd-skus"></table></div></div>
+</section>
+</div>
   </div>
 </div>
 
-<div id="opicklist" hidden>
-  <div class="plbox" role="dialog" aria-label="选择柜">
-    <div class="plhead">
-      <span class="plt">柜</span>
-      <span class="pln" id="oplcount"></span>
-      <button type="button" class="plx" id="opl-close" title="关闭">✕</button>
-    </div>
-    <div class="plbody" id="oplbody"></div>
-  </div>
-</div>
 
 <div class="oqsheet" id="osheet"></div>
 
@@ -3643,20 +3844,17 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 
 <section id="cfr1633" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="ftback" title="返回板块">← 板块</button>
-    <span class="brand">16 CFR 1633 阻燃检验</span>
-    <button type="button" id="ftpickbtn" aria-haspopup="dialog" title="切换记录"><span id="ftpicklabel">—</span><span class="caret">▾</span></button>
-    <button type="button" id="ftdel" class="danger">删除</button>
+    <span class="qmark" title="16 CFR 1633 阻燃检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg><span class="brand">16 CFR 1633 阻燃检验</span></span>
+    <span class="segnav">
+      <button type="button" id="ftrecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="ftdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="ftsync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="ftrecbtn">记录表</button>
-      <button type="button" id="ftdashbtn">数据分析</button>
-    </span>
-    <button type="button" id="ftlockbtn">提交并锁定</button>
   </span>
 </div>
 
@@ -3772,6 +3970,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="frec-head">
     <h2>记录表 <span id="ftrec-scope"></span></h2>
     <button type="button" class="recnew" id="ftnew">+ 新记录</button>
+    <span class="qacts" id="ftacts"><span class="qacts-sel" id="ftacts-sel"></span><button type="button" data-lockok data-qlock id="ftlockbtn">提交并锁定</button><button type="button" data-lockok id="ftdel" class="danger">删除</button></span>
   </div>
   <div class="frec-bar">
     <label class="frec-field"><span>型号</span><input type="text" id="ftrec-sku" placeholder="全部"></label>
@@ -3833,74 +4032,63 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <p class="fthint" id="ftd-scope"></p>
     </section>
 
-    <section class="ftcard">
-      <h2>月度合格率</h2>
-      <div class="qc-bars" id="ftd-months"></div>
-    </section>
+    <div class="qgrid qgrid-21">
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="ftd-months"></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定构成</h3><p>不合格超标项</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-verdict"></div></div>
+</section>
+</div>
 
-    <section class="ftcard">
-      <h2>判定构成 <span class="fthint">不合格超标项</span></h2>
-      <div class="ftan-items" id="ftd-verdict"></div>
-    </section>
+<div class="qgrid qgrid-3">
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>峰值热释放率 PHRR 分布</h3><p>限值 ≤ 200 kW</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-phrr"></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>总热释放量 THR 分布</h3><p>限值 ≤ 15 MJ</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-thr"></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>燃烧时间分布</h3><p>取自「燃烧时间」的分钟数</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-burn"></div></div>
+</section>
+</div>
 
-    <section class="ftcard">
-      <h2>峰值热释放率 PHRR 分布 <span class="fthint">限值 ≤ 200 kW</span></h2>
-      <div class="ftan-items" id="ftd-phrr"></div>
-    </section>
-
-    <section class="ftcard">
-      <h2>总热释放量 THR 分布 <span class="fthint">限值 ≤ 15 MJ</span></h2>
-      <div class="ftan-items" id="ftd-thr"></div>
-    </section>
-
-    <section class="ftcard">
-      <h2>燃烧时间分布 <span class="fthint">取自「燃烧时间」的分钟数</span></h2>
-      <div class="ftan-items" id="ftd-burn"></div>
-    </section>
-
-    <section class="ftcard">
-      <h2>按产品类型</h2>
-      <div class="frec-wrap"><table class="frec-table" id="ftd-types"></table></div>
-    </section>
-
-    <section class="ftcard">
-      <h2>按型号 <span class="fthint">不合格最多的前 15 个</span></h2>
-      <div class="frec-wrap"><table class="frec-table" id="ftd-skus"></table></div>
-    </section>
+<div class="qgrid qgrid-2">
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按产品类型</h3><p></p></div></div>
+  <div class="qbox qbox-bare"><div class="frec-wrap"><table class="frec-table" id="ftd-types"></table></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不合格最多的前 15 个</p></div></div>
+  <div class="qbox qbox-bare"><div class="frec-wrap"><table class="frec-table" id="ftd-skus"></table></div></div>
+</section>
+</div>
   </div>
 </div>
 
-<div id="ftpicklist" hidden>
-  <div class="plbox" role="dialog" aria-label="选择记录">
-    <div class="plhead">
-      <span class="plt">记录</span>
-      <span class="pln" id="ftplcount"></span>
-      <button type="button" class="plx" id="ftpl-close" title="关闭">✕</button>
-    </div>
-    <div class="plbody" id="ftplbody"></div>
-  </div>
-</div>
 
 <input type="file" id="ftpick" accept="image/*" hidden>
 <div class="ftsheet" id="ftsheet"></div>
 </section>
 
 <section id="lab" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="lback" title="返回板块">← 板块</button>
-    <span class="brand">实验室</span>
-    <button type="button" id="lpickbtn" aria-haspopup="dialog" title="切换批次"><span id="lpicklabel">—</span><span class="caret">▾</span></button>
-    <button type="button" id="ldel" class="danger">删除</button>
+    <span class="qmark" title="实验室"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3h5.6M10.4 3v6.1L5.3 17.6A2 2 0 0 0 7 20.6h10a2 2 0 0 0 1.7-3l-5.1-8.5V3"/><path d="M7.7 14.4h8.6"/></svg><span class="brand">实验室</span></span>
+    <span class="segnav">
+      <button type="button" id="lsheetbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="ldashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="lstdbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg>标准表</button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="lsync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="lsheetbtn">记录表</button>
-      <button type="button" id="ldashbtn">数据分析</button>
-      <button type="button" id="lstdbtn">标准表</button>
-    </span>
-    <button type="button" id="llockbtn">提交并锁定</button>
   </span>
 </div>
 
@@ -4015,6 +4203,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <section class="lcard">
       <h2 class="dtitle">记录表 <span class="lhint" id="lrec-scope"></span>
         <button type="button" class="recnew" id="lnew">+ 新批次</button>
+    <span class="qacts" id="lacts"><span class="qacts-sel" id="lacts-sel"></span><button type="button" data-lockok data-qlock id="llockbtn">提交并锁定</button><button type="button" data-lockok id="ldel" class="danger">删除</button></span>
       </h2>
       <div class="lrecbar">
         <label class="lfield" style="flex:0 0 150px"><span>范围</span>
@@ -4070,50 +4259,41 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <p class="lnote" id="ld-scope"></p>
     </section>
 
-    <section class="lcard">
-      <h2>月度合格率 <span class="lhint">按支计 · 绿=合格 红=不合格</span></h2>
-      <div class="qc-bars" id="ld-months"></div>
-    </section>
+    <div class="qgrid qgrid-21">
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月 · 按支计，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="ld-months"></div></div>
+</section>
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不合格项分析</h3><p>同一支可能多项同时超差</p></div></div>
+  <div class="qbox"><div class="litems" id="ld-items"></div></div>
+</section>
+</div>
 
-    <section class="lcard">
-      <h2>不合格项分析 <span class="lhint">同一支可能多项同时超差</span></h2>
-      <div class="litems" id="ld-items"></div>
-    </section>
-
-    <section class="lcard">
-      <h2>按品号 <span class="lhint">偏移 = 实测均值相对公差带中心的偏离，±1.0 表示位于公差边界</span></h2>
-      <div class="lmt"><table class="lmodel" id="ld-models"></table></div>
-      <p class="lnote">回弹仅有下限、压缩仅有上限，不存在公差带中心，因此仅统计超差率。偏移长期偏向同一方向（如硬度持续大于 +1），表明工艺或标准存在系统性偏差，而非单批波动。</p>
-    </section>
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按品号</h3><p>偏移 = 实测均值相对公差带中心的偏离，±1.0 表示位于公差边界</p></div></div>
+  <div class="qbox qbox-bare"><div class="lmt"><table class="lmodel" id="ld-models"></table></div>
+      <p class="lnote">回弹仅有下限、压缩仅有上限，不存在公差带中心，因此仅统计超差率。偏移长期偏向同一方向（如硬度持续大于 +1），表明工艺或标准存在系统性偏差，而非单批波动。</p></div>
+</section>
   </div>
 </div>
 
-<div id="lpicklist" hidden>
-  <div class="plbox" role="dialog" aria-label="选择批次">
-    <div class="plhead">
-      <span class="plt">批次</span>
-      <span class="pln" id="lplcount"></span>
-      <button type="button" class="plx" id="lpl-close" title="关闭">✕</button>
-    </div>
-    <div class="plbody" id="lplbody"></div>
-  </div>
-</div>
 
 <div class="labsheet" id="lsheet"></div>
 </section>
 
 <section id="struct" hidden>
-<div class="bar">
+<div class="bar qbar">
   <span class="grp">
     <button type="button" id="stback" title="返回板块" hidden>← 板块</button>
-    <span class="brand">结构示意图</span>
+    <span class="qmark" title="结构示意图"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="10.2" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="15.4" width="17" height="4.6" rx="1.2"/></svg><span class="brand">结构示意图</span></span>
+    <span class="segnav">
+      <button type="button" id="strecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="stjobbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.5h-5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.8 3.8a1.9 1.9 0 0 1 2.7 2.7l-7.3 7.3-3.4.7.7-3.4z"/></svg>生成结构图<span class="stbadge" id="st-jobbadge" hidden></span></button>
+    </span>
   </span>
   <span class="grp">
     <button type="button" class="sync" id="stsync" hidden title="同步状态，点击立即同步"></button>
-    <span class="segnav">
-      <button type="button" id="strecbtn">记录表</button>
-      <button type="button" id="stjobbtn">生成结构图<span class="stbadge" id="st-jobbadge" hidden></span></button>
-    </span>
   </span>
 </div>
 <div id="strec">
@@ -4201,16 +4381,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <input type="file" id="filepick" accept="image/*" multiple hidden>
 <input type="file" id="campick" accept="image/*" capture="environment" hidden>
 <input type="file" id="histpick" accept=".xlsx,.json,application/json" hidden>
-<div id="picklist" hidden>
-  <div class="plbox" role="dialog" aria-label="Select report">
-    <div class="plhead">
-      <span class="plt">Reports</span>
-      <span class="pln" id="plcount"></span>
-      <button type="button" class="plx" id="pl-close" title="Close">✕</button>
-    </div>
-    <div class="plbody" id="plbody"></div>
-  </div>
-</div>
 
 <div id="lightbox" hidden>
   <div class="lbbar">
@@ -4982,9 +5152,8 @@ function save(){
   });
 }
 function relabel(){
-  const s=$("#picklabel");
+  const s=$("#facts-sel"); 
   if(s) s.textContent=pickLabel(R);
-  if($("#picklist") && !$("#picklist").hidden) renderPickList();
 }
 function missingText(){
   const need = ["po","itemNo","inspector","inspDate","desc","mattress","orderQty","inspQty","sizeL","sizeW","sizeH","nw","gw"];
@@ -5095,17 +5264,6 @@ function paintAll(){
 }
 const ofModule = (rows,id) => rows.filter(r=>(r.type||"fqc")===id)
                                   .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-let PICK_ROWS=[], PICK_OPEN={};
-
-const dayKey = ts => { const d=new Date(ts||Date.now()), p=n=>String(n).padStart(2,"0");
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); };
-const fqcDayKey = m => dayKey(parseDMY(m.inspDate) || m.updatedAt);
-const dayLabel = k => { const [y,m,d]=k.split("-"); return y+"/"+Number(m)+"/"+Number(d); };
-function pickTime(ms){
-  const d=new Date(ms||Date.now()), p=n=>String(n).padStart(2,"0");
-  return '<span class="pltime">'+p(d.getDate())+"/"+p(d.getMonth()+1)+" "+
-         p(d.getHours())+":"+p(d.getMinutes())+'</span>';
-}
 function pickLabel(r){
   const f=r.fields||r;
   if(r.type==="ipqc" || f.ws){
@@ -5118,67 +5276,9 @@ function pickLabel(r){
 }
 
 async function refreshList(){
-  PICK_ROWS=ofModule(await metaAll(),CURRENT);
-  if(!PICK_ROWS.some(r=>r.id===R.id)) PICK_ROWS.unshift(metaOf(R));
   relabel();
 }
 
-function renderPickList(){
-  const host=$("#plbody"); if(!host) return;
-  host.innerHTML="";
-  $("#plcount").textContent=PICK_ROWS.length;
-  if(!PICK_ROWS.length){ host.innerHTML='<div class="plempty">No reports yet.</div>'; return; }
-
-  const groups=new Map();
-  PICK_ROWS.forEach(r=>{
-    const k=fqcDayKey(r);
-    if(!groups.has(k)) groups.set(k,[]);
-    groups.get(k).push(r);
-  });
-  const keys=[...groups.keys()].sort().reverse();
-
-  keys.forEach((k,i)=>{
-    const rows=groups.get(k);
-    if(PICK_OPEN[k]===undefined) PICK_OPEN[k]= i===0 || rows.some(r=>r.id===R.id);
-    const open=PICK_OPEN[k];
-
-    const h=el("button","plday");
-    h.type="button";
-    h.innerHTML='<span class="plarrow">'+(open?"▾":"▸")+'</span>'+
-                '<span class="pldate">'+dayLabel(k)+'</span>'+
-                '<span class="pln">'+rows.length+'</span>';
-    h.addEventListener("click",()=>{ PICK_OPEN[k]=!open; renderPickList(); });
-    host.appendChild(h);
-    if(!open) return;
-
-    rows.forEach(r=>{
-      const b=el("button","plrow"+(r.id===R.id?" cur":""));
-      b.type="button";
-      b.innerHTML='<span class="plnm">'+esc(pickLabel(r))+'</span>'+pickTime(r.updatedAt);
-      b.addEventListener("click",async()=>{
-        closePick();
-        if(r.id!==R.id) await load(r.id);
-        frecShow(false);
-      });
-      host.appendChild(b);
-    });
-  });
-}
-function openPick(){
-  $("#picklist").hidden=false;
-  renderPickList();
-  placePick();
-  $("#pl-close").focus();
-}
-function placePick(){
-  const btn=$("#pickbtn"), box=$(".plbox",$("#picklist"));
-  if(!btn||!box) return;
-  const r=btn.getBoundingClientRect();
-  box.style.top=(r.bottom+6)+"px";
-  box.style.left=Math.max(8,Math.min(r.left, window.innerWidth-box.offsetWidth-8))+"px";
-}
-window.addEventListener("resize",()=>{ if(!$("#picklist").hidden) placePick(); });
-function closePick(){ $("#picklist").hidden=true; }
 async function load(id, skipPhotos){
   const r=await dbGet(id); if(!r) return;
   Object.keys(urls).forEach(k=>setURL(k,null));
@@ -5191,12 +5291,6 @@ async function load(id, skipPhotos){
   if(!skipPhotos) hydratePhotos(id);
 }
 
-$("#pickbtn").addEventListener("click",openPick);
-$("#pl-close").addEventListener("click",closePick);
-$("#picklist").addEventListener("click",e=>{ if(e.target.id==="picklist") closePick(); });
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape" && !$("#picklist").hidden){ e.preventDefault(); closePick(); }
-});
 $("#new").addEventListener("click",async()=>{
   Object.keys(urls).forEach(k=>setURL(k,null));
   R=blank(); paintAll(); await dbPut(R); await refreshList();
@@ -5408,6 +5502,12 @@ function wireBatchHover(sel){
 }
 wireBatchHover("#lrec-table");
 
+function qActsPlace(actsSel, isRec, isEntry, newSel, closeSel){
+  const a=$(actsSel); if(!a) return;
+  const close=$(closeSel), host=isEntry ? (close && close.parentNode) : ($(newSel) && $(newSel).parentNode);
+  if(host && a.parentNode!==host){ if(isEntry && close) host.insertBefore(a, close); else host.appendChild(a); }
+  a.dataset.v = isEntry ? "entry" : isRec ? "rec" : "other";
+}
 function fqcShow(view){
   if(view==="form" && isGhost(R)) return; 
   if(view==="form") REC_SEEN.fqc=true;
@@ -5417,6 +5517,7 @@ function fqcShow(view){
   $("#frecbtn").classList.toggle("cur", view==="rec");
   $("#fdashbtn").classList.toggle("cur", view==="dash");
   $("#lockbtn").hidden = view!=="form" || isViewer();
+  qActsPlace("#facts", view==="rec", view==="form", "#new", "#fe-close");
   backLevel("#back", view==="rec");
   if(view==="rec"){ rangeToday("#frec-date"); frecRender(); }
   if(view==="dash"){ fqcDashDefaultRange(); fqcDashRender(); }
@@ -5457,7 +5558,7 @@ async function frecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open" data-rpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#frecbtn").addEventListener("click",()=>frecShow($("#frec").hidden));
+$("#frecbtn").addEventListener("click",()=>fqcShow("rec"));
 $("#fe-close").addEventListener("click",()=>frecShow(true));
 ["#frec-itemNo","#frec-desc"].forEach(id=>$(id).addEventListener("input",frecRender));
 ["#frec-verdict","#frec-mattress"].forEach(id=>$(id).addEventListener("change",frecRender));
@@ -5544,15 +5645,9 @@ async function fqcDashRender(){
   $("#fd-scope").textContent = a.n
     ? tr("区间内")+" "+a.n+" "+tr("份已提交的报告，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
     : tr("该区间没有已提交锁定的记录。");
-  const maxN=Math.max(1,...a.months.map(m=>m.n));
-  $("#fd-months").innerHTML=a.months.map(m=>{
-    const j=m.n, w=m.n/maxN*100, okN=j-m.bad;
-    return '<div class="qc-bar"><span class="lab">'+m.ym.slice(2)+'</span>'+
-      '<span class="track" style="width:'+w.toFixed(1)+'%">'+
-        '<i class="ok" style="width:'+pct(okN,j||1)+'%"></i>'+
-        '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+okN+' / '+j+'　'+(j?pctS(okN,j)+"%":"—")+'</span></div>';
-  }).join("")||'<div class="frec-empty">没有数据。</div>';
+  const a12=await fqcDashAgg("t12",$("#fd-item").value,$("#fd-mattress").value);
+  qTrendDraw($("#fd-months"), q12(a12.months, dashAnchor("#fd-date"), m=>[m.n, m.bad]), "rate", tr("份"));
+  qMixDraw($("#fd-mix"), [["合格", a.n-a.badN, "ok"], ["不合格", a.badN, "no"]], tr("份"));
 
   const maxM=Math.max(1,...a.byMattress.map(x=>x.n));
   $("#fd-mattresses").innerHTML=a.byMattress.map(x=>{
@@ -5600,7 +5695,7 @@ async function fqcDashRender(){
           '<td class="num'+(rate!=null&&rate>5?" warn":"")+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td></tr>';
       }).join('')+'</tbody>';
 }
-$("#fdashbtn").addEventListener("click",()=>{ fqcShow($("#fdash").hidden?"dash":"form"); });
+$("#fdashbtn").addEventListener("click",()=>fqcShow("dash"));
 rangeWire("#fd-range","#fd-date",fqcDashRender);
 $("#fd-mattress").addEventListener("change",fqcDashRender);
 $("#fd-clear").addEventListener("click",()=>{
@@ -5639,7 +5734,7 @@ async function saveIqcMat(list){
     const old=await dbGet(IQC_MAT_ID);
     if(old) rec.syncedAt=old.syncedAt||0;
   }catch(e){}
-  try{ await dbPut(rec); IQC_MAT=list; iqcMatReindex(); scheduleSync(300); }
+  try{ await dbPut(rec); IQC_MAT=list; iqcMatReindex(); scheduleSync(300); imatCount(); if(!$("#imat").hidden) imatRender(); }
   catch(e){ toast(tr("物料基础资料保存失败")); }
 }
 function iqcMatFromXlsx(book){
@@ -6019,7 +6114,7 @@ function iqcSave(){
   },400);
 }
 function iqcRelabel(){
-  const lb=$("#ipicklabel"); if(lb) lb.textContent=iqcPickLabel(IR);
+  const sl=$("#iqacts-sel"); if(sl) sl.textContent=iqcPickLabel(IR); 
 }
 function iqcBuildItems(){
   const host=$("#iqitems"); host.innerHTML="";
@@ -6152,6 +6247,7 @@ async function enterIqc(recordId){
   document.title=tr("荣升家居 · 来料检验");
   iqcBuildItems();
   await loadIqcMat();
+  imatCount();
   await iqcFillCatFilter();
   try{
     if(recordId){ await iqcLoad(recordId); }
@@ -6187,65 +6283,12 @@ $("#idel").addEventListener("click",async()=>{
   if(!$("#irec").hidden) await irecRender();
   toast(tr("已删除"));
 });
-let IQC_OPEN={};
-function iqcDayKey(m){
-  const t=parseDMY(m.date);
-  const d=t||new Date(m.updatedAt||Date.now()), p=n=>String(n).padStart(2,"0");
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
-}
 function iqcPickLabel(m){
   const f=m.fields||m;
   const a=(f.itemNo||f.code||"").trim()||"未填品号";
   const b=(f.po||f.supplier||"").trim();
   return a+(b?" · "+b:"");
 }
-async function iqcRenderPick(){
-  const host=$("#iplbody");
-  let rows=[];
-  try{ rows=(await metaAll()).filter(m=>m.type==="iqc"); }catch(e){}
-  host.innerHTML="";
-  rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  $("#iplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="iqempty">暂无记录。</div>'; return; }
-  const groups=new Map();
-  rows.forEach(m=>{
-    const k=iqcDayKey(m);
-    if(!groups.has(k)) groups.set(k,[]);
-    groups.get(k).push(m);
-  });
-  const keys=[...groups.keys()].sort().reverse();
-  keys.forEach((k,i)=>{
-    const list=groups.get(k);
-    if(IQC_OPEN[k]===undefined) IQC_OPEN[k]= i===0 || list.some(r=>IR&&r.id===IR.id);
-    const open=IQC_OPEN[k];
-    const h=el("button","plday"); h.type="button";
-    h.innerHTML='<span class="plarrow">'+(open?"▾":"▸")+'</span>'+
-                '<span class="pldate">'+dayLabel(k)+'</span>'+
-                '<span class="pln">'+list.length+'</span>';
-    h.addEventListener("click",()=>{ IQC_OPEN[k]=!open; iqcRenderPick(); });
-    host.appendChild(h);
-    if(!open) return;
-    list.forEach(m=>{
-      const b=el("button","plrow"+(IR&&m.id===IR.id?" cur":"")); b.type="button";
-      b.innerHTML='<span class="plnm">'+esc(iqcPickLabel(m))+'</span>'+pickTime(m.updatedAt);
-      b.addEventListener("click",async()=>{
-        $("#ipicklist").hidden=true; await iqcLoad(m.id); irecShow(false);
-      });
-      host.appendChild(b);
-    });
-  });
-}
-function iqcPlacePick(){
-  const btn=$("#ipickbtn"), box=$(".plbox",$("#ipicklist"));
-  if(!btn||!box) return;
-  const r=btn.getBoundingClientRect();
-  box.style.top=(r.bottom+6)+"px";
-  box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-box.offsetWidth-8))+"px";
-}
-$("#ipickbtn").addEventListener("click",()=>{ $("#ipicklist").hidden=false; iqcRenderPick(); iqcPlacePick(); });
-$("#ipl-close").addEventListener("click",()=>{ $("#ipicklist").hidden=true; });
-$("#ipicklist").addEventListener("click",e=>{ if(e.target.id==="ipicklist") $("#ipicklist").hidden=true; });
-window.addEventListener("resize",()=>{ if(!$("#ipicklist").hidden) iqcPlacePick(); });
 
 $("#iq-date").addEventListener("change",e=>{ IR.fields.date=fromDateInput(e.target.value); iqcSave(); });
 [["iq-supplier","supplier"],["iq-container","container"],["iq-cat","cat"],["iq-name","name"],
@@ -6315,12 +6358,18 @@ function iqcShow(view){
   $("#iqcv").hidden = view!=="entry";
   $("#irec").hidden = view!=="rec";
   $("#idash").hidden = view!=="dash";
-  $("#irecbtn").classList.toggle("cur", view==="rec");
+  $("#imat").hidden = view!=="mat";
+  $("#imattab").classList.toggle("cur", view==="mat");
+  imatCount();
+  $("#irecbtn").classList.toggle("cur", view==="rec"||view==="entry"); 
   $("#idashbtn").classList.toggle("cur", view==="dash");
+  qActsPlace("#iqacts", view==="rec", view==="entry", "#inew", "#iqe-close");
   backLevel("#iback", view==="rec");
   $("#ilockbtn").hidden = view!=="entry" || isViewer(); 
   if(view==="rec"){ rangeToday("#irec-date"); iqcFillCatFilter(); irecRender(); }
-  if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender(); }
+  if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender();
+    requestAnimationFrame(()=>{ const c=$("#id-tmode .cur"); if(c){ c.classList.remove("cur"); c.classList.add("cur"); } }); }
+  if(view==="mat"){ iqcFillCatFilter(); imatRender(); }
 }
 function irecShow(open){ iqcShow(open?"rec":"entry"); }
 const irecHas=(v,q)=>!q||String(v||"").toLowerCase().includes(q);
@@ -6328,7 +6377,7 @@ async function iqcFillCatFilter(){
   const set=new Set(IQC_MAT.map(m=>m[1]).filter(Boolean));
   try{ (await metaAll()).forEach(m=>{ if(m.type==="iqc" && (m.cat||"").trim()) set.add(m.cat.trim()); }); }catch(e){}
   const cats=[...set].sort((a,b)=>a.localeCompare(b,"zh"));
-  ["#irec-cat","#id-cat"].forEach(id=>{
+  ["#irec-cat","#id-cat","#imat-cat"].forEach(id=>{
     const sel=$(id); if(!sel) return;
     const cur=sel.value;
     sel.innerHTML='<option value="">全部</option>'+cats.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
@@ -6351,7 +6400,7 @@ async function irecRender(){
   rows = rangeCap(rows,"#irec-range");
   rangeNote("#irec-scope","#irec-range","#irec-date",rows.length,total);
   $("#irec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="irec-empty" colspan="8">没有记录。</td></tr></tbody>'
+    ? '<tbody><tr><td class="irec-empty" colspan="10">没有记录。</td></tr></tbody>'
     : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>供应商</th><th>进料日期</th><th>检验员</th><th>判定</th><th>状态/操作</th></tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad=r.verdict==="reject", pend=!r.verdict;
@@ -6368,7 +6417,30 @@ async function irecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="irec-open" data-rpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#irecbtn").addEventListener("click",()=>irecShow($("#irec").hidden));
+const IQ_LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const IQ_GO_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const IMAT_CAP=500;
+function imatCount(){ const n=$("#imatn"); if(n) n.textContent=IQC_MAT.length?IQC_MAT.length.toLocaleString("en-US"):""; }
+function imatRender(){
+  const q=$("#imat-q").value.trim().toLowerCase(), cat=$("#imat-cat").value;
+  let rows=IQC_MAT;
+  if(cat) rows=rows.filter(m=>(m[1]||"")===cat);
+  if(q) rows=rows.filter(m=>[m[0],m[2],m[3]].some(v=>String(v||"").toLowerCase().includes(q)));
+  const total=rows.length, shown=rows.slice(0,IMAT_CAP);
+  $("#imat-scope").textContent = !IQC_MAT.length ? "" :
+    (q||cat ? tr("符合")+" "+total+" / "+tr("共")+" "+IQC_MAT.length+" "+tr("项") : tr("共")+" "+IQC_MAT.length+" "+tr("项"))+
+    (total>IMAT_CAP ? "，"+tr("显示前")+" "+IMAT_CAP+" "+tr("项，输入搜索可缩小范围") : "");
+  $("#imat-table").innerHTML = !IQC_MAT.length
+    ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("还没有导入物料资料。"))+(isAdmin()?esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
+    : !total ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("没有符合条件的物料。"))+'</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>物料名称</th><th>规格</th></tr></thead><tbody>'+
+      shown.map((m,i)=>'<tr><td class="seq">'+(i+1)+'</td><td class="imat-k">'+esc(m[0]||"")+'</td><td class="imat-ca">'+esc(m[1]||"—")+
+        '</td><td class="imat-nm">'+esc(m[2]||"—")+'</td><td class="imat-sp">'+esc(m[3]||"—")+'</td></tr>').join("")+'</tbody>';
+}
+$("#imattab").addEventListener("click",()=>iqcShow("mat"));
+$("#imat-q").addEventListener("input",imatRender);
+$("#imat-cat").addEventListener("change",imatRender);
+$("#irecbtn").addEventListener("click",()=>iqcShow("rec")); 
 $("#iqe-close").addEventListener("click",()=>irecShow(true));
 ["#irec-code","#irec-supplier"].forEach(id=>$(id).addEventListener("input",irecRender));
 ["#irec-verdict","#irec-cat"].forEach(id=>$(id).addEventListener("change",irecRender));
@@ -6421,7 +6493,7 @@ async function iqcDashAgg(){
     cs.n++; if(v==="reject") cs.bad++;
 
     const sk=m.po||"（未填供应商）";
-    let ss=out.bySupplier.get(sk); if(!ss) out.bySupplier.set(sk,ss={k:sk,n:0,bad:0});
+    let ss=out.bySupplier.get(sk); if(!ss) out.bySupplier.set(sk,ss={k:sk,n:0,bad:0,ng:new Map()});
     ss.n++; if(v==="reject") ss.bad++;
 
     IQC_ITEMS.forEach(it=>{
@@ -6430,6 +6502,7 @@ async function iqcDashAgg(){
       const ag=out.items.get(it.k);
       d2.rows.forEach(r=>{
         ag.n++; if(r.result==="reject") ag.bad++;
+        if(r.result==="reject") ss.ng.set(it.zh,(ss.ng.get(it.zh)||0)+1);
         const q=lnum(r.qty)||0;
         out.inspQty += q;
         if(r.result==="reject") out.badQty += q;
@@ -6439,9 +6512,113 @@ async function iqcDashAgg(){
   out.months=[...out.months.values()].sort((a,b)=>a.ym<b.ym?-1:1);
   out.items=[...out.items.values()].filter(i=>i.n);
   out.byCat=[...out.byCat.values()].sort((a,b)=>b.bad-a.bad || b.n-a.n);
-  out.bySupplier=[...out.bySupplier.values()].sort((a,b)=>b.bad-a.bad || b.n-a.n);
+  out.bySupplier=[...out.bySupplier.values()].sort((a,b)=>b.bad/b.n-a.bad/a.n || b.n-a.n);
   return out;
 }
+async function iqcDashMeta(){
+  const cat=$("#id-cat").value, supplier=$("#id-supplier").value.trim().toLowerCase();
+  let rows=(await metaAll()).filter(r=>r.type==="iqc" && r.locked);
+  if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
+  if(supplier) rows=rows.filter(r=>irecHas(r.po,supplier));
+  return rows;
+}
+function iqcTrendMonths(rows,to){
+  const end=to?new Date(to+"T00:00:00"):new Date();
+  const ms=[];
+  for(let i=11;i>=0;i--){ const d=new Date(end.getFullYear(),end.getMonth()-i,1); ms.push({ym:ymOf(d),d,judged:0,bad:0}); }
+  const by=new Map(ms.map(m=>[m.ym,m]));
+  rows.forEach(r=>{ if(!r.verdict) return; const d=parseDMY(r.date); if(!d) return;
+    const m=by.get(ymOf(d)); if(!m) return; m.judged++; if(r.verdict==="reject") m.bad++; });
+  return ms;
+}
+function iqcSmooth(P,yMin,yMax){
+  if(P.length<3) return "M"+P.map(p=>p[0]+","+p[1]).join("L");
+  const cy=v=>yMin==null?v:Math.max(yMin,Math.min(yMax,v));
+  let d="M"+P[0][0]+","+P[0][1];
+  for(let i=0;i<P.length-1;i++){
+    const p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6, cy(p1[1]+(p2[1]-p0[1])/6)], c2=[p2[0]-(p3[0]-p1[0])/6, cy(p2[1]-(p3[1]-p1[1])/6)];
+    d+="C"+c1[0].toFixed(1)+","+c1[1].toFixed(1)+" "+c2[0].toFixed(1)+","+c2[1].toFixed(1)+" "+p2[0]+","+p2[1];
+  }
+  return d;
+}
+let IQ_TMODE="rate"; 
+function qTrendDraw(host,ms,mode,unit,still){
+  if(!host) return;
+  const pnl=host.closest(".qpanel,.iqpanel"), tm=pnl && pnl.querySelector(".qtm .cur");
+  if(tm){ mode=tm.dataset.m;
+    tm.classList.remove("cur"); tm.classList.add("cur"); }
+  host._q={ms,mode,unit};
+  const rateMode=mode!=="n";
+  const pts=ms.map((m,i)=>({i,m,v:rateMode?(m.judged?(m.judged-m.bad)/m.judged*100:null):m.judged}));
+  const has=pts.filter(p=>p.v!=null);
+  if(!has.length || (!rateMode && !has.some(p=>p.v))){ host.innerHTML='<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>'; host.onpointermove=host.onpointerleave=null; return; }
+  const W=host.clientWidth||600, H=host.clientHeight||220, L=44, R=44, T=18, B=26;
+  let lo, hi;
+  if(rateMode){ const mn=Math.min(...has.map(p=>p.v)); lo=Math.max(0,Math.min(90,Math.floor((mn-2)/5)*5)); hi=100; }
+  else { lo=0; const mx=Math.max(...has.map(p=>p.v)); hi=Math.max(4,Math.ceil(mx/4)*4); }
+  const x=i=>L+i*(W-L-R)/(ms.length-1), y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  const narrow=W<520, fmt=v=>rateMode?(+v.toFixed(1))+"%":String(Math.round(v));
+  const mlab=m=>{ const mo=m.d.getMonth()+1; return LANG==="id" ? ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][mo-1] : (mo===1?String(m.d.getFullYear()).slice(2)+"年1月":mo+"月"); };
+  const gid="iqg"+(++Q_GRAD_N);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" class="qt-g0"/><stop offset="1" class="qt-g1"/></linearGradient></defs>';
+  [lo,(lo+hi)/2,hi].forEach(v=>{ s+='<line class="qt-gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="qt-ax" x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>'; });
+  ms.forEach((m,i)=>{ if(narrow && (ms.length-1-i)%2) return; s+='<text class="qt-ax" x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(mlab(m))+'</text>'; });
+  const segs=[]; let cur=[];
+  pts.forEach(p=>{ if(p.v==null){ if(cur.length) segs.push(cur); cur=[]; } else cur.push(p); });
+  if(cur.length) segs.push(cur);
+  segs.forEach(sg=>{
+    const P=sg.map(p=>[+x(p.i).toFixed(1),+y(p.v).toFixed(1)]);
+    if(sg.length>1){
+      const line=iqcSmooth(P,y(hi),y(lo));
+      s+='<path class="qt-ar" fill="url(#'+gid+')" d="'+line+'L'+P[P.length-1][0]+','+y(lo)+'L'+P[0][0]+','+y(lo)+'Z"/><path class="qt-ln" d="'+line+'"/>';
+    } else s+='<circle class="qt-dot" cx="'+P[0][0]+'" cy="'+P[0][1]+'" r="3"/>';
+  });
+  const e=has[has.length-1];
+  s+='<circle class="qt-end" cx="'+x(e.i)+'" cy="'+y(e.v)+'" r="4.5"/><text class="qt-endv" x="'+(x(e.i)+8)+'" y="'+(y(e.v)-9)+'">'+fmt(e.v)+'</text>';
+  s+='<line class="qt-cx" y1="'+T+'" y2="'+(H-B)+'" visibility="hidden"/><circle class="qt-cd" r="4" visibility="hidden"/></svg><div class="qt-tip" hidden></div>';
+  host.innerHTML=s;
+  if(!still){
+    const svg=host.querySelector("svg");
+    host.querySelectorAll(".qt-ln").forEach(pth=>{ try{ pth.style.setProperty("--qtlen", Math.ceil(pth.getTotalLength())); }catch(e){} });
+    if(svg) svg.classList.add("qt-anim");
+  }
+  const cx=host.querySelector(".qt-cx"), cd=host.querySelector(".qt-cd"), tp=host.querySelector(".qt-tip");
+  host.onpointermove=ev=>{
+    const r=host.getBoundingClientRect();
+    const i=Math.max(0,Math.min(ms.length-1,Math.round((ev.clientX-r.left-L)/((W-L-R)/(ms.length-1)))));
+    const p=pts[i], X=x(i);
+    cx.setAttribute("x1",X); cx.setAttribute("x2",X); cx.setAttribute("visibility","visible");
+    if(p.v!=null){ cd.setAttribute("cx",X); cd.setAttribute("cy",y(p.v)); cd.setAttribute("visibility","visible"); }
+    else cd.setAttribute("visibility","hidden");
+    tp.hidden=false; tp.style.left=Math.max(70,Math.min(W-70,X))+"px"; tp.style.top=(p.v!=null?y(p.v):T+20)+"px";
+    tp.innerHTML=esc(p.m.d.getFullYear()+"/"+(p.m.d.getMonth()+1))+'<br>'+(!p.m.judged ? esc(tr("没有已提交的批次"))
+      : '<b>'+pctS(p.m.judged-p.m.bad,p.m.judged)+'%</b> · '+p.m.judged+' '+esc(unit||tr("批"))+(p.m.bad?'，'+esc(tr("不合格"))+' '+p.m.bad:''));
+  };
+  host.onpointerleave=()=>{ cx.setAttribute("visibility","hidden"); cd.setAttribute("visibility","hidden"); tp.hidden=true; };
+}
+let Q_GRAD_N=0;
+function q12(months, anchor, get){
+  const end=anchor||new Date(), by=new Map((months||[]).map(m=>[m.ym,m])), out=[];
+  for(let i=11;i>=0;i--){
+    const d=new Date(end.getFullYear(), end.getMonth()-i, 1), m=by.get(ymOf(d)), jb=m?get(m):[0,0];
+    out.push({d, judged:jb[0]||0, bad:jb[1]||0});
+  }
+  return out;
+}
+function qMixDraw(host, items, unit){
+  if(!host) return;
+  const total=items.reduce((t,i)=>t+(i[1]||0),0);
+  host.innerHTML = !total ? '<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>' :
+    '<div class="qmix-big"><b>'+total.toLocaleString("en-US")+'</b>'+esc(unit||"")+'</div>'+
+    '<div class="qmix">'+items.filter(i=>i[1]).map(i=>'<i class="qmix-'+i[2]+'" style="flex:'+i[1]+'"></i>').join("")+'</div>'+
+    '<div class="qmix-leg">'+items.map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+'</span><b>'+(i[1]||0).toLocaleString("en-US")+'</b><em>'+pctS(i[1]||0,total)+'%</em></div>').join("")+'</div>';
+}
+function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
+const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
+addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>{ if(h._q && h.offsetWidth) qTrendDraw(h,h._q.ms,h._q.mode,h._q.unit,true); }); });
+let IQ_TREND=null;
 function iqcDashDefaultRange(){ rollMonthRange("#id-from","#id-to"); }
 const iqcRankTable=list=>!list.length
   ? '<tbody><tr><td class="irec-empty" colspan="4">没有数据。</td></tr></tbody>'
@@ -6452,10 +6629,13 @@ const iqcRankTable=list=>!list.length
     }).join('')+'</tbody>';
 const nfmt=n=>(Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>6?' long" style="--len:'+String(n).length:'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
+const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><span class="iqrow-n">'+esc(name)+'</span><span class="iqrow-v">'+right+'</span></div>'+
+  '<span class="iqrbar'+(tone?" "+tone:"")+'"><i style="width:'+Math.max(0,Math.min(100,w)).toFixed(1)+'%"></i></span>'+(sub?'<span class="iqrow-s">'+sub+'</span>':'')+'</div>';
 async function idashRender(){
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
   const judged=a.batches-a.pending;
+  const mrows=await iqcDashMeta(); 
   $("#id-kpis").innerHTML=
     iqcKpi(a.batches,"批次","")+
     iqcKpi(nfmt(a.inQty),"来料数量","")+
@@ -6467,27 +6647,38 @@ async function idashRender(){
   $("#id-scope").textContent = a.batches
     ? tr("区间内")+" "+a.batches+" "+tr("批已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
     : tr("该区间没有已提交锁定的记录。");
-  const iqMaxM=Math.max(1,...a.months.map(m=>m.judged));
-  $("#id-months").innerHTML=a.months.map(m=>{
-    const okN=m.judged-m.bad, w=m.judged/iqMaxM*100;
-    return '<div class="qc-bar"><span class="lab">'+m.ym.slice(2)+'</span>'+
-      '<span class="track" style="width:'+w.toFixed(1)+'%">'+
-        '<i class="ok" style="width:'+pct(okN,m.judged||1)+'%"></i>'+
-        '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+okN+' / '+m.judged+'　'+(m.judged?pctS(okN,m.judged)+"%":"—")+'</span></div>';
-  }).join("")||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
 
-  $("#id-items").innerHTML=a.items.map(i=>
-    '<div class="iqan-item"><span>'+esc(i.zh)+'</span>'+
-    '<span class="track"><span class="fill" style="width:'+(i.n?pct(i.bad,i.n):0)+'%"></span></span>'+
-    '<span class="num">'+i.bad+' / '+i.n+'　'+pctS(i.bad,i.n)+'%</span></div>').join("")
-    ||'<div class="iqan-empty">没有数据。</div>';
-  $("#id-cats").innerHTML='<thead><tr><th>类别</th><th>批次</th><th>不合格率</th><th>不合格数</th></tr></thead>'+
-    iqcRankTable(a.byCat);
-  $("#id-suppliers").innerHTML='<thead><tr><th>供应商</th><th>批次</th><th>不合格率</th><th>不合格数</th></tr></thead>'+
-    iqcRankTable(a.bySupplier);
+  IQ_TREND=iqcTrendMonths(mrows,$("#id-to").value);
+  iqcTrendDraw($("#id-months"),IQ_TREND);
+
+  const okN=a.batches-a.bad-a.pending;
+  const mix=[["合格",okN,"iqok"],["不合格",a.bad,"iqno"],["待检查",a.pending,"iqna"]];
+  $("#id-mix").innerHTML = !a.batches ? '<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>' :
+    '<div class="iqmix-big"><b>'+a.batches+'</b>'+esc(tr("批"))+'</div>'+
+    '<div class="iqmix">'+mix.filter(m=>m[1]).map(m=>'<i class="'+m[2]+'" style="flex:'+m[1]+'"></i>').join("")+'</div>'+
+    '<div class="iqmix-leg">'+mix.map(m=>'<div><span class="iqmix-d '+m[2]+'"></span><span class="iqmix-n">'+esc(tr(m[0]))+'</span><b>'+m[1]+'</b><em>'+pctS(m[1],a.batches)+'%</em></div>').join("")+'</div>';
+
+  const its=a.items.filter(i=>i.bad).sort((x,y)=>y.bad/y.n-x.bad/x.n);
+  $("#id-items").innerHTML=its.map(i=>iqRow(i.zh,'<b>'+pctS(i.bad,i.n)+'%</b><em>'+i.bad+' / '+i.n+'</em>',pct(i.bad,i.n),"iqno")).join("")
+    ||'<div class="iqan-empty">'+esc(tr(a.items.length?"没有不合格的检查项。":"没有数据。"))+'</div>';
+  $("#id-cats").innerHTML=a.byCat.slice().sort((x,y)=>y.n-x.n).map(c=>iqRow(c.k,'<b>'+c.n+'</b><em>'+pctS(c.n,a.batches)+'%</em>',pct(c.n,a.batches),"",
+      esc(tr("合格率"))+' '+pctS(c.n-c.bad,c.n)+'%')).join("")
+    ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
+  $("#id-suppliers").innerHTML=a.bySupplier.map(sp=>{
+      const ng=[...sp.ng.entries()].sort((x,y)=>y[1]-x[1]).slice(0,3).map(e=>e[0]).join("、");
+      return iqRow(sp.k,'<b>'+pctS(sp.n-sp.bad,sp.n)+'%</b><em>'+sp.n+' '+esc(tr("批"))+'</em>',pct(sp.n-sp.bad,sp.n),sp.bad?"iqwarn":"",
+        sp.bad ? esc(tr("不合格"))+' '+sp.bad+' '+esc(tr("批"))+(ng?' · '+esc(ng):'') : '');
+    }).join("")
+    ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
 }
-$("#idashbtn").addEventListener("click",()=>{ iqcShow($("#idash").hidden?"dash":"entry"); });
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".qtm button[data-m]"); if(!b || b.classList.contains("cur")) return;
+  b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("cur",x===b));
+  if(b.closest("#id-tmode")) IQ_TMODE=b.dataset.m;
+  const h=b.closest(".qpanel,.iqpanel"), host=h && h.querySelector(".qtrend");
+  if(host && host._q) qTrendDraw(host, host._q.ms, b.dataset.m, host._q.unit);
+});
+$("#idashbtn").addEventListener("click",()=>iqcShow("dash")); 
 ["#id-from","#id-to","#id-cat"].forEach(id=>$(id).addEventListener("change",idashRender));
 ["#id-from","#id-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]=true; }));
 $("#id-supplier").addEventListener("input",idashRender);
@@ -6511,7 +6702,7 @@ async function pmSave(list){
               fields:{}, mat:list, syncedAt:0, photoOps:{}, serverPhotos:{},
               caps:{}, flags:{}, fits:{}, photos:{} };
   try{ const old=await dbGet(PM_ID); if(old) rec.syncedAt=old.syncedAt||0; }catch(e){}
-  try{ await dbPut(rec); PMAT=list; pmReindex(); scheduleSync(300); }
+  try{ await dbPut(rec); PMAT=list; pmReindex(); scheduleSync(300); pmatCount(); if(!$("#ipmat").hidden) pmatRender(); }
   catch(e){ toast(tr("产品基础资料保存失败")); }
 }
 const PM_COLS={ "型号":"m","产品型号":"m","品号":"m","品名":"m","SKU":"m","型号SKU":"m",
@@ -6543,6 +6734,30 @@ const pmTypes = () => {
   PMAT.forEach(m=>{ const t=(m[2]||"").trim(); if(t && out.indexOf(t)<0) out.push(t); });
   return out;
 };
+const PMAT_CAP=500;
+function pmatCount(){ const n=$("#pmatn"); if(n) n.textContent=PMAT.length?PMAT.length.toLocaleString("en-US"):""; }
+function pmatRender(){
+  const sel=$("#ipmat-type"), cur=sel.value;
+  const types=[...new Set(PMAT.map(m=>m[2]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh"));
+  sel.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+types.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");
+  if(types.includes(cur)) sel.value=cur;
+  const q=$("#ipmat-q").value.trim().toLowerCase(), ty=sel.value;
+  let rows=PMAT;
+  if(ty) rows=rows.filter(m=>(m[2]||"")===ty);
+  if(q) rows=rows.filter(m=>[m[0],m[1]].some(v=>String(v||"").toLowerCase().includes(q)));
+  const total=rows.length, shown=rows.slice(0,PMAT_CAP);
+  $("#ipmat-scope").textContent = !PMAT.length ? "" :
+    (q||ty ? tr("符合")+" "+total+" / "+tr("共")+" "+PMAT.length+" "+tr("个型号") : tr("共")+" "+PMAT.length+" "+tr("个型号"))+
+    (total>PMAT_CAP ? "，"+tr("显示前")+" "+PMAT_CAP+" "+tr("项，输入搜索可缩小范围") : "");
+  $("#ipmat-table").innerHTML = !PMAT.length
+    ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("还没有导入产品资料。"))+(isAdmin()?esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
+    : !total ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("没有符合条件的型号。"))+'</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>型号</th><th>规格</th><th>类型</th></tr></thead><tbody>'+
+      shown.map((m,i)=>'<tr><td class="seq">'+(i+1)+'</td><td>'+esc(m[0]||"")+'</td><td>'+esc(m[1]||"—")+'</td><td>'+esc(m[2]||"—")+'</td></tr>').join("")+'</tbody>';
+}
+$("#pmattab").addEventListener("click",()=>ipqcShow("mat"));
+$("#ipmat-q").addEventListener("input",pmatRender);
+$("#ipmat-type").addEventListener("change",pmatRender);
 $("#pmatbtn").addEventListener("click",()=>{
   if(!confirm(tr("当前产品基础资料共")+" "+PMAT.length+" "+tr("个型号。")+"\n"+tr("重新导入 xlsx 覆盖？"))) return;
   $("#ipmatpick").click();
@@ -7226,7 +7441,7 @@ function ipqcPickLabel(m){
   return (d?d+" ":"")+tr(f.ws||"")+" · "+tProc(f.ws,f.proc);
 }
 function ipqcRelabel(){
-  const lb=$("#ppicklabel"); if(lb) lb.textContent=ipqcPickLabel(PR);
+  const lb=$("#pacts-sel"); if(lb) lb.textContent=ipqcPickLabel(PR);
 }
 
 function ipqcFillWsProc(){
@@ -7319,12 +7534,17 @@ function ipqcShow(view){
   $("#ipqcv").hidden = view!=="entry";
   $("#iprec").hidden = view!=="rec";
   $("#ipdash").hidden = view!=="dash";
+  $("#ipmat").hidden = view!=="mat";
+  $("#pmattab").classList.toggle("cur", view==="mat");
+  pmatCount();
   $("#precbtn").classList.toggle("cur", view==="rec");
   $("#pdashbtn").classList.toggle("cur", view==="dash");
   backLevel("#pback", view==="rec");
   $("#plockbtn").hidden = view!=="entry" || isViewer();
+  qActsPlace("#pacts", view==="rec", view==="entry", "#pnew", "#ipe-close");
   if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
+  if(view==="mat") pmatRender();
 }
 function ipqcNone(){
   PR=ghost(ipqcBlank());
@@ -7440,53 +7660,6 @@ $("#ip-defects").addEventListener("pmpick",e=>{
   if(m[1]) PR.ipqc.defects[i].spec=m[1];
   ipqcPaintDefects(); ipqcSave();
 });
-let IPQC_OPEN={};
-function ipqcDayKey(m){
-  const t=parseDMY(m.date);
-  const d=t||new Date(m.updatedAt||Date.now()), p=n=>String(n).padStart(2,"0");
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
-}
-async function ipqcRenderPick(){
-  const host=$("#pplbody");
-  let rows=[];
-  try{ rows=(await metaAll()).filter(m=>m.type==="ipqc"); }catch(e){}
-  host.innerHTML="";
-  rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  $("#pplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="ipempty">暂无记录。</div>'; return; }
-  const groups=new Map();
-  rows.forEach(m=>{ const k=ipqcDayKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
-  [...groups.keys()].sort().reverse().forEach((k,i)=>{
-    const list=groups.get(k);
-    if(IPQC_OPEN[k]===undefined) IPQC_OPEN[k]= i===0 || list.some(r=>PR&&r.id===PR.id);
-    const open=IPQC_OPEN[k];
-    const h=el("button","plday"); h.type="button";
-    h.innerHTML='<span class="plarrow">'+(open?"▾":"▸")+'</span><span class="pldate">'+dayLabel(k)+
-      '</span><span class="pln">'+list.length+'</span>';
-    h.addEventListener("click",()=>{ IPQC_OPEN[k]=!open; ipqcRenderPick(); });
-    host.appendChild(h);
-    if(!open) return;
-    list.forEach(m=>{
-      const b=el("button","plrow"+(PR&&m.id===PR.id?" cur":"")); b.type="button";
-      b.innerHTML='<span class="plnm">'+esc(tr(m.ws||"")+" · "+tProc(m.ws,m.proc))+'</span>'+pickTime(m.updatedAt);
-      b.addEventListener("click",async()=>{
-        $("#ppicklist").hidden=true; await ipqcLoad(m.id); ipqcShow("entry");
-      });
-      host.appendChild(b);
-    });
-  });
-}
-function ipqcPlacePick(){
-  const btn=$("#ppickbtn"), box=$(".plbox",$("#ppicklist"));
-  if(!btn||!box) return;
-  const r=btn.getBoundingClientRect();
-  box.style.top=(r.bottom+6)+"px";
-  box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-box.offsetWidth-8))+"px";
-}
-$("#ppickbtn").addEventListener("click",()=>{ $("#ppicklist").hidden=false; ipqcRenderPick(); ipqcPlacePick(); });
-$("#ppl-close").addEventListener("click",()=>{ $("#ppicklist").hidden=true; });
-$("#ppicklist").addEventListener("click",e=>{ if(e.target.id==="ppicklist") $("#ppicklist").hidden=true; });
-window.addEventListener("resize",()=>{ if(!$("#ppicklist").hidden) ipqcPlacePick(); });
 
 function ipqcFillFilters(){
   ["#iprec-shift","#ipd-shift"].forEach(id=>{
@@ -7548,7 +7721,7 @@ async function iprecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="iprec-open" data-iprpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#precbtn").addEventListener("click",()=>ipqcShow($("#iprec").hidden?"rec":"entry"));
+$("#precbtn").addEventListener("click",()=>ipqcShow("rec"));
 $("#ipe-close").addEventListener("click",()=>ipqcShow("rec"));
 ["#iprec-from","#iprec-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]=true; iprecRender(); }));
 ["#iprec-shift","#iprec-ws","#iprec-proc"].forEach(id=>$(id).addEventListener("change",iprecRender));
@@ -7624,8 +7797,8 @@ function rollMonthRange(fromSel, toSel, force){
 }
 function ipqcDashDefaultRange(){ rollMonthRange("#ipd-from","#ipd-to"); }
 function iprecDefaultRange(){ rollMonthRange("#iprec-from","#iprec-to"); }
-async function ipqcDashAgg(){
-  const from=$("#ipd-from").value, to=$("#ipd-to").value;
+async function ipqcDashAgg(fromO,toO){
+  const from=fromO||$("#ipd-from").value, to=toO||$("#ipd-to").value;
   const shift=$("#ipd-shift").value;
   const ws=$("#ipd-ws").value, proc=$("#ipd-proc").value;
   let rows=(await metaAll()).filter(r=>r.type==="ipqc" && r.locked);
@@ -7686,15 +7859,12 @@ async function ipdashRender(){
     ? tr("区间内")+" "+a.n+" "+tr("条已提交的记录，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
     : tr("该区间没有已提交锁定的记录。");
 
-  const maxQ=Math.max(1,...a.months.map(m=>m.qty));
-  $("#ipd-months").innerHTML=a.months.map(m=>{
-    const okN=m.qty-m.bad, w=m.qty/maxQ*100;
-    return '<div class="qc-bar"><span class="lab">'+m.ym.slice(2)+'</span>'+
-      '<span class="track" style="width:'+w.toFixed(1)+'%">'+
-        '<i class="ok" style="width:'+pct(okN,m.qty||1)+'%"></i>'+
-        '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+ipn(okN)+' / '+ipn(m.qty)+'　'+(m.qty?pctS(okN,m.qty)+"%":"—")+'</span></div>';
-  }).join("")||'<div class="iprec-empty">'+esc(tr("没有数据。"))+'</div>';
+  const ipEnd=parseDMY(fromDateInput($("#ipd-to").value))||new Date();
+  const ipFrom=new Date(ipEnd.getFullYear(), ipEnd.getMonth()-11, 1), ipTo=new Date(ipEnd.getFullYear(), ipEnd.getMonth()+1, 0);
+  const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const a12=await ipqcDashAgg(ymd(ipFrom), ymd(ipTo));
+  qTrendDraw($("#ipd-months"), q12(a12.months, ipEnd, m=>[m.qty, m.bad]), "rate", tr("件"));
+  qMixDraw($("#ipd-mix"), [["良品", Math.max(0,(a.qty||0)-(a.bad||0)), "ok"], ["不良", a.bad||0, "no"]], tr("件"));
 
   $("#ipd-procs").innerHTML = !a.byProc.length
     ? '<tbody><tr><td class="iprec-empty" colspan="5">没有数据。</td></tr></tbody>'
@@ -7722,7 +7892,7 @@ async function ipdashRender(){
       tm.map(([m,n])=>'<tr><td>'+esc(m)+'</td><td class="num">'+ipn(n)+'</td>'+
         '<td class="num">'+(a.bad?pctS(n,a.bad)+"%":"—")+'</td></tr>').join('')+'</tbody>';
 }
-$("#pdashbtn").addEventListener("click",()=>ipqcShow($("#ipdash").hidden?"dash":"entry"));
+$("#pdashbtn").addEventListener("click",()=>ipqcShow("dash"));
 ["#ipd-from","#ipd-to","#ipd-shift","#ipd-ws","#ipd-proc"].forEach(id=>$(id).addEventListener("change",ipdashRender));
 ["#ipd-from","#ipd-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]=true; }));
 $("#ipd-clear").addEventListener("click",()=>{
@@ -7868,7 +8038,7 @@ function oqcPickLabel(m){
   return (podi?podi+" · ":"")+cont;
 }
 function oqcRelabel(){
-  const lb=$("#opicklabel"); if(lb) lb.textContent=oqcPickLabel(OR);
+  const lb=$("#oacts-sel"); if(lb) lb.textContent=oqcPickLabel(OR);
 }
 
 function oqcPaintHead(){
@@ -7904,7 +8074,7 @@ function oqcPaintGoods(){
       ' value="'+esc(gs[gi][k]||"")+'"></td>';
   const s=oqcGSum(gs), plan=s.plan, act=s.act, bad=s.bad;
   $("#oq-goods").innerHTML = !gs.length
-    ? '<tbody><tr><td class="oqgempty">暂无货物明细，请点击工具栏「导入计划表」，或点击「＋ 增加一行」手动添加。</td></tr></tbody>'
+    ? '<tbody><tr><td class="oqgempty">暂无货物明细，请在记录表点击「导入计划表」，或点击「＋ 增加一行」手动添加。</td></tr></tbody>'
     : '<thead><tr><th>#</th>'+OQ_GCOLS.map(([,zh,w])=>'<th style="min-width:'+w+'px">'+esc(zh)+'</th>').join('')+
       '<th></th></tr></thead><tbody>'+
       gs.map((g,gi)=>'<tr'+(oqcMismatch(g)?' class="diff"':'')+'><td class="c">'+(gi+1)+'</td>'+
@@ -8026,6 +8196,7 @@ function oqcShow(view){
   $("#odashbtn").classList.toggle("cur", view==="dash");
   backLevel("#oback", view==="rec");
   $("#olockbtn").hidden = view!=="entry" || isViewer();
+  qActsPlace("#oacts", view==="rec", view==="entry", "#onew", "#oqe-close");
   if(view==="rec"){ rangeToday("#orec-date"); orecRender(); }
   if(view==="dash") oqdashRender();
   if(view==="entry" && OR && OR.id) oqcHydrate(OR.id);
@@ -8272,53 +8443,6 @@ $("#oq-photos").addEventListener("drop",e=>{
   oqcTakeFiles({target:{files, value:""}});
 });
 
-let OQ_OPEN={};
-function oqcDayKey(m){
-  const t=parseDMY(m.date);
-  const d=t||new Date(m.updatedAt||Date.now()), p=n=>String(n).padStart(2,"0");
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
-}
-async function oqcRenderPick(){
-  const host=$("#oplbody");
-  let rows=[];
-  try{ rows=(await metaAll()).filter(m=>m.type==="oqc"); }catch(e){}
-  host.innerHTML="";
-  rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  $("#oplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="oqempty">暂无记录。</div>'; return; }
-  const groups=new Map();
-  rows.forEach(m=>{ const k=oqcDayKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
-  [...groups.keys()].sort().reverse().forEach((k,i)=>{
-    const list=groups.get(k);
-    if(OQ_OPEN[k]===undefined) OQ_OPEN[k]= i===0 || list.some(r=>OR&&r.id===OR.id);
-    const open=OQ_OPEN[k];
-    const h=el("button","plday"); h.type="button";
-    h.innerHTML='<span class="plarrow">'+(open?"▾":"▸")+'</span><span class="pldate">'+dayLabel(k)+
-      '</span><span class="pln">'+list.length+'</span>';
-    h.addEventListener("click",()=>{ OQ_OPEN[k]=!open; oqcRenderPick(); });
-    host.appendChild(h);
-    if(!open) return;
-    list.forEach(m=>{
-      const b=el("button","plrow"+(OR&&m.id===OR.id?" cur":"")); b.type="button";
-      b.innerHTML='<span class="plnm">'+esc(oqcPickLabel(m))+'</span>'+pickTime(m.updatedAt);
-      b.addEventListener("click",async()=>{
-        $("#opicklist").hidden=true; await oqcLoad(m.id); oqcShow("entry");
-      });
-      host.appendChild(b);
-    });
-  });
-}
-function oqcPlacePick(){
-  const btn=$("#opickbtn"), box=$(".plbox",$("#opicklist"));
-  if(!btn||!box) return;
-  const r=btn.getBoundingClientRect();
-  box.style.top=(r.bottom+6)+"px";
-  box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-box.offsetWidth-8))+"px";
-}
-$("#opickbtn").addEventListener("click",()=>{ $("#opicklist").hidden=false; oqcRenderPick(); oqcPlacePick(); });
-$("#opl-close").addEventListener("click",()=>{ $("#opicklist").hidden=true; });
-$("#opicklist").addEventListener("click",e=>{ if(e.target.id==="opicklist") $("#opicklist").hidden=true; });
-window.addEventListener("resize",()=>{ if(!$("#opicklist").hidden) oqcPlacePick(); });
 
 const orecHas=(v,q)=>!q||String(v||"").toLowerCase().includes(q);
 async function orecRender(){
@@ -8352,7 +8476,7 @@ async function orecRender(){
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="orec-open" data-orpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
-$("#orecbtn").addEventListener("click",()=>oqcShow($("#orec").hidden?"rec":"entry"));
+$("#orecbtn").addEventListener("click",()=>oqcShow("rec"));
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));
 
 
@@ -8366,8 +8490,8 @@ function oqTypeOf(g){
   return "";
 }
 
-async function oqcDashAgg(){
-  const range=$("#oqd-range").value||"cur", type=$("#oqd-type").value;
+async function oqcDashAgg(rangeO){
+  const range=rangeO||$("#oqd-range").value||"cur", type=$("#oqd-type").value;
   let rows=(await metaAll()).filter(r=>r.type==="oqc" && r.locked);
   if(range!=="all"){
     const w=labRangeOf(range, dashAnchor("#oqd-date"));
@@ -8436,17 +8560,9 @@ async function oqdashRender(){
     ? tr("区间内")+" "+a.n+" "+tr("个已锁定的柜，实际数据在")+" "+fmtD(a.from)+" ~ "+fmtD(a.to)
     : tr("该区间没有已提交锁定的记录。");
 
-  const maxM=a.byMonth.reduce((x,m)=>Math.max(x,m.n),0)||1;
-  $("#oqd-months").innerHTML = a.byMonth.length
-    ? a.byMonth.map(m=>{
-        const j=m.pass+m.fail;
-        return '<div class="qc-bar"><span class="lab">'+esc(m.ym.slice(2))+'</span>'+
-          '<span class="track" style="width:'+(m.n/maxM*100).toFixed(1)+'%">'+
-            (j ? '<i class="ok" style="width:'+pct(m.pass,j)+'%"></i>'+
-                 '<i class="no" style="flex:1"></i>' : '')+'</span>'+
-          '<span class="num">'+m.pass+' / '+j+'　'+(j?pctS(m.pass,j)+"%":"—")+'</span></div>';
-      }).join("")
-    : '<div class="oqan-empty">'+esc(tr("没有数据。"))+'</div>';
+  const a12=await oqcDashAgg("t12");
+  qTrendDraw($("#oqd-months"), q12(a12.byMonth, dashAnchor("#oqd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("柜"));
+  qMixDraw($("#oqd-mix"), [["合格", a.ok, "ok"], ["不合格", a.no, "no"], ["未判定", Math.max(0,a.n-a.ok-a.no), "na"]], tr("柜"));
 
   const maxc=a.byCheck.length?a.byCheck[0][1]:1;
   const full=k=>{ const it=OQC_CHECKS.find(x=>x[0]===k); return it?tr(it[1]):k; };
@@ -8471,7 +8587,7 @@ async function oqdashRender(){
         '<td class="num">'+(a.qty?pctS(e.q,a.qty)+"%":"—")+'</td></tr>').join('')+'</tbody>';
 }
 
-$("#odashbtn").addEventListener("click",()=>oqcShow($("#oqdash").hidden?"dash":"entry"));
+$("#odashbtn").addEventListener("click",()=>oqcShow("dash"));
 rangeWire("#oqd-range","#oqd-date",oqdashRender);
 $("#oqd-type").addEventListener("change",oqdashRender);
 $("#oqd-clear").addEventListener("click",()=>{
@@ -8810,7 +8926,7 @@ function ftSave(){
 
 function ftRelabel(){
   if(!FT) return;
-  const lb=$("#ftpicklabel"); if(lb) lb.textContent=ftPickLabel(FT);
+  const lb=$("#ftacts-sel"); if(lb) lb.textContent=ftPickLabel(FT);
 }
 
 function ftPickLabel(r){
@@ -9192,6 +9308,7 @@ function ftShow(view){
   $("#ftdashbtn").classList.toggle("cur", view==="dash");
   backLevel("#ftback", view==="rec");
   $("#ftlockbtn").hidden = view!=="entry" || isViewer();
+  qActsPlace("#ftacts", view==="rec", view==="entry", "#ftnew", "#fte-close");
   if(view==="rec"){ ftrecDefaultRange(); ftrecRender(); }
   if(view==="dash"){ ftDashDefaultRange(); ftdashRender(); }
   if(view==="entry" && FT && FT.id) ftHydrate(FT.id);
@@ -9215,8 +9332,8 @@ const FT_THR_EDGES=[5,10,15],        FT_THR_LABELS=["≤ 5","5–10","10–15","
 const FT_BURN_EDGES=[5,10,20,30];
 const FT_BURN_LABELS=["≤ 5 min","5–10 min","10–20 min","20–30 min","> 30 min"];
 
-async function ftDashAgg(){
-  const r=labRangeOf($("#ftd-range").value, dashAnchor("#ftd-date"));
+async function ftDashAgg(rangeO){
+  const r=labRangeOf(rangeO||$("#ftd-range").value, dashAnchor("#ftd-date"));
   const pt=$("#ftd-prodtype").value;
   const sku=$("#ftd-sku").value.trim().toLowerCase();
   let rows=(await metaAll()).filter(x=>x.type==="cfr1633" && x.locked);
@@ -9318,15 +9435,8 @@ async function ftdashRender(){
     [a.pass,a.phrrOnly,a.thrOnly,a.bothOver,a.unrated],
     a.n, ["ok","over","over","over",""]);
 
-  const ftMaxM=Math.max(1,...a.months.map(m=>m.pass+m.fail));
-  $("#ftd-months").innerHTML=a.months.map(m=>{
-    const j=m.pass+m.fail, w=j/ftMaxM*100;
-    return '<div class="qc-bar"><span class="lab">'+m.ym.slice(2)+'</span>'+
-      '<span class="track" style="width:'+w.toFixed(1)+'%">'+
-        '<i class="ok" style="width:'+pct(m.pass,j||1)+'%"></i>'+
-        '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+m.pass+' / '+j+'　'+(j?pctS(m.pass,j)+"%":"—")+'</span></div>';
-  }).join("")||'<div class="frec-empty">'+esc(tr("没有数据。"))+'</div>';
+  const a12=await ftDashAgg("t12");
+  qTrendDraw($("#ftd-months"), q12(a12.months, dashAnchor("#ftd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
 
   bars("#ftd-phrr", FT_PHRR_LABELS, a.phrrBands, a.phrr.length, inLimit(FT_PHRR_LABELS.length));
   bars("#ftd-thr",  FT_THR_LABELS,  a.thrBands,  a.thr.length,  inLimit(FT_THR_LABELS.length));
@@ -9360,7 +9470,7 @@ async function ftdashRender(){
         '<td class="num'+(s.fail?" warn":"")+'">'+s.fail+'</td>'+
         '<td class="num">'+(s.n?pctS(s.n-s.fail,s.n)+"%":"—")+'</td></tr>').join('')+'</tbody>';
 }
-$("#ftdashbtn").addEventListener("click",()=>ftShow($("#ftdash").hidden?"dash":"entry"));
+$("#ftdashbtn").addEventListener("click",()=>ftShow("dash"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);
 $("#ftd-prodtype").addEventListener("change",ftdashRender);
 $("#ftd-sku").addEventListener("input",ftdashRender); 
@@ -9566,52 +9676,6 @@ $("#ftrec-clear").addEventListener("click",()=>{
 $("#ftrecbtn").addEventListener("click",()=>ftShow("rec"));
 $("#fte-close").addEventListener("click",()=>ftShow("rec"));
 
-let FT_PICK_OPEN={};
-function ftDayKey(m){
-  const t=parseDMY(m.testDate);
-  const dd=t||new Date(m.updatedAt||Date.now()), p=n=>String(n).padStart(2,"0");
-  return dd.getFullYear()+"-"+p(dd.getMonth()+1)+"-"+p(dd.getDate());
-}
-async function ftRenderPick(){
-  const host=$("#ftplbody");
-  let rows=[];
-  try{ rows=(await metaAll()).filter(m=>m.type==="cfr1633"); }catch(e){}
-  host.innerHTML="";
-  rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  $("#ftplcount").textContent=rows.length;
-  if(!rows.length){ host.innerHTML='<div class="frec-empty">暂无记录。</div>'; return; }
-  const groups=new Map();
-  rows.forEach(m=>{ const k=ftDayKey(m); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
-  [...groups.keys()].sort().reverse().forEach((k,i)=>{
-    const list=groups.get(k);
-    if(FT_PICK_OPEN[k]===undefined) FT_PICK_OPEN[k]= i===0 || list.some(r=>FT&&r.id===FT.id);
-    const open=FT_PICK_OPEN[k];
-    const h=el("button","plday"); h.type="button";
-    h.innerHTML='<span class="plarrow">'+(open?"▾":"▸")+'</span><span class="pldate">'+dayLabel(k)+
-      '</span><span class="pln">'+list.length+'</span>';
-    h.addEventListener("click",()=>{ FT_PICK_OPEN[k]=!open; ftRenderPick(); });
-    host.appendChild(h);
-    if(!open) return;
-    list.forEach(m=>{
-      const b=el("button","plrow"+(FT&&m.id===FT.id?" cur":"")); b.type="button";
-      b.innerHTML='<span class="plnm">'+esc(ftPickLabel(m))+'</span>'+pickTime(m.updatedAt);
-      b.addEventListener("click",async()=>{
-        $("#ftpicklist").hidden=true; await ftLoad(m.id,true); ftShow("entry"); 
-      });
-      host.appendChild(b);
-    });
-  });
-}
-function ftPlacePick(){
-  const btn=$("#ftpickbtn"), box=$(".plbox",$("#ftpicklist"));
-  if(!btn||!box) return;
-  const r=btn.getBoundingClientRect();
-  box.style.top=(r.bottom+6)+"px";
-  box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-box.offsetWidth-8))+"px";
-}
-$("#ftpickbtn").addEventListener("click",()=>{ $("#ftpicklist").hidden=false; ftRenderPick(); ftPlacePick(); });
-$("#ftpl-close").addEventListener("click",()=>{ $("#ftpicklist").hidden=true; });
-$("#ftpicklist").addEventListener("click",e=>{ if(e.target.id==="ftpicklist") $("#ftpicklist").hidden=true; });
 lockGate("#ftentryv", ()=>!!(FT && FT.locked));
 
 const ST_LANGS=["zh","id","en","ar"];
@@ -11131,7 +11195,7 @@ async function pullPushed(rows){
   try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }
   if(r && r.failed) scheduleSync(3000);
   await refreshPending();
-  if($("#pickbtn") && !$("#mod").hidden) relabel();
+  if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
 }
@@ -11201,7 +11265,13 @@ async function askBeat(){
   catch(e){ if(e && e.status===404) ASK.beat=null; }
   ASK.beatAt=Date.now(); askPaintStatus();
 }
-const askOnline = () => { const b=ASK.beat; return ASK.hubAgent===true || (!!(b && b.qa) && Date.now()-(b.at||0) < Math.max(3*(b.beatSec||120)*1000, 6*60e3)); };
+const ASK_PICKUP_MS=45e3;
+const askBeatFresh = () => { const b=ASK.beat; return !!(b && b.qa) && Date.now()-(b.at||0) < Math.max(3*(b.beatSec||120)*1000, 6*60e3); };
+const askStuck = t => !!t && t.st==="queued" && !askProg(t) && Date.now()-(t.at||Date.now()) > ASK_PICKUP_MS;
+const askOnline = () => {
+  if(!askBeatFresh() || ASK.hubAgent===false) return false;
+  return !(ASK.cur && askStuck(askLast(ASK.cur)));
+};
 function askPaintStatus(){
   const b=ASK.beat; let cls="", t="";
   if(!navigator.onLine){ cls="off"; t="未联网，无法提问"; }
@@ -11282,6 +11352,8 @@ const askProg = t => (ASK.prog && t && ASK.prog.tid===t.id) ? ASK.prog : null;
 const askLiveMd = s => { s=String(s||""); return ((s.match(/\*\*/g)||[]).length % 2) ? s.replace(/\*\*(?!.*\*\*)/s, "") : s; };
 function askWaitText(t){
   const p=askProg(t);
+  if(askStuck(t)) return tr("问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。");
+  if(t.st==="running" && !askBeatFresh()) return tr("问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。");
   if(t.st==="running" || p || askOnline()){
     const s=Math.max(0,Math.round((Date.now()-(t.t0||(p&&p.start)||t.at||Date.now()))/1000))+" "+tr("秒");
     if(p && p.stage==="mirror") return tr("正在更新数据…")+"（"+s+"）";
@@ -11517,6 +11589,7 @@ function askLiveUpdate(){
   const p=askProg(t), a=$("#aklivea"), w=live.querySelector(".ak-wt");
   if(p && p.text && a.dataset.len!==String(p.text.length)){ a.dataset.len=String(p.text.length); a.innerHTML=askMd(askLiveMd(p.text)); a.hidden=false; }
   if(w) w.textContent=askWaitText(t);
+  const on=askOnline(); if(on!==ASK.lastOn){ ASK.lastOn=on; askPaintStatus(); }
   if(atBottom) body.scrollTop=body.scrollHeight;
 }
 function askPollStart(now){
@@ -12692,7 +12765,7 @@ async function pullAll(override){
       else if(rec.type==="lab"){ labChanged=true; }
     }
     if(!$("#iqc").hidden){
-      if(rec.id===IQC_MAT_ID && Array.isArray(rec.mat)){ IQC_MAT=rec.mat; iqcMatReindex(); iqcFillCatFilter(); }
+      if(rec.id===IQC_MAT_ID && Array.isArray(rec.mat)){ IQC_MAT=rec.mat; iqcMatReindex(); iqcFillCatFilter(); imatCount(); if(!$("#imat").hidden) imatRender(); }
       else if(IR && IR.id===rowId){ await iqcLoad(rowId); }
       else if(rec.type==="iqc"){ iqcChanged=true; }
     }
@@ -12701,7 +12774,7 @@ async function pullAll(override){
       else if(rec.type==="oqc"){ oqcChanged=true; }
     }
     if(!$("#ipqc").hidden){
-      if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); }
+      if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); pmatCount(); if($("#ipmat") && !$("#ipmat").hidden) pmatRender(); }
       else if(PR && PR.id===rowId){ await ipqcLoad(rowId); }
       else if(rec.type==="ipqc"){ ipqcChanged=true; }
     }
@@ -12992,7 +13065,7 @@ async function runSync(){
   reportLost();
   reportClockSkew(); 
   await refreshPending();
-  if($("#pickbtn") && !$("#mod").hidden) relabel();
+  if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
 }
@@ -13131,7 +13204,6 @@ function fatIfdMaxOf(model){ const s=labStdOf(model); return (s&&s.fi!=null)?s.f
 
 let LAB_STD=[]; 
 let LR=null; 
-let LAB_ROWS=[]; 
 let LAB_DAY_SIG=""; 
 
 const lnum = v => {
@@ -13257,7 +13329,7 @@ function labSave(){
   },400);
 }
 function labRelabel(){
-  const lb=$("#lpicklabel"); if(lb) lb.textContent=labLabel(LR);
+  const lb=$("#lacts-sel"); if(lb) lb.textContent=labLabel(LR);
 }
 function labLabel(r){
   const f=r.fields||r;
@@ -13408,7 +13480,6 @@ async function labRefreshList(){
   let rows=[];
   try{ rows=(await metaAll()).filter(m=>m.type==="lab"); }catch(e){}
   rows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  LAB_ROWS=rows;
   const day=(LR&&LR.fields.testDate)||today();
   const dayT=String(day||"").trim();
   const recs=[];
@@ -13921,7 +13992,7 @@ const I18N_ID={
   "软硬度分布": "Sebaran Tingkat Kekerasan",
   "份未填软硬度": "laporan tanpa tingkat kekerasan",
   "份填写的数值不在 0~10 范围内，未计入": "laporan bukan angka 0~10, tidak dihitung",
-  "按支计 · 绿=合格 红=不合格": "Per sampel · hijau = OK, merah = NG",
+  "按支计": "Per sampel",
   "按检查项逐行统计，同一批次可能多项同时超差": "Dihitung per baris item; satu batch bisa NG di beberapa item sekaligus",
   "按类别": "Per Kategori",
   "接受": "Terima",
@@ -13933,7 +14004,7 @@ const I18N_ID={
   "不合格柜": "Kontainer Tidak Lolos",
   "占比": "Porsi",
   "仅列出已出现的项": "Hanya item yang pernah muncul",
-  "按柜计 · 绿=合格 红=不合格": "Per kontainer · hijau=lolos merah=tidak lolos",
+  "按柜计": "Per kontainer",
   "出货数量排名": "Peringkat Jumlah Kirim",
   "数量前 15 的 SKU": "15 SKU teratas menurut jumlah",
   "数量前 15 的型号": "15 model teratas menurut jumlah",
@@ -14180,7 +14251,7 @@ const I18N_ID={
   "还差": "Kurang",
   "暂无报告，请选择板块开始。": "Belum ada laporan. Pilih salah satu modul untuk mulai.",
   "暂无不良记录，请点击下方「＋ 记一条不良」添加。": "Belum ada NG yang dicatat. Klik 「＋ Catat 1 NG」 di bawah untuk mulai.",
-  "暂无货物明细，请点击工具栏「导入计划表」，或点击「＋ 增加一行」手动添加。": "Belum ada detail barang. Klik 「Impor Rencana Muat」 di toolbar, atau tambah manual dengan 「＋ Tambah Baris」.",
+  "暂无货物明细，请在记录表点击「导入计划表」，或点击「＋ 增加一行」手动添加。": "Belum ada detail barang. Klik 「Impor Rencana Muat」 di halaman Daftar Catatan, atau tambah manual dengan 「＋ Tambah Baris」.",
   "该区间没有数据。": "Tidak ada data pada periode ini.",
   "该区间没有数据。如旧记录保存在 Excel 中，请在「记录表」页使用「导入数据」导入。": "Tidak ada data pada periode ini. Kalau catatan lama masih di Excel, buka 「Daftar Catatan」 lalu pakai 「Impor Data」 untuk memasukkan seluruh tabel.",
   "进入 →": "Masuk →",
@@ -14470,6 +14541,42 @@ const I18N_ID={
   "色泽均匀；表面平整，鼓包、凹坑 ≤10mm；无棕梗杂物": "Warna merata; permukaan rata, gelembung atau cekungan ≤10mm; tanpa batang sabut atau kotoran",
   "不低于标准额定值": "Tidak di bawah nilai standar",
   "批次间无明显色差；无可见异物、脏污、明显气泡": "Tidak ada beda warna yang jelas antar batch; tanpa benda asing, kotoran, atau gelembung yang terlihat",
+  "物料资料": "Data Material",
+  "产品资料": "Data Produk",
+  "导入 Excel 表": "Impor Excel",
+  "搜索": "Cari",
+  "品号、名称、规格": "Kode, nama, spesifikasi",
+  "型号、规格": "Model, spesifikasi",
+  "符合": "Sesuai",
+  "显示前": "menampilkan",
+  "项，输入搜索可缩小范围": "item pertama, ketik kata kunci untuk mempersempit",
+  "还没有导入物料资料。": "Data material belum diimpor.",
+  "还没有导入产品资料。": "Data produk belum diimpor.",
+  "点右上角「导入 Excel 表」导入。": "Klik 「Impor Excel」 di kanan atas untuk mengimpor.",
+  "没有符合条件的物料。": "Tidak ada material yang sesuai.",
+  "没有符合条件的型号。": "Tidak ada model yang sesuai.",
+  "月度趋势": "Tren Bulanan",
+  "判定分布": "Distribusi Hasil",
+  "良品 / 不良": "Baik / Cacat",
+  "良品": "Baik",
+  "不良": "Cacat",
+  "近 12 个月，随筛选条件变化": "12 bulan terakhir, mengikuti filter",
+  "近 12 个月 · 按柜计，随筛选条件变化": "12 bulan terakhir · per kontainer, mengikuti filter",
+  "近 12 个月 · 按支计，随筛选条件变化": "12 bulan terakhir · per sampel, mengikuti filter",
+  "近 12 个月，随类别 / 供应商筛选变化": "12 bulan terakhir, mengikuti filter kategori / pemasok",
+  "区间内已提交的报告": "Laporan yang sudah diserahkan dalam periode ini",
+  "按检查数量计": "Berdasarkan jumlah yang diperiksa",
+  "区间内已锁定的柜": "Kontainer yang sudah dikunci dalam periode ini",
+  "区间内已提交的批次": "Batch yang sudah diserahkan dalam periode ini",
+  "不合格项": "Item Tidak Lolos",
+  "按检查项逐行统计，同一批次可能多项超差": "Dihitung per baris item pemeriksaan; satu batch bisa gagal di beberapa item",
+  "批次占比和合格率": "Porsi batch dan tingkat lolos",
+  "合格率从低到高排列": "Diurutkan dari tingkat lolos terendah",
+  "没有不合格的检查项。": "Tidak ada item pemeriksaan yang gagal.",
+  "没有已提交的批次": "Tidak ada batch yang diserahkan",
+  "件": "pcs",
+  "问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。": "Layanan tanya jawab tidak merespons (komputer layanan mungkin sedang tidur atau mati). Pertanyaan sudah disimpan dan akan dijawab otomatis setelah layanan kembali.",
+  "问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。": "Layanan tanya jawab terputus (komputer layanan mungkin sedang tidur atau mati). Pertanyaan akan dijawab ulang setelah layanan kembali."
 };
 function i18nPhotoBtns(){
   if(LANG!=="id") return;
@@ -14606,58 +14713,6 @@ $("#lvoverride").addEventListener("change",e=>{
 });
 $("#lwhy").addEventListener("input",e=>{ LR.lab.why=e.target.value; labSave(); });
 
-let LAB_OPEN={};
-function labDayKey(m){
-  const t=parseDMY(m.testDate);
-  const d=t||new Date(m.updatedAt||Date.now()), p=n=>String(n).padStart(2,"0");
-  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
-}
-function labRenderPick(){
-  const host=$("#lplbody"); host.innerHTML="";
-  $("#lplcount").textContent=LAB_ROWS.length;
-  if(!LAB_ROWS.length){ host.innerHTML='<div class="lempty">暂无记录。</div>'; return; }
-
-  const groups=new Map();
-  LAB_ROWS.forEach(m=>{
-    const k=labDayKey(m);
-    if(!groups.has(k)) groups.set(k,[]);
-    groups.get(k).push(m);
-  });
-  const keys=[...groups.keys()].sort().reverse();
-
-  keys.forEach((k,i)=>{
-    const rows=groups.get(k);
-    if(LAB_OPEN[k]===undefined) LAB_OPEN[k]= i===0 || rows.some(r=>LR&&r.id===LR.id);
-    const open=LAB_OPEN[k];
-    const h=el("button","plday"); h.type="button";
-    h.innerHTML='<span class="plarrow">'+(open?"▾":"▸")+'</span>'+
-                '<span class="pldate">'+dayLabel(k)+'</span>'+
-                '<span class="pln">'+rows.length+'</span>';
-    h.addEventListener("click",()=>{ LAB_OPEN[k]=!open; labRenderPick(); });
-    host.appendChild(h);
-    if(!open) return;
-    rows.sort((a,b)=>(a.po||"").localeCompare(b.po||"")); 
-    rows.forEach(m=>{
-      const b=el("button","plrow"+(LR&&m.id===LR.id?" cur":"")); b.type="button";
-      b.innerHTML='<span class="plnm">'+esc(labLabel(m))+'</span>'+pickTime(m.updatedAt);
-      b.addEventListener("click",async()=>{
-        $("#lpicklist").hidden=true; await labLoad(m.id); labShow("entry");
-      });
-      host.appendChild(b);
-    });
-  });
-}
-function labPlacePick(){
-  const btn=$("#lpickbtn"), box=$(".plbox",$("#lpicklist"));
-  if(!btn||!box) return;
-  const r=btn.getBoundingClientRect();
-  box.style.top=(r.bottom+6)+"px";
-  box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-box.offsetWidth-8))+"px";
-}
-$("#lpickbtn").addEventListener("click",()=>{ $("#lpicklist").hidden=false; labRenderPick(); labPlacePick(); });
-$("#lpl-close").addEventListener("click",()=>{ $("#lpicklist").hidden=true; });
-$("#lpicklist").addEventListener("click",e=>{ if(e.target.id==="lpicklist") $("#lpicklist").hidden=true; });
-window.addEventListener("resize",()=>{ if(!$("#lpicklist").hidden) labPlacePick(); });
 
 function labRenderStd(){
   const t=$("#lstdt");
@@ -14774,10 +14829,11 @@ function labShow(view){
   $(".lwrap",$("#lab")).hidden = (view!=="entry");
   backLevel("#lback", view==="sheet");
   $("#llockbtn").hidden = view!=="entry" || isViewer();
+  qActsPlace("#lacts", view==="sheet", view==="entry", "#lnew", "#le-close");
   window.scrollTo(0,0);
 }
 function labToggle(view,open){
-  return () => (LAB_VIEW===view ? labShow("entry") : open());
+  return () => { if(LAB_VIEW!==view) open(); };
 }
 
 async function labOpenSheet(){
@@ -14955,6 +15011,7 @@ function labRangeOf(v, anchor){
   if(v==="all") return {from:null,to:null,months:0};
   if(v==="day") return {from:new Date(y,m,dd), to:new Date(y,m,dd+1), months:0};
   if(v==="cur") return {from:new Date(y,m,1), to:new Date(y,m+1,1), months:0};
+  if(v==="t12") return {from:new Date(y,m-11,1), to:new Date(y,m+1,1), months:12};
   const k=+v||0;
   return { from:new Date(y,m-k,1), to:new Date(y,m,1), months:k }; 
 }
@@ -15075,15 +15132,8 @@ function labRenderDash(){
       +(model?"　"+tr("品号")+" "+model:"")
     : "该区间没有数据。如旧记录保存在 Excel 中，请在「记录表」页使用「导入数据」导入。";
 
-  const maxS=Math.max(1,...a.months.map(m=>m.samples));
-  $("#ld-months").innerHTML=a.months.map(m=>{
-    const j=m.pass+m.fail, w=m.samples/maxS*100;
-    return '<div class="qc-bar"><span class="lab">'+m.ym.slice(2)+'</span>'+
-      '<span class="track" style="width:'+w.toFixed(1)+'%">'+
-        '<i class="ok" style="width:'+pct(m.pass,j||1)+'%"></i>'+
-        '<i class="no" style="flex:1"></i></span>'+
-      '<span class="num">'+m.pass+' / '+j+'　'+(j?pctS(m.pass,j)+"%":"—")+'</span></div>';
-  }).join("")||'<div class="lempty">没有数据。</div>';
+  const a12=labAgg(recs,"t12",model);
+  qTrendDraw($("#ld-months"), q12(a12.months, dashAnchor("#ld-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("支"));
 
   $("#ld-items").innerHTML=a.items.map(i=>
     '<div class="litem"><span>'+esc(i.zh)+'</span>'+
