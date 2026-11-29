@@ -367,8 +367,9 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap .ak-ttl{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
 #askwrap .ak-ttl b{font-size:14.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
 #askwrap .ak-st{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3);min-height:15px}
-#askwrap .ak-st i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
+#askwrap .ak-st i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:none}
 #askwrap .ak-st.on i{background:var(--ok)}
+#askwrap .ak-st.hold i{background:var(--flag)}
 #askwrap .ak-st.off i{background:var(--ink-3)}
 #askwrap .ak-sep{width:1px;height:18px;background:var(--hairline);margin:0 4px;flex:none}
 #askwrap .ak-ib{border:0;background:transparent;color:var(--ink-2);width:32px;height:32px;border-radius:8px;
@@ -2380,9 +2381,7 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .stagent{font-size:12px;font-weight:500;color:var(--ink-3);margin-left:6px;white-space:nowrap}
 #struct .stagent::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
   background:var(--ink-3);margin-right:5px;vertical-align:1px}
-#struct .stagent.on{color:var(--ok)}
 #struct .stagent.on::before{background:var(--ok)}
-#struct .stagent.hold{color:var(--flag)}
 #struct .stagent.hold::before{background:var(--flag)}
 #struct .sthold{margin:-2px 0 10px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
 #struct .stwait{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
@@ -2689,12 +2688,13 @@ table.frec-table tbody tr.draft .lockdot,
     .bar.qbar .segnav button{white-space:nowrap}
     #iqc .iqbox{padding:10px}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
-      padding:10px 14px max(10px, calc(env(safe-area-inset-bottom) - 14px));background:var(--card);
+      padding:8px 22px max(8px, calc(env(safe-area-inset-bottom) - 20px));background:var(--card);
       border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{min-height:40px;font-size:14px;flex:none}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"]{justify-content:center}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{min-width:168px}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{min-height:38px;font-size:14px;flex:none;padding-left:18px;padding-right:18px}
     :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftentryv,#lsheetv){padding-bottom:84px}
     #lab > .lwrap{padding-bottom:84px}
     #iqc .iqgrid-21,#iqc .iqgrid-3{grid-template-columns:minmax(0,1fr)}
@@ -11344,10 +11344,21 @@ function askPaintStatus(){
   if(!navigator.onLine){ cls="off"; t="未联网，无法提问"; }
   else if(!ASK.beatAt) t="";
   else if(!b || !b.qa){ cls="off"; t="问答服务尚未安装"; }
-  else if(askOnline()){ cls="on"; t="问答服务在线"; }
+  else if(askOnline()){
+    const h=b.hold, id=LANG==="id";
+    if(h && (h.kind==="quota" || h.kind==="login")){
+      const rest=(b.qaModels||[]).filter(m=>!/claude|sonnet|opus|haiku/i.test(String(m.label||"")+" "+String(m.id||""))).map(m=>m.label||m.id);
+      cls="hold";
+      t=tr("问答服务暂停")+" · "+(h.kind==="quota"
+          ? (id ? "kuota Claude habis, lanjut "+stHM(h.until) : "Claude 额度已用完，"+stHM(h.until)+" 后继续")
+          : tr("Claude 登录已失效"))
+        +(rest.length ? (id ? "; "+rest.join(", ")+" tetap bisa dipakai" : "；"+rest.join("、")+" 仍可使用") : "");
+    } else { cls="on"; t="问答服务在线"; }
+  }
+  else if(askBeatFresh() && AGENT_HUB!==false && ASK.cur && askStuck(askLast(ASK.cur))){ cls="off"; t="问答服务没有响应"; }
   else { cls="off"; t="问答服务离线"; }
   $("#akst").className="ak-st"+(cls?" "+cls:"");
-  $("#aksttx").textContent=tr(t);
+  $("#aksttx").textContent=cls==="hold" ? t : tr(t);
   $("#akst").title = cls==="off" ? tr("问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。") : "";
   askPaintModels();
 }
@@ -14649,6 +14660,8 @@ const I18N_ID={
   "问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。": "Layanan tanya jawab terputus (komputer layanan mungkin sedang tidur atau mati). Pertanyaan akan dijawab ulang setelah layanan kembali.",
   "问答服务正在回答其他问题，请稍候": "Layanan tanya jawab sedang menjawab pertanyaan lain, mohon tunggu",
   "画图服务没有响应": "Layanan gambar tidak merespons",
+  "问答服务没有响应": "Layanan tanya jawab tidak merespons",
+  "问答服务暂停": "Layanan tanya jawab dijeda",
   "运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。": "Komputer layanan gambar mungkin sedang tidur atau mati. Tugas sudah disimpan dan akan dilanjutkan otomatis setelah layanan kembali."
 };
 function i18nPhotoBtns(){
