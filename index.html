@@ -945,8 +945,10 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
 .recmark{font-size:10.5px;color:var(--ink-3);display:inline-block;margin-left:6px;
   vertical-align:middle;white-space:nowrap}
 
-:root{ --recmaxh:calc(100vh - 215px); }
-@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 215px); } }
+:root{ --recmaxh:calc(100vh - 219px); }
+@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 219px); } }
+#lab{ --recmaxh:calc(100vh - 215px); }
+@supports (height:100dvh){ #lab{ --recmaxh:calc(100dvh - 215px); } }
 
 .recbtn{font:inherit;font-size:12.5px;line-height:1.25;padding:6px 10px;border-radius:4px;
   border:1px solid var(--rule-2);background:var(--paper);color:var(--ink-2);cursor:pointer}
@@ -6638,6 +6640,28 @@ function qMixDraw(host, items, unit){
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
 const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
 addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>{ if(h._q && h.offsetWidth) qTrendDraw(h,h._q.ms,h._q.mode,h._q.unit,true); }); });
+const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
+                 "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap"];
+const REC_GAP=4; 
+function recFit(){
+  const wide=innerWidth>760;
+  REC_WRAPS.forEach(sel=>{
+    const w=document.querySelector(sel); if(!w) return;
+    if(!wide){ if(w.style.maxHeight) w.style.maxHeight=""; return; }
+    if(!w.offsetParent) return;
+    const card=w.closest(".frec-card,.irec-card,.iprec-card,.orec-card,.lcard");
+    const r=w.getBoundingClientRect(), below=card ? Math.max(0, card.getBoundingClientRect().bottom - r.bottom) : 0;
+    const v=Math.max(300, Math.floor(innerHeight - (r.top + scrollY) - below - REC_GAP))+"px";
+    if(w.style.maxHeight!==v) w.style.maxHeight=v;
+  });
+}
+let REC_FIT_RAF=0;
+const recFitSoon=()=>{ if(REC_FIT_RAF) return; REC_FIT_RAF=requestAnimationFrame(()=>{ REC_FIT_RAF=0; recFit(); }); };
+addEventListener("resize",recFitSoon);
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(recFitSoon);
+  REC_WRAPS.forEach(sel=>{ const w=document.querySelector(sel); const c=w && w.closest(".frec-card,.irec-card,.iprec-card,.orec-card,.lcard"); if(c) ro.observe(c); });
+}
 let IQ_TREND=null;
 function iqcDashDefaultRange(){ rollMonthRange("#id-from","#id-to"); }
 const iqcRankTable=list=>!list.length
