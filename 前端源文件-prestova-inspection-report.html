@@ -3919,10 +3919,10 @@ table.frec-table tbody tr.draft .lockdot,
       border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    /* 录入页：按钮不再撑满整行（用户 2026-11-29：「整条的变窄居中」），按文字宽再加留白、放中间；
-       有删除时两个一起居中 */
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"]{justify-content:center}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{min-width:168px}
+    /* 录入页：按钮比整行窄一点、居中（用户 2026-11-29：「整条的变窄居中」；先做成 168px 被说「缩的太多了，
+       我说一点」）—— 两边各多留 22px，按钮照旧撑满中间；有删除时两个一起排在这段宽度里 */
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"]{padding-left:44px;padding-right:44px}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{min-height:38px;font-size:14px;flex:none;padding-left:18px;padding-right:18px}
     :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftentryv,#lsheetv){padding-bottom:84px}
     #lab > .lwrap{padding-bottom:84px}
