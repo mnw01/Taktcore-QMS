@@ -4391,6 +4391,14 @@ body.sn-on #home .hhead{display:none}
 @keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
 @keyframes hdPop{from{opacity:0}to{opacity:1}}
 @keyframes hdRise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+/* 不合格日历入场（用户 2026-11-30：「这里也能做流式吗」）：格子按周从左往右、略带斜向依次浮现，
+   右边分布条从左往右伸出来。延迟写在每格的 --d 上（renderHeat 算），只在进首页那一次画时加 .hh-anim，
+   点月份 / 同步刷新 / 拖窗口重画都不播；「减少动态效果」由全局规则关掉，直接是画完的样子 */
+#home .hhcard.hh-anim .hh-grid i{animation:hhIn .4s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
+#home .hhcard.hh-anim .hh-grid .m{animation:hdPop .3s ease-out var(--d,0ms) both}
+#home .hhcard.hh-anim .hh-mods .tk i{transform-origin:0 50%;animation:hhGrow .6s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
+@keyframes hhIn{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
+@keyframes hhGrow{from{transform:scaleX(0)}to{transform:none}}
 #home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
   border-radius:8px;box-shadow:0 4px 12px -2px rgba(0,0,0,.14);padding:7px 10px;
   font-size:12px;font-weight:500;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums;transform:translate(-50%,-100%)}
@@ -13804,6 +13812,7 @@ let HEAT_SEL=null;
 let HEAT_LAST_ROWS=null;
 const LAB_NG_CACHE=new Map();   /* id -> {u:updatedAt, bad:boolean} */
 let HEAT_SEQ=0;
+let HEAT_DREW=false;   /* 进首页时日历流式出现一次；showHome 清掉，见 .hh-anim */
 function reportDayOf(m){
   const s = m.type==="fqc" ? m.inspDate
           : (m.type==="lab" || m.type==="cfr1633") ? m.testDate
@@ -14013,15 +14022,17 @@ async function renderHeat(rows){
     if(next<0 || next>=3) colLab[0]={t:monName(start.getMonth()), ym:ymOf(start)};
   }
   let html="";
+  /* 入场动画的延迟：一列（一周）一档，同一列往下每行再晚半档，整片约 0.7 秒扫完 */
+  const step=Math.min(28, 700/HEAT_WEEKS), dl=(c,r)=>';--d:'+Math.round((c+r*.5)*step)+'ms';
   for(let c=0;c<HEAT_WEEKS;c++){
     const mon=new Date(start); mon.setDate(start.getDate()+c*7);
     const label=colLab[c]?colLab[c].t:"", labelYm=colLab[c]?colLab[c].ym:"";
     html+= label
-      ? '<span class="m'+(labelYm===mark||(selDay&&mark.startsWith(labelYm+"-"))?' on':'')+'" data-ym="'+labelYm+'" style="grid-row:1;grid-column:'+(c+2)+'">'+label+'</span>'
+      ? '<span class="m'+(labelYm===mark||(selDay&&mark.startsWith(labelYm+"-"))?' on':'')+'" data-ym="'+labelYm+'" style="grid-row:1;grid-column:'+(c+2)+dl(c,0)+'">'+label+'</span>'
       : '<span class="m" style="grid-row:1;grid-column:'+(c+2)+'"></span>';
     for(let r=0;r<7;r++){
       const d=new Date(mon); d.setDate(mon.getDate()+r);
-      const pos='grid-row:'+(r+2)+';grid-column:'+(c+2);
+      const pos='grid-row:'+(r+2)+';grid-column:'+(c+2)+dl(c,r);
       if(d>today){ html+='<i class="fut" style="'+pos+'"></i>'; continue; }
       const e=day.get(key(d)), ym=ymOf(d), dk=key(d);
       /* 悬停写清楚是哪几个板块出的问题 —— 「3 份不合格」不如「成品 2、装柜 1」能直接去查 */
@@ -14047,23 +14058,29 @@ async function renderHeat(rows){
             : ID ? "Sebaran "+monName(selMo)
                  : monName(selMo)+"分布";
   const maxM=Math.max(1,...MODULES.map(m=>gSel.get(m.id)||0));
-  const mods='<div class="hh-mods">'+MODULES.map(m=>{
+  const mods='<div class="hh-mods">'+MODULES.map((m,mi)=>{
     if(st && !st.has(m.id))
       return '<div class="hh-mod off" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
         '<span class="tk"></span><span class="n">'+esc(tr("未同步"))+'</span></div>';
     const ng=gSel.get(m.id)||0, all=aSel.get(m.id)||0;
     return '<div class="hh-mod"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
-      '<span class="tk"><i style="width:'+(ng/maxM*100).toFixed(1)+'%"></i></span>'+
+      '<span class="tk"><i style="width:'+(ng/maxM*100).toFixed(1)+'%;--d:'+(250+mi*60)+'ms"></i></span>'+
       '<span class="n">'+ng+' / '+all+'</span></div>';
   }).join("")+'<p class="hh-cap">'+esc(cap)+'</p></div>';
 
-  host.innerHTML=
+  const out=
     '<div class="hh-grid" style="--wk:'+HEAT_WEEKS+'">'+html+'</div>'+
     mods+
     '<div class="hh-foot">'+
       '<div class="hh-leg"><span class="t">'+esc(tr("少"))+'</span>'+
         '<i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i><span class="t">'+esc(tr("多"))+'</span></div>'+
     '</div>';
+  /* 进首页这一次播入场；紧跟着的同步刷新、60 秒轮询内容没变就不重建，免得把正在播的动画打断 */
+  const anim=!HEAT_DREW; HEAT_DREW=true;
+  if(!anim && host._hsig===out) return;
+  host._hsig=out;
+  host.innerHTML=out;
+  host.classList.toggle("hh-anim", anim);
 }
 let HEAT_RESIZE_T=0, HEAT_LAST_W=0;
 function heatWidthChanged(){
@@ -15118,6 +15135,7 @@ async function showHome(){
   try{ rows=await metaAll(); }
   catch(e){ toast(tr("无法使用本地存储（可能处于隐私模式），记录不会被保存")); }
   HEAT_SEL=null;   /* 每次进首页都从当月看起，见 HEAT_SEL 那条注释 */
+  HEAT_DREW=false;
   DASH_YM=null;    /* 看板同理 */
   renderCards(rows); renderRecent(rows); renderDash(rows).catch(e=>console.error("renderDash", e));
   if(SIDE_TO_CAL && SIDE_NG_DAY) HEAT_SEL=SIDE_NG_DAY;
