@@ -15792,16 +15792,25 @@ async function renderDash(rows){
   const prevTD={n:0,ng:0}, curTD={n:0,ng:0};
   /* 本月按天、按板块：daily[type][日] = {n, ng}，画卡片上的小折线 */
   const daily={};
+  /* 制程另攒检查数量 / 不良数量（qty / bad，件）：制程卡片的合格率按件算（见 modRate） */
+  const ipQ=m=>parseFloat(String(m.qty||"").replace(",","."))||0;
   pick.forEach(({m,d})=>{
     const t=m.type||"fqc", ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m), ym=ymOf(d);
+    const q = t==="ipqc" ? ipQ(m) : 0, bd = t==="ipqc" ? (+m.bad||0) : 0;
     if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; }
     if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; }
-    if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0}); dd.n++; if(ng) dd.ng++; }
+    if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0,qty:0,bad:0}); dd.n++; if(ng) dd.ng++; dd.qty+=q; dd.bad+=bd; }
     const a=agg[ym]; if(!a) return;
-    const b=a.by[t]||(a.by[t]={n:0,ng:0});
+    const b=a.by[t]||(a.by[t]={n:0,ng:0,qty:0,bad:0});
     a.n++; b.n++; if(ng){ a.ng++; b.ng++; }
+    b.qty+=q; b.bad+=bd;
   });
   const rate=x=>x&&x.n ? (x.n-x.ng)/x.n*100 : null;
+  /* 板块卡片的合格率。制程按**件**算 =（检查数量 − 不良数量）/ 检查数量，跟制程数据分析页
+     「合格率」同一个算法（用户 2026-11-30：不合格份数可以按超 5% 的记录数，合格率不能按
+     不合格份数 / 已提交份数算）。其余板块一份报告就是一个判定，仍按份。
+     首页顶上的「本月合格率」和近一年走势是各板块合在一起按份算的，没动。 */
+  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : rate(x);
   const monLab=d=> LANG==="id" ? ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][d.getMonth()] : (d.getMonth()+1)+"月";
   const f1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
 
@@ -15841,13 +15850,16 @@ async function renderDash(rows){
   /* 平滑曲线 + 流式（用户 2026-11-29：「卡片上的不改吗」，跟下面近一年曲线一样）：an = 这次播动画，
      线 0.15s 起 0.8s 匀速画完，各天的点按横坐标跟着淡入 */
   let spAn=false;
-  const sparkOf=dd=>{
+  const sparkOf=(dd,t)=>{
     const pts=[];
     for(let d=1; d<=daysIn; d++){ const a=dd[d]; if(!a||!a.n) continue;
-      const y=(a.n-a.ng)/a.n*100; pts.push([4+(d-1)*(132/Math.max(1,daysIn-1)), 34-y/100*28, d, a.n, a.ng]); }
+      const y=modRate(t,a); if(y==null) continue;
+      pts.push([4+(d-1)*(132/Math.max(1,daysIn-1)), 34-Math.max(0,Math.min(100,y))/100*28, d, a.n, a.ng, Math.round(y*10)/10,
+                ...(t==="ipqc" ? [a.qty, a.bad] : [])]); }
     const last=pts[pts.length-1];
-    /* data-sp：每个点 [x, y, 日, 已提交, 不合格]，悬停时找最近的那天（见 #hdmods 的 pointermove） */
-    return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),p[2],p[3],p[4]])))+'">'+
+    /* data-sp：每个点 [x, y, 日, 已提交, 不合格, 合格率(, 检查数量, 不良数量 —— 只有制程)]，
+       悬停时找最近的那天（见 #hdmods 的 pointermove） */
+    return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),...p.slice(2)])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
       (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
       pts.slice(0,-1).map(p=>'<circle'+spPop(p[0])+' cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
@@ -15856,7 +15868,7 @@ async function renderDash(rows){
     '</svg>';
   };
   const spPop=x=>spAn ? ' class="pop" style="animation-delay:'+(0.15+(x-4)/132*0.8).toFixed(2)+'s"' : '';
-  const spark=t=>sparkOf(daily[t]||{});
+  const spark=t=>sparkOf(daily[t]||{}, t);
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
       return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
@@ -15866,7 +15878,7 @@ async function renderDash(rows){
         '<span class="rate na">—</span>'+
         '<span class="cnt">'+esc(tr("近 7 天未进入"))+'</span>'+
       '</button>';
-    const b=cur.by[m.id], r=rate(b);
+    const b=cur.by[m.id], r=modRate(m.id,b);
     return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+"："+tr(m.desc))+'">'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
       '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
@@ -16033,9 +16045,11 @@ function spShow(svg, clientX){
   hot.setAttribute("cx",p[0]); hot.setAttribute("cy",p[1]); hot.setAttribute("visibility","visible");
   const tip=$("#hdsptip"); if(!tip) return;
   const day = LANG==="id" ? "Tgl "+p[2] : p[2]+"日";
-  const rate=(p[3]-p[4])/p[3]*100;
+  const rate = p[5]!=null ? p[5] : (p[3]-p[4])/p[3]*100;
+  /* 制程（点上带检查数量 / 不良数量）多一行件数 —— 合格率是按件算的 */
   tip.innerHTML='<b>'+esc(day)+' · '+esc(tr("合格率"))+' '+(Math.round(rate*10)/10).toFixed(1)+'%</b><br>'+
-    esc(tr("不合格"))+' '+p[4]+' / '+esc(tr("已提交"))+' '+p[3];
+    esc(tr("不合格"))+' '+p[4]+' / '+esc(tr("已提交"))+' '+p[3]+
+    (p.length>7 ? '<br>'+esc(tr("不良数量"))+' '+ipn(p[7])+' / '+esc(tr("检查数量"))+' '+ipn(p[6]) : '');
   tip.hidden=false;
   /* 点在屏幕上的位置：提示框在点的正上方，左右不出屏 */
   const sp=svg.createSVGPoint(); sp.x=p[0]; sp.y=p[1];

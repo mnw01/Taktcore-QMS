@@ -12408,16 +12408,20 @@ async function renderDash(rows){
   const dom=today.getDate(), upto = isNow ? dom-1 : selDays, pCut = isNow ? upto : 31;
   const prevTD={n:0,ng:0}, curTD={n:0,ng:0};
   const daily={};
+  const ipQ=m=>parseFloat(String(m.qty||"").replace(",","."))||0;
   pick.forEach(({m,d})=>{
     const t=m.type||"fqc", ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m), ym=ymOf(d);
+    const q = t==="ipqc" ? ipQ(m) : 0, bd = t==="ipqc" ? (+m.bad||0) : 0;
     if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; }
     if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; }
-    if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0}); dd.n++; if(ng) dd.ng++; }
+    if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0,qty:0,bad:0}); dd.n++; if(ng) dd.ng++; dd.qty+=q; dd.bad+=bd; }
     const a=agg[ym]; if(!a) return;
-    const b=a.by[t]||(a.by[t]={n:0,ng:0});
+    const b=a.by[t]||(a.by[t]={n:0,ng:0,qty:0,bad:0});
     a.n++; b.n++; if(ng){ a.ng++; b.ng++; }
+    b.qty+=q; b.bad+=bd;
   });
   const rate=x=>x&&x.n ? (x.n-x.ng)/x.n*100 : null;
+  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : rate(x);
   const monLab=d=> LANG==="id" ? ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][d.getMonth()] : (d.getMonth()+1)+"月";
   const f1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
 
@@ -12447,12 +12451,14 @@ async function renderDash(rows){
 
   const daysIn = isNow ? Math.max(2, dom) : selDays;
   let spAn=false;
-  const sparkOf=dd=>{
+  const sparkOf=(dd,t)=>{
     const pts=[];
     for(let d=1; d<=daysIn; d++){ const a=dd[d]; if(!a||!a.n) continue;
-      const y=(a.n-a.ng)/a.n*100; pts.push([4+(d-1)*(132/Math.max(1,daysIn-1)), 34-y/100*28, d, a.n, a.ng]); }
+      const y=modRate(t,a); if(y==null) continue;
+      pts.push([4+(d-1)*(132/Math.max(1,daysIn-1)), 34-Math.max(0,Math.min(100,y))/100*28, d, a.n, a.ng, Math.round(y*10)/10,
+                ...(t==="ipqc" ? [a.qty, a.bad] : [])]); }
     const last=pts[pts.length-1];
-    return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),p[2],p[3],p[4]])))+'">'+
+    return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),...p.slice(2)])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
       (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
       pts.slice(0,-1).map(p=>'<circle'+spPop(p[0])+' cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
@@ -12461,7 +12467,7 @@ async function renderDash(rows){
     '</svg>';
   };
   const spPop=x=>spAn ? ' class="pop" style="animation-delay:'+(0.15+(x-4)/132*0.8).toFixed(2)+'s"' : '';
-  const spark=t=>sparkOf(daily[t]||{});
+  const spark=t=>sparkOf(daily[t]||{}, t);
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
       return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
@@ -12471,7 +12477,7 @@ async function renderDash(rows){
         '<span class="rate na">—</span>'+
         '<span class="cnt">'+esc(tr("近 7 天未进入"))+'</span>'+
       '</button>';
-    const b=cur.by[m.id], r=rate(b);
+    const b=cur.by[m.id], r=modRate(m.id,b);
     return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+"："+tr(m.desc))+'">'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
       '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
@@ -12594,9 +12600,10 @@ function spShow(svg, clientX){
   hot.setAttribute("cx",p[0]); hot.setAttribute("cy",p[1]); hot.setAttribute("visibility","visible");
   const tip=$("#hdsptip"); if(!tip) return;
   const day = LANG==="id" ? "Tgl "+p[2] : p[2]+"日";
-  const rate=(p[3]-p[4])/p[3]*100;
+  const rate = p[5]!=null ? p[5] : (p[3]-p[4])/p[3]*100;
   tip.innerHTML='<b>'+esc(day)+' · '+esc(tr("合格率"))+' '+(Math.round(rate*10)/10).toFixed(1)+'%</b><br>'+
-    esc(tr("不合格"))+' '+p[4]+' / '+esc(tr("已提交"))+' '+p[3];
+    esc(tr("不合格"))+' '+p[4]+' / '+esc(tr("已提交"))+' '+p[3]+
+    (p.length>7 ? '<br>'+esc(tr("不良数量"))+' '+ipn(p[7])+' / '+esc(tr("检查数量"))+' '+ipn(p[6]) : '');
   tip.hidden=false;
   const sp=svg.createSVGPoint(); sp.x=p[0]; sp.y=p[1];
   const at=sp.matrixTransform(ctm);
