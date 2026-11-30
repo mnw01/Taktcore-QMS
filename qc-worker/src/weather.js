@@ -28,10 +28,15 @@ let CACHE = null, INFLIGHT = null;
 const LAST = { bmkg: null, om: null };
 const KEEP = { bmkg: 6 * 3600e3, om: 2 * 3600e3 };
 
-async function getJson(url) {
+async function getJson1(url) {
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error("http " + r.status);
   return r.json();
+}
+/* 失败隔 1.5 秒再试一次（2026-11-30 用户手机上那个节点拉 BMKG 失败、详情里没有 BMKG，同时别的节点正常） */
+async function getJson(url) {
+  try { return await getJson1(url); }
+  catch (e) { await new Promise(r => setTimeout(r, 1500)); return getJson1(url); }
 }
 
 /* METAR 天气现象 + 云量 → WMO 天气代码（页面 wxKind 认的那套） */
@@ -150,6 +155,10 @@ export async function apiWeather() {
       };
       const bm = v(b), oo = v(o);
       const body = combineWx(v(m), keep("bmkg", bm), keep("om", oo), t);
+      /* 这一轮哪家没拉到、为什么，附在回包里（页面不读，排查用：浏览器里直接打开 /api/wx 就看得到） */
+      const err = {};
+      [m, b, o].forEach((x, i) => { if (x.status !== "fulfilled") err[["metar", "bmkg", "om"][i]] = String(x.reason && (x.reason.cause && x.reason.cause.code || x.reason.message) || x.reason).slice(0, 80); });
+      if (body && Object.keys(err).length) body.err = err;
       /* 有哪家这一轮没拉到，2 分钟后再试，不等满 10 分钟 */
       if (body) CACHE = { at: t, body, ttl: v(m) && bm && oo ? TTL : 2 * 60e3 };
       return body;

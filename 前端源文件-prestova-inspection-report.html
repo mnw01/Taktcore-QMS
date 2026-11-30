@@ -15597,8 +15597,9 @@ async function wxFetch(force){
   /* 旧格式缓存（2026-11-20 之前存的，current 里没有降雨概率 / 紫外线）当过期，马上重取 */
   const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
   const now=Date.now();
-  /* 服务器那一轮有哪家没拉到（src.extra / hilo 为空 = 降雨概率、紫外线或今天最低最高缺着），3 分钟后就再问，不等 15 分钟 */
-  const part=cached && cached.src && (!cached.src.extra || !cached.src.hilo);
+  /* 服务器那一轮有哪家没拉到（没有 Open-Meteo = 缺降雨概率 / 紫外线；今天最低最高不是 BMKG = BMKG 没拉到），
+     3 分钟后就再问，不等 15 分钟（服务器那边也只缓存 2 分钟） */
+  const part=cached && cached.src && (!cached.src.extra || cached.src.hilo!=="bmkg");
   const fresh=cached && !oldShape && now-(cached.at||0) < (part ? 3*60*1000 : WX_TTL) &&
     /* 收到不久、但数据本身已经旧了：隔 2 分钟再试一次（不每分钟狂刷） */
     !(now-wxDataAt(cached) > WX_STALE && now-(cached.at||0) > 2*60*1000);

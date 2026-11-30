@@ -12256,7 +12256,7 @@ async function wxFetch(force){
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
   const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
   const now=Date.now();
-  const part=cached && cached.src && (!cached.src.extra || !cached.src.hilo);
+  const part=cached && cached.src && (!cached.src.extra || cached.src.hilo!=="bmkg");
   const fresh=cached && !oldShape && now-(cached.at||0) < (part ? 3*60*1000 : WX_TTL) &&
     !(now-wxDataAt(cached) > WX_STALE && now-(cached.at||0) > 2*60*1000);
   if(!force && fresh) return;
