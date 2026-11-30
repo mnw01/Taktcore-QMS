@@ -3022,6 +3022,8 @@ body.sn-on #home .hhead{display:none}
 #home .hhcard.hh-anim .hh-grid i{animation:hhIn .4s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
 #home .hhcard.hh-anim .hh-grid .m{animation:hdPop .3s ease-out var(--d,0ms) both}
 #home .hhcard.hh-anim .hh-mods .tk i{transform-origin:0 50%;animation:hhGrow .6s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
+#home .hhcard.hh-wait .hh-grid :is(i,.m){opacity:0}
+#home .hhcard.hh-wait .hh-mods .tk i{transform:scaleX(0)}
 @keyframes hhIn{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
 @keyframes hhGrow{from{transform:scaleX(0)}to{transform:none}}
 #home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
@@ -10848,7 +10850,7 @@ async function sideNgRefresh(rows){
   });
   sideSetNg(n, key(day), by);
 }
-async function renderHeat(rows){
+async function renderHeat(rows, opt){
   const host=$("#hheat"); if(!host) return;
   HEAT_LAST_ROWS=rows; HEAT_LAST_W=host.clientWidth;
   const HEAT_WEEKS=heatWeeks(host);
@@ -10957,11 +10959,13 @@ async function renderHeat(rows){
       '<div class="hh-leg"><span class="t">'+esc(tr("少"))+'</span>'+
         '<i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i><span class="t">'+esc(tr("多"))+'</span></div>'+
     '</div>';
-  const anim=!HEAT_DREW; HEAT_DREW=true;
-  if(!anim && host._hsig===out) return;
-  host._hsig=out;
+  const skel=!!(opt&&opt.skel), anim=!HEAT_DREW && !skel;
+  if(!skel) HEAT_DREW=true;
+  if(!anim && !skel && host._hsig===out) return;
+  host._hsig=skel?"":out;
   host.innerHTML=out;
   host.classList.toggle("hh-anim", anim);
+  host.classList.toggle("hh-wait", skel);
 }
 let HEAT_RESIZE_T=0, HEAT_LAST_W=0;
 function heatWidthChanged(){
@@ -15789,7 +15793,7 @@ applyRole();
     $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#mod").hidden=false;
     frecShow(true);
   }else{
-    renderCards([]); renderRecent([]); renderHeat([]);
+    renderCards([]); renderRecent([]); renderHeat([], {skel:true});
     $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true;
     $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#home").hidden=false;
   }
