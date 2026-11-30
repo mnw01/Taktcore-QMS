@@ -12412,20 +12412,27 @@ async function renderDash(rows){
   pick.forEach(({m,d})=>{
     const t=m.type||"fqc", ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m), ym=ymOf(d);
     const q = t==="ipqc" ? ipQ(m) : 0, bd = t==="ipqc" ? (+m.bad||0) : 0;
-    if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; }
-    if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; }
+    const iq=x=>{ if(t!=="ipqc") return; const y=x.iq||(x.iq={n:0,ng:0,qty:0,bad:0}); y.n++; if(ng) y.ng++; y.qty+=q; y.bad+=bd; };
+    if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; iq(prevTD); }
+    if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; iq(curTD); }
     if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0,qty:0,bad:0}); dd.n++; if(ng) dd.ng++; dd.qty+=q; dd.bad+=bd; }
     const a=agg[ym]; if(!a) return;
     const b=a.by[t]||(a.by[t]={n:0,ng:0,qty:0,bad:0});
     a.n++; b.n++; if(ng){ a.ng++; b.ng++; }
-    b.qty+=q; b.bad+=bd;
+    b.qty+=q; b.bad+=bd; iq(a);
   });
   const rate=x=>x&&x.n ? (x.n-x.ng)/x.n*100 : null;
-  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : rate(x);
+  const aRate=x=>{
+    if(!x||!x.n) return null;
+    const q=x.iq; if(!q||!q.n) return rate(x);
+    const ipNg = q.qty ? q.n*q.bad/q.qty : q.ng;
+    return (x.n-(x.ng-q.ng+ipNg))/x.n*100;
+  };
+  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : aRate(x);
   const monLab=d=> LANG==="id" ? ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][d.getMonth()] : (d.getMonth()+1)+"月";
   const f1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
 
-  const cur=agg[curYm], prev=prevTD, rc=rate(cur), rp=rate(prev), rcTD=rate(curTD);
+  const cur=agg[curYm], prev=prevTD, rc=aRate(cur), rp=aRate(prev), rcTD=aRate(curTD);
   const diff=(a,b,unit,goodUp)=>{
     if(upto<1) return esc(tr("次日起与上月对比"));
     if(a==null||b==null||!prev.n) return esc(tr(isNow?"上月同期无数据":"上月无数据"));
@@ -12489,8 +12496,9 @@ async function renderDash(rows){
   }).join("");
 
   const allDaily={};
-  Object.values(daily).forEach(dd=>Object.entries(dd).forEach(([d,a])=>{
-    const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng; }));
+  Object.entries(daily).forEach(([t,dd])=>Object.entries(dd).forEach(([d,a])=>{
+    const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng;
+    if(t==="ipqc") x.iq={n:a.n,ng:a.ng,qty:a.qty,bad:a.bad}; }));
   const cardsSig=kHtml+"|"+modsHtml()+"|"+sparkOf(allDaily);
   if(anim || cardsSig!==DASH_CARDS_SIG){
     spAn=anim;
@@ -12504,7 +12512,7 @@ async function renderDash(rows){
   }
 
   const tot=months.map(x=>agg[x.ym]);
-  const vals=tot.map(a=>rate(a));
+  const vals=tot.map(a=>aRate(a));
   const have=vals.filter(v=>v!=null);
   if(!have.length){ DASH_TREND_SIG=""; th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
   const W=Math.max(300, th.clientWidth-40), narrow=th.clientWidth<520, L=narrow?30:36, R=narrow?12:20;
@@ -12550,7 +12558,7 @@ async function renderDash(rows){
   const head = rNow==null ? tr("本月暂无已提交的报告")
     : tr("本月合格率")+' '+f1(rNow)+'%'+best;
   const range = have.length>1 ? tr("近一年")+' '+f1(vals[iMin])+'% – '+f1(vals[iMax])+'%' : '';
-  const tSig=[LANG,W,narrow,selIdx,isNow,months[0].ym,tot.map(a=>a.n+"/"+a.ng).join(",")].join("|");
+  const tSig=[LANG,W,narrow,selIdx,isNow,months[0].ym,tot.map(a=>a.n+"/"+a.ng).join(","),vals.map(f1).join(",")].join("|");
   if(!anim && tSig===DASH_TREND_SIG && th.querySelector("svg")) return;
   DASH_TREND_SIG=tSig;
   th.innerHTML=
@@ -15184,7 +15192,7 @@ function labAgg(recs,range,onlyModel){
   const r=labRangeOf(range, dashAnchor("#ld-date"));
   const cutoff=r.from?r.from.getTime():0;
   const upto  =r.to  ?r.to.getTime()  :Infinity;
-  const out={ batches:0, samples:0, pass:0, fail:0, unjudged:0, noStd:0,
+  const out={ batches:0, samples:0, pass:0, fail:0, unjudged:0, noStd:0, bPass:0, bFail:0,
               months:new Map(), items:new Map(), models:new Map(), from:null, to:null };
   LAB_ITEMS.forEach(it=>out.items.set(it.k,{k:it.k,zh:it.zh,n:0,bad:0}));
   out.items.set("fat",{k:"fat",zh:"疲劳测试",n:0,bad:0});
@@ -15206,7 +15214,7 @@ function labAgg(recs,range,onlyModel){
     let mo=out.months.get(ym);
     if(!mo) out.months.set(ym,mo={ym,samples:0,pass:0,fail:0,bPass:0,bFail:0});
     const bv=labVerdict(r);
-    if(bv==="合格") mo.bPass++; else if(bv==="不合格") mo.bFail++;
+    if(bv==="合格"){ mo.bPass++; out.bPass++; } else if(bv==="不合格"){ mo.bFail++; out.bFail++; }
     let md=out.models.get(model);
     if(!md){
       md={m:model,samples:0,pass:0,fail:0,hasStd:!!b,items:{}};
@@ -15286,11 +15294,12 @@ function labRenderDash(){
   const want=labRangeOf(range).months;
   const a=labAgg(recs,range,model);
   const judged=a.pass+a.fail;
+  const bJudged=a.bPass+a.bFail;
 
   $("#ld-kpis").innerHTML=
     kpi(a.batches,"批次","")+
     kpi(a.samples,"样本支数","")+
-    kpi(judged?pctS(a.pass,judged)+"%":"—","合格率",a.fail?"":"good")+
+    kpi(bJudged?pctS(a.bPass,bJudged)+"%":"—","合格率",a.bFail?"":"good")+
     kpi(a.fail,"不合格支数",a.fail?"bad":"")+
     kpi(a.unjudged,"未判定"+(a.noStd?"（含无标准）":""),"");
   $("#ld-scope").textContent = a.batches

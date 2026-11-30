@@ -15797,25 +15797,37 @@ async function renderDash(rows){
   pick.forEach(({m,d})=>{
     const t=m.type||"fqc", ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m), ym=ymOf(d);
     const q = t==="ipqc" ? ipQ(m) : 0, bd = t==="ipqc" ? (+m.bad||0) : 0;
-    if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; }
-    if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; }
+    /* 合计的那几个（本月合格率、较上月、近一年走势）也把制程的件数记下，见 aRate */
+    const iq=x=>{ if(t!=="ipqc") return; const y=x.iq||(x.iq={n:0,ng:0,qty:0,bad:0}); y.n++; if(ng) y.ng++; y.qty+=q; y.bad+=bd; };
+    if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; iq(prevTD); }
+    if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; iq(curTD); }
     if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0,qty:0,bad:0}); dd.n++; if(ng) dd.ng++; dd.qty+=q; dd.bad+=bd; }
     const a=agg[ym]; if(!a) return;
     const b=a.by[t]||(a.by[t]={n:0,ng:0,qty:0,bad:0});
     a.n++; b.n++; if(ng){ a.ng++; b.ng++; }
-    b.qty+=q; b.bad+=bd;
+    b.qty+=q; b.bad+=bd; iq(a);
   });
   const rate=x=>x&&x.n ? (x.n-x.ng)/x.n*100 : null;
   /* 板块卡片的合格率。制程按**件**算 =（检查数量 − 不良数量）/ 检查数量，跟制程数据分析页
      「合格率」同一个算法（用户 2026-11-30：不合格份数可以按超 5% 的记录数，合格率不能按
      不合格份数 / 已提交份数算）。其余板块一份报告就是一个判定，仍按份。
-     首页顶上的「本月合格率」和近一年走势是各板块合在一起按份算的，没动。 */
-  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : rate(x);
+     其余板块一份就是一个判定，仍按份（实验室按批，见 labNgOf）。 */
+  /* 各板块合计的合格率（顶上「本月合格率」、较上月同期、它的每日折线、近一年走势）：
+     仍按份加权，但制程那部分的「合格份数」= 制程份数 × 制程按件的合格率，不再按超 5% 的
+     记录数扣（用户 2026-11-30：制程卡片改了，合计也要跟着重算）。没有制程的跟 rate 一样。
+     「本月不合格 N 份」那张卡片照旧是记录份数。 */
+  const aRate=x=>{
+    if(!x||!x.n) return null;
+    const q=x.iq; if(!q||!q.n) return rate(x);
+    const ipNg = q.qty ? q.n*q.bad/q.qty : q.ng;
+    return (x.n-(x.ng-q.ng+ipNg))/x.n*100;
+  };
+  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : aRate(x);
   const monLab=d=> LANG==="id" ? ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][d.getMonth()] : (d.getMonth()+1)+"月";
   const f1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
 
   /* 1) 本月概况 */
-  const cur=agg[curYm], prev=prevTD, rc=rate(cur), rp=rate(prev), rcTD=rate(curTD);
+  const cur=agg[curYm], prev=prevTD, rc=aRate(cur), rp=aRate(prev), rcTD=aRate(curTD);
   /* goodUp：true 升是好事、false 降是好事、null 不分好坏（检验份数多少不是好坏） */
   const diff=(a,b,unit,goodUp)=>{
     if(upto<1) return esc(tr("次日起与上月对比"));
@@ -15893,8 +15905,9 @@ async function renderDash(rows){
      每天提交份数受排班和次日审核影响是锯齿，不合格份数多是 0~5，画出来没信息量）。
      daily 已经按 statTypes 筛过，检验员只含在同步的板块，跟卡片上的大数字同一个范围。 */
   const allDaily={};
-  Object.values(daily).forEach(dd=>Object.entries(dd).forEach(([d,a])=>{
-    const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng; }));
+  Object.entries(daily).forEach(([t,dd])=>Object.entries(dd).forEach(([d,a])=>{
+    const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng;
+    if(t==="ipqc") x.iq={n:a.n,ng:a.ng,qty:a.qty,bad:a.bad}; }));
   /* 卡片内容没变就不重建：进首页时小折线正在流式画，紧跟着的同步刷新会把它换掉；60 秒轮询也不用每次重建。
      卡片上的点击 / 悬停都是挂在 #hdkpis / #hdmods 上的委托，不受影响 */
   const cardsSig=kHtml+"|"+modsHtml()+"|"+sparkOf(allDaily);
@@ -15923,7 +15936,7 @@ async function renderDash(rows){
          系统开了「减少动态效果」就不播）。
      颜色：折线 --accent，合格档绿 #3f9d67、不合格档红 #c9483c（同数据分析页）。 */
   const tot=months.map(x=>agg[x.ym]);
-  const vals=tot.map(a=>rate(a));
+  const vals=tot.map(a=>aRate(a));
   const have=vals.filter(v=>v!=null);
   if(!have.length){ DASH_TREND_SIG=""; th.innerHTML='<div class="hd-empty">'+esc(tr("近一年暂无已提交的报告"))+'</div>'; return; }
   const W=Math.max(300, th.clientWidth-40), narrow=th.clientWidth<520, L=narrow?30:36, R=narrow?12:20;
@@ -15989,7 +16002,7 @@ async function renderDash(rows){
   const range = have.length>1 ? tr("近一年")+' '+f1(vals[iMin])+'% – '+f1(vals[iMax])+'%' : '';
   /* 数据没变就不重画这张图：进首页时曲线正在流式画，紧跟着的同步刷新（refreshHomeIfVisible）会把它
      整张换掉，动画就看不到了；60 秒轮询也不用每次重建一遍。悬停照旧用原来那张图上的监听 */
-  const tSig=[LANG,W,narrow,selIdx,isNow,months[0].ym,tot.map(a=>a.n+"/"+a.ng).join(",")].join("|");
+  const tSig=[LANG,W,narrow,selIdx,isNow,months[0].ym,tot.map(a=>a.n+"/"+a.ng).join(","),vals.map(f1).join(",")].join("|");
   if(!anim && tSig===DASH_TREND_SIG && th.querySelector("svg")) return;
   DASH_TREND_SIG=tSig;
   th.innerHTML=
@@ -19509,7 +19522,7 @@ function labAgg(recs,range,onlyModel){
   const r=labRangeOf(range, dashAnchor("#ld-date"));
   const cutoff=r.from?r.from.getTime():0;
   const upto  =r.to  ?r.to.getTime()  :Infinity;
-  const out={ batches:0, samples:0, pass:0, fail:0, unjudged:0, noStd:0,
+  const out={ batches:0, samples:0, pass:0, fail:0, unjudged:0, noStd:0, bPass:0, bFail:0,
               months:new Map(), items:new Map(), models:new Map(), from:null, to:null };
   LAB_ITEMS.forEach(it=>out.items.set(it.k,{k:it.k,zh:it.zh,n:0,bad:0}));
   out.items.set("fat",{k:"fat",zh:"疲劳测试",n:0,bad:0});
@@ -19535,7 +19548,7 @@ function labAgg(recs,range,onlyModel){
     /* 月度合格率按**批**算（用户 2026-11-30：「按批不能按支」）：批判定跟首页 / 不合格日历同一个
        labVerdict（含人工改判），未判定的批不进分母。上面的 pass / fail 仍是按支，KPI 用 */
     const bv=labVerdict(r);
-    if(bv==="合格") mo.bPass++; else if(bv==="不合格") mo.bFail++;
+    if(bv==="合格"){ mo.bPass++; out.bPass++; } else if(bv==="不合格"){ mo.bFail++; out.bFail++; }
     let md=out.models.get(model);
     if(!md){
       md={m:model,samples:0,pass:0,fail:0,hasStd:!!b,items:{}};
@@ -19631,11 +19644,13 @@ function labRenderDash(){
   const want=labRangeOf(range).months;
   const a=labAgg(recs,range,model);
   const judged=a.pass+a.fail;
+  /* KPI 的「合格率」按批（用户 2026-11-30）；样本支数、不合格支数和下面的分项分析仍按支 */
+  const bJudged=a.bPass+a.bFail;
 
   $("#ld-kpis").innerHTML=
     kpi(a.batches,"批次","")+
     kpi(a.samples,"样本支数","")+
-    kpi(judged?pctS(a.pass,judged)+"%":"—","合格率",a.fail?"":"good")+
+    kpi(bJudged?pctS(a.bPass,bJudged)+"%":"—","合格率",a.bFail?"":"good")+
     kpi(a.fail,"不合格支数",a.fail?"bad":"")+
     kpi(a.unjudged,"未判定"+(a.noStd?"（含无标准）":""),"");
   /* Say how much of the chosen window actually holds records. Picking 近6个月
