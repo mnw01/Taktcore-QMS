@@ -4134,6 +4134,14 @@ table.frec-table tbody tr.draft .lockdot,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
   body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
 }
+/* 顶栏到第一张卡片的间隙：电脑上 18 → 12px（用户 2026-11-30：「顶部菜单栏改矮后上面和表格间的间隙有点大」，
+   顶栏 58 → 52 之后显得空）。记录表 / 物料 / 产品资料的表格框按实际位置算高（recFit），自动多出这 6px；
+   数据分析、录入页、标准表整体上移。卡片之间的间距不变（上下外边距合并，取大的 18）。手机上本来就是 12 */
+@media screen and (min-width:761px){
+  #mod .frec-card,#cfr1633 .frec-card,#struct .frec-card,
+  #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
+  #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
+}
 /* 只在屏幕上：这条原来没包 @media screen，又带 !important，把打印段里
    html,body{background:#fff} 也压过去了 —— 打印开着 print-color-adjust:exact，
    方格纸就跟着印到了报告上（用户 2026-10-26，自 10-07 改版起）。 */
