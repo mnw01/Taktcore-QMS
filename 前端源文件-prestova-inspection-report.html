@@ -15131,6 +15131,9 @@ $("#ntclist").addEventListener("click",async e=>{
 });
 async function showHome(){
   DASH_DREW=false;   /* 进首页时曲线流式画一次（跟数据分析每次打开都画一样）；60 秒自动刷新不重播 */
+  /* 从别的板块切回来：日历里还是上次画好的样子，首页一露出来就整张可见，等带数据那次重画时
+     再从头播入场，左边几个月会闪一下（用户 2026-11-30）。先把格子藏起来（.hh-wait），由 renderHeat 播 */
+  { const hh=$("#hheat"); if(hh){ hh.classList.remove("hh-anim"); hh.classList.add("hh-wait"); } }
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
