@@ -2603,6 +2603,7 @@ table.frec-table tbody tr.draft .lockdot,
   .qtrend svg.qt-anim .qt-ar{opacity:0;animation:qtfade .6s .3s ease-out forwards}
   .qtrend svg.qt-anim .qt-end,.qtrend svg.qt-anim .qt-endv,.qtrend svg.qt-anim .qt-dot{opacity:0;animation:qtfade .3s .8s ease-out forwards}
   @keyframes qtdraw{to{stroke-dashoffset:0}}
+  .qtrend.qt-wait svg{visibility:hidden}
   @keyframes qtfade{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){ .qtrend svg.qt-anim *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} }
   @media (max-width:760px){ .qbox{padding:10px} .qtrend{height:210px} }
@@ -3024,6 +3025,7 @@ body.sn-on #home .hhead{display:none}
 #home .hhcard.hh-anim .hh-mods .tk i{transform-origin:0 50%;animation:hhGrow .6s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
 #home .hhcard.hh-wait .hh-grid :is(i,.m){opacity:0}
 #home .hhcard.hh-wait .hh-mods .tk i{transform:scaleX(0)}
+#home.hd-wait .spark,#home.hd-wait .hd-trend svg{visibility:hidden}
 @keyframes hhIn{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
 @keyframes hhGrow{from{transform:scaleX(0)}to{transform:none}}
 #home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
@@ -5661,6 +5663,7 @@ async function fqcDashAgg(range,item,mattress){
   return out;
 }
 async function fqcDashRender(){
+  qWait("#fd-months");
   rangeToday("#fd-date");
   FQC_DESCS=[...new Set((await metaAll()).filter(m=>m.type==="fqc" && m.locked)
     .map(m=>(m.desc||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh"));
@@ -6573,8 +6576,10 @@ function iqcSmooth(P,yMin,yMax){
   return d;
 }
 let IQ_TMODE="rate"; 
+function qWait(sel){ const h=$(sel); if(h && h.querySelector("svg")) h.classList.add("qt-wait"); }
 function qTrendDraw(host,ms,mode,unit,still){
   if(!host) return;
+  host.classList.remove("qt-wait");
   const pnl=host.closest(".qpanel,.iqpanel"), tm=pnl && pnl.querySelector(".qtm .cur");
   if(tm){ mode=tm.dataset.m;
     tm.classList.remove("cur"); tm.classList.add("cur"); }
@@ -6691,6 +6696,7 @@ const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(Str
 const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><span class="iqrow-n">'+esc(name)+'</span><span class="iqrow-v">'+right+'</span></div>'+
   '<span class="iqrbar'+(tone?" "+tone:"")+'"><i style="width:'+Math.max(0,Math.min(100,w)).toFixed(1)+'%"></i></span>'+(sub?'<span class="iqrow-s">'+sub+'</span>':'')+'</div>';
 async function idashRender(){
+  qWait("#id-months");
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
   const judged=a.batches-a.pending;
@@ -7905,6 +7911,7 @@ async function ipqcDashAgg(fromO,toO){
   return out;
 }
 async function ipdashRender(){
+  qWait("#ipd-months");
   $("#ipd-kpis").innerHTML='<div class="ipan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await ipqcDashAgg();
   const kpi=(n,t,c)=>'<div class="ipan-kpi'+(c?" "+c:"")+'"><div class="n">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
@@ -8605,6 +8612,7 @@ async function oqcDashAgg(rangeO){
 }
 
 async function oqdashRender(){
+  qWait("#oqd-months");
   rangeToday("#oqd-date");
   $("#oqd-kpis").innerHTML='<div class="oqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await oqcDashAgg();
@@ -9460,6 +9468,7 @@ const ftMax = a => a.length ? Math.max(...a) : null;
 const ftNum = v => v==null ? "—" : nfmt(v);
 
 async function ftdashRender(){
+  qWait("#ftd-months");
   rangeToday("#ftd-date");
   $("#ftd-kpis").innerHTML='<div class="ftan-kpi"><div class="n">…</div><div class="t">'+esc(tr("读取中"))+'</div></div>';
   const a=await ftDashAgg();
@@ -11879,6 +11888,7 @@ $("#ntclist").addEventListener("click",async e=>{
 async function showHome(){
   DASH_DREW=false; 
   { const hh=$("#hheat"); if(hh){ hh.classList.remove("hh-anim"); hh.classList.add("hh-wait"); } }
+  $("#home").classList.add("hd-wait");
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
@@ -12422,6 +12432,7 @@ async function renderDash(rows){
   if(seq!==DASH_SEQ) return;
   const anim = !DASH_DREW;
   DASH_DREW=true;
+  $("#home").classList.remove("hd-wait");
   const agg={}; months.forEach(x=>{ agg[x.ym]={n:0,ng:0,by:{}}; });
   const dom=today.getDate(), upto = isNow ? dom-1 : selDays, pCut = isNow ? upto : 31;
   const prevTD={n:0,ng:0}, curTD={n:0,ng:0};
@@ -15287,6 +15298,7 @@ const pctS = (a,b) => pct(a,b).toFixed(1);
 let LAB_DASH_SEQ=0;
 async function labDashLoad(){
   const seq=++LAB_DASH_SEQ;
+  qWait("#ld-months");
   rangeToday("#ld-date"); 
   if(!LAB_CACHE) $("#ld-kpis").innerHTML='<div class="lkpi"><div class="n">…</div><div class="t">读取中</div></div>';
   let metas=[]; try{ metas=(await metaAll()).filter(m=>m.type==="lab" && m.locked); }catch(e){}

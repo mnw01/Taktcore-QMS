@@ -3820,6 +3820,8 @@ table.frec-table tbody tr.draft .lockdot,
   .qtrend svg.qt-anim .qt-ar{opacity:0;animation:qtfade .6s .3s ease-out forwards}
   .qtrend svg.qt-anim .qt-end,.qtrend svg.qt-anim .qt-endv,.qtrend svg.qt-anim .qt-dot{opacity:0;animation:qtfade .3s .8s ease-out forwards}
   @keyframes qtdraw{to{stroke-dashoffset:0}}
+  /* 切回数据分析、改筛选时：上次那张先藏着，带数据那次画上来才露出（见 qWait） */
+  .qtrend.qt-wait svg{visibility:hidden}
   @keyframes qtfade{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){ .qtrend svg.qt-anim *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} }
   @media (max-width:760px){ .qbox{padding:10px} .qtrend{height:210px} }
@@ -4399,6 +4401,7 @@ body.sn-on #home .hhead{display:none}
 #home .hhcard.hh-anim .hh-mods .tk i{transform-origin:0 50%;animation:hhGrow .6s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
 #home .hhcard.hh-wait .hh-grid :is(i,.m){opacity:0}
 #home .hhcard.hh-wait .hh-mods .tk i{transform:scaleX(0)}
+#home.hd-wait .spark,#home.hd-wait .hd-trend svg{visibility:hidden}
 @keyframes hhIn{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
 @keyframes hhGrow{from{transform:scaleX(0)}to{transform:none}}
 #home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
@@ -7583,6 +7586,7 @@ async function fqcDashAgg(range,item,mattress){
   return out;
 }
 async function fqcDashRender(){
+  qWait("#fd-months");
   rangeToday("#fd-date");
   /* 候选来自**已有记录里出现过的品名**，不是整份产品基础资料 —— 基础资料里
      一千多个型号，绝大多数根本没做过成品检验，摆进筛选框只会添乱。 */
@@ -8689,8 +8693,12 @@ function iqcSmooth(P,yMin,yMax){
 let IQ_TMODE="rate";   /* rate = 月度合格率；n = 每月批次 */
 /* 月度趋势折线（2026-11-29 来料检验先做，随后六个板块共用）。ms = [{d:当月1号, judged, bad}]；
    mode "rate" 画合格率、"n" 画数量；unit 是提示框里数量的单位（批 / 份 / 件 / 柜 / 条 / 支） */
+/* 切回数据分析时，上次画的曲线还在、一露出来就从头重播，等带数据那次重画又再播一遍（看着是画到一半
+   闪一下重来，用户 2026-11-30）。各板块的看板渲染一开头（读数据之前）先把它藏起来，qTrendDraw 换上新图时再露出 */
+function qWait(sel){ const h=$(sel); if(h && h.querySelector("svg")) h.classList.add("qt-wait"); }
 function qTrendDraw(host,ms,mode,unit,still){
   if(!host) return;
+  host.classList.remove("qt-wait");
   const pnl=host.closest(".qpanel,.iqpanel"), tm=pnl && pnl.querySelector(".qtm .cur");
   if(tm){ mode=tm.dataset.m;
     /* 切换控件开机时可能藏着、滑块量不到宽度：显示出来画图时补一次定位 */
@@ -8839,6 +8847,7 @@ const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(Str
 const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><span class="iqrow-n">'+esc(name)+'</span><span class="iqrow-v">'+right+'</span></div>'+
   '<span class="iqrbar'+(tone?" "+tone:"")+'"><i style="width:'+Math.max(0,Math.min(100,w)).toFixed(1)+'%"></i></span>'+(sub?'<span class="iqrow-s">'+sub+'</span>':'')+'</div>';
 async function idashRender(){
+  qWait("#id-months");
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
   const judged=a.batches-a.pending;
@@ -10263,6 +10272,7 @@ async function ipqcDashAgg(fromO,toO){
   return out;
 }
 async function ipdashRender(){
+  qWait("#ipd-months");
   $("#ipd-kpis").innerHTML='<div class="ipan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await ipqcDashAgg();
   const kpi=(n,t,c)=>'<div class="ipan-kpi'+(c?" "+c:"")+'"><div class="n">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
@@ -11108,6 +11118,7 @@ async function oqcDashAgg(rangeO){
 }
 
 async function oqdashRender(){
+  qWait("#oqd-months");
   rangeToday("#oqd-date");
   $("#oqd-kpis").innerHTML='<div class="oqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await oqcDashAgg();
@@ -12233,6 +12244,7 @@ const ftMax = a => a.length ? Math.max(...a) : null;
 const ftNum = v => v==null ? "—" : nfmt(v);
 
 async function ftdashRender(){
+  qWait("#ftd-months");
   rangeToday("#ftd-date");
   $("#ftd-kpis").innerHTML='<div class="ftan-kpi"><div class="n">…</div><div class="t">'+esc(tr("读取中"))+'</div></div>';
   const a=await ftDashAgg();
@@ -15134,6 +15146,8 @@ async function showHome(){
   /* 从别的板块切回来：日历里还是上次画好的样子，首页一露出来就整张可见，等带数据那次重画时
      再从头播入场，左边几个月会闪一下（用户 2026-11-30）。先把格子藏起来（.hh-wait），由 renderHeat 播 */
   { const hh=$("#hheat"); if(hh){ hh.classList.remove("hh-anim"); hh.classList.add("hh-wait"); } }
+  /* 近一年曲线和卡片小折线同理：上次画好的先藏起来，renderDash 带数据那次换上新图、播入场时再露出 */
+  $("#home").classList.add("hd-wait");
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
@@ -15808,6 +15822,8 @@ async function renderDash(rows){
      卡片上的小折线和下面的近一年曲线共用（原来只管下面那张，放在后面） */
   const anim = !DASH_DREW;
   DASH_DREW=true;
+  /* 从这里到函数结束都是同步的，新图换上之前不会出帧，现在去掉不会露出旧图（见 showHome 的 hd-wait） */
+  $("#home").classList.remove("hd-wait");
   /* agg["2026-10"] = {n, ng, by:{type:{n,ng}}} */
   const agg={}; months.forEach(x=>{ agg[x.ym]={n:0,ng:0,by:{}}; });
   /* 「较上月」比的是**上月同期**：本月才过了几天，拿去跟上月整月比，份数自然少一大截，
@@ -19641,6 +19657,7 @@ const pctS = (a,b) => pct(a,b).toFixed(1);
 let LAB_DASH_SEQ=0;
 async function labDashLoad(){
   const seq=++LAB_DASH_SEQ;
+  qWait("#ld-months");
   rangeToday("#ld-date");          /* 跟 labRenderDash 用同一个基准日期算窗口 */
   if(!LAB_CACHE) $("#ld-kpis").innerHTML='<div class="lkpi"><div class="n">…</div><div class="t">读取中</div></div>';
   let metas=[]; try{ metas=(await metaAll()).filter(m=>m.type==="lab" && m.locked); }catch(e){}
