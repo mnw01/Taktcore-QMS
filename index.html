@@ -4284,7 +4284,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
     <div class="qgrid qgrid-21">
 <section class="lcard qpanel">
-  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月 · 按支计，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月 · 按批计，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
   <div class="qbox"><div class="qtrend" id="ld-months"></div></div>
 </section>
 <section class="lcard qpanel">
@@ -14720,6 +14720,7 @@ const I18N_ID={
   "近 12 个月，随筛选条件变化": "12 bulan terakhir, mengikuti filter",
   "近 12 个月 · 按柜计，随筛选条件变化": "12 bulan terakhir · per kontainer, mengikuti filter",
   "近 12 个月 · 按支计，随筛选条件变化": "12 bulan terakhir · per sampel, mengikuti filter",
+  "近 12 个月 · 按批计，随筛选条件变化": "12 bulan terakhir · per batch, mengikuti filter",
   "近 12 个月，随类别 / 供应商筛选变化": "12 bulan terakhir, mengikuti filter kategori / pemasok",
   "区间内已提交的报告": "Laporan yang sudah diserahkan dalam periode ini",
   "按检查数量计": "Berdasarkan jumlah yang diperiksa",
@@ -15203,7 +15204,9 @@ function labAgg(recs,range,onlyModel){
 
     const ym=ymOf(d);
     let mo=out.months.get(ym);
-    if(!mo) out.months.set(ym,mo={ym,samples:0,pass:0,fail:0});
+    if(!mo) out.months.set(ym,mo={ym,samples:0,pass:0,fail:0,bPass:0,bFail:0});
+    const bv=labVerdict(r);
+    if(bv==="合格") mo.bPass++; else if(bv==="不合格") mo.bFail++;
     let md=out.models.get(model);
     if(!md){
       md={m:model,samples:0,pass:0,fail:0,hasStd:!!b,items:{}};
@@ -15299,7 +15302,7 @@ function labRenderDash(){
     : "该区间没有数据。如旧记录保存在 Excel 中，请在「记录表」页使用「导入数据」导入。";
 
   const a12=labAgg(recs,"t12",model);
-  qTrendDraw($("#ld-months"), q12(a12.months, dashAnchor("#ld-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("支"));
+  qTrendDraw($("#ld-months"), q12(a12.months, dashAnchor("#ld-date"), m=>[m.bPass+m.bFail, m.bFail]), "rate", tr("批"));
 
   $("#ld-items").innerHTML=a.items.map(i=>
     '<div class="litem"><span>'+esc(i.zh)+'</span>'+
