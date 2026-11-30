@@ -2908,7 +2908,7 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-wxpop .wh span{display:block;color:var(--ink-2);font-size:12.5px}
 #home .hd-wxpop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
 #home .hd-wxpop dt{color:var(--ink-3)}
-#home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #home .hd-wxpop .wf{margin-top:8px;padding-top:7px;border-top:1px solid var(--card-line);color:var(--ink-3);font-size:11.5px}
 @media (prefers-reduced-motion:reduce){ #home .hd-wxpop{transition:none} }
 #home .hd-sync{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;
@@ -12229,10 +12229,20 @@ function wxPaint(w){
       (hi!=null&&lo!=null ? row(idL?"Hari ini":"今天", Math.round(lo)+"℃ ~ "+Math.round(hi)+"℃") : "")+
       (pp!=null ? row(idL?"Peluang hujan":"降雨概率", pp) : "")+
       (c.precipitation ? row(idL?"Curah hujan":"当前降水", c.precipitation+" mm") : "")+
+      (c.precip_3h>0 ? row(idL?"Prakiraan hujan":"预计降水", c.precip_3h+" mm") : "")+
       (uv!=null ? row(idL?"Indeks UV":"紫外线", uv) : "")+
     '</dl>'+
-    '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm+" · Open-Meteo")+'</div>';
+    '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm)+
+      (w.src ? '<br>'+esc((idL?"Sumber: ":"来源：")+wxSrcText(w)) : esc(" · Open-Meteo"))+'</div>';
   wrap.hidden=false;
+}
+function wxSrcText(w){
+  const s=w && w.src, idL=LANG==="id";
+  if(!s) return "Open-Meteo";
+  const name={ metar: idL?"Bandara Hang Nadim":"机场实测", bmkg:"BMKG", om:"Open-Meteo" };
+  const out=[];
+  [s.now, s.hilo, s.rain, s.extra].forEach(k=>{ if(k && name[k] && out.indexOf(name[k])<0) out.push(name[k]); });
+  return out.join(" · ") || "Open-Meteo";
 }
 function wxDataAt(w){
   if(w && w.dataAt) return w.dataAt;
@@ -12246,22 +12256,31 @@ async function wxFetch(force){
   try{ cached=JSON.parse(localStorage.getItem(WX_KEY)||"null"); }catch(e){}
   const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
   const now=Date.now();
-  const fresh=cached && !oldShape && now-(cached.at||0) < WX_TTL &&
+  const part=cached && cached.src && (!cached.src.extra || !cached.src.hilo);
+  const fresh=cached && !oldShape && now-(cached.at||0) < (part ? 3*60*1000 : WX_TTL) &&
     !(now-wxDataAt(cached) > WX_STALE && now-(cached.at||0) > 2*60*1000);
   if(!force && fresh) return;
   const seq=++WX_SEQ;
   WX_BUSY=now;
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),20000);
   try{
-    const r=await fetch(WX_URL,{signal:ac.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
-    if(!r.ok) throw new Error("wx "+r.status);
-    const j=await r.json();
-    if(!j || !j.current) throw new Error("wx shape");
+    let j=null;
+    try{
+      const r=await fetch("/api/wx",{signal:ac.signal, cache:"no-store", credentials:"same-origin"});
+      if(r.ok){ j=await r.json(); if(!j || !j.current || !j.dataAt || !j.src) j=null; }
+    }catch(e){ if(ac.signal.aborted) throw e; }
+    if(!j){
+      const r=await fetch(WX_URL,{signal:ac.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
+      if(!r.ok) throw new Error("wx "+r.status);
+      j=await r.json();
+      if(!j || !j.current) throw new Error("wx shape");
+    }
     if(seq!==WX_SEQ) return; 
     const t=Date.parse(String(j.current.time||"")+":00Z");
-    const dataAt=isNaN(t) ? Date.now() : t-(+j.utc_offset_seconds||0)*1000;
-    if(cached && cached.dataAt && dataAt < cached.dataAt && !oldShape) return;
-    const w={at:Date.now(), dataAt, current:j.current, daily:j.daily};
+    const dataAt=j.dataAt || (isNaN(t) ? Date.now() : t-(+j.utc_offset_seconds||0)*1000);
+    const srcOf=x=>((x && x.src)||{}).now||"om";
+    if(cached && cached.dataAt && dataAt < cached.dataAt && !oldShape && srcOf(cached)===srcOf(j)) return;
+    const w={at:Date.now(), dataAt, current:j.current, daily:j.daily, src:j.src||null};
     try{ localStorage.setItem(WX_KEY, JSON.stringify(w)); }catch(e){}
     wxPaint(w);
   }catch(e){  }

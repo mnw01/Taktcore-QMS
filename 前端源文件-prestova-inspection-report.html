@@ -4245,7 +4245,8 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-wxpop .wh span{display:block;color:var(--ink-2);font-size:12.5px}
 #home .hd-wxpop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
 #home .hd-wxpop dt{color:var(--ink-3)}
-#home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+/* 数值不折行（印尼语标签长，原来会把「BD 15 km/h」「25℃ ~ 31℃」挤成两行），要折就折左边的标签 */
+#home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #home .hd-wxpop .wf{margin-top:8px;padding-top:7px;border-top:1px solid var(--card-line);color:var(--ink-3);font-size:11.5px}
 @media (prefers-reduced-motion:reduce){ #home .hd-wxpop{transition:none} }
 /* 同步状态点（用户 2026-10-17 定的五态）：绿 = 已同步，黄闪 = 同步中，黄 = 有待同步，
@@ -15562,10 +15563,23 @@ function wxPaint(w){
       (hi!=null&&lo!=null ? row(idL?"Hari ini":"今天", Math.round(lo)+"℃ ~ "+Math.round(hi)+"℃") : "")+
       (pp!=null ? row(idL?"Peluang hujan":"降雨概率", pp) : "")+
       (c.precipitation ? row(idL?"Curah hujan":"当前降水", c.precipitation+" mm") : "")+
+      /* BMKG 接下来 3 小时的预计降水量（/api/wx 才有），0 不显示；标签不写「3 小时」（用户 2026-11-30） */
+      (c.precip_3h>0 ? row(idL?"Prakiraan hujan":"预计降水", c.precip_3h+" mm") : "")+
       (uv!=null ? row(idL?"Indeks UV":"紫外线", uv) : "")+
     '</dl>'+
-    '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm+" · Open-Meteo")+'</div>';
+    '<div class="wf">'+esc((idL?"Diperbarui ":"更新于 ")+hm)+
+      (w.src ? '<br>'+esc((idL?"Sumber: ":"来源：")+wxSrcText(w)) : esc(" · Open-Meteo"))+'</div>';
   wrap.hidden=false;
+}
+/* 详情底部的数据来源（用户 2026-11-30 换来源）：走服务器 /api/wx 时按它回的 src 照实写在第二行
+   （「机场实测」= 巴淡岛杭纳丁机场 WIDD）；直接调 Open-Meteo 的（旧缓存 / 服务器不通时的后备）照旧一行 */
+function wxSrcText(w){
+  const s=w && w.src, idL=LANG==="id";
+  if(!s) return "Open-Meteo";
+  const name={ metar: idL?"Bandara Hang Nadim":"机场实测", bmkg:"BMKG", om:"Open-Meteo" };
+  const out=[];
+  [s.now, s.hilo, s.rain, s.extra].forEach(k=>{ if(k && name[k] && out.indexOf(name[k])<0) out.push(name[k]); });
+  return out.join(" · ") || "Open-Meteo";
 }
 /* 数据本身对应的时刻（毫秒）。current.time 是巴淡岛当地时间、不带时区（"2026-11-21T08:15"），
    减去接口给的 utc_offset_seconds 换成绝对时间；旧缓存没有就退回收到时间 at */
@@ -15583,7 +15597,9 @@ async function wxFetch(force){
   /* 旧格式缓存（2026-11-20 之前存的，current 里没有降雨概率 / 紫外线）当过期，马上重取 */
   const oldShape=!(cached && cached.current && "precipitation_probability" in cached.current);
   const now=Date.now();
-  const fresh=cached && !oldShape && now-(cached.at||0) < WX_TTL &&
+  /* 服务器那一轮有哪家没拉到（src.extra / hilo 为空 = 降雨概率、紫外线或今天最低最高缺着），3 分钟后就再问，不等 15 分钟 */
+  const part=cached && cached.src && (!cached.src.extra || !cached.src.hilo);
+  const fresh=cached && !oldShape && now-(cached.at||0) < (part ? 3*60*1000 : WX_TTL) &&
     /* 收到不久、但数据本身已经旧了：隔 2 分钟再试一次（不每分钟狂刷） */
     !(now-wxDataAt(cached) > WX_STALE && now-(cached.at||0) > 2*60*1000);
   if(!force && fresh) return;
@@ -15591,16 +15607,28 @@ async function wxFetch(force){
   WX_BUSY=now;
   const ac=new AbortController(), to=setTimeout(()=>ac.abort(),20000);
   try{
-    const r=await fetch(WX_URL,{signal:ac.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
-    if(!r.ok) throw new Error("wx "+r.status);
-    const j=await r.json();
-    if(!j || !j.current) throw new Error("wx shape");
+    /* 先问自己的服务器（机场实测 + BMKG + Open-Meteo 合好的，见 qc-worker/src/weather.js）；
+       服务器不通 / 还是老版本（没有这个接口）/ 三家都没拉到，退回原来直接调 Open-Meteo */
+    let j=null;
+    try{
+      const r=await fetch("/api/wx",{signal:ac.signal, cache:"no-store", credentials:"same-origin"});
+      if(r.ok){ j=await r.json(); if(!j || !j.current || !j.dataAt || !j.src) j=null; }
+    }catch(e){ if(ac.signal.aborted) throw e; }
+    if(!j){
+      const r=await fetch(WX_URL,{signal:ac.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"});
+      if(!r.ok) throw new Error("wx "+r.status);
+      j=await r.json();
+      if(!j || !j.current) throw new Error("wx shape");
+    }
     if(seq!==WX_SEQ) return;   /* 已经有更新的请求发出去了，这个结果不要 */
     const t=Date.parse(String(j.current.time||"")+":00Z");
-    const dataAt=isNaN(t) ? Date.now() : t-(+j.utc_offset_seconds||0)*1000;
+    const dataAt=j.dataAt || (isNaN(t) ? Date.now() : t-(+j.utc_offset_seconds||0)*1000);
     /* 新拿到的比手上的还旧（乱序 / 节点数据没更新），不覆盖 */
-    if(cached && cached.dataAt && dataAt < cached.dataAt && !oldShape) return;
-    const w={at:Date.now(), dataAt, current:j.current, daily:j.daily};
+    /* 只跟同一来源比：机场半小时一份，Open-Meteo 是 15 分钟一格的「现在」，换来源那一下机场的时间常常更早，
+       跨来源比会一直卡在旧来源上 */
+    const srcOf=x=>((x && x.src)||{}).now||"om";
+    if(cached && cached.dataAt && dataAt < cached.dataAt && !oldShape && srcOf(cached)===srcOf(j)) return;
+    const w={at:Date.now(), dataAt, current:j.current, daily:j.daily, src:j.src||null};
     try{ localStorage.setItem(WX_KEY, JSON.stringify(w)); }catch(e){}
     wxPaint(w);
   }catch(e){ /* 断网 / 接口不通：留着上一次的，没有就不显示 */ }

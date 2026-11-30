@@ -1442,6 +1442,50 @@ console.log("\n— 用 Google 登录 —");
   ok("用户列表带邮箱、标出 Google 账号，不给 google_sub", gu && gu.email === "agus.salim@gmail.com" && gu.google === true && !("google_sub" in gu));
 }
 
+console.log("\n— 首页天气 /api/wx（机场实测 + BMKG + Open-Meteo）—");
+{
+  const { combineWx, metarWmo } = await import("./src/weather.js");
+  const NOW = Date.parse("2026-11-30T03:10:00Z");            /* 巴淡岛 10:10 */
+  const metar = [{ obsTime: Date.parse("2026-11-30T03:00:00Z") / 1000, temp: 25, dewp: 25, wdir: 230, wspd: 8, wxString: "-RA", cover: "SCT" }];
+  const slot = (iso, t, w, tp = 0.2) => ({ datetime: iso, t, hu: 88, ws: 8.5, wd_deg: 245, weather: w, tp });
+  const bmkg = { data: [{ cuaca: [[slot("2026-11-30T03:00:00Z", 27, 17), slot("2026-11-30T06:00:00Z", 30, 10, 1.4), slot("2026-11-30T09:00:00Z", 28, 3)]] }] };
+  const om = { utc_offset_seconds: 25200, current: { time: "2026-11-30T10:00", temperature_2m: 28.8, relative_humidity_2m: 79, apparent_temperature: 34.4,
+               precipitation: 0, precipitation_probability: 71, uv_index: 6, weather_code: 3, wind_speed_10m: 6.6, wind_direction_10m: 233 },
+               daily: { temperature_2m_max: [31], temperature_2m_min: [24] } };
+  let w = combineWx(metar, bmkg, om, NOW);
+  ok("机场在下小雨 → 显示小雨（不是 Open-Meteo 的阴天）", w.current.weather_code === 61 && w.src.now === "metar");
+  ok("温度、湿度、风用实测（25℃、露点相同 = 100%、8 节 ≈ 15 km/h）",
+     w.current.temperature_2m === 25 && w.current.relative_humidity_2m === 100 && w.current.wind_speed_10m === 15);
+  ok("今天最低～最高取 BMKG，并把实测当前温度算进去（25～30）",
+     w.daily.temperature_2m_min[0] === 25 && w.daily.temperature_2m_max[0] === 30 && w.src.hilo === "bmkg");
+  ok("降雨概率、紫外线照旧取 Open-Meteo", w.current.precipitation_probability === 71 && w.current.uv_index === 6 && w.src.extra === "om");
+  ok("数据时间 = 机场报文时间", w.dataAt === Date.parse("2026-11-30T03:00:00Z"));
+  ok("预计降水取 BMKG 还没过去的最近一档（06:00Z 那档 1.4 mm）", w.current.precip_3h === 1.4 && w.src.rain === "bmkg");
+  w = combineWx([{ ...metar[0], obsTime: Date.parse("2026-11-30T01:00:00Z") / 1000 }], bmkg, om, NOW);
+  ok("机场报文超过 90 分钟 → 现在退回 BMKG 当前这一档（雷阵雨 27℃）",
+     w.src.now === "bmkg" && w.current.weather_code === 95 && w.current.temperature_2m === 27);
+  w = combineWx(null, null, om, NOW);
+  ok("机场和 BMKG 都拉不到 → 整份用 Open-Meteo", w.src.now === "om" && w.src.hilo === "om" && w.current.temperature_2m === 28.8);
+  ok("三家都拉不到 → null", combineWx(null, null, null, NOW) === null);
+  ok("METAR 现象：雷暴 / 阵雨 / 附近雷暴不算本站 / 多云",
+     metarWmo("TSRA") === 95 && metarWmo("-SHRA") === 80 && metarWmo("VCTS", "BKN") === 2 && metarWmo("", "OVC") === 3);
+
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => {
+    const s = String(u.url || u);
+    const body = s.includes("aviationweather") ? [{ ...metar[0], obsTime: Math.floor(Date.now() / 1000) - 600 }]
+      : s.includes("bmkg") ? bmkg : s.includes("open-meteo") ? om : null;
+    return new Response(JSON.stringify(body), { status: body ? 200 : 404, headers: { "content-type": "application/json" } });
+  };
+  try {
+    let r = await hit("/api/wx");
+    ok("没登录 → 401", r.status === 401);
+    r = await hit("/api/wx", { headers: { cookie: await acctCookie(env, "qc") } });
+    const j = await r.json();
+    ok("登录后拿到合好的天气，带来源", r.status === 200 && j.src && j.src.now === "metar" && j.current.weather_code === 61);
+  } finally { globalThis.fetch = realFetch; }
+}
+
 console.log("\n— missing server config —");
 {
   const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_COOKIE_SECRET: "" });

@@ -28,6 +28,7 @@
  */
 
 import { LOGIN_ART, LOGIN_ART_VER } from "./login-art.js";
+import { apiWeather } from "./weather.js";
 
 const COOKIE = "qc_session";
 /* 给前端读的角色副本：**不是** HttpOnly，前端拿它决定显示哪些按钮。
@@ -1858,6 +1859,9 @@ export default {
         if (seg[3] === "reset" && !seg[4] && m === "POST") return apiResetPassword(env, uid, auth);
         return json({ error: "not_found" }, 404);
       }
+
+      /* 首页顶栏天气：机场实测 + BMKG + Open-Meteo 合在一起转给页面（见 weather.js），所有角色都能读 */
+      if (seg[1] === "wx" && !seg[2] && m === "GET") return apiWeather();
 
       if (seg[1] === "index" && m === "GET") {
         const types = parseTypes(url);
