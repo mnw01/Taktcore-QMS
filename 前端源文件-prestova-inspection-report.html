@@ -751,38 +751,48 @@ input,textarea,button,select{font:inherit;color:inherit}
 /* 图标是「同步」双箭头（两段弧、两个箭头首尾相追），画成 SVG 当遮罩、底色取 currentColor ——
    原来是字符「⟳」，长相跟着字体走，Windows 上又细又小、偏在一边（用户 2026-10-17 嫌怪）。
    大小用 em 跟着按钮字号走，颜色跟着按钮的状态色走。 */
-.bar .sync::before{content:"";width:1.15em;height:1.15em;margin-right:5px;display:inline-block;vertical-align:-.2em;
-  background:currentColor;opacity:.85;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.5A7.5 7.5 0 0 1 17.8 7.3l1.7 1.6'/%3E%3Cpath d='M19.5 4.6v4.3h-4.3'/%3E%3Cpath d='M19.4 13.5a7.5 7.5 0 0 1-13.2 3.2l-1.7-1.6'/%3E%3Cpath d='M4.5 19.4v-4.3h4.3'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.5A7.5 7.5 0 0 1 17.8 7.3l1.7 1.6'/%3E%3Cpath d='M19.5 4.6v4.3h-4.3'/%3E%3Cpath d='M19.4 13.5a7.5 7.5 0 0 1-13.2 3.2l-1.7-1.6'/%3E%3Cpath d='M4.5 19.4v-4.3h4.3'/%3E%3C/svg%3E") center/contain no-repeat}
-/* 真正在跑的那一轮（SYNC.busy）⟳ 转起来。只认 .spin，不认 .busy —— .busy 同时
+/* 同步状态图标（用户 2026-12-02 选的 B：云图标，跟 Google Docs / Figma 那类一样 ——
+   正常时灰色不抢眼，出事才有颜色；原来的绿色呼吸点 2026-12-02 撤掉）。
+   五态：已同步 = 云 + 勾（灰），同步中 = 双箭头在转（灰），待同步 = 云 + 上传箭头（黄），
+   失败 / 传不上去 = 云 + ×（红），离线 = 云被划掉（灰）。首页那颗和各板块顶栏共用这几张图。 */
+:root{
+  --ic-ok:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5H17A4 4 0 0 0 17.6 10.55A6 6 0 0 0 6.3 9.6A4.5 4.5 0 0 0 7 18.5Z'/%3E%3Cpath d='M9.4 14.1l1.8 1.8 3.5-3.5'/%3E%3C/svg%3E");
+  --ic-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5H17A4 4 0 0 0 17.6 10.55A6 6 0 0 0 6.3 9.6A4.5 4.5 0 0 0 7 18.5Z'/%3E%3Cpath d='M12 16.3v-5M9.8 13.3l2.2-2.2 2.2 2.2'/%3E%3C/svg%3E");
+  --ic-bad:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5H17A4 4 0 0 0 17.6 10.55A6 6 0 0 0 6.3 9.6A4.5 4.5 0 0 0 7 18.5Z'/%3E%3Cpath d='M10.3 12.2l3.4 3.4M13.7 12.2l-3.4 3.4'/%3E%3C/svg%3E");
+  --ic-off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5H17A4 4 0 0 0 17.6 10.55A6 6 0 0 0 6.3 9.6A4.5 4.5 0 0 0 7 18.5Z'/%3E%3Cpath d='M3.5 3.5l17 17'/%3E%3C/svg%3E");
+  --ic-sync:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.6 10.5A7.5 7.5 0 0 1 17.8 7.3l1.7 1.6'/%3E%3Cpath d='M19.5 4.6v4.3h-4.3'/%3E%3Cpath d='M19.4 13.5a7.5 7.5 0 0 1-13.2 3.2l-1.7-1.6'/%3E%3Cpath d='M4.5 19.4v-4.3h4.3'/%3E%3C/svg%3E");
+}
+.bar .sync{--sic:var(--ic-ok)}
+.bar .sync.busy{--sic:var(--ic-up)}
+.bar .sync.spin{--sic:var(--ic-sync)}
+.bar .sync.bad{--sic:var(--ic-bad)}
+.bar .sync.off{--sic:var(--ic-off)}
+.bar .sync::before{content:"";width:1.25em;height:1.25em;margin-right:5px;display:inline-block;vertical-align:-.25em;
+  background:currentColor;opacity:.9;
+  -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
+/* 真正在跑的那一轮（SYNC.busy）双箭头转起来。只认 .spin，不认 .busy —— .busy 同时
    用在「N 条待同步」上，那是在排队、不是在跑，转起来会让人以为一直卡在同步中。
    inline-block 是 transform 生效的前提；系统开了「减少动态效果」时，全局那条
-   prefers-reduced-motion 会把动画关掉，⟳ 静止不动，文字照样写「同步中…」。 */
+   prefers-reduced-motion 会把动画关掉，图标静止不动，文字照样写「同步中…」。 */
 .bar .sync.spin::before{opacity:1;animation:syncspin .9s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
-/* 实时同步中（用户 2026-11-27：「直接变成绿色呼吸灯」）：连着通知通道、没有待上传的，同步图标换成一个
-   一明一暗的绿点，文字只写「已同步」不带时间 —— 别人一改就推过来，时间反而让人以为数据是旧的。
-   系统开了「减少动态效果」就不闪，静止的绿点。 */
-.bar .sync.live::before{-webkit-mask:none;mask:none;width:.6em;height:.6em;border-radius:50%;margin:0 .5em 0 .2em;
-  vertical-align:.04em;opacity:1;animation:syncbreath 2.4s ease-in-out infinite}
-@keyframes syncbreath{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb,currentColor 45%,transparent)}
-  50%{opacity:.4;box-shadow:0 0 0 .32em color-mix(in srgb,currentColor 0%,transparent)}}
-@media (prefers-reduced-motion:reduce){ .bar .sync.live::before{animation:none} }
+/* 实时同步中（连着通知通道）：文字只写「已同步」不带时间（2026-11-27 定的）；图标跟已同步一样 */
 .bar .sync:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.bar .sync.ok{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 32%,transparent)}
+.bar .sync.ok{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 32%,transparent)}
 /* 颜色跟首页那颗状态点统一（用户 2026-11-27「按首页的颜色改」，首页五态是 10-17 定的）：
    绿 = 已同步，黄 = 同步中 / 有待上传，红 = 失败 / 传不上去，灰 = 离线。原来这里同步中、待上传是蓝，离线是琥珀。
    顶栏是文字不是点：白底上首页那种亮黄（#e0a100）字看不清，浅色主题用同色系深一档的 --flag，深色主题用亮黄。 */
 .bar .sync.busy{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
 .bar .sync.bad{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 40%,transparent);font-weight:600}
 .bar .sync.off{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 38%,transparent)}
+/* 同步中（正在跑）跟已同步一样是灰的 —— 黄只留给「有待上传」（B 方案：出事才有颜色） */
+.bar .sync.busy.spin{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 32%,transparent)}
 @media (prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) .bar .sync.ok{color:#5fbf8d} :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#e3b341}
+  :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#e3b341}
   :where(:root:not([data-theme="light"])) .bar .sync.bad{color:#e88b81}
 }
 /* 手动切到深色（系统是浅色）时也要这几个色 —— 原来只写了跟系统走的那份 */
-:where(:root[data-theme="dark"]) .bar .sync.ok{color:#5fbf8d} :where(:root[data-theme="dark"]) .bar .sync.busy{color:#e3b341}
+:where(:root[data-theme="dark"]) .bar .sync.busy{color:#e3b341}
 :where(:root[data-theme="dark"]) .bar .sync.bad{color:#e88b81}
 /* 下拉弹窗必须显式配色。不写的话 Chrome 用系统默认的浅底画弹窗，字色却从
    <select> 继承过去 —— 深色下就是 #e8ecf3 压白底，选项基本看不见。
@@ -3741,8 +3751,8 @@ table.frec-table tbody tr.draft .lockdot,
   .bar.qbar > .grp{align-items:center}
   /* 顶栏里别的东西（菜单 ☰、图标、同步）不许被标签挤扁；窄屏标签放不下就横着滑 */
   .bar.qbar [data-snmenu],.bar.qbar .qmark,.bar.qbar .sync{flex:none;align-self:center}
-  /* 同步状态做成很多网站那种「● Live」小标记（用户 2026-11-29）：不要边框、字小；
-     圆点和颜色（绿 = 已同步 / 黄 = 同步中 / 红 = 失败 / 灰 = 离线）照原来的规则 */
+  /* 同步状态做成小标记（用户 2026-11-29）：不要边框、字小；
+     图标和颜色见 .bar .sync 那几条（2026-12-02 起是云图标，正常灰、待上传黄、失败红） */
   .bar.qbar .sync{border:0;background:transparent;min-height:0;height:auto;padding:3px 5px;
     font-size:11px;font-weight:500;line-height:1.3;border-radius:6px}
   .bar.qbar .sync:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
@@ -4228,7 +4238,8 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
     --wx-sh:rgb(120,150,195); --wx-sho:.45; --wx-edge:none; --wx-icop:.7; }
 }
 #home .hd-wx .ic svg,#home .hd-wxpop .wh .ic svg{filter:var(--wx-edge)}
-#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block;opacity:var(--wx-icop)}
+#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block;opacity:var(--wx-icop);
+  position:relative;top:-1px}   /* 跟日期 / 温度数字对齐（2026-12-02 量过：数字没有下伸部，字面中心比行框中心高约 1px） */
 #home .hd-wx .ic svg{width:100%;height:100%;display:block}
 #home .hd-wx b{font-weight:500;font-variant-numeric:tabular-nums}
 #home .hd-wxpop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;width:236px;padding:12px 14px;
@@ -4255,22 +4266,28 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #home .hd-wxpop .wf{margin-top:8px;padding-top:7px;border-top:1px solid var(--card-line);color:var(--ink-3);font-size:11.5px}
 @media (prefers-reduced-motion:reduce){ #home .hd-wxpop{transition:none} }
-/* 同步状态点（用户 2026-10-17 定的五态）：绿 = 已同步，黄闪 = 同步中，黄 = 有待同步，
-   红 = 失败 / 推不上去，灰 = 离线。文字在悬停提示里（手机长按），点一下 = 立即同步 */
+/* 同步状态（五态是用户 2026-10-17 定的；2026-12-02 起由彩色圆点改成云图标，图见 :root 的 --ic-*）：
+   已同步 / 实时同步中 = 灰云 + 勾，同步中 = 灰色双箭头在转，有待同步 = 黄云 + 上传，
+   失败 / 推不上去 = 红云 + ×，离线 = 灰云划掉。文字在悬停提示里（手机长按），点一下 = 立即同步 */
 #home .hd-sync{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;
-  cursor:pointer;display:grid;place-items:center;-webkit-touch-callout:none;user-select:none}
-#home .hd-sync:hover{background:var(--sunk)}
+  cursor:pointer;display:grid;place-items:center;-webkit-touch-callout:none;user-select:none;
+  color:var(--ink-3);--sic:var(--ic-ok)}
+#home .hd-sync:hover{background:var(--sunk);color:var(--ink-2)}
 #home .hd-sync[hidden]{display:none}
-#home .hd-sync i{width:9px;height:9px;border-radius:50%;background:var(--ink-3);
-  box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
-#home .hd-sync.ok{color:#2f9e63}   #home .hd-sync.ok i{background:#2f9e63}
-#home .hd-sync.busy,#home .hd-sync.wait{color:#e0a100} #home .hd-sync.busy i,#home .hd-sync.wait i{background:#e0a100}
-#home .hd-sync.bad{color:#d1453b}  #home .hd-sync.bad i{background:#d1453b}
-#home .hd-sync.off{color:var(--ink-3)} #home .hd-sync.off i{background:var(--ink-3)}
-#home .hd-sync.busy i{animation:hdSyncBlink 1s ease-in-out infinite}
-@keyframes hdSyncBlink{50%{opacity:.25}}
-#home .hd-sync.live i{animation:syncbreath 2.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i,#home .hd-sync.live i{animation:none} }
+#home .hd-sync i{width:18px;height:18px;background:currentColor;position:relative;top:-1px;   /* 同上，跟日期数字对齐 */
+  -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
+#home .hd-sync.busy{--sic:var(--ic-sync)}
+#home .hd-sync.busy i{width:16px;height:16px;animation:syncspin .9s linear infinite}
+#home .hd-sync.wait{color:var(--flag);--sic:var(--ic-up)}
+#home .hd-sync.bad{color:var(--fail);--sic:var(--ic-bad)}
+#home .hd-sync.off{--sic:var(--ic-off)}
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) #home .hd-sync.wait{color:#e3b341}
+  :where(:root:not([data-theme="light"])) #home .hd-sync.bad{color:#e88b81}
+}
+:where(:root[data-theme="dark"]) #home .hd-sync.wait{color:#e3b341}
+:where(:root[data-theme="dark"]) #home .hd-sync.bad{color:#e88b81}
+@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i{animation:none} }
 /* 手机长按出来的那句说明 */
 /* 两个类叠起来：要压过后面 .hd-tip 那条 translate(-50%,-100%)（同特异性、它写在后面） */
 #home .hd-tip.hd-synctip{position:fixed;z-index:60;transform:translate(-100%,0)}
@@ -4486,8 +4503,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="hd-top">
     <button type="button" class="hmenu" data-snmenu title="菜单" aria-label="菜单"></button>
     <div class="hd-crumb">品质管理系统 / <b>首页看板</b></div>
-    <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
     <span class="hd-date" id="hddate"></span>
+    <!-- 顺序：日期 · 同步 · 天气（用户 2026-12-02） -->
+    <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
     <!-- 巴淡岛实时天气（用户 2026-11-20）：图标 + 温度，鼠标移上去 / 点一下看详情。拿不到就不显示。 -->
     <span class="hd-wxw" id="hdwxw" hidden>
       <button type="button" class="hd-wx" id="hdwx" aria-describedby="hdwxpop"><span class="ic" id="hdwxic"></span><b id="hdwxt"></b></button>
@@ -17306,7 +17324,7 @@ function paintHomeSync(){
   else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
   else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
   else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
-  else if(syncLive()){ cls="ok live"; txt=syncLiveTip(); }   /* 绿点在呼吸就是已同步，不用再写（用户 2026-11-27） */
+  else if(syncLive()){ cls="ok live"; txt=syncLiveTip(); }   /* 提示里不再写「已同步」（用户 2026-11-27）；图标同已同步（2026-12-02 起灰云 + 勾） */
   else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
   el.className="hd-sync "+cls;
   el.title=txt; el.setAttribute("aria-label",txt);
