@@ -23,7 +23,7 @@ import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-11-29b";
+export const QA_VERSION = "2026-12-02";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -818,8 +818,14 @@ export function makeQa(ctx) {
       const wait = Math.max(0, 400 - (Date.now() - lastSent));
       ptimer = setTimeout(() => { ptimer = null; if (pendingP) push(pendingP); }, wait);
     };
-    if (hub) push({ text: "", queries: 0, stage: "mirror" });   /* 告诉页面：已经领到了，正在更新数据 */
-    try { await refreshMirror(); res = await answer(p0.ask.turns.filter((x) => x.id !== tid), t.q, t.model, onProgress, roleOf(asker) === "admin"); }
+    /* 「正在更新数据」只在提问时真要拉数据、1 秒还没拉完才显示，拉完立刻换回「正在查询」。
+       原来一领到就显示，一直挂到模型第一次出字 —— 副本平时在后台跟着推送更新，提问时这一步只要 0.3～1 秒，
+       挂着的那几秒其实是在等 claude 启动（用户 2026-12-02：「为什么要先更新数据？不是后台自动更新吗」） */
+    let mirrorShown = false;
+    const mirrorT = hub ? setTimeout(() => { mirrorShown = true; push({ text: "", queries: 0, stage: "mirror" }); }, 1000) : null;
+    try {
+      await refreshMirror().finally(() => { clearTimeout(mirrorT); if (mirrorShown) push({ text: "", queries: 0, stage: "" }); });
+      res = await answer(p0.ask.turns.filter((x) => x.id !== tid), t.q, t.model, onProgress, roleOf(asker) === "admin"); }
     catch (e) { res = { err: "问答服务出错：" + String(e.message || e).slice(0, 200) }; }
     clearTimeout(ptimer);
     await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x) return false;
