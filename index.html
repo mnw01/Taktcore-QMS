@@ -11309,7 +11309,7 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
              docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null };
 
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
-const HUB_POLL_MS = 5*60*1000;
+const HUB_POLL_MS = 10*60*1000;
 const hubWanted = () => !document.hidden;
 const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
 let HUB_SYNC_T=0, HUB_FULL=false;

@@ -14507,8 +14507,9 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
 /* 各板块同步也走通道（用户 2026-11-27，当天定「直接给所有设备都打开推送」，所有角色都走）：
    别的设备一存 / 一删，这台马上按编号把那几条拉下来；页面开着（没切到后台）就连着。
-   连着通道时定时同步放慢到 HUB_POLL_MS 当兜底（见 setInterval 那段）。 */
-const HUB_POLL_MS = 5*60*1000;
+   连着通道时定时同步放慢到 HUB_POLL_MS 当兜底（见 setInterval 那段）。
+   2026-12-02 由 5 分钟改 10 分钟（用户 11-27 定「跑几天没问题兜底改成 10 分钟」，跑了 5 天后确认）。 */
+const HUB_POLL_MS = 10*60*1000;
 const hubWanted = () => !document.hidden;
 /* 这台设备同步哪些类型（跟 fetchIndex 一致）：管理员 / 观察者全部，QC 是近 7 天进过的板块 + 配置记录 */
 const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;

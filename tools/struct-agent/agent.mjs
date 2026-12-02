@@ -34,7 +34,7 @@ import { quotaUntil } from "./quota.mjs";
 import { makeQa, QA_VERSION } from "./qa.mjs";
 import { makeHub, makeNap } from "./hub.mjs";
 
-const VERSION = "2026-10-27";
+const VERSION = "2026-12-02";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = path.join(process.env.LOCALAPPDATA || os.homedir(), "prestova-struct-agent");
 const DEF = {
@@ -132,6 +132,10 @@ async function patchJob(id, fn) {
 /* qaBusy：问答同时答题的位置全占满时，最早那题的开始时间；没占满 = 0（qa.mjs busyReport）。
    页面据此分清「在答别人的、你的排着」和「那台电脑睡着了」（前端 askStuck） */
 let lastBeat = 0, busy = null, hold = null, qaBusy = 0;
+/* 拉任务清单的节奏（见 serveOnce）：jobWake = 有通知 / 刚干完活 / 刚解除暂停，下一轮必须拉；
+   jobCheckAt = 上次拉的时间；jobNextAt = 排队里最早一个「到点再试」的时间 */
+const JOB_POLL_HUB_MS = 10 * 60e3;
+let jobWake = true, jobCheckAt = 0, jobNextAt = 0;
 async function beat(force) {
   if (!force && Date.now() - lastBeat < cfg.beatSec * 1000) return;
   lastBeat = Date.now();
@@ -223,7 +227,7 @@ async function moveQuotaJobs(until) {
   }
 }
 async function releaseQuota(why) {
-  log(why); hold = null;
+  log(why); hold = null; jobWake = true;
   await moveQuotaJobs(0);
   await beat(true);
 }
@@ -624,7 +628,16 @@ async function serveOnce() {
   }
   if (hold && hold.kind === "script") { log("脚本版本对上了，继续"); hold = null; await beat(true); }
   await beat();
+  /* 通知通道连着：交工艺单 / 批准 / 重画都会推过来叫醒（jobWake），拉任务清单放慢到 JOB_POLL_HUB_MS 兜底；
+     放回排队等重试 / 等额度的，到点（jobNextAt）也查。循环本身照旧每 pollSec 一轮 —— 心跳、额度暂停的
+     检查都在这一轮里，不能跟着拉长（用户 2026-12-02：「兜底可以延长」，原来连着通道也每 60 秒拉一次） */
+  const now = Date.now();
+  if (!jobWake && hub.connected() && now - jobCheckAt < JOB_POLL_HUB_MS && !(jobNextAt && now >= jobNextAt)) return false;
+  jobWake = false; jobCheckAt = now;
   const jobs = await getRecs("structjob");
+  const later = jobs.map((j) => (j.payload || {}).structjob || {})
+                    .filter((sj) => sj.status === "queued" && sj.waitUntil > now).map((sj) => sj.waitUntil);
+  jobNextAt = later.length ? Math.min(...later) : 0;
   const q = jobs.filter((j) => { const sj = (j.payload || {}).structjob || {};
                                  return sj.status === "queued" && !(sj.waitUntil > Date.now()); })
                 .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
@@ -728,9 +741,9 @@ let qa = null;
 const hub = makeHub({ cfg, log, onEvent: (m) => {
   /* 问答的数据副本：hello / 断开 / 各种记录和照片的变化都给它，它自己挑（见 qa.mjs「副本怎么跟上服务器」） */
   if (qa) qa.onHub(m);
-  if (m.kind === "connected") { structNap.wake(); if (qa) qa.wake(); return; }   /* 刚连上：断线期间可能漏了，各看一遍 */
+  if (m.kind === "connected") { jobWake = true; structNap.wake(); if (qa) qa.wake(); return; }   /* 刚连上：断线期间可能漏了，各看一遍 */
   if (m.kind !== "changed") return;
-  if (m.type === "structjob") structNap.wake();
+  if (m.type === "structjob") { jobWake = true; structNap.wake(); }
   if ((m.type === "ask" || m.type === "kdoc") && qa) qa.wake();
 } });
 /* 数据问答（qa.mjs）：跟画图共用密钥、Claude 登录、日志和通知通道 */
@@ -767,8 +780,9 @@ if (argv.includes("--local")) {
   for (;;) {
     let didWork = false;
     try { didWork = await serveOnce(); }
-    catch (e) { log("这一轮出错：", e.message || e); busy = null; recovered = false; }
+    catch (e) { log("这一轮出错：", e.message || e); busy = null; recovered = false; jobWake = true; }
     if (once) break;
+    if (didWork) jobWake = true;   /* 刚画完 / 补传完：马上再看还有没有排着的 */
     /* 有任务变化（交工艺单、批准、重画）会被通知通道提前叫醒；心跳也在这一轮里发，所以间隔不拉长 */
     if (!didWork) await structNap.nap(cfg.pollSec * 1000);
   }
