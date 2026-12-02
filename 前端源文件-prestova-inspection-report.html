@@ -4274,6 +4274,9 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
   color:var(--ink-3);--sic:var(--ic-ok)}
 #home .hd-sync:hover{background:var(--sunk);color:var(--ink-2)}
 #home .hd-sync[hidden]{display:none}
+/* 日期→云、云→太阳 两段字面间距拉齐（用户 2026-12-02「间距不一致」）：天气按钮左内边距 4px + 太阳图标自带留白
+   比云多出约 6px，后面紧跟同步按钮时往回收 6px，两段都约 19px */
+#home .hd-sync:not([hidden]) + .hd-wxw{margin-left:-6px}
 #home .hd-sync i{width:18px;height:18px;background:currentColor;position:relative;top:-1px;   /* 同上，跟日期数字对齐 */
   -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
 #home .hd-sync.busy{--sic:var(--ic-sync)}
