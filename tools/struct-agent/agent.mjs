@@ -752,11 +752,14 @@ qa = makeQa({ cfg, api, retrying, log, HOME, HERE, claudeToken, loginExpired, qu
               onBusy: (t) => { qaBusy = t || 0; beat(true).catch(() => {}); },
               qaDir: argv.includes("--qa") ? "qa-cli" : "qa" });
 if (argv.includes("--qa")) {
-  /* 本机直接问一句，不经过系统里的问答记录（排查用）：node agent.mjs --qa "问题" [--model 模型编号] */
+  /* 本机直接问一句，不经过系统里的问答记录（排查用）：node agent.mjs --qa "问题" [--model 模型编号] [--img 图片文件] [--file 文件]
+     --img / --file 可以写多次，一次一份 */
   let shown = "";
   const progress = (p) => { const t = `[查询 ${p.queries} 次] ` + String(p.text || "").replace(/\s+/g, " ").slice(-60);
                             if (t !== shown) { shown = t; process.stderr.write(t + "\n"); } };
-  console.log(JSON.stringify(await qa.askLocal(flag("--qa") || "", flag("--model") || "", progress), null, 2));
+  const imgFiles = argv.flatMap((a, i) => a === "--img" && argv[i + 1] ? [argv[i + 1]] : []);
+  const docFiles = argv.flatMap((a, i) => a === "--file" && argv[i + 1] ? [argv[i + 1]] : []);
+  console.log(JSON.stringify(await qa.askLocal(flag("--qa") || "", flag("--model") || "", progress, imgFiles, docFiles), null, 2));
   process.exit(0);
 }
 if (argv.includes("--local")) {

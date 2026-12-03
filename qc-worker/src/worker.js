@@ -1163,8 +1163,14 @@ async function jobGateReport(request, env, id, role, who) {
   return null;
 }
 /* 观察者「只读」那道闸给 AI 智能问答开的口子（2026-11-27 起所有角色可用）：只放行 PUT 一条问答记录
-   （新建，或改自己的 —— 归属 jobGateReport 还会再核一遍）和 DELETE 自己的问答对话。别的写照旧 403。 */
+   （新建，或改自己的 —— 归属 jobGateReport 还会再核一遍）和 DELETE 自己的问答对话；2026-12-03 起再加
+   往自己的问答记录里传 / 删附图。别的写照旧 403。 */
 async function viewerAskWrite(request, env, seg, m, who) {
+  if (seg[1] === "photo" && seg[2] && seg[3] && (m === "PUT" || m === "DELETE")) {
+    let id = ""; try { id = decodeURIComponent(seg[2]); } catch (_) { return false; }
+    const c = await env.DB.prepare("SELECT type, created_by FROM reports WHERE id=?").bind(id).first();
+    return !!c && c.type === ASK_TYPE && !!who && c.created_by === who;
+  }
   if (seg[1] !== "report" || !seg[2] || seg[3]) return false;
   if (m === "PUT") {
     let b = null; try { b = await request.clone().json(); } catch (_) {}
@@ -1177,12 +1183,15 @@ async function viewerAskWrite(request, env, seg, m, who) {
   }
   return false;
 }
-async function jobGatePhoto(env, id, slot, role, method) {
+async function jobGatePhoto(env, id, slot, role, method, who) {
   if (role === "admin") return null;
-  const cur = await env.DB.prepare("SELECT type, payload FROM reports WHERE id=?").bind(id).first();
+  const cur = await env.DB.prepare("SELECT type, payload, created_by FROM reports WHERE id=?").bind(id).first();
   const t = cur ? cur.type : null;
   const no = (why) => json({ error: "forbidden", reason: why }, 403);
   if (role === "agent") return t === JOB_TYPE ? null : no("agent_scope");
+  /* 问答附图（用户 2026-12-03：「拍照问这个工艺做的对不对」）：提问人往自己那条问答记录里传 / 删图片。
+     别人的问答记录、资料（kdoc）照旧只限管理员 */
+  if (t === ASK_TYPE) return !!who && cur.created_by === who ? null : no("not_owner");
   if (PRIVATE_TYPES.has(t)) return no("admin_only");
   if (t === AGENT_TYPE) return no("agent_only");
   if (t === JOB_TYPE) {
@@ -1934,10 +1943,18 @@ export default {
         const id = decodeURIComponent(seg[2]);
         const slot = decodeURIComponent(seg[3]).replace(/\.jpg$/i, "");
         if (!ID_RE.test(id) || !SLOT_RE.test(slot)) return json({ error: "bad_key" }, 400);
-        if (m === "GET") return apiGetPhoto(env, id, slot);
+        if (m === "GET") {
+          /* 问答附的图片：跟问答记录一样各看各的（管理员和问答服务看全部）。只查 ask- 打头的
+             （页面建问答记录的编号都是这样），别的照片照旧不查库、人人能看 */
+          if (id.startsWith("ask-") && !canAsk(role)) {
+            const c = await env.DB.prepare("SELECT type, created_by FROM reports WHERE id=?").bind(id).first();
+            if (c && c.type === ASK_TYPE && !(who && c.created_by === who)) return json({ error: "not_found" }, 404);
+          }
+          return apiGetPhoto(env, id, slot);
+        }
         /* 读不设限（看照片本来就人人能看），写和删要过 locked / 配置记录那两道 */
         if (m === "PUT" || m === "DELETE") {
-          const jg = await jobGatePhoto(env, id, slot, role, m);
+          const jg = await jobGatePhoto(env, id, slot, role, m, who);
           if (jg) return jg;
           const gate = await photoGate(env, id, role, slot, m, Number(request.headers.get("x-updated-at")) || 0);
           if (gate) return gate;

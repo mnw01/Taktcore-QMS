@@ -354,6 +354,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 @media screen{ :root[data-theme="dark"] #askwrap{--ak-tint:7%} }
 #askwrap[hidden]{display:none}
 @media print{#askwrap{display:none!important}}
+body:has(#askwrap:not([hidden])) #toast{z-index:95}
 #askwrap:not([hidden]){animation:akIn .24s cubic-bezier(.2,.8,.2,1)}
 #askwrap.ak-out{animation:akOut .18s ease-in forwards}
 @keyframes akIn{from{transform:translateX(28px);opacity:0}}
@@ -480,6 +481,50 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap .ak-mi svg{width:16px;height:16px;color:var(--accent);flex:none;visibility:hidden}
 #askwrap .ak-mi[aria-checked="true"] svg{visibility:visible}
 @media (prefers-reduced-motion:reduce){#askwrap .ak-menu{animation:none}}
+#askwrap .ak-attw{position:relative;display:flex;flex:none;margin-left:-6px}
+#askwrap .ak-attw[hidden]{display:none}
+#askwrap .ak-att{width:30px;height:30px;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--ink-2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;flex:none;box-sizing:border-box;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .15s,border-color .15s}
+#askwrap .ak-att:hover{background:var(--seg-bg);color:var(--ink)}
+#askwrap .ak-att[aria-expanded="true"]{transform:rotate(45deg);background:var(--seg-bg);color:var(--ink)}
+#askwrap .ak-att svg{width:19px;height:19px;display:block;stroke-width:1.9}
+@media (prefers-reduced-motion:reduce){#askwrap .ak-att{transition:none}}
+#askwrap .ak-attw:not([hidden]) + .ak-model{margin-left:-4px}
+#askwrap .ak-amenu{position:absolute;left:0;bottom:calc(100% + 8px);min-width:150px;background:var(--card);border:1px solid var(--card-line);
+  border-radius:12px;box-shadow:0 14px 36px -14px rgba(15,23,41,.4);padding:5px;z-index:3;animation:akMenu .14s ease-out}
+#askwrap .ak-amenu[hidden]{display:none}
+#askwrap .ak-ai{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:8px;padding:8px 10px;
+  text-align:left;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+#askwrap .ak-ai[hidden]{display:none}
+#askwrap .ak-ai:hover,#askwrap .ak-ai:focus-visible{background:var(--seg-bg);outline:none}
+#askwrap .ak-aic{display:flex;color:var(--ink-2)}
+#askwrap .ak-aic svg{width:17px;height:17px;display:block}
+@media (prefers-reduced-motion:reduce){#askwrap .ak-amenu{animation:none}}
+#askwrap .ak-fc{position:relative;display:flex;align-items:center;gap:8px;max-width:220px;height:46px;box-sizing:border-box;padding:0 30px 0 10px;
+  border-radius:10px;border:1px solid var(--hairline);background:var(--card);color:var(--ink);font-size:12.5px;line-height:1.3;flex:none}
+#askwrap .ak-fc > svg{width:20px;height:20px;flex:none;color:var(--accent)}
+#askwrap .ak-fc span{display:flex;flex-direction:column;min-width:0}
+#askwrap .ak-fc b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#askwrap .ak-fc small{font-size:11px;color:var(--ink-3)}
+#askwrap .ak-fc .ak-thx{top:50%;right:6px;transform:translateY(-50%);background:var(--seg-bg);color:var(--ink-2)}
+#askwrap .ak-fc.up{opacity:.5}
+#askwrap .ak-fc.up .ak-thx{display:none}
+#askwrap button.ak-fc{padding-right:12px;cursor:pointer;font:inherit;font-size:12.5px;text-align:left}
+#askwrap button.ak-fc:hover{border-color:var(--field-line);background:var(--seg-bg)}
+#askwrap .ak-thumbs{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 6px}
+#askwrap .ak-thumbs[hidden]{display:none}
+#askwrap .ak-th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--hairline);background:var(--sunk);flex:none}
+#askwrap .ak-th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+#askwrap .ak-th.up img{opacity:.45}
+#askwrap .ak-thx{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:rgba(15,23,41,.62);color:#fff;display:flex;align-items:center;justify-content:center}
+#askwrap .ak-thx svg{width:11px;height:11px;display:block}
+#askwrap .ak-th.up .ak-thx{display:none}
+#askwrap .ak-qimgs{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:85%;margin-bottom:-14px}
+#askwrap .ak-qimgs img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--hairline);background:var(--sunk);
+  display:block;cursor:zoom-in}
+#askwrap .ak-qimgs.one img{width:auto;height:auto;max-width:200px;max-height:200px;min-width:64px;min-height:64px}
 #askwrap .ak-send{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:var(--accent-fill);color:var(--accent-on);cursor:pointer;
   display:flex;align-items:center;justify-content:center;flex:none;padding:0;transition:opacity .15s}
 #askwrap .ak-send:disabled{opacity:.3;cursor:default}
@@ -3174,8 +3219,17 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="ak-body" id="akbody"></div>
   <div class="ak-foot">
     <div class="ak-box">
+      <div class="ak-thumbs" id="akthumbs" hidden></div>
       <textarea id="akin" rows="2" placeholder="输入问题，按 Enter 发送"></textarea>
       <div class="ak-tools">
+        <div class="ak-attw" id="akattw" hidden>
+          <button type="button" class="ak-att" id="akatt" title="添加图片或文件" aria-label="添加图片或文件" aria-haspopup="menu" aria-expanded="false"></button>
+          <div class="ak-amenu" id="akamenu" role="menu" aria-label="添加图片或文件" hidden>
+            <button type="button" class="ak-ai" role="menuitem" data-att="cam"><span class="ak-aic" data-ic="cam"></span>拍照</button>
+            <button type="button" class="ak-ai" role="menuitem" data-att="img"><span class="ak-aic" data-ic="img"></span>图片</button>
+            <button type="button" class="ak-ai" role="menuitem" data-att="doc"><span class="ak-aic" data-ic="doc"></span>文件</button>
+          </div>
+        </div>
         <div class="ak-model" id="akopts" hidden>
           <select id="akmodel" hidden aria-hidden="true" tabindex="-1"></select>
           <button type="button" class="ak-mbtn" id="akmbtn" aria-haspopup="menu" aria-expanded="false" title="选择模型"><span id="akmname"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5"/></svg></button>
@@ -3187,6 +3241,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <p class="ak-disc">回答依据系统检验数据与知识库资料生成，重要数据请核对原记录。</p>
   </div>
   <input type="file" id="akfile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.xls,.txt,.md,.csv">
+  <input type="file" id="akimg" multiple hidden accept="image/*">
+  <input type="file" id="akcam" hidden accept="image/*" capture="environment">
+  <input type="file" id="akdoc" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.xls,.txt,.md,.csv,image/*">
 
 </div>
 
@@ -11306,7 +11363,7 @@ $("#ntcx").addEventListener("click",noticeClose);
 $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeClose(); });
 
 const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, beat:null, beatAt:0, busy:false, jump:false, sig:"",
-             docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null };
+             docs:null, docsLoading:false, uploading:[], kbPoll:0, prog:null, imgs:[], files:[] };
 
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
 const HUB_POLL_MS = 10*60*1000;
@@ -11450,6 +11507,10 @@ function askPaintModels(){
   const list=((ASK.beat||{}).qaModels||[]).filter(m=>m && m.id && (isAdmin() || !m.adminOnly));
   const row=$("#akopts"), sel=$("#akmodel");
   row.hidden=!list.length;
+  const vis=list.some(m=>m.vision);
+  $("#akattw").hidden=!list.some(m=>"vision" in m);
+  $('#akamenu [data-att="img"]').hidden=!vis;
+  $('#akamenu [data-att="cam"]').hidden=!vis || !matchMedia("(pointer:coarse)").matches;
   if(!list.length) return;
   const sig=JSON.stringify(list);
   if(sel.dataset.sig!==sig){
@@ -11462,10 +11523,13 @@ function askPaintModels(){
   $("#akmname").textContent=cur.label||cur.id;
   const tick='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   $("#akmenu").innerHTML=list.map(m=>'<button type="button" class="ak-mi" role="menuitemradio" data-model="'+esc(m.id)+'" aria-checked="'+(m.id===sel.value)+'">'+
-    '<span><b>'+esc(m.label||m.id)+'</b>'+(ASK_MODEL_NOTE[m.id]?'<small>'+esc(tr(ASK_MODEL_NOTE[m.id]))+'</small>':'')+'</span>'+tick+'</button>').join("");
+    '<span><b>'+esc(m.label||m.id)+'</b>'+(askModelNote(m)?'<small>'+esc(askModelNote(m))+'</small>':'')+'</span>'+tick+'</button>').join("");
 }
 const ASK_MODEL_NOTE={ sonnet:"速度与质量均衡，日常推荐", opus:"推理能力最强，速度较慢", haiku:"速度最快，适合简单查询",
                        deepseek:"第三方模型，响应较快" };
+const askModelNote = m => [ASK_MODEL_NOTE[m.id] ? tr(ASK_MODEL_NOTE[m.id]) : "", m.vision===false ? tr("不能识别图片") : ""]
+  .filter(Boolean).join(LANG==="id" ? "; " : "；");
+const askModelInfo = () => (((ASK.beat||{}).qaModels)||[]).find(m=>m && m.id===askModel()) || null;
 function askModelMenu(open){
   const m=$("#akmenu"), b=$("#akmbtn");
   m.hidden=!open; b.setAttribute("aria-expanded", String(!!open));
@@ -11664,7 +11728,13 @@ function askRenderChat(body){
     else { const p=askProg(t);
       a='<div id="aklive"><div class="ak-a" id="aklivea"'+(p && p.text ? '>'+askMd(askLiveMd(p.text)) : ' hidden>')+'</div>'+
         '<div class="ak-wait"><span class="ak-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ak-wt">'+esc(askWaitText(t))+'</span></div></div>'; }
-    return '<div class="ak-q">'+esc(t.q)+'</div><div class="ak-turn">'+av+'<div class="ak-ans">'+a+'</div></div>';
+    const im=Array.isArray(t.imgs) ? t.imgs : [];
+    const qi=im.length ? '<div class="ak-qimgs'+(im.length===1?' one':'')+'">'+im.map((sl,k)=>'<img src="'+esc(photoUrl(ASK.cur.id,sl))+'" alt="'+
+      esc(tr("附图")+" "+(k+1))+'" data-qimg="'+i+'" data-k="'+k+'" loading="lazy">').join("")+'</div>' : "";
+    const fl=Array.isArray(t.files) ? t.files : [];
+    const qf=fl.length ? '<div class="ak-qimgs">'+fl.map((f,k)=>'<button type="button" class="ak-fc" data-qfile="'+i+'" data-k="'+k+'" title="'+esc(tr("打开原文件"))+'">'+
+      sideSvg("doc")+'<span><b>'+esc(f.name||"file")+'</b><small>'+esc(f.size ? askSize(f.size) : "")+'</small></span></button>').join("")+'</div>' : "";
+    return qi+qf+'<div class="ak-q">'+esc(t.q)+'</div><div class="ak-turn">'+av+'<div class="ak-ans">'+a+'</div></div>';
   }).join("");
   if(atBottom || ASK.jump){ body.scrollTop=body.scrollHeight; ASK.jump=false; }
 }
@@ -11697,7 +11767,85 @@ function askPaintFoot(){
   const inp=$("#akin"), hist=ASK.view==="hist";
   const block=ASK.busy || askPending(ASK.cur) || !navigator.onLine;
   $("#aksend").disabled = hist || block || !inp.value.trim();
-  inp.placeholder = askPending(ASK.cur) ? tr("等这一条回答完再继续提问") : tr("输入问题，按 Enter 发送");
+  inp.placeholder = askPending(ASK.cur) ? tr("等这一条回答完再继续提问")
+    : ASK.imgs.length ? tr("请说明要问什么，例如：这个工艺做得对不对")
+    : ASK.files.length ? tr("请说明要问什么，例如：这份文件和系统标准是否一致") : tr("输入问题，按 Enter 发送");
+}
+const ASK_IMG_MAX=4;
+const ASK_IMG_EXT=/\.(jpe?g|png|webp|gif|heic|heif|bmp|avif)$/i;
+const ASK_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+function askPaintThumbs(){
+  const box=$("#akthumbs"), up=ASK.busy;
+  box.hidden=!ASK.imgs.length && !ASK.files.length;
+  box.innerHTML=ASK.imgs.map((x,k)=>'<div class="ak-th'+(up?' up':'')+'"><img src="'+esc(x.url)+'" alt="'+esc(tr("附图")+" "+(k+1))+'" data-thv="'+k+'">'+
+    '<button type="button" class="ak-thx" data-thx="'+k+'" title="'+esc(tr("移除图片"))+'" aria-label="'+esc(tr("移除图片"))+'">'+ASK_X+'</button></div>').join("")+
+    ASK.files.map((x,k)=>'<div class="ak-fc'+(up?' up':'')+'">'+sideSvg("doc")+'<span><b>'+esc(x.name)+'</b><small>'+esc(askSize(x.size))+'</small></span>'+
+    '<button type="button" class="ak-thx" data-fx="'+k+'" title="'+esc(tr("移除文件"))+'" aria-label="'+esc(tr("移除文件"))+'">'+ASK_X+'</button></div>').join("");
+  askPaintFoot();
+}
+const ASK_FILE_MAX=3, ASK_FILE_BYTES=8*1024*1024;
+async function askAddDocs(files){
+  const imgs=[];
+  for(const f of files){
+    if(/^image\//.test(f.type||"") || ASK_IMG_EXT.test(f.name||"")){ imgs.push(f); continue; }
+    if(!ASK_DOC_EXT.test(f.name||"")){ toast(tr("不支持这种文件：")+f.name, 4000); continue; }
+    if(f.size>ASK_FILE_BYTES){ toast(tr("文件超过 8MB：")+f.name, 4000); continue; }
+    if(!f.size) continue;
+    if(ASK.files.length>=ASK_FILE_MAX){ toast(tr("每次提问最多附 3 个文件。"), 3500); break; }
+    ASK.files.push({ file:f, name:f.name, size:f.size });
+  }
+  if(imgs.length){
+    if($('#akamenu [data-att="img"]').hidden) toast(tr("当前没有能识别图片的模型。"), 3500);
+    else await askAddImgs(imgs);
+  }
+  askPaintThumbs();
+}
+function askAttMenu(open){
+  const m=$("#akamenu"), b=$("#akatt");
+  m.hidden=!open; b.setAttribute("aria-expanded", String(!!open));
+  if(open){ const c=[...m.querySelectorAll(".ak-ai")].find(x=>!x.hidden); if(c) c.focus(); }
+}
+async function askAddImgs(files){
+  let over=false;
+  for(const f of files){
+    if(!/^image\//.test(f.type||"") && !ASK_IMG_EXT.test(f.name||"")){ toast(tr("不支持这种文件：")+f.name, 4000); continue; }
+    if(ASK.imgs.length>=ASK_IMG_MAX){ over=true; break; }
+    let blob=null;
+    try{ blob=await shrink(f, 1568, 0.85); }catch(e){}
+    if(!blob || !/^image\/(jpeg|png|webp|gif)$/.test(blob.type||"")){ toast(tr("无法读取这张图片：")+f.name, 4000); continue; }
+    ASK.imgs.push({ blob, url:URL.createObjectURL(blob) });
+  }
+  if(over) toast(tr("每次提问最多附 4 张图片。"), 3500);
+  askPaintThumbs();
+}
+function askClearImgs(){ ASK.imgs.forEach(x=>URL.revokeObjectURL(x.url)); ASK.imgs=[]; ASK.files=[]; askPaintThumbs(); }
+async function askUpAtts(id, tid, imgs, files){
+  const tag=String(tid).replace(/[^A-Za-z0-9]/g,"").slice(0,12), done=[];
+  const put=async(slot, body, type)=>{
+    const r=await (await api(photoUrl(id,slot),{ method:"PUT", body, headers:{ "content-type":type, "x-updated-at":String(Date.now()) } })).json();
+    if(r.status!=="saved") throw new Error(r.status||"upload");
+    done.push(slot); return slot;
+  };
+  const out={ imgs:[], files:[] };
+  try{
+    for(let k=0;k<imgs.length;k++) out.imgs.push(await put("i"+tag+"-"+k, imgs[k].blob, imgs[k].blob.type||"image/jpeg"));
+    for(let k=0;k<files.length;k++){ const f=files[k];
+      out.files.push({ slot:await put("f"+tag+"-"+k, f.file, f.file.type||"application/octet-stream"), name:f.name.slice(0,120), size:f.size }); }
+  }catch(e){
+    for(const sl of done){ try{ await api(photoUrl(id,sl),{ method:"DELETE" }); }catch(e2){} }
+    throw e;
+  }
+  return out;
+}
+async function askOpenAtt(id, slot, name){
+  const pdf=/\.pdf$/i.test(name||""), w=pdf ? window.open("","_blank") : null;
+  try{
+    const blob=await (await api(photoUrl(id,slot),{ bigReply:true })).blob();
+    const url=URL.createObjectURL(pdf ? new Blob([blob],{ type:"application/pdf" }) : blob);
+    if(w) w.location.href=url;
+    else { const a=document.createElement("a"); a.href=url; a.download=name||"file"; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(()=>URL.revokeObjectURL(url), 120000);
+  }catch(e){ if(w) w.close(); toast(tr("读取失败，请检查网络后重试。")); }
 }
 function askGrow(){ const t=$("#akin"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,140)+"px"; }
 
@@ -11714,8 +11862,8 @@ async function askPut(rec, turn){
     if(r.status==="clock_skew") throw new Error("clock_skew");
     const cur=await askGet(rec.id);
     if(!cur || cur.deleted) throw new Error("gone");
-    const ts=askTurns(cur), k=ts.findIndex(t=>t.id===turn.id);
-    if(k>=0) ts[k]=turn; else ts.push(turn);
+    const ts=askTurns(cur), k=turn ? ts.findIndex(t=>t.id===turn.id) : -1;
+    if(turn){ if(k>=0) ts[k]=turn; else ts.push(turn); }
     cur.payload.ask=Object.assign(cur.payload.ask||{}, { turns:ts });
     rec.payload=cur.payload; rec.updatedAt=cur.updatedAt;
   }
@@ -11724,7 +11872,14 @@ async function askPut(rec, turn){
 async function askSend(q, retry){
   q=String(q||"").trim();
   if(!q || ASK.busy || askPending(ASK.cur)) return;
-  ASK.busy=true; askPaintFoot();
+  const imgs=retry ? [] : ASK.imgs.slice(), files=retry ? [] : ASK.files.slice();
+  const lt=retry ? askLast(ASK.cur) : null;
+  const mi=askModelInfo();
+  if((imgs.length || (lt && Array.isArray(lt.imgs) && lt.imgs.length)) && mi && mi.vision===false){
+    toast(tr("所选模型不能识别图片，请换用 Claude 模型。"), 4000); return;
+  }
+  const att=imgs.length+files.length;
+  ASK.busy=true; askPaintFoot(); if(att) askPaintThumbs();
   try{
     let rec=ASK.cur && ASK.cur.id ? await askGet(ASK.cur.id) : null;
     if(rec && rec.deleted) rec=null;
@@ -11732,17 +11887,28 @@ async function askSend(q, retry){
     if(retry && rec && askLast(rec) && askLast(rec).st==="failed"){
       turn=Object.assign(askLast(rec), { st:"queued", at:Date.now(), err:"", t0:0, t1:0, model:askModel() });
     }else{
+      const made=!rec;
       if(!rec) rec={ id:"ask-"+uid(), type:"ask", updatedAt:0, payload:{ fields:{ itemNo:q.replace(/\s+/g," ").slice(0,60), po:"" }, ask:{ turns:[] } } };
       turn={ id:uid(), q, at:Date.now(), st:"queued", model:askModel() };
+      if(att){
+        if(made) await askPut(rec, null);
+        try{ const up=await askUpAtts(rec.id, turn.id, imgs, files);
+             if(up.imgs.length) turn.imgs=up.imgs;
+             if(up.files.length) turn.files=up.files; }
+        catch(e){ if(made){ try{ await api("/api/report/"+encodeURIComponent(rec.id),{ method:"DELETE" }); }catch(e2){} } throw new Error("img"); }
+        turn.at=Date.now();
+      }
       rec.payload.ask=rec.payload.ask||{}; rec.payload.ask.turns=askTurns(rec).concat([turn]);
     }
     await askPut(rec, turn);
     ASK.cur=rec; ASK.list=null; ASK.jump=true;
-    if(!retry){ $("#akin").value=""; askGrow(); }
+    if(!retry){ $("#akin").value=""; askGrow(); if(att){ ASK.busy=false; askClearImgs(); } }
   }catch(e){
-    toast(e && e.message==="clock_skew" ? tr("本机时间不准，提问没有发出去。请校准设备时间后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
+    toast(e && e.message==="clock_skew" ? tr("本机时间不准，提问没有发出去。请校准设备时间后重试。")
+        : e && e.message==="img" ? tr("图片或文件没有传上去，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
   }
   ASK.busy=false;
+  if(att) askPaintThumbs();
   askRender(); askPollStart();
 }
 function askLiveUpdate(){
@@ -11799,6 +11965,8 @@ async function askOpen(){
     $("#aklogo").innerHTML=sideSvgRainbow("spark");
     $("#akx").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
     $("#aksend").innerHTML=sideSvg("send");
+    $("#akatt").innerHTML=sideSvg("plus");
+    document.querySelectorAll("#akamenu [data-ic]").forEach(x=>{ x.innerHTML=sideSvg(x.dataset.ic); });
   }
   w.classList.remove("ak-out"); w.hidden=false; askPlace();
   askRender(); askPaintStatus(); askBeat(); askPollStart(); hubEnsure();
@@ -11822,6 +11990,32 @@ $("#akfile").addEventListener("change",async e=>{
   for(const f of files) await askUpload(f); 
 });
 $("#aksend").addEventListener("click",()=>askSend($("#akin").value));
+$("#akatt").addEventListener("click",()=>askAttMenu($("#akamenu").hidden));
+$("#akamenu").addEventListener("click",e=>{
+  const it=e.target.closest("[data-att]"); if(!it) return;
+  askAttMenu(false);
+  const k=it.dataset.att;
+  if(k!=="doc" && ASK.imgs.length>=ASK_IMG_MAX){ toast(tr("每次提问最多附 4 张图片。"), 3500); return; }
+  if(k==="doc" && ASK.files.length>=ASK_FILE_MAX){ toast(tr("每次提问最多附 3 个文件。"), 3500); return; }
+  $(k==="cam" ? "#akcam" : k==="img" ? "#akimg" : "#akdoc").click();
+});
+$("#akamenu").addEventListener("keydown",e=>{
+  const items=[...$("#akamenu").querySelectorAll(".ak-ai")].filter(x=>!x.hidden), i=items.indexOf(document.activeElement);
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); const n=items[(i+(e.key==="ArrowDown"?1:items.length-1))%items.length]; if(n) n.focus(); }
+  if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); askAttMenu(false); $("#akatt").focus(); }
+});
+document.addEventListener("click",e=>{ if(!$("#akamenu").hidden && !e.target.closest("#akattw")) askAttMenu(false); });
+for(const sel of ["#akimg","#akcam"])
+  $(sel).addEventListener("change",async e=>{ const files=[...e.target.files]; e.target.value=""; await askAddImgs(files); $("#akin").focus(); });
+$("#akdoc").addEventListener("change",async e=>{ const files=[...e.target.files]; e.target.value=""; await askAddDocs(files); $("#akin").focus(); });
+$("#akthumbs").addEventListener("click",e=>{
+  const x=e.target.closest("[data-thx]");
+  if(x){ if(ASK.busy) return; const k=+x.dataset.thx, it=ASK.imgs[k]; if(it){ URL.revokeObjectURL(it.url); ASK.imgs.splice(k,1); } askPaintThumbs(); return; }
+  const fx=e.target.closest("[data-fx]");
+  if(fx){ if(ASK.busy) return; ASK.files.splice(+fx.dataset.fx,1); askPaintThumbs(); return; }
+  const v=e.target.closest("[data-thv]");
+  if(v) lbShow(ASK.imgs.map((it,k)=>({ src:it.url, cap:tr("附图")+" "+(k+1) })), +v.dataset.thv);
+});
 $("#akmbtn").addEventListener("click",()=>askModelMenu($("#akmenu").hidden));
 $("#akmenu").addEventListener("click",e=>{
   const it=e.target.closest("[data-model]"); if(!it) return;
@@ -11835,12 +12029,24 @@ $("#akmenu").addEventListener("keydown",e=>{
 });
 document.addEventListener("click",e=>{ if(!$("#akmenu").hidden && !e.target.closest("#akopts")) askModelMenu(false); });
 $("#akin").addEventListener("input",()=>{ askGrow(); askPaintFoot(); });
+$("#akin").addEventListener("paste",e=>{
+  const files=[...((e.clipboardData||{}).files||[])];
+  if(!files.length || $("#akattw").hidden || ASK.busy) return;
+  e.preventDefault();
+  askAddDocs(files.map(f=>f.name ? f : new File([f], tr("粘贴的图片")+".png", { type:f.type||"image/png" })));
+});
 $("#akin").addEventListener("keydown",e=>{
   if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); askSend($("#akin").value); }
 });
 $("#akbody").addEventListener("click",async e=>{
   const ex=e.target.closest("[data-ex]");
   if(ex){ $("#akin").value=ex.dataset.ex; askGrow(); askPaintFoot(); $("#akin").focus(); return; }
+  const qim=e.target.closest("[data-qimg]");
+  if(qim){ const t=askTurns(ASK.cur)[+qim.dataset.qimg]; if(t && Array.isArray(t.imgs))
+    lbShow(t.imgs.map((sl,k)=>({ src:photoUrl(ASK.cur.id,sl), cap:tr("附图")+" "+(k+1) })), +qim.dataset.k); return; }
+  const qf=e.target.closest("[data-qfile]");
+  if(qf){ const t=askTurns(ASK.cur)[+qf.dataset.qfile], f=t && Array.isArray(t.files) && t.files[+qf.dataset.k];
+    if(f) askOpenAtt(ASK.cur.id, f.slot, f.name); return; }
   if(e.target.closest("[data-retry]")){ const t=askLast(ASK.cur); if(t) askSend(t.q, true); return; }
   const a=e.target.closest("a[data-rec]");
   if(a){ askOpenRec(a.dataset.rec); return; }
@@ -11888,8 +12094,9 @@ $("#akbody").addEventListener("keydown",e=>{
   if(a && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); a.dataset.rec ? askOpenRec(a.dataset.rec) : askOpenDoc(a.dataset.doc, a.dataset.page); }
 });
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape" && !$("#askwrap").hidden && $("#acctwrap").hidden && $("#ntcwrap").hidden){
+  if(e.key==="Escape" && !e.defaultPrevented && !$("#askwrap").hidden && $("#acctwrap").hidden && $("#ntcwrap").hidden && $("#lightbox").hidden){
     if(!$("#akmenu").hidden){ askModelMenu(false); return; }
+    if(!$("#akamenu").hidden){ askAttMenu(false); return; }
     askClose();
   }
 });
@@ -12055,6 +12262,8 @@ const SIDE_IC={
   copy:'<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2a2.2 2.2 0 0 0-2.2-2.2H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3"/>',
   book:'<path d="M5 5.5A2 2 0 0 1 7 3.5h11.5V17H7a2 2 0 0 0-2 2z"/><path d="M5 19a2 2 0 0 0 2 2h11.5v-4"/><path d="M9 8h6M9 11h4"/>',
   up:'<path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  cam:'<path d="M4 8.6A1.6 1.6 0 0 1 5.6 7h2.2l1.6-2.2h5.2L16.2 7h2.2A1.6 1.6 0 0 1 20 8.6v8.8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.4Z"/><circle cx="12" cy="12.6" r="3.3"/>',
+  img:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.6" r="1.7"/><path d="m20.5 15.6-4.9-4.9L6.4 19.5"/>',
   clip:'<rect x="5.5" y="4.5" width="13" height="16.5" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M8.8 10h6.4M8.8 13.5h6.4M8.8 17h4"/>',
   tri:'<path d="M12 3.8 21.2 19.6H2.8L12 3.8Z"/><path d="M12 9.8v4.6M12 17.1v.2"/>',
   gauge:'<circle cx="12" cy="12" r="8.5"/><path d="M6.4 13.4h1.3M16.3 13.4h1.3M8 8.4l.9.9M16 8.4l-.9.9M12 6.6v1.3"/><path d="m12 13.4 3-3.4"/><circle cx="12" cy="13.4" r="1.1"/><path d="M9.6 17h4.8"/>'
@@ -13796,6 +14005,23 @@ const I18N_ID={
   "（无标题）": "(Tanpa judul)",
   "本机时间不准，提问没有发出去。请校准设备时间后重试。": "Jam perangkat tidak tepat, pertanyaan tidak terkirim. Sesuaikan jam perangkat lalu coba lagi.",
   "提问没有发出去，请检查网络后重试。": "Pertanyaan tidak terkirim, periksa koneksi lalu coba lagi.",
+  "添加图片或文件": "Tambah gambar atau file",
+  "图片": "Gambar",
+  "文件": "File",
+  "移除文件": "Hapus file",
+  "粘贴的图片": "Gambar tempel",
+  "文件超过 8MB：": "File lebih dari 8MB: ",
+  "每次提问最多附 3 个文件。": "Setiap pertanyaan maksimal 3 file.",
+  "当前没有能识别图片的模型。": "Saat ini tidak ada model yang dapat membaca gambar.",
+  "图片或文件没有传上去，请检查网络后重试。": "Gambar atau file gagal diunggah, periksa koneksi lalu coba lagi.",
+  "请说明要问什么，例如：这份文件和系统标准是否一致": "Jelaskan pertanyaan Anda, misalnya: apakah file ini sesuai dengan standar di sistem",
+  "移除图片": "Hapus gambar",
+  "附图": "Gambar",
+  "不能识别图片": "tidak dapat membaca gambar",
+  "所选模型不能识别图片，请换用 Claude 模型。": "Model yang dipilih tidak dapat membaca gambar. Silakan pilih model Claude.",
+  "每次提问最多附 4 张图片。": "Setiap pertanyaan maksimal 4 gambar.",
+  "无法读取这张图片：": "Gambar ini tidak dapat dibaca: ",
+  "请说明要问什么，例如：这个工艺做得对不对": "Jelaskan pertanyaan Anda, misalnya: apakah proses ini sudah benar",
   "本机还没有这条记录，请先同步后再打开。": "Catatan ini belum ada di perangkat ini. Sinkronkan dulu, lalu buka lagi.",
   "这条记录不能在这里打开。": "Catatan ini tidak bisa dibuka di sini.",
   "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",

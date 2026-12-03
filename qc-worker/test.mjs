@@ -812,6 +812,18 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
     ok("管理员混着要别的类型时不带谁问的", ((await (await hitJ("/api/index?types=ask,ipqc&v=2", { headers: AD })).json()).reports || []).every((r) => !("created_by" in r)));
     ok("问答服务写 QC 那条的回答 → 200", (await putJ(AG, "ask-q", "ask", ask("done"))).status === 200);
     ok("问答服务写回答后 QC 还能接着问", (await putJ(QC, "ask-q", "ask", ask("queued"))).status === 200);
+    /* 问答附图（2026-12-03）：提问人往自己的问答记录传 / 删图片，图片也各看各的 */
+    ok("QC 往自己的问答传图片 → 200", (await photoJ(QC, "ask-q", "q1-0")).status === 200);
+    ok("观察者往自己的问答传图片 → 200", (await photoJ(VW, "ask-v", "q1-0")).status === 200);
+    ok("观察者往 QC 的问答传图片 → 403", (await photoJ(VW, "ask-q", "q1-1")).status === 403);
+    ok("QC 往观察者的问答传图片 → 403", (await photoJ(QC, "ask-v", "q1-1")).status === 403);
+    ok("观察者往普通记录传照片照旧 → 403", (await photoJ(VW, "plain-2", "zz")).status === 403);
+    ok("QC 看自己问答的图片 → 200", (await hitJ("/api/photo/ask-q/q1-0", { headers: QC })).status === 200);
+    ok("观察者看 QC 问答的图片 → 404", (await hitJ("/api/photo/ask-q/q1-0", { headers: VW })).status === 404);
+    ok("管理员看 QC 问答的图片 → 200", (await hitJ("/api/photo/ask-q/q1-0", { headers: AD })).status === 200);
+    ok("问答服务看 QC 问答的图片 → 200", (await hitJ("/api/photo/ask-q/q1-0", { headers: AG })).status === 200);
+    ok("观察者删 QC 问答的图片 → 403", (await photoJ(VW, "ask-q", "q1-0", "DELETE")).status === 403);
+    ok("观察者删自己问答的图片 → 200", (await photoJ(VW, "ask-v", "q1-0", "DELETE")).status === 200);
     ok("QC 删观察者的问答 → 403", (await hitJ("/api/report/ask-v", { method: "DELETE", headers: QC })).status === 403);
     ok("观察者删自己的问答 → 200", (await hitJ("/api/report/ask-v", { method: "DELETE", headers: VW })).status === 200);
     ok("QC 删自己的问答 → 200", (await hitJ("/api/report/ask-q", { method: "DELETE", headers: QC })).status === 200);
