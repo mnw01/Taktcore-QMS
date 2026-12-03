@@ -19,7 +19,8 @@
    ③ 撞上 429 不再隔 1.5 秒重试（重试只会再撞一次），直接用 R2 / 内存里 6 小时内的上一份，最低最高、预计降水照常显示。 */
 
 const LAT = 1.0456, LON = 104.0305;
-const METAR_URL = "https://aviationweather.gov/api/data/metar?ids=WIDD&format=json&hours=3";
+/* hours=24：今天已经过去的每一份实测都要，「今天最低～最高」里过去的那段用实测（见 combineWx） */
+const METAR_URL = "https://aviationweather.gov/api/data/metar?ids=WIDD&format=json&hours=24";
 const BMKG_URL = "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=21.71.07.1003";   /* Mangsang, Sei Beduk */
 const OM_URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
   "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,precipitation_probability,uv_index,weather_code,wind_speed_10m,wind_direction_10m" +
@@ -163,13 +164,22 @@ export function combineWx(metar, bmkg, om, now = Date.now()) {
   let rain = null;
   if (nx) { cur.precip_3h = Math.round(+nx.tp * 10) / 10; rain = "bmkg"; }
 
-  /* 今天最低～最高：BMKG 今天（当地日期）的各档；一档都没有就用 Open-Meteo */
-  const today = localDay(now), ts = ok.filter(s => localDay(s._at) === today && isFinite(s.t)).map(s => +s.t);
+  /* 今天最低～最高 = 今天（当地日期）已经过去的机场实测 + BMKG 今天还没到的各档。
+     原来只看 BMKG 今天的档：BMKG 只给分析时刻以后的档，越到晚上今天剩的档越少，
+     2026-12-03 晚上 11 点只剩一档 → 显示「今天 27～27℃」（用户报）。现在白天过去的那段用实测补齐。
+     机场报文一份都没拿到时照旧只看 BMKG 今天的各档；两边都凑不出两个数就用 Open-Meteo。 */
+  const today = localDay(now);
+  const obsT = (Array.isArray(metar) ? metar : [])
+    .filter(m => m && isFinite(+m.temp) && m.obsTime && localDay(m.obsTime * 1000) === today && m.obsTime * 1000 <= now)
+    .map(m => +m.temp);
+  const fcT = ok.filter(s => localDay(s._at) === today && isFinite(s.t) && (!obsT.length || s._at > now)).map(s => +s.t);
+  const ts = obsT.concat(fcT);
   let daily = {}, hilo = null;
-  /* 实测的当前温度也算进去：BMKG 只给分析时刻（早上 7 点）以后的档，清晨的最低温常常不在里面，
-     不补的话会出现「现在 25℃、今天 26～31℃」 */
-  if (src === "metar" && ts.length) ts.push(cur.temperature_2m);
-  if (ts.length >= 2) { daily = { temperature_2m_max: [Math.max(...ts)], temperature_2m_min: [Math.min(...ts)] }; hilo = "bmkg"; }
+  if (ts.length >= 2) {
+    daily = { temperature_2m_max: [Math.max(...ts)], temperature_2m_min: [Math.min(...ts)] };
+    /* 拉到了 BMKG 就记 bmkg（页面拿 hilo!=="bmkg" 判「BMKG 没拉到、3 分钟后重取」），只有实测才记 metar */
+    hilo = ok.length ? "bmkg" : "metar";
+  }
   else if ((omd.temperature_2m_max || [])[0] != null) {
     daily = { temperature_2m_max: omd.temperature_2m_max, temperature_2m_min: omd.temperature_2m_min }; hilo = "om";
   }

@@ -1473,6 +1473,25 @@ console.log("\n— 首页天气 /api/wx（机场实测 + BMKG + Open-Meteo）—
   ok("降雨概率、紫外线照旧取 Open-Meteo", w.current.precipitation_probability === 71 && w.current.uv_index === 6 && w.src.extra === "om");
   ok("数据时间 = 机场报文时间", w.dataAt === Date.parse("2026-11-30T03:00:00Z"));
   ok("预计降水取 BMKG 还没过去的最近一档（06:00Z 那档 1.4 mm）", w.current.precip_3h === 1.4 && w.src.rain === "bmkg");
+  {
+    /* 2026-12-03 用户报晚上 11 点「今天 27～27℃」：BMKG 今天只剩一档。过去的时段用今天的机场实测补齐 */
+    const N23 = Date.parse("2026-12-03T16:05:00Z");          /* 巴淡岛 23:05 */
+    const obs = (iso, t) => ({ obsTime: Date.parse(iso) / 1000, temp: t, dewp: 25, wdir: 10, wspd: 5, wxString: "", cover: "FEW" });
+    const m24 = [obs("2026-12-03T16:00:00Z", 27), obs("2026-12-03T06:00:00Z", 34), obs("2026-12-02T23:00:00Z", 26.5),
+                 obs("2026-12-02T16:30:00Z", 22)];                 /* 最后一份是昨天 23:30，不算 */
+    const b1 = { data: [{ cuaca: [[slot("2026-12-03T15:00:00Z", 30, 3), slot("2026-12-03T16:30:00Z", 27, 3)],
+                                   [slot("2026-12-03T18:00:00Z", 25, 3)]] }] };   /* 15:00Z 已过去：有实测时不用；18:00Z 是明天 */
+    const w23 = combineWx(m24, b1, om, N23);
+    ok("晚上 11 点：今天最低～最高 = 今天的机场实测 + BMKG 今天还没到的档（26.5～34，不是 27～27）",
+       w23.daily.temperature_2m_min[0] === 26.5 && w23.daily.temperature_2m_max[0] === 34 && w23.src.hilo === "bmkg",
+       JSON.stringify(w23.daily));
+    const w23b = combineWx(m24, { data: [{ cuaca: [[slot("2026-12-03T18:00:00Z", 25, 3)]] }] }, om, N23);
+    ok("BMKG 今天一档都不剩 → 只用实测（BMKG 拉到了，hilo 仍记 bmkg，页面不会 3 分钟重取）",
+       w23b.daily.temperature_2m_min[0] === 26.5 && w23b.daily.temperature_2m_max[0] === 34 && w23b.src.hilo === "bmkg");
+    const w23c = combineWx(m24, null, om, N23);
+    ok("BMKG 没拉到 → 今天最低最高只用实测（hilo=metar）",
+       w23c.daily.temperature_2m_min[0] === 26.5 && w23c.daily.temperature_2m_max[0] === 34 && w23c.src.hilo === "metar");
+  }
   w = combineWx([{ ...metar[0], obsTime: Date.parse("2026-11-30T01:00:00Z") / 1000 }], bmkg, om, NOW);
   ok("机场报文超过 90 分钟 → 现在退回 BMKG 当前这一档（雷阵雨 27℃）",
      w.src.now === "bmkg" && w.current.weather_code === 95 && w.current.temperature_2m === 27);
