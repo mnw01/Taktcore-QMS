@@ -1861,7 +1861,7 @@ export default {
       }
 
       /* 首页顶栏天气：机场实测 + BMKG + Open-Meteo 合在一起转给页面（见 weather.js），所有角色都能读 */
-      if (seg[1] === "wx" && !seg[2] && m === "GET") return apiWeather();
+      if (seg[1] === "wx" && !seg[2] && m === "GET") return apiWeather(env, ctx);
 
       if (seg[1] === "index" && m === "GET") {
         const types = parseTypes(url);

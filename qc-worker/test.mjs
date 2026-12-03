@@ -1483,6 +1483,33 @@ console.log("\n— 首页天气 /api/wx（机场实测 + BMKG + Open-Meteo）—
     r = await hit("/api/wx", { headers: { cookie: await acctCookie(env, "qc") } });
     const j = await r.json();
     ok("登录后拿到合好的天气，带来源", r.status === 200 && j.src && j.src.now === "metar" && j.current.weather_code === 61);
+
+    /* BMKG 限流（2026-12-03）：模块带不同查询串 = 新起的 isolate，内存是空的 */
+    let bmkgHits = 0, bmkg429 = false;
+    const iso8 = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
+    const bmkgToday = { data: [{ cuaca: [[slot(iso8(Date.now() - 20 * 60e3), 27, 17), slot(iso8(Date.now() + 20 * 60e3), 31, 3)]] }] };
+    globalThis.fetch = async (u) => {
+      const s = String(u.url || u);
+      if (s.includes("bmkg")) { bmkgHits++; if (bmkg429) return new Response("{}", { status: 429 }); }
+      const body = s.includes("aviationweather") ? [{ ...metar[0], obsTime: Math.floor(Date.now() / 1000) - 600 }]
+        : s.includes("bmkg") ? bmkgToday : s.includes("open-meteo") ? om : null;
+      return new Response(JSON.stringify(body), { status: body ? 200 : 404, headers: { "content-type": "application/json" } });
+    };
+    const r2 = { m: new Map(), async get(k) { const v = this.m.get(k); return v ? { arrayBuffer: async () => new TextEncoder().encode(v).buffer } : null; },
+                 async put(k, v) { this.m.set(k, String(v)); } };
+    const iso = async (n) => (await import("./src/weather.js?iso" + n)).apiWeather;
+    let wj = await (await (await iso(1))({ PHOTOS: r2 })).json();
+    ok("拉到 BMKG 后存一份到 R2", bmkgHits === 1 && r2.m.has("__wx/bmkg.json") && wj.src.hilo === "bmkg");
+    wj = await (await (await iso(2))({ PHOTOS: r2 })).json();
+    ok("新 isolate：R2 里那份不到一小时 → 不再去拉 BMKG", bmkgHits === 1 && wj.src.hilo === "bmkg" && !wj.err);
+    const sv = JSON.parse(r2.m.get("__wx/bmkg.json")); sv.at -= 2 * 3600e3; r2.m.set("__wx/bmkg.json", JSON.stringify(sv));
+    bmkg429 = true;
+    wj = await (await (await iso(3))({ PHOTOS: r2 })).json();
+    ok("BMKG 回 429：只撞一次不重试，用 R2 里 6 小时内的上一份，最低最高照常",
+       bmkgHits === 2 && wj.src.hilo === "bmkg" && /429/.test(wj.err && wj.err.bmkg || ""), JSON.stringify(wj.err));
+    sv.at -= 5 * 3600e3; r2.m.set("__wx/bmkg.json", JSON.stringify(sv));
+    wj = await (await (await iso(4))({ PHOTOS: r2 })).json();
+    ok("上一份也超过 6 小时 → 不用，最低最高退回 Open-Meteo", wj.src.hilo !== "bmkg" && bmkgHits === 3);
   } finally { globalThis.fetch = realFetch; }
 }
 

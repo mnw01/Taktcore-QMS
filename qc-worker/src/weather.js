@@ -10,7 +10,13 @@
    来源随之写进 src，页面详情底部照实显示。
    两家都不允许网页跨域直接调，所以由这里转一道。结果在 isolate 内存里放 10 分钟，所有设备共用；
    拉不到的那家只缺那几项，三家都拉不到才回 502（页面会退回直接调 Open-Meteo）。
-   请求里只有机场代码、村代码和工厂经纬度，不带任何用户 / 记录数据。 */
+   请求里只有机场代码、村代码和工厂经纬度，不带任何用户 / 记录数据。
+
+   BMKG 限流（2026-12-03 查，用户「天气查一下」）：7 天里 BMKG 回了 190 次 429。它按来源 IP 限流，而 Worker
+   出口是 Cloudflare 跟别的客户共用的 IP，我们自己一天才几百次，撞的是别人的量 —— 少拉只能少撞，躲不掉。
+   所以：① BMKG 一小时最多拉一次（3 小时一档、一天发两次预报，10 分钟拉一次纯属白撞）；② 拉到的那份放 R2
+   （workers.dev 上 Cache API 不生效），各个 isolate 共用，新起的 isolate 先读它，不用自己再去撞；
+   ③ 撞上 429 不再隔 1.5 秒重试（重试只会再撞一次），直接用 R2 / 内存里 6 小时内的上一份，最低最高、预计降水照常显示。 */
 
 const LAT = 1.0456, LON = 104.0305;
 const METAR_URL = "https://aviationweather.gov/api/data/metar?ids=WIDD&format=json&hours=3";
@@ -30,13 +36,42 @@ const KEEP = { bmkg: 6 * 3600e3, om: 2 * 3600e3 };
 
 async function getJson1(url) {
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) throw new Error("http " + r.status);
+  if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status });
   return r.json();
 }
-/* 失败隔 1.5 秒再试一次（2026-11-30 用户手机上那个节点拉 BMKG 失败、详情里没有 BMKG，同时别的节点正常） */
+/* 失败隔 1.5 秒再试一次（2026-11-30 用户手机上那个节点拉 BMKG 失败、详情里没有 BMKG，同时别的节点正常）；
+   429（限流）不重试，见文件头 */
 async function getJson(url) {
   try { return await getJson1(url); }
-  catch (e) { await new Promise(r => setTimeout(r, 1500)); return getJson1(url); }
+  catch (e) { if (e.status === 429) throw e; await new Promise(r => setTimeout(r, 1500)); return getJson1(url); }
+}
+const errText = e => String(e && (e.cause && e.cause.code || e.message) || e);
+
+/* BMKG：内存 → R2 共享的那份 → 真去拉，一小时内拉到过就不再拉。永不抛错：拉不到回 6 小时内的上一份（可能 null） */
+const BMKG_FRESH = 60 * 60e3, BMKG_KEY = "__wx/bmkg.json";
+async function bmkgGet(env, ctx, t) {
+  const R2 = env && env.PHOTOS;
+  if (LAST.bmkg && t - LAST.bmkg.at < BMKG_FRESH) return { x: LAST.bmkg.x };
+  if (R2) {
+    try {
+      const o = await R2.get(BMKG_KEY);
+      const s = o && JSON.parse(new TextDecoder().decode(await o.arrayBuffer()));
+      if (s && s.at && s.x && (!LAST.bmkg || s.at > LAST.bmkg.at)) LAST.bmkg = { at: s.at, x: s.x };
+    } catch (_) {}
+    if (LAST.bmkg && t - LAST.bmkg.at < BMKG_FRESH) return { x: LAST.bmkg.x };
+  }
+  try {
+    const x = await getJson(BMKG_URL);
+    LAST.bmkg = { at: t, x };
+    if (R2) {
+      const p = R2.put(BMKG_KEY, JSON.stringify({ at: t, x }), { httpMetadata: { contentType: "application/json" } }).catch(() => {});
+      if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+    }
+    return { x };
+  } catch (e) {
+    console.warn("wx", "bmkg", errText(e));
+    return { x: LAST.bmkg && t - LAST.bmkg.at < KEEP.bmkg ? LAST.bmkg.x : null, err: errText(e) };
+  }
 }
 
 /* METAR 天气现象 + 云量 → WMO 天气代码（页面 wxKind 认的那套） */
@@ -141,25 +176,29 @@ export function combineWx(metar, bmkg, om, now = Date.now()) {
   return { current: cur, daily, dataAt, src: { now: src, hilo, rain, extra: omc ? "om" : null } };
 }
 
-export async function apiWeather() {
+export async function apiWeather(env, ctx) {
   const now = Date.now();
   if (CACHE && now - CACHE.at < CACHE.ttl) return reply(CACHE.body);
   if (!INFLIGHT) {
     INFLIGHT = (async () => {
-      const [m, b, o] = await Promise.allSettled([getJson(METAR_URL), getJson(BMKG_URL), getJson(OM_URL)]);
+      const t0 = Date.now();
+      const [m, b, o] = await Promise.allSettled([getJson(METAR_URL), bmkgGet(env, ctx, t0), getJson(OM_URL)]);
       const t = Date.now(), v = x => x.status === "fulfilled" ? x.value : null;
-      [m, b, o].forEach((x, i) => { if (x.status !== "fulfilled") console.warn("wx", ["metar", "bmkg", "om"][i], String(x.reason && (x.reason.cause && x.reason.cause.code || x.reason.message) || x.reason)); });
+      [m, o].forEach((x, i) => { if (x.status !== "fulfilled") console.warn("wx", ["metar", "om"][i], errText(x.reason)); });
       const keep = (k, x) => {
         if (x) { LAST[k] = { at: t, x }; return x; }
         return LAST[k] && t - LAST[k].at < KEEP[k] ? LAST[k].x : null;
       };
-      const bm = v(b), oo = v(o);
-      const body = combineWx(v(m), keep("bmkg", bm), keep("om", oo), t);
-      /* 这一轮哪家没拉到、为什么，附在回包里（页面不读，排查用：浏览器里直接打开 /api/wx 就看得到） */
+      const bk = v(b) || {}, bm = bk.x || null, oo = v(o);
+      const body = combineWx(v(m), bm, keep("om", oo), t);
+      /* 这一轮哪家没拉到、为什么，附在回包里（页面不读，排查用：浏览器里直接打开 /api/wx 就看得到）。
+         BMKG 拉不到但用上了上一份的，也照实记一笔 */
       const err = {};
-      [m, b, o].forEach((x, i) => { if (x.status !== "fulfilled") err[["metar", "bmkg", "om"][i]] = String(x.reason && (x.reason.cause && x.reason.cause.code || x.reason.message) || x.reason).slice(0, 80); });
+      if (m.status !== "fulfilled") err.metar = errText(m.reason).slice(0, 80);
+      if (bk.err) err.bmkg = bk.err.slice(0, 80) + (bm ? "（用上一份）" : "");
+      if (o.status !== "fulfilled") err.om = errText(o.reason).slice(0, 80);
       if (body && Object.keys(err).length) body.err = err;
-      /* 有哪家这一轮没拉到，2 分钟后再试，不等满 10 分钟 */
+      /* 有哪家这一轮没数据，2 分钟后再试，不等满 10 分钟（BMKG 用上了上一份的不算没数据，免得限流时每 2 分钟再去撞） */
       if (body) CACHE = { at: t, body, ttl: v(m) && bm && oo ? TTL : 2 * 60e3 };
       return body;
     })().finally(() => { INFLIGHT = null; });
