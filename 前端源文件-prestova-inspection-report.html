@@ -3126,6 +3126,10 @@ table.frec-table tbody tr.draft .lockdot,
   .frec-head h2,#iqc .irec-head h2,#ipqc .iprec-head h2,#oqc .orec-head h2{
     font-size:15.5px;font-weight:600;letter-spacing:-.005em;color:var(--ink);
   }
+  /* 屏标题（记录表 / 数据分析 / 物料资料 / 产品资料，卡片左上角写板块名的那个）统一 15px（用户 2026-12-03）：
+     原来记录表这几处走上面那条 15.5，数据分析走 .dtitle 的 15（见「屏标题」那段），两页切换差半个像素。
+     录入页各卡片的标题（批次信息、检查项…）仍是上面那条的 15.5，没动。 */
+  .frec-head h2,#iqc .irec-head h2,#ipqc .iprec-head h2,#oqc .orec-head h2{font-size:15px}
   .frec-head h2 span,#iqc .irec-head h2 span,#ipqc .iprec-head h2 span,
   #oqc .orec-head h2 span,#lab .lcard > h2 .note,
   .frec-card > h2 .note,#cfr1633 .ftcard > h2 .fthint{
