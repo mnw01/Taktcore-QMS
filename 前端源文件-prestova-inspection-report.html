@@ -1504,7 +1504,9 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 #oqcv.locked .oqgdel,
 #oqcv.locked #oq-gadd,
 #ftentryv.locked .ftpdel,
-#ftentryv.locked .ftpbox-add{
+#ftentryv.locked .ftpbox-add,
+#iqcv.locked .iqpdel,
+#iqcv.locked .iqpbox-add{
   display:none!important;
 }
 #ftentryv.locked .ftpbox{cursor:default}
@@ -1512,6 +1514,8 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
    img，CSS 也只关控件不关图片），所以有图那格的 zoom-in 光标要留着。 */
 #ftentryv.locked .ftpbox.has img{cursor:zoom-in}
 #ftentryv.locked .ftpbox.has.pdf{cursor:pointer}   /* PDF 报告锁了也要能点开 */
+#iqcv.locked .iqpbox{cursor:default}
+#iqcv.locked .iqpbox.has img{cursor:zoom-in}
 #lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar{
   /* 五个容器都是 column flex：align-self 让提示条收缩到内容宽再居中，
      不跟着卡片一起拉满。成品的 .wrap 本来就 align-items:center，这里是空操作。 */
@@ -1778,6 +1782,35 @@ table.frec-table tbody tr.draft .lockdot,
    checklist (see IQC_ITEMS) and a per-batch 标准 typed by hand rather than a
    centrally fixed spec (see champion-inspection-report-artifact memory for why). */
 #iqc .iqwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+/* 来料检验照片格（2026-12-03）：照抄上面防火 .ftpbox 那套，类名换成 iqp*，限定在 #iqc 下 */
+#iqc .iqpsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
+#iqc .iqpsec-t{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
+#iqc .iqphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+#iqc .iqpbox{width:180px;height:140px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
+  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:var(--field);transition:border-color .15s}
+#iqc .iqpbox:hover{border-color:var(--accent)}
+#iqc .iqpbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#iqc .iqpbox.has{border-style:solid}
+#iqc .iqpbox img{width:100%;height:100%;object-fit:cover;display:none}
+#iqc .iqpbox.has img{display:block;cursor:zoom-in}
+#iqc .iqpbox .iqplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none}
+#iqc .iqpbox.has .iqplabel{display:none}
+#iqc .iqpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#iqc .iqpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#iqc .iqpbox.ploading .iqplabel,#iqc .iqpbox.pmissing .iqplabel{display:none}
+#iqc .iqpbox.ploading{cursor:default}
+#iqc .iqpbox.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #iqc .iqpbox.ploading .pwait{animation:none} }
+#iqc .iqpbox .iqpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
+  align-items:center;justify-content:center;line-height:1}
+#iqc .iqpbox.has .iqpdel{display:flex}
+#iqc .iqpbox-add{border-style:dashed;cursor:pointer}
+#iqc .iqpbox-minus{display:none}
+#iqc .iqphotos.hasx .iqpbox-minus{display:flex}
+#iqc .iqpbox-add .iqplabel{font-size:28px;color:var(--ink-3);pointer-events:none}
 #iqc .iqcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
   border-radius:6px;padding:14px 16px}
 #iqc .iqcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
@@ -4984,6 +5017,19 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <section class="iqcard">
     <h2>检查项 <span class="iqhint">请勾选已检测的项目，标准按送货单填写</span></h2>
     <div class="iqitems" id="iqitems"></div>
+    <!-- 检验照片（用户 2026-12-03）：放在检查项和批次判定之间（用户选的 B）。格子跟阻燃「测试照片」一样 ——
+         默认两格，末尾「＋」加格、「−」减格；只在系统里看，不印进来料检验报告 -->
+    <div class="iqpsec">
+      <h3 class="iqpsec-t">检验照片</h3>
+      <div class="iqphotos" id="iq-photo-wrap">
+        <div class="iqpbox iqpbox-add" id="iq-photo-add" title="增加照片">
+          <span class="iqplabel">＋</span>
+        </div>
+        <div class="iqpbox iqpbox-add iqpbox-minus" id="iq-photo-del" title="减少照片">
+          <span class="iqplabel">−</span>
+        </div>
+      </div>
+    </div>
     <div class="iqsum">
       <span>批次判定</span>
       <span class="iqbadge na" id="iqverdict">—</span>
@@ -5106,6 +5152,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 
 <input type="file" id="iqmatpick" accept=".xlsx" hidden>
+<input type="file" id="iqpick" accept="image/*" hidden>
 <!-- 来料检验报告的 A4 打印件，只在打印时显示（iqcBuildSheet 现填） -->
 <div class="iqsheet" id="isheet"></div>
 </section>
@@ -6646,13 +6693,14 @@ function paintPhotoWait(box, rec, slot){
 /* 「加载失败，请重试」那一格点一下就重下（hydratePhotos 只下还没在下的格子，连点不会重复下） */
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
-  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : null;
+  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : null;
   if(rec && rec.id) hydratePhotos(rec.id);
 });
 function photoRepaint(id, slot){
   if(R  && R.id===id)  paintSlot(slot);
   if(OR && OR.id===id) oqcPaintSlot(slot);
   if(FT && FT.id===id) ftPaintSlot(slot);
+  if(IR && IR.id===id) iqPaintSlot(slot);
 }
 
 function paintSlot(key){
@@ -8399,7 +8447,7 @@ $("#iqoverride").addEventListener("change",e=>{
 $("#iqwhy").addEventListener("input",e=>{ IR.iqc.why=e.target.value; iqcSave(); });
 $("#iqprt").addEventListener("click",iqcPrint);
 function iqcPaintAll(){
-  iqcPaintHead(); iqcPaintItems(); iqcRelabel();
+  iqcPaintHead(); iqcPaintItems(); iqcRelabel(); iqBuildPhotoGrid();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
 }
 lockGate("#iqcv", ()=>!!(IR && IR.locked));
@@ -8415,11 +8463,144 @@ function iqcNone(){
 }
 async function iqcLoad(id){
   const rec=await dbGet(id);
+  iqClearURLs();              /* 换记录必须清，跟防火 FT_URLS 同理 */
   IR = rec || iqcBlank();
   if(!IR.iqc) IR.iqc={items:{}};
+  IR.photos=IR.photos||{}; IR.photoOps=IR.photoOps||{}; IR.serverPhotos=IR.serverPhotos||{};
   IQC_ITEMS.forEach(it=>{ if(!IR.iqc.items[it.k]) IR.iqc.items[it.k]=iqcBlankItem(); });
   iqcPaintAll();
+  /* 录入页开着才下照片；记录表点一行只是在挑，切到录入页时 iqcShow 再补（同装柜 / 防火的 skipPhotos） */
+  if(!$("#iqcv").hidden) iqHydrate();
 }
+
+/* ── 照片（用户 2026-12-03）：照抄防火「测试照片」────────────────────
+   槽位：固定两格 iq_p1 / iq_p2（用户 2026-12-03 定默认 2 格），加出来的 iq_x<n>_<时间戳>。
+   只在系统里看，不进来料检验报告（iqcBuildSheet 不读 photos）。 */
+const IQ_URLS = {};
+function iqSetURL(k, url){
+  if(IQ_URLS[k]) URL.revokeObjectURL(IQ_URLS[k]);
+  if(url) IQ_URLS[k]=url; else delete IQ_URLS[k];
+}
+function iqClearURLs(){ Object.keys(IQ_URLS).forEach(k=>iqSetURL(k,null)); }
+const IQ_PHOTO_FIXED=["p1","p2"];
+/* 加出来的格子按建格时间排（键里 _ 后面那段）—— 计数器每次开页面从 1 重来，按字面排会乱序 */
+const iqXAt = k => +(String(k).split("_")[1]||0);
+function iqPhotoKeys(){
+  if(!IR) return [];
+  const keys=new Set(Object.keys(IR.photos||{}).filter(k=>k.startsWith("iq_")).map(k=>k.slice(3)));
+  IQ_PHOTO_FIXED.forEach(k=>keys.add(k));
+  return [...keys].sort((a,b)=>{
+    const ia=IQ_PHOTO_FIXED.indexOf(a), ib=IQ_PHOTO_FIXED.indexOf(b);
+    if(ia>=0 || ib>=0) return (ia<0?9:ia)-(ib<0?9:ib);
+    return (iqXAt(a)-iqXAt(b)) || (a<b?-1:a>b?1:0);
+  });
+}
+const iqCanEdit = () => !!IR && !IR.locked && !isViewer() && !isGhost(IR);
+let iqPhotoCounter=0, iqPendingSlot=null;
+function iqMakePhotoBox(k){
+  const box=document.createElement("div");
+  box.className="iqpbox"; box.title=iqCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
+  box.dataset.iqslot=k;
+  box.innerHTML='<img alt=""><span class="iqplabel">📷 '+esc(tr("照片"))+'</span><button type="button" class="iqpdel" title="'+esc(tr("删除照片"))+'">✕</button>';
+  iqBindPhotoBox(box,k);
+  return box;
+}
+function iqLbOpen(k){
+  const cells=[...document.querySelectorAll("#iq-photo-wrap .iqpbox.has")];
+  const keys=iqPhotoKeys();
+  lbShow(cells.map(b=>({ src:b.querySelector("img").getAttribute("src"),
+    cap:tr("照片")+" "+(keys.indexOf(b.dataset.iqslot)+1) })), cells.findIndex(b=>b.dataset.iqslot===k));
+}
+async function iqPutFile(k, f){
+  try{
+    const blob=await ftPrepFile(f), sk="iq_"+k;   /* 压到 1400px，超 8MB 当场拒收（同防火） */
+    IR.photos[sk]=blob; IR.photoOps[sk]="put";
+    iqSetURL(k, URL.createObjectURL(blob));
+    iqBuildPhotoGrid(); iqcSave();
+  }catch(err){ toast(ftFileErr(err), 7000); }
+}
+function iqBindPhotoBox(box,k){
+  box.addEventListener("click",e=>{
+    if(e.target.closest(".iqpdel")) return;
+    if(box.classList.contains("has")) return iqLbOpen(k);     /* 锁定 / 观察者也能看 */
+    if(!iqCanEdit()) return;
+    if(box.classList.contains("ploading") || box.classList.contains("pmissing")) return;
+    iqPendingSlot=k; $("#iqpick").value=""; $("#iqpick").click();
+  });
+  $(".iqpdel",box).addEventListener("click",e=>{
+    e.stopPropagation();
+    if(!iqCanEdit()) return;
+    const sk="iq_"+k;
+    delete IR.photos[sk]; IR.photoOps[sk]="del"; delete IR.serverPhotos[sk];
+    iqSetURL(k,null);
+    iqBuildPhotoGrid(); iqcSave();
+  });
+  box.addEventListener("dragover",e=>{ e.preventDefault(); if(!iqCanEdit()) return; box.classList.add("dragover"); });
+  box.addEventListener("dragleave",()=>{ box.classList.remove("dragover"); });
+  box.addEventListener("drop",e=>{
+    e.preventDefault(); box.classList.remove("dragover");
+    if(!iqCanEdit()||DRAG_INSIDE) return;
+    if(box.classList.contains("has") || box.classList.contains("ploading") || box.classList.contains("pmissing")) return;
+    const f=e.dataTransfer.files[0];
+    if(f && f.type.startsWith("image/")) iqPutFile(k, f);
+  });
+}
+function iqBuildPhotoGrid(){
+  const wrap=$("#iq-photo-wrap"), addBtn=$("#iq-photo-add");
+  if(!wrap || !IR) return;
+  wrap.querySelectorAll(".iqpbox:not(.iqpbox-add)").forEach(el=>el.remove());
+  const keys=iqPhotoKeys();
+  wrap.classList.toggle("hasx", keys.length>IQ_PHOTO_FIXED.length);   /* 固定两格减不得 */
+  keys.forEach(k=>{
+    const box=iqMakePhotoBox(k), blob=IR.photos["iq_"+k];
+    paintPhotoWait(box, IR, "iq_"+k);
+    if(blob){
+      const url=IQ_URLS[k]||(IQ_URLS[k]=URL.createObjectURL(blob));
+      $("img",box).src=url; box.classList.add("has");
+    }
+    wrap.insertBefore(box,addBtn);
+  });
+}
+/* hydratePhotos 一张到就补一格（同 ftPaintSlot）；格子还不存在（别的设备加的）就整块重建 */
+function iqPaintSlot(slot){
+  if(!IR || !String(slot).startsWith("iq_")) return;
+  const k=slot.slice(3);
+  const box=$('#iq-photo-wrap .iqpbox[data-iqslot="'+CSS.escape(k)+'"]');
+  if(!box) return iqBuildPhotoGrid();
+  const blob=IR.photos[slot];
+  paintPhotoWait(box, IR, slot);
+  if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
+  iqSetURL(k, URL.createObjectURL(blob));
+  $("img",box).src=IQ_URLS[k]; box.classList.add("has");
+}
+function iqHydrate(){
+  if(!SYNC.enabled || !IR || !IR.id || isGhost(IR)) return;
+  hydratePhotos(IR.id);       /* 逐张回来时 hydratePhotos 自己调 iqPaintSlot */
+}
+$("#iq-photo-add").addEventListener("click",()=>{
+  if(!iqCanEdit()) return;
+  const k="x"+(++iqPhotoCounter)+"_"+Date.now();
+  IR.photos["iq_"+k]=null;               /* 占位，先画出来：取消选文件也能用「−」减掉（同防火） */
+  iqBuildPhotoGrid();
+  iqPendingSlot=k; $("#iqpick").value=""; $("#iqpick").click();
+});
+$("#iq-photo-del").addEventListener("click",()=>{
+  const keys=iqPhotoKeys();
+  if(!iqCanEdit() || keys.length<=IQ_PHOTO_FIXED.length) return;
+  const sks=keys.map(k=>"iq_"+k);
+  const plan=photoDropOne(IR, sks, new Set(sks.slice(0,IQ_PHOTO_FIXED.length)), tr("最后一格已有内容，确定连同内容一并删除？"));
+  if(!plan) return;
+  if(plan.moved) iqClearURLs();
+  const sk=plan.drop;
+  delete IR.photos[sk]; delete IR.serverPhotos[sk];
+  IR.photoOps[sk]="del";                 /* 无条件排删除，理由见 ftDropLast */
+  iqSetURL(sk.slice(3),null);
+  iqBuildPhotoGrid(); iqcSave();
+});
+$("#iqpick").addEventListener("change",e=>{
+  const f=e.target.files[0], k=iqPendingSlot; iqPendingSlot=null;
+  if(f && k && iqCanEdit()) iqPutFile(k, f);
+});
 async function enterIqc(recordId){
   CURRENT="iqc";
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
@@ -8575,6 +8756,7 @@ function iqcShow(view){
   backLevel("#iback", view==="rec");
   $("#ilockbtn").hidden = view!=="entry" || isViewer();   /* 提交的是"当前这批"，别的屏上没有 */
   if(view==="rec"){ rangeToday("#irec-date"); iqcFillCatFilter(); irecRender(); }
+  if(view==="entry") iqHydrate();
   if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender();
     /* 合格率 / 批次那个分段控件开机时藏着，滑块量不到宽度；显示出来后补一次定位 */
     requestAnimationFrame(()=>{ const c=$("#id-tmode .cur"); if(c){ c.classList.remove("cur"); c.classList.add("cur"); } }); }
@@ -14648,7 +14830,7 @@ function hubOn(m){
   }
   /* 照片单独补传 / 删了：正开着这条的话重新拿照片清单（hydratePhotos 10 秒内只问一次，先把那个记号清掉） */
   if(m.kind==="photo"){
-    if([R,OR,FT].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    if([R,OR,FT,IR].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
     return;
   }
   if(m.kind!=="changed") return;
@@ -16905,7 +17087,7 @@ async function pushOne(rec){
      库里那份；开着的那份还留着旧待办，人接着一改、一提交，save 就整条写回库，旧待办又活过来 ——
      照片再传一遍，删除则在锁定之后每轮 403（2026-11-24 查 BEAU5989160：16:40:16 删完、16:40:32
      提交，13 格待删全部复活）。守卫跟上面对账同一套：换了动作、换了图的格子不碰。 */
-  if(fresh) [R,OR,FT].forEach(o=>{
+  if(fresh) [R,OR,FT,IR].forEach(o=>{
     if(!o || o===fresh || o.id!==rec.id || !o.photoOps) return;
     Object.keys(snapOps).forEach(s=>{
       if(s in rec.photoOps || o.photoOps[s]!==snapOps[s]) return;
@@ -17199,7 +17381,7 @@ async function hydratePhotos(id){
       rec.photosChecked = true;
       if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
       /* 正开着的那份内存记录也跟上，不然下失败的格子判不出「服务器上其实有」（paintPhotoWait） */
-      [R,OR,FT].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
+      [R,OR,FT,IR].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
       /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
       if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
@@ -17241,6 +17423,7 @@ async function hydratePhotos(id){
       if(R  && R.id===id  && !R.photoOps[slot]){  R.photos[slot]=got[slot];  paintSlot(slot); }
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
+      if(IR && IR.id===id && !(IR.photoOps||{})[slot]){ IR.photos[slot]=got[slot]; iqPaintSlot(slot); }
     }catch(e){ PHOTO_FAILED.add(id+"|"+slot); /* 显示「加载失败，请重试」；下次打开 / 点一下再下 */ }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
@@ -17298,7 +17481,7 @@ async function patchRec(id, fn){
 const PHOTO_KEEP_MS   = 7*24*60*60*1000;
 const PHOTO_CLEAN_KEY = "qc-photo-clean-at";
 const PHOTO_OPEN_KEY  = "qc-photo-opened";    /* {id: 最后打开时间} */
-const PHOTO_TYPES     = ["fqc","oqc","cfr1633"];
+const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc"];
 function photoOpenedAll(){
   try{ return JSON.parse(localStorage.getItem(PHOTO_OPEN_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
@@ -17321,7 +17504,7 @@ function photoCleanable(rec, now, opened){
   if((rec.updatedAt||0)!==(rec.syncedAt||0) || !(rec.syncedAt>0)) return false;
   if(Object.keys(rec.photoOps||{}).length) return false;
   if(now-(opened[rec.id]||0) < PHOTO_KEEP_MS) return false;
-  if([R,OR,FT].some(x=>x && x.id===rec.id)) return false;
+  if([R,OR,FT,IR].some(x=>x && x.id===rec.id)) return false;
   return Object.keys(rec.photos||{}).some(s=>rec.photos[s] && photoOnServer(rec, s));
 }
 async function cleanupOldPhotos(force){
@@ -18913,6 +19096,7 @@ const I18N_ID={
   "检测人员": "Penguji",
   "工艺要求": "Persyaratan Proses",
   "测试照片": "Foto Pengujian",
+  "检验照片": "Foto Inspeksi",
   "增加照片": "Tambah Foto",
   "点击上传或拖入照片": "Klik untuk upload atau tarik foto ke sini",
   "删除照片": "Hapus Foto",
