@@ -975,10 +975,12 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
    （2026-08-15 试过"整格拍照 + 右下角相册小标签"，用户要求退回这一版。） */
 .pcam{
   position:absolute;inset:0 0 42% 0;border:0;background:transparent;cursor:pointer;
-  font-size:12px;color:var(--accent);display:flex;flex-direction:column;align-items:center;
+  font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;width:100%;border-bottom:1px dashed var(--rule-2);
 }
 .pcam .camico{font-size:19px;line-height:1}
+/* 拍照半格跟来料 / 阻燃的照片格一样用灰色（用户 2026-12-04：「相机统一改成灰色」），悬停才变蓝 */
+.pcam:hover{color:var(--accent)}
 .pimg.has .pcam{display:none}
 .padd{
   position:absolute;inset:58% 0 0 0;border:0;background:transparent;cursor:pointer;
@@ -2441,10 +2443,11 @@ table.frec-table tbody tr.draft .lockdot,
 /* 跟成品检验一样上下分两半：上面拍照（capture，单张）、下面相册（multiple）。
    安卓 Chrome 上 multiple 的 input 不给相机项，所以必须两个 input。 */
 #oqc .oqimg .oqcam{position:absolute;inset:0 0 42% 0;border:0;background:transparent;
-  color:var(--accent);cursor:pointer;font:inherit;font-size:12.5px;display:flex;
+  color:var(--ink-3);cursor:pointer;font:inherit;font-size:12.5px;display:flex;
   flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border-bottom:1px dashed var(--rule-2)}
 #oqc .oqimg .oqcam .camico{font-size:19px;line-height:1}
+#oqc .oqimg .oqcam:hover{color:var(--accent)}
 #oqc .oqimg.has .oqcam{display:none}
 #oqc .oqimg .oqadd{position:absolute;inset:58% 0 0 0;border:0;background:transparent;color:var(--ink-3);
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
