@@ -3923,6 +3923,9 @@ table.frec-table tbody tr.draft .lockdot,
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
+  /* 录入页标题栏：按钮组跟右上角关闭 ✕ 拉开一点（用户 2026-12-04：「X 关闭和按钮离的太近了」，原来只隔 10px）。
+     手机上按钮组是底部固定条，不受影响 */
+  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:14px} }
   /* ── 数据分析共用（2026-11-29 从来料检验铺开）：面板「图标 + 标题 + 说明」、里面一层框、
      月度趋势折线（指标块 2026-11-29 用户定：照原来的样子，不加图标） ─────────────────────────── */
   .qpanel{display:flex;flex-direction:column;gap:14px}
@@ -4013,7 +4016,7 @@ table.frec-table tbody tr.draft .lockdot,
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
   /* 成品检验的录入页是一整张单据，没有卡片标题：放在单据右上角，让开右边那个 ✕ */
-  .sheet > .qacts{position:absolute;top:10px;right:48px;z-index:2}
+  .sheet > .qacts{position:absolute;top:10px;right:56px;z-index:2}
 
   /* 数据分析 */
   #iqc .iqdash{gap:18px}
