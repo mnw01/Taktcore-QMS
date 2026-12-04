@@ -1024,12 +1024,14 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   padding:9px;cursor:pointer;border-radius:6px;
 }
 .pscancel:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* 删除照片的 ✕：跟来料 / 阻燃的 .iqpdel / .ftpdel 同一个样子（用户 2026-12-04）——
+   右上角 22px 深色半透明圆、白色 ✕。原来是贴角的白底深红小字块 */
 .pdel{
-  position:absolute;top:0;right:0;display:none;border:0;background:rgba(255,255,255,.9);
-  /* 同上，白底浮在照片上，字色钉死深红 */
-  color:#b32d23;cursor:pointer;font-size:11px;line-height:1;padding:3px 6px;
+  position:absolute;top:4px;right:4px;display:none;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;padding:0;
+  align-items:center;justify-content:center;
 }
-.pimg.has .pdel{display:block}
+.pimg.has .pdel{display:flex}
 .pimg.builtin .pdel{display:none}   /* nothing of the user's to delete */
 .pimg.has img{cursor:zoom-in}
 
@@ -2464,9 +2466,11 @@ table.frec-table tbody tr.draft .lockdot,
 #oqc .oqimg.pmissing .oqcam,#oqc .oqimg.pmissing .oqadd{display:none}
 #oqc .oqimg.pmissing{cursor:pointer}
 @media (prefers-reduced-motion:reduce){ #oqc .oqimg.ploading .pwait{animation:none} }
-#oqc .oqimg .oqx{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:4px;
-  background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;display:none;padding:0}
-#oqc .oqimg.has .oqx{display:block}
+/* 跟来料 / 阻燃的 ✕ 同一个样子（用户 2026-12-04）：22px 圆，原来是 24px 圆角方块 */
+#oqc .oqimg .oqx{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;display:none;padding:0;
+  align-items:center;justify-content:center}
+#oqc .oqimg.has .oqx{display:flex}
 #oqc .oqcapi{margin-top:4px;font:inherit;font-size:11.5px;padding:4px 6px;border:1px solid var(--rule-2);
   border-radius:3px;background:var(--paper);color:var(--ink);width:100%}
 
