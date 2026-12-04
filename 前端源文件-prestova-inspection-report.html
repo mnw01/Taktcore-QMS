@@ -858,6 +858,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
 .wrap{padding:18px 14px 64px;display:flex;flex-direction:column;align-items:center;gap:18px}
 /* 成品录入页的 ✕（回记录表）：贴在 A4 纸右上角（用户 2026-10-08：放纸外面怪怪的）。
    定位容器只在屏幕上设 —— 打印时 #s1 不加 position，✕ 也整个藏掉，纸面一个像素不动 */
+/* 屏幕上成品单据的角跟其他录入卡片一样 8px 圆角（用户 2026-12-04「角对齐其他的圆角」）；打印不加，纸面不变 */
+@media screen{ #mod .sheet{border-radius:8px} }
 @media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:14px;right:17px;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
   #mod #s1 > .fe-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)} }
 /* 提交并锁定 / 删除放在单据右上角时，单据顶上多留一行（用户 2026-11-29：「太挤，上面留白加高一点」）。
