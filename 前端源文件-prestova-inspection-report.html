@@ -3935,8 +3935,9 @@ table.frec-table tbody tr.draft .lockdot,
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
   /* 录入页标题栏：按钮组跟右上角关闭 ✕ 拉开一点（用户 2026-12-04：「X 关闭和按钮离的太近了」，原来只隔 10px）。
-     手机上按钮组是底部固定条，不受影响 */
-  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px} }
+     手机上按钮组是底部固定条，不受影响。
+     top:-7px：按钮组跟 ✕ 竖向对齐（用户 2026-12-04「对齐」）。卡片标题行离卡片顶 19px、高 32 → 按钮组中线在 35，✕（上 14、高 28）中线在 28；用 relative 只挪显示、不改标题行高度 */
+  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px;position:relative;top:-7px} }
   /* ── 数据分析共用（2026-11-29 从来料检验铺开）：面板「图标 + 标题 + 说明」、里面一层框、
      月度趋势折线（指标块 2026-11-29 用户定：照原来的样子，不加图标） ─────────────────────────── */
   .qpanel{display:flex;flex-direction:column;gap:14px}
