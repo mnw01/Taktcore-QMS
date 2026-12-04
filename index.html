@@ -5024,7 +5024,7 @@ function slotNode(key,defCap,opts){
     '<button type="button" class="pdel" title="Delete photo">✕</button>';
   s.appendChild(box);
   $(".pfit",box).addEventListener("click",()=>{
-    R.fits[key] = R.fits[key]==="cover" ? "contain" : "cover";
+    R.fits[key] = R.fits[key]==="contain" ? "cover" : "contain"; 
     paintSlot(key); save();
   });
   s.addEventListener("pointerdown",()=>{ lastSlot=key; });
@@ -5114,7 +5114,7 @@ function paintSlot(key){
   else if(BUILTIN[key]){ if(img.getAttribute("src")!==BUILTIN[key]) img.src=BUILTIN[key]; box.classList.add("has","builtin"); setURL(key,null); }
   else { img.removeAttribute("src"); box.classList.remove("has","builtin"); setURL(key,null); }
   paintPhotoWait(box, BUILTIN[key] ? null : R, key); 
-  const cover = R.fits[key]==="cover";
+  const cover = R.fits[key]!=="contain";
   box.classList.toggle("cover",cover);
   const fit=$(".pfit",box); if(fit) fit.textContent = cover ? "Fill" : "Fit";
   s.classList.toggle("bad",!!R.flags[key]);
@@ -5299,7 +5299,7 @@ async function ingest(key,file,quiet){
   if(!quiet) toast(tr("处理中…"));
   try{
     const blob = await shrink(file);
-    if(key!=="meter") R.fits[key]="cover";
+    R.fits[key]="cover";
     R.photos[key]=blob; R.photoOps[key]="put"; paintSlot(key); await save();
     if(!quiet) toast(tr("已添加")+"（"+Math.round(blob.size/1024)+" KB）");
   }catch(e){ toast(tr("照片处理失败，请重试")); }

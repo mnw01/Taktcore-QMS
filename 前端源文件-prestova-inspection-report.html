@@ -6711,7 +6711,7 @@ function slotNode(key,defCap,opts){
     '<button type="button" class="pdel" title="Delete photo">✕</button>';
   s.appendChild(box);
   $(".pfit",box).addEventListener("click",()=>{
-    R.fits[key] = R.fits[key]==="cover" ? "contain" : "cover";
+    R.fits[key] = R.fits[key]==="contain" ? "cover" : "contain";   /* 没写过 = 铺满，见 paintSlot */
     paintSlot(key); save();
   });
   s.addEventListener("pointerdown",()=>{ lastSlot=key; });
@@ -6823,7 +6823,9 @@ function paintSlot(key){
   else if(BUILTIN[key]){ if(img.getAttribute("src")!==BUILTIN[key]) img.src=BUILTIN[key]; box.classList.add("has","builtin"); setURL(key,null); }
   else { img.removeAttribute("src"); box.classList.remove("has","builtin"); setURL(key,null); }
   paintPhotoWait(box, BUILTIN[key] ? null : R, key);   /* 内置图那几格本来就有图显示，不叠「加载中」 */
-  const cover = R.fits[key]==="cover";
+  /* 默认铺满（用户 2026-12-04：「全部铺满，以前的页改过来」）—— fits 里没有这一格 = 铺满，
+     包括以前的报告和湿度计那格；只有点过按钮、存成 "contain" 的才完整显示 */
+  const cover = R.fits[key]!=="contain";
   box.classList.toggle("cover",cover);
   const fit=$(".pfit",box); if(fit) fit.textContent = cover ? "Fill" : "Fit";
   s.classList.toggle("bad",!!R.flags[key]);
@@ -7044,10 +7046,8 @@ async function ingest(key,file,quiet){
   if(!quiet) toast(tr("处理中…"));
   try{
     const blob = await shrink(file);
-    /* 新放进来的照片默认铺满（用户 2026-12-04：「默认铺满不行吗？还要点一下」），要看完整的再点「Fill」切回。
-       只在放新照片时写，以前的报告（fits 里没这一格 = 完整显示）打开、打印都不变。
-       湿度计那格又窄又高（3:5），铺满会把读数两边切掉，照旧完整显示。 */
-    if(key!=="meter") R.fits[key]="cover";
+    /* 换了新照片回到默认的铺满（之前这一格点过「完整显示」也不沿用），见 paintSlot */
+    R.fits[key]="cover";
     R.photos[key]=blob; R.photoOps[key]="put"; paintSlot(key); await save();
     if(!quiet) toast(tr("已添加")+"（"+Math.round(blob.size/1024)+" KB）");
   }catch(e){ toast(tr("照片处理失败，请重试")); }
