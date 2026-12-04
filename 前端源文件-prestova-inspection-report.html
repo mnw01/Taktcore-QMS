@@ -378,6 +378,9 @@ input,textarea,button,select{font:inherit;color:inherit}
   border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;
   text-transform:uppercase;color:var(--ink-3)}
 .ntchead .ntct{flex:1 1 auto}
+/* 关闭 ✕ 跟用户管理那个一样（用户 2026-12-04 统一）：28×28、圆角 6 */
+#ntcx{width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3);flex:none}
+#ntcx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .ntcbody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 22px}
 .ntcitem{padding:14px 0;border-bottom:1px solid var(--rule-2)}
 .ntcitem:last-child{border-bottom:0}
@@ -404,7 +407,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 @media (max-width:560px){
   #ntcwrap{padding:8px}
   .ntcbox{max-height:92vh;max-height:92dvh}
-  .ntchead{padding:11px 10px 11px 14px}
+  .ntchead{padding:13px 16px 13px 14px}   /* 右、上跟用户管理一致（关闭 ✕ 统一，2026-12-04），左边照旧收窄 */
   .ntcbody{padding:8px 14px}
   .ntcnew{padding:10px 14px 12px}
   .ntcitem .ntcmsg{font-size:14px}
@@ -855,7 +858,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
 .wrap{padding:18px 14px 64px;display:flex;flex-direction:column;align-items:center;gap:18px}
 /* 成品录入页的 ✕（回记录表）：贴在 A4 纸右上角（用户 2026-10-08：放纸外面怪怪的）。
    定位容器只在屏幕上设 —— 打印时 #s1 不加 position，✕ 也整个藏掉，纸面一个像素不动 */
-@media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:6px;right:6px;padding:3px 7px} }
+@media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:14px;right:17px;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+  #mod #s1 > .fe-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)} }
 /* 提交并锁定 / 删除放在单据右上角时，单据顶上多留一行（用户 2026-11-29：「太挤，上面留白加高一点」）。
    只在屏幕上，打印照原样（打印时这组按钮本来就不出） */
 @media screen{ #mod #s1:has(> .qacts){padding-top:calc(10mm + 40px)} }
@@ -1866,9 +1870,10 @@ table.frec-table tbody tr.draft .lockdot,
   border-radius:6px;padding:14px 16px}
 #iqc .iqcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
-#iqc .iqcard > h2 button.plx{position:absolute;top:10px;right:10px;margin:0;
-  border:0;background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#iqc .iqcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#iqc .iqcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#iqc .iqcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 /* 140px：手机上必须保证两列（用户明确要求「不要用单排」）。auto-fit 塌成单列
    的条件是 2*minmax下限 + gap > 可用宽度——414px 的手机可用宽度只有 352px，
    门槛是 (352-14)/2 = 169px，所以 170px（第一版）已经贴着临界值、190px（改
@@ -2106,9 +2111,10 @@ table.frec-table tbody tr.draft .lockdot,
 /* 这条 :hover **不能省**：上面那条把 background 写成 transparent，权重 (1,2,2)
    压过通用的 .plx:hover (0,2,0)，不在同权重上再写一次，鼠标移上去毫无反馈。
    另外四个板块都写了。 */
-#ipqc .ipcard > h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
-  background:transparent;padding:3px 7px;font-size:15px}
-#ipqc .ipcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#ipqc .ipcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#ipqc .ipcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #ipqc .iphint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
 #ipqc .iphead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
 #ipqc .ipfield{display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
@@ -2225,9 +2231,10 @@ table.frec-table tbody tr.draft .lockdot,
 /* font-weight:400 不能少：165 行的 input,textarea,button,select{font:inherit}
    把 font 简写整个继承过来，字重也在内，于是 ✕ 会跟着屏标题变成 600 的粗体。
    另外四个板块都写了这一条，防火漏了 —— 六个分析屏里就它的 ✕ 是粗的。 */
-#cfr1633 .ftcard>h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
-  background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#cfr1633 .ftcard>h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#cfr1633 .ftcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#cfr1633 .ftcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 /* 通用的一条，照抄制程 .iphint —— 原来只有下面那条 `h2 .fthint`（限定在标题
    里面），所以看板那个独立的 <p class="fthint" id="ftd-scope">「区间内 N 条
    记录…」一条规则都不匹配，直接继承正文字号，比周围大一大截（用户报的）。 */
@@ -2349,9 +2356,10 @@ table.frec-table tbody tr.draft .lockdot,
 /* 这条 :hover **不能省**：上面那条把 background 写成 transparent，权重 (1,2,2)
    压过通用的 .plx:hover (0,2,0)，不在同权重上再写一次，鼠标移上去毫无反馈。
    另外四个板块都写了。 */
-#oqc .oqcard > h2 button.plx{position:absolute;top:10px;right:10px;margin:0;
-  border:0;background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#oqc .oqcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#oqc .oqcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#oqc .oqcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #oqc .oqhint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
 /* 140px，跟来料 / 制程 / 防火统一。原来是 150：375 屏上卡片实际可用宽度 306，
    两栏门槛 150*2+14=314，就差 8px 过不去，整行塌成单列 —— 柜号、封条号、装柜
@@ -2710,10 +2718,11 @@ table.frec-table tbody tr.draft .lockdot,
    long the rest of the h2's buttons run — a "收起" text button at the end of
    a wrapping flex row reads as just another action; a ✕ in the corner reads
    as "close this", which is what it does */
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
 #lab .lcard > h2 button.plx{
-  position:absolute;top:10px;right:10px;margin:0;
-  border:0;background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#lab .lcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+  position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#lab .lcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 
 /* fatigue block — run on one sample of the batch, and not every batch */
 #lab .lfat{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline)}
@@ -3583,9 +3592,10 @@ table.frec-table tbody tr.draft .lockdot,
 @supports (field-sizing:content){ #struct .stcard>h2 .stmodelin{field-sizing:content;width:auto;min-width:10ch} }
 #struct .stcard>h2 .stmodelin:hover{border-color:var(--field-line)}
 #struct .stcard>h2 .stmodelin:focus{border-color:var(--accent);background:var(--field);outline:none}
-#struct .stcard>h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
-  background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#struct .stcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #struct .sttools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
 #struct .sttools .stsp{flex:1 1 auto}
 #struct .sttools .recbtn{height:32px}
@@ -3926,7 +3936,7 @@ table.frec-table tbody tr.draft .lockdot,
   h2:has(> .plx):has(> .qacts){padding-right:40px}
   /* 录入页标题栏：按钮组跟右上角关闭 ✕ 拉开一点（用户 2026-12-04：「X 关闭和按钮离的太近了」，原来只隔 10px）。
      手机上按钮组是底部固定条，不受影响 */
-  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:14px} }
+  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px} }
   /* ── 数据分析共用（2026-11-29 从来料检验铺开）：面板「图标 + 标题 + 说明」、里面一层框、
      月度趋势折线（指标块 2026-11-29 用户定：照原来的样子，不加图标） ─────────────────────────── */
   .qpanel{display:flex;flex-direction:column;gap:14px}
@@ -4017,7 +4027,7 @@ table.frec-table tbody tr.draft .lockdot,
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
   /* 成品检验的录入页是一整张单据，没有卡片标题：放在单据右上角，让开右边那个 ✕ */
-  .sheet > .qacts{position:absolute;top:10px;right:56px;z-index:2}
+  .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
 
   /* 数据分析 */
   #iqc .iqdash{gap:18px}

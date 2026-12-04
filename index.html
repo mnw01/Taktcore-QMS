@@ -312,6 +312,8 @@ input,textarea,button,select{font:inherit;color:inherit}
   border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;
   text-transform:uppercase;color:var(--ink-3)}
 .ntchead .ntct{flex:1 1 auto}
+#ntcx{width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3);flex:none}
+#ntcx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .ntcbody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 22px}
 .ntcitem{padding:14px 0;border-bottom:1px solid var(--rule-2)}
 .ntcitem:last-child{border-bottom:0}
@@ -334,7 +336,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 @media (max-width:560px){
   #ntcwrap{padding:8px}
   .ntcbox{max-height:92vh;max-height:92dvh}
-  .ntchead{padding:11px 10px 11px 14px}
+  .ntchead{padding:13px 16px 13px 14px} 
   .ntcbody{padding:8px 14px}
   .ntcnew{padding:10px 14px 12px}
   .ntcitem .ntcmsg{font-size:14px}
@@ -706,7 +708,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
 .sheet select,.sheet option{background-color:var(--paper);color:var(--ink)}
 
 .wrap{padding:18px 14px 64px;display:flex;flex-direction:column;align-items:center;gap:18px}
-@media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:6px;right:6px;padding:3px 7px} }
+@media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:14px;right:17px;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+  #mod #s1 > .fe-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)} }
 @media screen{ #mod #s1:has(> .qacts){padding-top:calc(10mm + 40px)} }
 @media screen and (max-width:760px){ #mod #s1:has(> .qacts){padding-top:14px} }
 @media print{ #mod .fe-x{display:none!important} }
@@ -1371,9 +1374,9 @@ table.frec-table tbody tr.draft .lockdot,
   border-radius:6px;padding:14px 16px}
 #iqc .iqcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
-#iqc .iqcard > h2 button.plx{position:absolute;top:10px;right:10px;margin:0;
-  border:0;background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#iqc .iqcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#iqc .iqcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#iqc .iqcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #iqc .iqhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
 #iqc .iqfield{display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
 #iqc .iqfield > span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
@@ -1550,9 +1553,9 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipcard > h2 button{border:1px solid color-mix(in srgb,currentColor 26%,transparent);
   background:transparent;color:inherit;border-radius:4px;padding:4px 9px;font-size:12px;
   font-weight:400;cursor:pointer}
-#ipqc .ipcard > h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
-  background:transparent;padding:3px 7px;font-size:15px}
-#ipqc .ipcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#ipqc .ipcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#ipqc .ipcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #ipqc .iphint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
 #ipqc .iphead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
 #ipqc .ipfield{display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
@@ -1641,9 +1644,9 @@ table.frec-table tbody tr.draft .lockdot,
   padding:16px 18px;box-shadow:var(--sh-1)}
 #cfr1633 .ftcard>h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 12px;
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
-#cfr1633 .ftcard>h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
-  background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#cfr1633 .ftcard>h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#cfr1633 .ftcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#cfr1633 .ftcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #cfr1633 .fthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
 #cfr1633 .ftcard>h2 .fthint{font-weight:400;font-size:12px;color:var(--ink-3);margin-top:0}
 #cfr1633 .fthead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
@@ -1716,9 +1719,9 @@ table.frec-table tbody tr.draft .lockdot,
   background:transparent;color:inherit;border-radius:4px;padding:4px 9px;font-size:12px;
   font-weight:400;cursor:pointer}
 #oqc .oqcard > h2 button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
-#oqc .oqcard > h2 button.plx{position:absolute;top:10px;right:10px;margin:0;
-  border:0;background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#oqc .oqcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#oqc .oqcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#oqc .oqcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #oqc .oqhint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
 #oqc .oqhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
 #oqc .oqfield{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -1966,9 +1969,9 @@ table.frec-table tbody tr.draft .lockdot,
   padding:4px 9px;font-size:12px;font-weight:400;cursor:pointer}
 #lab .lcard > h2 button:not(.recbtn):not(:where(.qacts > button)):hover{background:color-mix(in srgb,currentColor 9%,transparent)}
 #lab .lcard > h2 button.plx{
-  position:absolute;top:10px;right:10px;margin:0;
-  border:0;background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#lab .lcard > h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+  position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#lab .lcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 
 #lab .lfat{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline)}
 #lab .lfat .row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
@@ -2477,9 +2480,9 @@ table.frec-table tbody tr.draft .lockdot,
 @supports (field-sizing:content){ #struct .stcard>h2 .stmodelin{field-sizing:content;width:auto;min-width:10ch} }
 #struct .stcard>h2 .stmodelin:hover{border-color:var(--field-line)}
 #struct .stcard>h2 .stmodelin:focus{border-color:var(--accent);background:var(--field);outline:none}
-#struct .stcard>h2 button.plx{position:absolute;top:10px;right:10px;margin:0;border:0;
-  background:transparent;padding:3px 7px;font-size:15px;font-weight:400}
-#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#struct .stcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #struct .sttools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
 #struct .sttools .stsp{flex:1 1 auto}
 #struct .sttools .recbtn{height:32px}
@@ -2696,7 +2699,7 @@ table.frec-table tbody tr.draft .lockdot,
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
-  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:14px} }
+  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px} }
   .qpanel{display:flex;flex-direction:column;gap:14px}
   .qph{display:flex;align-items:flex-start;gap:12px}
   .qph-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--card-line);border-radius:9px;color:var(--ink-2)}
@@ -2769,7 +2772,7 @@ table.frec-table tbody tr.draft .lockdot,
   .qmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
-  .sheet > .qacts{position:absolute;top:10px;right:56px;z-index:2}
+  .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
 
   #iqc .iqdash{gap:18px}
   #iqc .iqdash > .iqan-bar{margin-bottom:0}
