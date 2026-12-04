@@ -5299,6 +5299,7 @@ async function ingest(key,file,quiet){
   if(!quiet) toast(tr("处理中…"));
   try{
     const blob = await shrink(file);
+    if(key!=="meter") R.fits[key]="cover";
     R.photos[key]=blob; R.photoOps[key]="put"; paintSlot(key); await save();
     if(!quiet) toast(tr("已添加")+"（"+Math.round(blob.size/1024)+" KB）");
   }catch(e){ toast(tr("照片处理失败，请重试")); }
