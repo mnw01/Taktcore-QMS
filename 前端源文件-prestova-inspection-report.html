@@ -102,7 +102,7 @@
    那段注释警告过、用户报过两次的坑。
    同理 --accent 系列只加在这个模块列表上，不动 :root：报告表单里那些
    background:var(--accent-soft) 的输入格是打印件的一部分。 */
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -117,7 +117,7 @@
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -129,7 +129,7 @@
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -140,7 +140,7 @@
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -1034,6 +1034,49 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
 .pimg.has img{cursor:zoom-in}
 
 /* ── full-screen photo viewer ─────────────────────────────────────── */
+/* ── 确认 / 提示对话框（2026-12-04）──────────────────────────────────
+   换掉浏览器自带的 confirm / alert / prompt：原生框样式跟系统对不上（按钮是系统语言、
+   手机上框顶还带出网址），删除这类危险操作也没有醒目的区分。用 <dialog>.showModal()：
+   自带最顶层、焦点圈在框里、Esc 关闭。token 跟板块那张列表走（#uidlg 已加进去），
+   深浅主题自动跟。危险操作（删除 / 停用 / 重置密码）确定键用红色、默认焦点落在「取消」，
+   回车不会误删。 */
+#uidlg{border:0;padding:0;margin:auto;background:transparent;color:var(--ink);max-width:calc(100vw - 32px);overflow:visible}
+#uidlg::backdrop{background:rgba(12,16,22,.42)}
+#uidlg .ud-box{width:min(400px,calc(100vw - 32px));box-sizing:border-box;margin:0;background:var(--card);
+  border:1px solid var(--card-line);border-radius:12px;padding:22px 22px 18px;
+  box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);
+  display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;align-items:start}
+#uidlg .ud-ic{grid-column:1;grid-row:1 / span 3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent)}
+#uidlg.danger .ud-ic{background:color-mix(in srgb,var(--no) 13%,var(--card));color:var(--no)}
+#uidlg .ud-ic svg{width:19px;height:19px}
+#uidlg .ud-t{grid-column:2;margin:7px 0 0;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink);
+  overflow-wrap:anywhere;white-space:pre-line}
+#uidlg .ud-m{grid-column:2;margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
+#uidlg .ud-m[hidden],#uidlg .ud-in[hidden],#uidlg button[hidden]{display:none}
+#uidlg .ud-in{grid-column:2;margin-top:12px;font:inherit;font-size:14px;height:36px;padding:0 10px;box-sizing:border-box;width:100%;
+  color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:var(--r-ctl)}
+#uidlg .ud-in:focus{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:1px;border-color:var(--accent)}
+#uidlg .ud-acts{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+#uidlg .ud-acts button{font:inherit;font-size:13.5px;font-weight:500;height:34px;min-width:76px;padding:0 16px;border-radius:var(--r-ctl);
+  cursor:pointer;border:1px solid var(--field-line);background:var(--card);color:var(--ink-2)}
+#uidlg .ud-acts .ud-no:hover{background:var(--seg-bg);color:var(--ink)}
+#uidlg .ud-acts .ud-ok{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
+#uidlg.danger .ud-acts .ud-ok{background:var(--no);border-color:var(--no);color:var(--card)}   /* 深色下 --no 是浅红，白字看不清，字用卡片底色 */
+#uidlg .ud-acts .ud-ok:hover{filter:brightness(1.08)}
+#uidlg .ud-acts button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#uidlg[open] .ud-box{animation:udIn .16s cubic-bezier(.2,.8,.2,1)}
+#uidlg[open]::backdrop{animation:udFade .16s ease-out}
+@keyframes udIn{from{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes udFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#uidlg[open] .ud-box,#uidlg[open]::backdrop{animation:none}}
+@media screen and (max-width:520px){
+  #uidlg .ud-box{padding:20px 18px 16px}
+  #uidlg .ud-acts button{flex:1 1 0;height:40px}
+}
+@media print{#uidlg{display:none!important}}
+/* 线条图标（UI_ICO）：照片格里原来的 📷 / 📄 表情换成这个，跟侧边栏、顶栏的图标一个画法 */
+svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
 #lightbox{
   position:fixed;inset:0;z-index:100;background:rgba(10,13,17,.94);
   display:flex;flex-direction:column;
@@ -1794,7 +1837,9 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqpbox.has{border-style:solid}
 #iqc .iqpbox img{width:100%;height:100%;object-fit:cover;display:none}
 #iqc .iqpbox.has img{display:block;cursor:zoom-in}
-#iqc .iqpbox .iqplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none}
+#iqc .iqpbox .iqplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+#iqc .iqpbox .iqplabel svg{width:24px;height:24px}
 #iqc .iqpbox.has .iqplabel{display:none}
 #iqc .iqpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
@@ -1807,10 +1852,13 @@ table.frec-table tbody tr.draft .lockdot,
   border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
   align-items:center;justify-content:center;line-height:1}
 #iqc .iqpbox.has .iqpdel{display:flex}
-#iqc .iqpbox-add{border-style:dashed;cursor:pointer}
-#iqc .iqpbox-minus{display:none}
-#iqc .iqphotos.hasx .iqpbox-minus{display:flex}
-#iqc .iqpbox-add .iqplabel{font-size:28px;color:var(--ink-3);pointer-events:none}
+/* 加出来的格子（2026-12-04 起不再有单独的「−」格）：有照片点 ✕ 先删照片，空了再点 ✕ 连格子去掉（用户定的点两次）。
+   空格子上用浅底深字，有图时照旧是压在照片上的深色圆 */
+#iqc .iqpbox.xslot .iqpdel{display:flex}
+#iqc .iqpbox.xslot:not(.has) .iqpdel{background:var(--seg-bg);color:var(--ink-2)}
+#iqc .iqpbox-add{border-style:dashed;cursor:pointer;width:104px}
+#iqc .iqpbox-add .iqplabel{color:var(--ink-3);pointer-events:none}
+#iqc .iqpbox-add:hover .iqplabel{color:var(--accent)}
 #iqc .iqcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
   border-radius:6px;padding:14px 16px}
 #iqc .iqcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
@@ -2203,7 +2251,9 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 .ftpbox img{width:100%;height:100%;object-fit:cover;display:none}
 /* zoom-in 同装柜 .oqimg.has img —— 有图的格子点了是看大图，不是上传 */
 #cfr1633 .ftpbox.has img{display:block;cursor:zoom-in}
-#cfr1633 .ftpbox .ftplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none}
+#cfr1633 .ftpbox .ftplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+#cfr1633 .ftpbox .ftplabel svg{width:24px;height:24px}
 #cfr1633 .ftpbox.has .ftplabel{display:none}
 /* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段，原来的「📷 照片」字样收起来 */
 #cfr1633 .ftpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -2216,20 +2266,20 @@ table.frec-table tbody tr.draft .lockdot,
 /* 报告格装的是 PDF 时：没有图可显示，把 label 放回来当文件卡片
    （「📄 PDF · 点击查看」），并保持 zoom-in 之外的 pointer 光标。 */
 #cfr1633 .ftpbox.has.pdf img{display:none}
-#cfr1633 .ftpbox.has.pdf .ftplabel{display:block;font-size:13px;color:var(--accent);font-weight:600}
+#cfr1633 .ftpbox.has.pdf .ftplabel{display:flex;font-size:13px;color:var(--accent);font-weight:600}
 #cfr1633 .ftpbox.has.pdf{cursor:pointer}
 #cfr1633 .ftpbox .ftpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
   border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
   align-items:center;justify-content:center;line-height:1}
 #cfr1633 .ftpbox.has .ftpdel{display:flex}
-#cfr1633 .ftpbox-add{border-style:dashed;cursor:pointer}
-/* 「−」默认不出现：默认那三格照片、一份报告是固定的，没什么可减。加出来的格子
-   一旦存在，由 ftBuildPhotoGrid / ftBuildRptGrid 在外层挂 .hasx 打开它。
-   它同时带着 .ftpbox-add，所以外观跟「＋」一样，锁定时也被上面那条
-   `#ftentryv.locked .ftpbox-add` 一起罩住，不用另外写一遍。 */
-#cfr1633 .ftpbox-minus{display:none}
-#cfr1633 .ftphotos.hasx .ftpbox-minus{display:flex}
-#cfr1633 .ftpbox-add .ftplabel{font-size:28px;color:var(--ink-3);pointer-events:none}
+/* 加出来的格子：有内容点 ✕ 先删内容，空了再点 ✕ 连格子去掉（用户 2026-12-04 定的点两次，替代原来单独的「−」格；
+   默认那三格照片、第一份报告是固定格，✕ 只删内容、格子留着）。锁定时 ✕ 由
+   `#ftentryv.locked .ftpdel` 一起罩住 */
+#cfr1633 .ftpbox.xslot .ftpdel{display:flex}
+#cfr1633 .ftpbox.xslot:not(.has) .ftpdel{background:var(--seg-bg);color:var(--ink-2)}
+#cfr1633 .ftpbox-add{border-style:dashed;cursor:pointer;width:104px}
+#cfr1633 .ftpbox-add .ftplabel{color:var(--ink-3);pointer-events:none}
+#cfr1633 .ftpbox-add:hover .ftplabel{color:var(--accent)}
 #cfr1633 .ftsum{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px}
 #cfr1633 .ftmetrics{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 #cfr1633 .ftsum .unit{font-size:11px;color:var(--ink-3);margin-left:2px}
@@ -2398,6 +2448,7 @@ table.frec-table tbody tr.draft .lockdot,
   cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px}
 #oqc .oqimg.has .oqadd{display:none}
+#oqc .oqimg .oqadd svg.uico{width:20px;height:20px}
 /* 鼠标移上去 / 照片拖进来高亮**虚线**框（用户 2026-11-20，跟防火格子一样）。outline 画在格子内侧，
    不改 border，格子不会跳；拖进来再加一层底色。悬停只给有鼠标的设备，手机上 :hover 会粘住。 */
 @media (hover:hover){ #oqc .oqimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
@@ -3737,7 +3788,7 @@ table.frec-table tbody tr.draft .lockdot,
 
   /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
      只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -3755,7 +3806,7 @@ table.frec-table tbody tr.draft .lockdot,
      悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
      板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -3764,7 +3815,7 @@ table.frec-table tbody tr.draft .lockdot,
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -4990,17 +5041,17 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <input id="iq-container" placeholder="选填"></label>
       <label class="iqfield">
         <span>品号</span>
-        <input id="iq-code" placeholder="输入品号或品名搜索" autocomplete="off">
+        <input id="iq-code" placeholder="品号或品名搜索" autocomplete="off">
         <div class="iqsugg" id="iq-sugg" hidden></div>
       </label>
       <label class="iqfield"><span>物料类别</span>
-        <input id="iq-cat" placeholder="选择品号后自动带出，也可手动填写"></label>
+        <input id="iq-cat" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>物料名称</span>
-        <input id="iq-name" placeholder="选择品号后自动带出，也可手动填写"></label>
+        <input id="iq-name" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>规格</span>
-        <input id="iq-spec" placeholder="选择品号后自动带出，也可手动填写"></label>
+        <input id="iq-spec" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>单位</span>
-        <input id="iq-unit" placeholder="选择品号后自动带出，也可手动填写"></label>
+        <input id="iq-unit" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
       <label class="iqfield"><span>进料数量</span>
         <input id="iq-qty" inputmode="decimal"></label>
       <label class="iqfield"><span>检验员</span>
@@ -5018,15 +5069,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2>检查项 <span class="iqhint">请勾选已检测的项目，标准按送货单填写</span></h2>
     <div class="iqitems" id="iqitems"></div>
     <!-- 检验照片（用户 2026-12-03）：放在检查项和批次判定之间（用户选的 B）。格子跟阻燃「测试照片」一样 ——
-         默认两格，末尾「＋」加格、「−」减格；只在系统里看，不印进来料检验报告 -->
+         默认两格，末尾「增加照片」加格，加出来的格子右上角 ✕ 连格一起去掉；只在系统里看，不印进来料检验报告 -->
     <div class="iqpsec">
       <h3 class="iqpsec-t">检验照片</h3>
       <div class="iqphotos" id="iq-photo-wrap">
         <div class="iqpbox iqpbox-add" id="iq-photo-add" title="增加照片">
-          <span class="iqplabel">＋</span>
-        </div>
-        <div class="iqpbox iqpbox-add iqpbox-minus" id="iq-photo-del" title="减少照片">
-          <span class="iqplabel">−</span>
+          <span class="iqplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加照片</span></span>
         </div>
       </div>
     </div>
@@ -5501,10 +5549,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2>测试照片</h2>
     <div class="ftphotos" id="ft-photo-wrap">
       <div class="ftpbox ftpbox-add" id="ft-photo-add" title="增加照片">
-        <span class="ftplabel">＋</span>
-      </div>
-      <div class="ftpbox ftpbox-add ftpbox-minus" id="ft-photo-del" title="减少照片">
-        <span class="ftplabel">−</span>
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加照片</span></span>
       </div>
     </div>
   </section>
@@ -5515,10 +5560,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
          可以再加一份（一次测试可能有燃烧报告 + 材料报告等好几份）。 -->
     <div class="ftphotos" id="ft-rpt-wrap">
       <div class="ftpbox ftpbox-add" id="ft-rpt-add" title="增加报告">
-        <span class="ftplabel">＋</span>
-      </div>
-      <div class="ftpbox ftpbox-add ftpbox-minus" id="ft-rpt-del" title="减少报告">
-        <span class="ftplabel">−</span>
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加报告</span></span>
       </div>
     </div>
   </section>
@@ -6060,6 +6102,14 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<!-- 确认 / 提示对话框：uiConfirm / uiAlert / uiPrompt 用（见样式表「确认 / 提示对话框」） -->
+<dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
+  <span class="ud-ic" aria-hidden="true"></span>
+  <h3 class="ud-t" id="ud-t"></h3>
+  <p class="ud-m" id="ud-m"></p>
+  <input class="ud-in" id="ud-in" autocomplete="off" hidden>
+  <div class="ud-acts"><button type="button" class="ud-no">取消</button><button type="submit" class="ud-ok">确定</button></div>
+</form></dialog>
 <!-- 共用的型号 / 类型建议下拉，挂在 body 上避免被板块内的滚动容器裁掉 -->
 <div id="pmpop" hidden></div>
 
@@ -6191,6 +6241,64 @@ function toast(msg,ms){
   const t=$("#toast"); t.textContent=msg; t.classList.add("on");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("on"), ms||2600);
 }
+/* 线条图标：24 格、1.7 线宽，跟侧边栏图标同一画法；颜色跟文字走（currentColor） */
+const UI_SVG=p=>'<svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const UI_ICO={
+  cam:  UI_SVG('<path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/>'),
+  doc:  UI_SVG('<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>'),
+  plus: UI_SVG('<path d="M12 5.5v13M5.5 12h13"/>'),
+  warn: UI_SVG('<path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 16.6v.1"/>'),
+  info: UI_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>'),
+  ask:  UI_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2-2.3 3.5M12 16.7v.1"/>')
+};
+/* ── 确认 / 提示对话框（2026-12-04 换掉浏览器自带的 confirm / alert / prompt）──────
+   uiConfirm(msg,{title,ok,danger}) → Promise<boolean>
+   uiAlert(msg)                     → Promise<true>
+   uiPrompt(title,{value,placeholder}) → Promise<string|null>（取消 = null，同原生 prompt）
+   没给 title 时，msg 第一行里的第一个问号之前当标题、后面当说明（「确定删除该报告？照片将一并删除…」）；
+   第一行没有问号就第一行当标题。一次只开一个，后来的排队。
+   浏览器没有 <dialog>（很老的安卓自带浏览器）时退回原生框。
+   **改成 await 之后，等用户点的这段时间里同步可能把当前那份记录换成新对象** —— 原生 confirm
+   会卡住整个页面，不会有这事。所以 lockAsk / photoDropOne 多收一个 cur()，点完确认回来
+   发现已经不是同一个对象就当取消，不往旧对象上写。 */
+let UID_Q=Promise.resolve();
+function uiDialog(o){
+  const run=()=>new Promise(res=>{
+    const d=$("#uidlg");
+    if(!d || typeof d.showModal!=="function"){
+      const t=(o.title ? o.title+"\n\n" : "")+(o.msg||"");
+      res(o.kind==="alert" ? (alert(t), true) : o.kind==="prompt" ? prompt(t, o.value||"") : confirm(t));
+      return;
+    }
+    let title=o.title||"", msg=String(o.msg||"");
+    if(!title){
+      const m=/^([^\n]*?[？?])\s*([\s\S]+)$/.exec(msg) || /^([^\n]*)\n+([\s\S]+)$/.exec(msg);
+      if(m){ title=m[1]; msg=m[2]; } else { title=msg; msg=""; }
+    }
+    msg=msg.trim();
+    d.classList.toggle("danger", !!o.danger);
+    $(".ud-ic",d).innerHTML=UI_ICO[o.danger ? "warn" : o.kind==="alert" ? "info" : o.kind==="prompt" ? "doc" : "ask"];
+    $(".ud-t",d).textContent=title;
+    const m=$(".ud-m",d); m.textContent=msg; m.hidden=!msg;
+    const inp=$(".ud-in",d); inp.hidden=o.kind!=="prompt"; inp.value=o.value||""; inp.placeholder=o.placeholder||"";
+    const no=$(".ud-no",d), ok=$(".ud-ok",d);
+    no.hidden=o.kind==="alert"; no.textContent=tr("取消");
+    ok.textContent=o.ok || tr("确定");
+    let val=false;
+    const done=v=>{ val=v; if(d.open) d.close(); };
+    no.onclick=()=>done(false);
+    $("form",d).onsubmit=e=>{ e.preventDefault(); done(true); };
+    d.onclick=e=>{ if(e.target===d) done(o.kind==="alert"); };       /* 点框外 = 取消（提示框 = 知道了） */
+    d.onkeydown=e=>{ if(e.key==="Escape") e.stopPropagation(); };      /* 别让底下的问答面板 / 账号浮层也跟着关 */
+    d.onclose=()=>{ d.onclose=null; res(o.kind==="prompt" ? (val ? inp.value : null) : o.kind==="alert" ? true : !!val); };
+    d.showModal();
+    (o.kind==="prompt" ? inp : o.danger ? no : ok).focus();
+  });
+  return (UID_Q=UID_Q.then(run,run));
+}
+const uiConfirm=(msg,o)=>uiDialog(Object.assign({kind:"confirm",msg},o||{}));
+const uiAlert=(msg,o)=>uiDialog(Object.assign({kind:"alert",msg},o||{}));
+const uiPrompt=(title,o)=>uiDialog(Object.assign({kind:"prompt",title},o||{}));
 function today(){
   const d=new Date(), p=n=>String(n).padStart(2,"0");
   return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear();
@@ -6593,8 +6701,8 @@ function slotNode(key,defCap,opts){
   const box = el("div","pimg");
   box.innerHTML =
     '<img alt="">'+
-    '<button type="button" class="pcam"><span class="camico">📷</span><span>'+esc(tr("拍照"))+'</span></button>'+
-    '<button type="button" class="padd"><span class="plus">＋</span><span>'+(opts.addText||esc(tr("相册")))+'</span></button>'+
+    '<button type="button" class="pcam"><span class="camico">'+UI_ICO.cam+'</span><span>'+esc(tr("拍照"))+'</span></button>'+
+    '<button type="button" class="padd"><span class="plus">'+UI_ICO.plus+'</span><span>'+(opts.addText||esc(tr("相册")))+'</span></button>'+
     '<button type="button" class="pfit" title="Toggle: fit whole photo / fill the frame">Fit</button>'+
     '<button type="button" class="pdel" title="Delete photo">✕</button>';
   s.appendChild(box);
@@ -7150,7 +7258,7 @@ function computeDrift(){
 function paintLock(){ paintLockUI(R, ".wrap", "#lockbtn", "#lockbar"); }
 lockGate(".wrap", ()=>!!(R && R.locked));
 $("#lockbtn").addEventListener("click",async()=>{
-  if(!lockAsk(R, missingText())) return;
+  if(!(await lockAsk(R, missingText(), ()=>R))) return;
   await save();
   paintLock();
   if(!$("#frec").hidden) await frecRender();
@@ -7223,7 +7331,7 @@ $("#new").addEventListener("click",async()=>{
   toast(tr("新报告已建"));
 });
 $("#del").addEventListener("click",async()=>{
-  if(!confirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"))) return;
+  if(!(await uiConfirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(mine[0].id); }
@@ -7413,17 +7521,19 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
 /* 问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。
    statSel 是工具栏那条"还差…"，用来在确认框里提醒一句：
    **没填完只提示、不硬拦** —— 硬拦会逼人乱填凑数。 */
-function lockAsk(rec, missing){
+async function lockAsk(rec, missing, cur){
   if(!rec) return false;
   if(!rec.locked){
-    const warn = missing ? "\n\n" + missing : "";
-    if(!confirm(tr("确定提交并锁定该报告？")+warn+"\n\n"+
-                tr("锁定后检验员不可修改，需由管理员解除。"))) return false;
+    const warn = missing ? missing + "\n\n" : "";
+    if(!(await uiConfirm(warn+tr("锁定后检验员不可修改，需由管理员解除。"),
+                         {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
+    if(cur && cur()!==rec) return false;      /* 等确认的时候同步换了对象：当取消，见 uiDialog 那段注释 */
     rec.locked=Date.now();
     return true;
   }
   if(!isAdmin()) return false;
-  if(!confirm(tr("确定解除锁定？解除后检验员可继续修改该报告。"))) return false;
+  if(!(await uiConfirm(tr("确定解除锁定？解除后检验员可继续修改该报告。"), {ok:tr("解除锁定")}))) return false;
+  if(cur && cur()!==rec) return false;
   rec.locked=0;
   return true;
 }
@@ -7921,8 +8031,9 @@ function iqcSuggShow(list){
   }
   host.hidden=false;
 }
-$("#imatbtn").addEventListener("click",()=>{
-  if(!confirm(tr("当前物料基础资料共")+" "+IQC_MAT.length+" "+tr("项。")+"\n"+tr("重新导入 xlsx 覆盖？")))
+$("#imatbtn").addEventListener("click",async()=>{
+  if(!(await uiConfirm(tr("当前物料基础资料共")+" "+IQC_MAT.length+" "+tr("项。"),
+                       {title:tr("重新导入 xlsx 覆盖？"), ok:tr("导入")})))
     return;
   $("#iqmatpick").click();
 });
@@ -8452,7 +8563,7 @@ function iqcPaintAll(){
 }
 lockGate("#iqcv", ()=>!!(IR && IR.locked));
 $("#ilockbtn").addEventListener("click",async()=>{
-  if(!lockAsk(IR)) return;
+  if(!(await lockAsk(IR, "", ()=>IR))) return;
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
 });
@@ -8496,12 +8607,15 @@ function iqPhotoKeys(){
   });
 }
 const iqCanEdit = () => !!IR && !IR.locked && !isViewer() && !isGhost(IR);
+/* 这一格有没有照片：本机有，或者服务器上有、还没下下来（加载中 / 没下载下来也算有） */
+const iqSlotFilled = k => !!(IR && (IR.photos["iq_"+k] || (IR.serverPhotos||{})["iq_"+k]));
 let iqPhotoCounter=0, iqPendingSlot=null;
 function iqMakePhotoBox(k){
   const box=document.createElement("div");
-  box.className="iqpbox"; box.title=iqCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
+  const extra=!IQ_PHOTO_FIXED.includes(k);    /* 加出来的格子：空着也有 ✕，空格再点 ✕ 连格子去掉 */
+  box.className="iqpbox"+(extra?" xslot":""); box.title=iqCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.iqslot=k;
-  box.innerHTML='<img alt=""><span class="iqplabel">📷 '+esc(tr("照片"))+'</span><button type="button" class="iqpdel" title="'+esc(tr("删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   iqBindPhotoBox(box,k);
   return box;
 }
@@ -8531,7 +8645,10 @@ function iqBindPhotoBox(box,k){
     e.stopPropagation();
     if(!iqCanEdit()) return;
     const sk="iq_"+k;
-    delete IR.photos[sk]; IR.photoOps[sk]="del"; delete IR.serverPhotos[sk];
+    /* 点两次（用户 2026-12-04）：有照片先只删照片；加出来的格子空了再点一次 ✕ 才连格子去掉。
+       留 null 占位，iqPhotoKeys 才认得这一格；固定格删了键也会被补回来 */
+    if(!IQ_PHOTO_FIXED.includes(k) && iqSlotFilled(k)) IR.photos[sk]=null; else delete IR.photos[sk];
+    IR.photoOps[sk]="del"; delete IR.serverPhotos[sk];
     iqSetURL(k,null);
     iqBuildPhotoGrid(); iqcSave();
   });
@@ -8550,7 +8667,6 @@ function iqBuildPhotoGrid(){
   if(!wrap || !IR) return;
   wrap.querySelectorAll(".iqpbox:not(.iqpbox-add)").forEach(el=>el.remove());
   const keys=iqPhotoKeys();
-  wrap.classList.toggle("hasx", keys.length>IQ_PHOTO_FIXED.length);   /* 固定两格减不得 */
   keys.forEach(k=>{
     const box=iqMakePhotoBox(k), blob=IR.photos["iq_"+k];
     paintPhotoWait(box, IR, "iq_"+k);
@@ -8580,22 +8696,9 @@ function iqHydrate(){
 $("#iq-photo-add").addEventListener("click",()=>{
   if(!iqCanEdit()) return;
   const k="x"+(++iqPhotoCounter)+"_"+Date.now();
-  IR.photos["iq_"+k]=null;               /* 占位，先画出来：取消选文件也能用「−」减掉（同防火） */
+  IR.photos["iq_"+k]=null;               /* 占位，先画出来：取消选文件也能点这一格的 ✕ 去掉（同防火） */
   iqBuildPhotoGrid();
   iqPendingSlot=k; $("#iqpick").value=""; $("#iqpick").click();
-});
-$("#iq-photo-del").addEventListener("click",()=>{
-  const keys=iqPhotoKeys();
-  if(!iqCanEdit() || keys.length<=IQ_PHOTO_FIXED.length) return;
-  const sks=keys.map(k=>"iq_"+k);
-  const plan=photoDropOne(IR, sks, new Set(sks.slice(0,IQ_PHOTO_FIXED.length)), tr("最后一格已有内容，确定连同内容一并删除？"));
-  if(!plan) return;
-  if(plan.moved) iqClearURLs();
-  const sk=plan.drop;
-  delete IR.photos[sk]; delete IR.serverPhotos[sk];
-  IR.photoOps[sk]="del";                 /* 无条件排删除，理由见 ftDropLast */
-  iqSetURL(sk.slice(3),null);
-  iqBuildPhotoGrid(); iqcSave();
 });
 $("#iqpick").addEventListener("change",e=>{
   const f=e.target.files[0], k=iqPendingSlot; iqPendingSlot=null;
@@ -8650,7 +8753,7 @@ $("#inew").addEventListener("click",async()=>{
 });
 $("#idel").addEventListener("click",async()=>{
   if(!IR) return;
-  if(!confirm(tr("确定删除该批记录？此操作不可撤销。"))) return;
+  if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(IR);
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -9268,8 +9371,9 @@ function pmatRender(){
 $("#pmattab").addEventListener("click",()=>ipqcShow("mat"));
 $("#ipmat-q").addEventListener("input",pmatRender);
 $("#ipmat-type").addEventListener("change",pmatRender);
-$("#pmatbtn").addEventListener("click",()=>{
-  if(!confirm(tr("当前产品基础资料共")+" "+PMAT.length+" "+tr("个型号。")+"\n"+tr("重新导入 xlsx 覆盖？"))) return;
+$("#pmatbtn").addEventListener("click",async()=>{
+  if(!(await uiConfirm(tr("当前产品基础资料共")+" "+PMAT.length+" "+tr("个型号。"),
+                       {title:tr("重新导入 xlsx 覆盖？"), ok:tr("导入")}))) return;
   $("#ipmatpick").click();
 });
 $("#ipmatpick").addEventListener("change",async e=>{
@@ -10159,7 +10263,7 @@ function ipqcPaintAll(){
 }
 lockGate("#ipqcv", ()=>!!(PR && PR.locked));
 $("#plockbtn").addEventListener("click",async()=>{
-  if(!lockAsk(PR)) return;
+  if(!(await lockAsk(PR, "", ()=>PR))) return;
   ipqcSave();
   paintLockUI(PR, "#ipqcv", "#plockbtn", "#plockbar");
 });
@@ -10242,7 +10346,7 @@ $("#pnew").addEventListener("click",async()=>{
 });
 $("#pdel").addEventListener("click",async()=>{
   if(!PR) return;
-  if(!confirm(tr("确定删除该制程检验记录？此操作不可撤销。"))) return;
+  if(!(await uiConfirm(tr("确定删除该制程检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(PR);
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -10297,11 +10401,11 @@ $("#ip-defects").addEventListener("click",e=>{
   PR.ipqc.defects.splice(+del.dataset.idel,1);
   ipqcPaintDefects(); ipqcSave();
 });
-$("#ip-defects").addEventListener("change",e=>{
+$("#ip-defects").addEventListener("change",async e=>{
   const sel=e.target.closest("[data-ipsel]"); if(!sel) return;
   const i=+sel.dataset.ipsel;
   if(sel.value==="__other"){
-    const v=(prompt("不良描述（目录未收录时可直接填写）")||"").trim();
+    const v=((await uiPrompt(tr("不良描述（目录未收录时可直接填写）")))||"").trim();
     PR.ipqc.defects[i].desc=v;
     ipqcPaintDefects();
   }else{
@@ -10855,8 +10959,8 @@ function oqcSlotNode(gk,zh,i){
   s.className="oqslot";
   s.innerHTML='<div class="oqimg" data-os="'+k+'">'+
     '<img alt="">'+
-    '<button type="button" class="oqcam" data-ocam="'+k+'"><span class="camico">📷</span><span>'+esc(tr("拍照"))+'</span></button>'+
-    '<button type="button" class="oqadd" data-oadd="'+k+'"><span>＋</span><span>'+esc(tr("相册"))+'</span></button>'+
+    '<button type="button" class="oqcam" data-ocam="'+k+'"><span class="camico">'+UI_ICO.cam+'</span><span>'+esc(tr("拍照"))+'</span></button>'+
+    '<button type="button" class="oqadd" data-oadd="'+k+'"><span>'+UI_ICO.plus+'</span><span>'+esc(tr("相册"))+'</span></button>'+
     '<button type="button" class="oqx" data-odel="'+k+'" title="'+esc(tr("删除"))+'">✕</button>'+
     '</div>'+
     '<input class="oqcapi" data-ocap="'+k+'" placeholder="'+esc(tr(zh)+' '+(i+1))+'">';
@@ -10922,7 +11026,7 @@ function oqcPaintAll(){
 }
 lockGate("#oqcv", ()=>!!(OR && OR.locked));
 $("#olockbtn").addEventListener("click",async()=>{
-  if(!lockAsk(OR)) return;
+  if(!(await lockAsk(OR, "", ()=>OR))) return;
   oqcSave();
   paintLockUI(OR, "#oqcv", "#olockbtn", "#olockbar");
 });
@@ -10999,7 +11103,7 @@ async function enterOqc(recordId){
   paintSync(); scheduleSync(300);
 }
 
-/* ── 「−」减一格：装柜、防火共用（用户 2026-11-16）──────────────────────
+/* ── 「−」减一格：装柜用（用户 2026-11-16；防火 / 来料 2026-12-04 起改成每格自己的 ✕，不再走这里）──────────────────────
    原来一律收最后一格，最后一格有照片就问「连照片一起删掉？」。现在先减**空格**：
    从后往前找第一个空格（本机没有、服务器上也没有），把它后面的照片依次往前挪一格，
    再收掉最后一格；没有空格才收最后一格（有照片先问）。
@@ -11010,7 +11114,7 @@ async function enterOqc(recordId){
    keys：按顺序的存储槽位（防火带 ft_ 前缀）。返回 null = 取消；否则 {drop, moved}，
    drop 是要收掉的槽位（照片 / photoOps / serverPhotos 由调用方清），rec 里挪动已经做完。 */
 function photoSlotUsed(rec,k){ return !!(rec.photos[k] || (rec.serverPhotos||{})[k]); }
-function photoDropOne(rec, keys, fixed, askText){
+async function photoDropOne(rec, keys, fixed, askText, cur){
   let e=-1;
   for(let i=keys.length-1;i>=0;i--) if(!photoSlotUsed(rec,keys[i])){ e=i; break; }
   if(e>=0 && fixed && !fixed.has(keys[e])) return {drop:keys[e], moved:false};
@@ -11025,7 +11129,10 @@ function photoDropOne(rec, keys, fixed, askText){
     return {drop:keys[keys.length-1], moved:e<keys.length-1};
   }
   const last=keys[keys.length-1];
-  if(photoSlotUsed(rec,last) && !confirm(askText)) return null;
+  if(photoSlotUsed(rec,last)){
+    if(!(await uiConfirm(askText, {ok:tr("删除"), danger:true}))) return null;
+    if(cur && cur()!==rec) return null;
+  }
   return {drop:last, moved:false};
 }
 
@@ -11050,7 +11157,7 @@ $("#onew").addEventListener("click",async()=>{
 });
 $("#odel").addEventListener("click",async()=>{
   if(!OR) return;
-  if(!confirm(tr("确定删除该柜记录？照片将一并删除，且不可撤销。"))) return;
+  if(!(await uiConfirm(tr("确定删除该柜记录？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(OR);
   const mine=(await metaAll()).filter(m=>m.type==="oqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -11094,9 +11201,9 @@ $("#oq-goods").addEventListener("change",e=>{
   OR.oqc.goods[+t.dataset.gi][t.dataset.og]=t.value;
   oqcSave();
 });
-$("#oq-goods").addEventListener("click",e=>{
+$("#oq-goods").addEventListener("click",async e=>{
   const d=e.target.closest("[data-gdel]"); if(!d) return;
-  if(!confirm(tr("确定删除该行货物明细？"))) return;
+  if(!(await uiConfirm(tr("确定删除该行货物明细？"),{ok:tr("删除"),danger:true}))) return;
   OR.oqc.goods.splice(+d.dataset.gdel,1);
   oqcPaintGoods(); oqcSave();
 });
@@ -11141,7 +11248,7 @@ $("#oq-allok").addEventListener("click",()=>{
    但照片本身仍然存在 rec.photos/photoOps/serverPhotos 里，所以同步、R2 上传、
    打开记录时的懒加载全部沿用现成的，不用改同步层。 */
 let oqPendingSlot=null;
-$("#oq-photos").addEventListener("click",e=>{
+$("#oq-photos").addEventListener("click",async e=>{
   const cam=e.target.closest("[data-ocam]");
   if(cam){ oqPendingSlot=cam.dataset.ocam; $("#oqcam").value=""; $("#oqcam").click(); return; }
   const add=e.target.closest("[data-oadd]");
@@ -11150,7 +11257,7 @@ $("#oq-photos").addEventListener("click",e=>{
   if(del){
     const k=del.dataset.odel;
     if(!OR.photos[k]) return;
-    if(!confirm(tr("确定删除该照片？"))) return;
+    if(!(await uiConfirm(tr("确定删除该照片？"),{ok:tr("删除"),danger:true}))) return;
     delete OR.photos[k]; OR.photoOps[k]="del"; delete OR.serverPhotos[k];
     oqcPaintSlot(k); oqcSave();
     return;
@@ -11165,7 +11272,7 @@ $("#oq-photos").addEventListener("click",e=>{
     const n=OR.oqc.pn[gk]||0;
     if(!g || n<=g.n) return;
     const keys=[]; for(let i=0;i<n;i++) keys.push(OQ_SLOT(gk,i));
-    const plan=photoDropOne(OR, keys, null, tr("最后一格已有照片，确定连同照片一并删除？"));
+    const plan=await photoDropOne(OR, keys, null, tr("最后一格已有照片，确定连同照片一并删除？"), ()=>OR);
     if(!plan) return;
     const k=plan.drop;
     if(photoSlotUsed(OR,k) || plan.moved){ delete OR.photos[k]; OR.photoOps[k]="del"; delete OR.serverPhotos[k]; }
@@ -11558,9 +11665,9 @@ $("#oqplanpick").addEventListener("change",async e=>{
   const existing={};
   try{ (await metaAll()).filter(m=>m.type==="oqc").forEach(m=>{ existing[m.id]=1; }); }catch(e){}
   const dup=plans.filter(p=>existing[oqcId(p.container)]).length;
-  if(!confirm(tr("已读取")+" "+plans.length+" "+tr("个柜，共")+" "+plans.reduce((n,p)=>n+p.goods.length,0)+" "+tr("行货物明细。")+"\n"+
+  if(!await uiConfirm(tr("已读取")+" "+plans.length+" "+tr("个柜，共")+" "+plans.reduce((n,p)=>n+p.goods.length,0)+" "+tr("行货物明细。")+"\n"+
       (dup?tr("其中")+" "+dup+" "+tr("个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。")+"\n":"")+
-      "\n"+tr("导入后将同步到所有设备。确定导入？"))) return;
+      "\n"+tr("导入后将同步到所有设备。确定导入？"), {ok:tr("导入")})) return;
   let added=0, updated=0;
   for(const p of plans){
     const id=oqcId(p.container);
@@ -12145,11 +12252,15 @@ function ftPhotoKeys(){
   });
 }
 let ftPhotoCounter=0;
+/* 加出来的格子（不是固定三格、也不是第一份报告）；有没有内容（本机有或服务器上有都算） */
+const ftSlotExtra = k => k!=="report" && !FT_PHOTO_FIXED.includes(k);
+const ftSlotFilled = k => !!(FT && (FT.photos["ft_"+k] || (FT.serverPhotos||{})["ft_"+k]));
 function ftMakePhotoBox(k){
   const box=document.createElement("div");
-  box.className="ftpbox"; box.title=FT&&FT.locked?tr("点击查看"):tr("点击上传或拖入照片");
+  const extra=ftSlotExtra(k);               /* 加出来的格子：空着也有 ✕，空格再点 ✕ 连格子去掉 */
+  box.className="ftpbox"+(extra?" xslot":""); box.title=FT&&FT.locked?tr("点击查看"):tr("点击上传或拖入照片");
   box.dataset.ftslot=k;                     /* ftPaintSlot 靠它认格子 */
-  box.innerHTML='<img alt=""><span class="ftplabel">📷 照片</span><button type="button" class="ftpdel" title="删除照片">✕</button>';
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
 }
@@ -12197,7 +12308,10 @@ function ftBindPhotoBox(box,k){
     e.stopPropagation();
     if(!FT||FT.locked) return;
     const sk="ft_"+k;
-    delete FT.photos[sk]; FT.photoOps[sk]="del";
+    /* 点两次（用户 2026-12-04）：有内容先只删内容；加出来的格子空了再点一次 ✕ 才连格子去掉。
+       留 null 占位，ftPhotoKeys / ftRptKeys 才认得这一格；固定格删了键也会被补回来 */
+    if(ftSlotExtra(k) && ftSlotFilled(k)) FT.photos[sk]=null; else delete FT.photos[sk];
+    FT.photoOps[sk]="del";
     /* 另外三个板块删照片时都顺手清了 serverPhotos，防火漏了。留着的话，等这次
        删除推上去、photoOps 清空之后，hydratePhotos 会把这一格重新算进 want，
        每次打开这条记录都去拉一张服务端已经没有的照片（404，被静默吞掉，白跑）。 */
@@ -12227,8 +12341,6 @@ function ftBuildPhotoGrid(){
   const addBtn=$("#ft-photo-add");
   wrap.querySelectorAll(".ftpbox:not(.ftpbox-add)").forEach(el=>el.remove());
   const keys=ftPhotoKeys();
-  /* 只有存在「加出来的格子」时才亮「−」——— 前三格是固定的，减不得。 */
-  wrap.classList.toggle("hasx", keys.length>FT_PHOTO_FIXED.length);
   keys.forEach(k=>{
     const box=ftMakePhotoBox(k);
     const blob=FT.photos["ft_"+k];
@@ -12255,7 +12367,7 @@ function ftRptKeys(){
 let ftRptCounter=0;
 function ftMakeRptBox(k){
   const box=document.createElement("div");
-  box.className="ftpbox ftpbox-rpt";
+  box.className="ftpbox ftpbox-rpt"+(k!=="report"?" xslot":"");   /* 第一份报告是固定格 */
   box.dataset.ftslot=k;
   /* data-lockok：锁定之后这一格仍要能点开看。PDF 没有 <img>，lockGate 那条
      `closest("img")` 放行规则接不住它，只能靠这个标记。写操作各自在 handler
@@ -12263,8 +12375,8 @@ function ftMakeRptBox(k){
      删不掉、也传不上）。 */
   box.setAttribute("data-lockok","");
   box.title=FT&&FT.locked?tr("点击查看"):tr("点击或拖入上传测试报告（图片或 PDF）");
-  box.innerHTML='<img alt=""><span class="ftplabel">📄 '+esc(tr("测试报告"))+'</span>'+
-    '<button type="button" class="ftpdel" title="'+esc(tr("删除"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.doc+'<span>'+esc(tr("测试报告"))+'</span></span>'+
+    '<button type="button" class="ftpdel" title="'+esc(tr(k!=="report" && !ftSlotFilled(k)?"移除这一格":"删除"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
 }
@@ -12273,7 +12385,6 @@ function ftBuildRptGrid(){
   if(!wrap||!addBtn) return;
   wrap.querySelectorAll(".ftpbox:not(.ftpbox-add)").forEach(el=>el.remove());
   const rk=ftRptKeys();
-  wrap.classList.toggle("hasx", rk.length>1);      /* 第一份报告是固定的，减不得 */
   rk.forEach(k=>{ wrap.insertBefore(ftMakeRptBox(k),addBtn); ftPaintRptBox(k); });
   /* 同上：显隐交给 CSS，别在这儿再写一次 hidden */
 }
@@ -12286,7 +12397,7 @@ function ftPaintRptBox(k){
   if(!blob){
     ftSetURL(k,null);
     $("img",box).src=""; box.classList.remove("has","pdf");
-    lab.textContent="📄 "+tr("测试报告");
+    lab.innerHTML=UI_ICO.doc+'<span>'+esc(tr("测试报告"))+'</span>';
     return;
   }
   const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
@@ -12296,7 +12407,7 @@ function ftPaintRptBox(k){
        .pdf 这个 class 让 CSS 把 img 收起来、把 label 重新显示出来
        （.has 默认是藏 label 的，那是给图片格用的）。 */
     $("img",box).src=""; box.classList.add("pdf");
-    lab.textContent="📄 PDF · "+tr("点击查看");
+    lab.innerHTML=UI_ICO.doc+'<span>PDF · '+esc(tr("点击查看"))+'</span>';
   }else{
     box.classList.remove("pdf");
     $("img",box).src=url;
@@ -12651,7 +12762,7 @@ $("#ftnew").addEventListener("click",async()=>{
 });
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;
-  if(!confirm(tr("确定删除该阻燃检验记录？此操作不可撤销。"))) return;
+  if(!(await uiConfirm(tr("确定删除该阻燃检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(FT);
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -12661,7 +12772,7 @@ $("#ftdel").addEventListener("click",async()=>{
   toast(tr("已删除"));
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
-  if(!lockAsk(FT)) return;
+  if(!(await lockAsk(FT, "", ()=>FT))) return;
   ftSave();
   ftPaintLock();
   /* 记录表的圆点和压暗由 ftSave 写库之后重画。原来在这里直接 ftrecRender()，
@@ -12700,47 +12811,17 @@ $("#ft-photo-add").addEventListener("click",()=>{
   const k="x"+(++ftPhotoCounter)+"_"+Date.now();
   FT.photos["ft_"+k]=null;
   /* 先把空格子画出来。原来不画：选文件那一步一取消，这一格就只活在内存里，等下次
-     重画才冒出来 —— 而且是个空格子，而 ✕ 只在有内容时才显示（.ftpbox.has .ftpdel），
-     于是它删不掉。现在画出来，「−」就能把它减掉。 */
+     重画才冒出来 —— 而且是个空格子，删不掉。现在画出来，这一格右上角的 ✕ 能把它去掉
+     （加出来的格子空着也显示 ✕，见 .ftpbox.xslot）。 */
   ftBuildPhotoGrid();
   ftPendingSlot=k; $("#ftpick").value=""; $("#ftpick").click();
 });
-/* 「−」减掉最后一个「加出来的」格子。默认那三格照片 / 第一份报告不许减，所以
-   CSS 在没有多余格子时压根不显示它，这里再守一道。
-   格子里有东西就先问一声 —— 跟装柜「最后一格里有照片，连照片一起删掉？」同一个
-   规矩，别让人一按就没了。 */
-/* 2026-11-16 起先减空格、没有空格才收最后一格，见 photoDropOne。前 keep 格是固定格。 */
-function ftDropLast(keys, keep){
-  if(!FT || FT.locked || keys.length<=keep) return;
-  const sks=keys.map(k=>"ft_"+k);
-  const plan=photoDropOne(FT, sks, new Set(sks.slice(0,keep)), tr("最后一格已有内容，确定连同内容一并删除？"));
-  if(!plan) return;
-  if(plan.moved) ftClearURLs();            /* 挪过格，按槽位缓存的预览图对不上了，重画时重建 */
-  const sk=plan.drop, k=sk.slice(3);
-  /* 无条件排删除，跟另外四处删照片的地方（成品、装柜两处、防火逐格 ✕）一致。
-     原来这里想省一趟请求，拿 serverPhotos 判「服务端有过这一格」—— 判反了。
-     serverPhotos **只在拉取侧写**：adoptServer 和 hydratePhotos 补问那一次。
-     pushOne 传完照片写的是 photoAt，不写它；而推成功后 syncedAt===updatedAt，
-     pullAll 的「服务端更新才拉」再也不成立，这条记录不会被重拉。所以本机自己拍、
-     自己传上去的照片，serverPhotos 里一直是空的 —— 「拍照 → 等同步完 → 点减」
-     这条日常路径上判出来永远是「没传过」，于是不发 DELETE：服务端的 R2 对象和
-     photos 行都留着，别的设备照常显示；而下次别人一编辑这条记录，adoptServer 把
-     serverPhotos 从服务端重建出来，hydratePhotos 判「本地没有」又把它下回来，
-     格子和照片一起复活，用户的删除被撤销。
-     给一张从没传过的照片发一次 DELETE，服务端只是多写一行墓碑，比这便宜得多。 */
-  delete FT.photos[sk]; delete FT.serverPhotos[sk];
-  FT.photoOps[sk]="del";
-  ftSetURL(k,null);
-  ftBuildPhotoGrid(); ftSave();
-}
-$("#ft-photo-del").addEventListener("click",()=>ftDropLast(ftPhotoKeys(),FT_PHOTO_FIXED.length));
-$("#ft-rpt-del").addEventListener("click",()=>ftDropLast(ftRptKeys(),1));
 /* 报告格由 ftBuildRptGrid 动态生成并逐个绑定，这里不用再静态绑一次 */
 $("#ft-rpt-add").addEventListener("click",()=>{
   if(!FT||FT.locked) return;
   const k="rpt"+(++ftRptCounter)+"_"+Date.now();
   FT.photos["ft_"+k]=null;                 /* 占位，ftRptKeys 才认得出这一格 */
-  ftBuildPhotoGrid();                      /* 同上：先画出来，取消选文件也能减掉 */
+  ftBuildPhotoGrid();                      /* 同上：先画出来，取消选文件也能点 ✕ 去掉 */
   ftPendingSlot=k;
   $("#ftpick").accept="image/*,application/pdf,.pdf";
   $("#ftpick").value=""; $("#ftpick").click();
@@ -13808,7 +13889,7 @@ $("#st-src").addEventListener("click",async()=>{
 });
 $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
-  if(!confirm(tr("确定删除该生成任务？已发布的结构图不受影响。"))) return;
+  if(!(await uiConfirm(tr("确定删除该生成任务？已发布的结构图不受影响。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(ST);
   ST=null; stShow("jobs"); await stRender();
   toast(tr("已删除"));
@@ -13946,8 +14027,8 @@ $("#st-del").addEventListener("click",async()=>{
                  .sort((a,b)=>(stJobOf(b).publishedAt||0)-(stJobOf(a).publishedAt||0))[0];
   const busy=k && jobs.some(r=>ST_JOB_ACTIVE.includes(stJobOf(r).status) && stJobKey(r)===k);
   const revert=back && !busy;
-  if(!confirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
-                        : "确定删除该型号的全部结构示意图？此操作不可撤销。"))) return;
+  if(!(await uiConfirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
+                        : "确定删除该型号的全部结构示意图？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(gone);
   let reverted=false;
   if(revert){
@@ -14434,7 +14515,7 @@ function paintLangSw(){
   $("#rolename").textContent = isAdmin() ? tr("管理员") : isViewer() ? tr("观察者") : tr("检验员 QC");
 }
 $("#logout").addEventListener("click",async()=>{
-  if(!confirm(tr("确定退出登录？"))) return;
+  if(!(await uiConfirm(tr("确定退出登录？"),{ok:tr("退出登录")}))) return;
   try{ await fetch("/api/logout",{method:"POST",credentials:"same-origin"}); }catch(e){}
   /* 存着的页面一起删，不然断网时不用口令就能打开 */
   try{ if(window.caches) await caches.delete(SHELL_CACHE); }catch(e){}
@@ -14614,7 +14695,7 @@ $("#acbody").addEventListener("change",async e=>{
   let res=null;
   try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value}); }catch(x){}
   s.disabled=false;
-  if(!res || !res.r.ok){ s.value=prev; alert(acctErr(res)); return; }
+  if(!res || !res.r.ok){ s.value=prev; uiAlert(acctErr(res)); return; }
   u.role=s.value;
   const f=row.querySelector(".ac-saved"); if(f){ f.hidden=false; setTimeout(()=>{ f.hidden=true; },1600); }
 });
@@ -14625,19 +14706,19 @@ $("#acbody").addEventListener("click",async e=>{
   const u=ACCT_USERS.find(x=>x.id===e.target.closest("tr").dataset.uid); if(!u) return;
   const nm=u.name||u.username;
   if(rb){
-    if(!confirm(tr("确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。").replace("{n}",nm))) return;
+    if(!(await uiConfirm(tr("确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。").replace("{n}",nm),{ok:tr("重置密码"),danger:true}))) return;
     rb.disabled=true;
     let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
-    if(!res || !res.r.ok){ rb.disabled=false; alert(acctErr(res)); return; }
+    if(!res || !res.r.ok){ rb.disabled=false; uiAlert(acctErr(res)); return; }
     ACCT_TEMP={name:nm, temp:res.j.temp}; u.must_change=true;
     acctPaintUsers();   // 临时密码在表格上方那块，不跟表格滚，不用往回滚
     return;
   }
   const off=!u.disabled;
-  if(off && !confirm(tr("确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。").replace("{n}",nm))) return;
+  if(off && !(await uiConfirm(tr("确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。").replace("{n}",nm),{ok:tr("停用"),danger:true}))) return;
   ob.disabled=true;
   let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off}); }catch(x){}
-  if(!res || !res.r.ok){ ob.disabled=false; alert(acctErr(res)); return; }
+  if(!res || !res.r.ok){ ob.disabled=false; uiAlert(acctErr(res)); return; }
   u.disabled=off; acctPaintUsers();
 });
 
@@ -15542,7 +15623,7 @@ $("#akbody").addEventListener("click",async e=>{
   if(dop){ askOpenDoc(dop.dataset.docopen); return; }
   const ddel=e.target.closest("[data-docdel]");
   if(ddel){
-    if(!confirm(tr("确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。"))) return;
+    if(!(await uiConfirm(tr("确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。"),{ok:tr("删除"),danger:true}))) return;
     try{ await api("/api/report/"+encodeURIComponent(ddel.dataset.docdel),{ method:"DELETE" }); }
     catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
     ASK.docs=(ASK.docs||[]).filter(r=>r.id!==ddel.dataset.docdel);
@@ -15557,7 +15638,7 @@ $("#akbody").addEventListener("click",async e=>{
   }
   const del=e.target.closest("[data-del]");
   if(del){
-    if(!confirm(tr("确定删除这段对话？删除后不可恢复。"))) return;
+    if(!(await uiConfirm(tr("确定删除这段对话？删除后不可恢复。"),{ok:tr("删除"),danger:true}))) return;
     try{ await api("/api/report/"+encodeURIComponent(del.dataset.del),{ method:"DELETE" }); }
     catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
     if(ASK.cur && ASK.cur.id===del.dataset.del) ASK.cur=null;
@@ -15593,7 +15674,7 @@ $("#ntcadd").addEventListener("click",async()=>{
 });
 $("#ntclist").addEventListener("click",async e=>{
   const b=e.target.closest("[data-ntcdel]"); if(!b || !isAdmin()) return;
-  if(!confirm(tr("确定删除该公告？"))) return;
+  if(!(await uiConfirm(tr("确定删除该公告？"),{ok:tr("删除"),danger:true}))) return;
   await noticeSave(NOTICES.filter(n=>n.id!==b.dataset.ntcdel));
   noticeRender(); noticePaintBadge();
 });
@@ -18208,7 +18289,7 @@ function labPaintAll(){
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
 $("#llockbtn").addEventListener("click",async()=>{
-  if(!lockAsk(LR)) return;
+  if(!(await lockAsk(LR, "", ()=>LR))) return;
   labSave();
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   /* 在记录表上点的：表上的圆点 / 压暗 / 「查看」实心空心要当场变。
@@ -19069,6 +19150,8 @@ const I18N_ID={
   "退出": "Keluar",
   "确定退出登录？": "Yakin ingin keluar?",
   "选择品号后自动带出，也可手动填写": "Terisi otomatis saat pilih kode barang, bisa juga diketik manual",
+  "随品号自动带出": "Otomatis dari kode barang",
+  "品号或品名搜索": "Cari kode / nama barang",
   "选填": "Opsional",
   "选择批次": "Pilih Batch",
   "选择柜": "Pilih Kontainer",
@@ -19100,6 +19183,7 @@ const I18N_ID={
   "增加照片": "Tambah Foto",
   "点击上传或拖入照片": "Klik untuk upload atau tarik foto ke sini",
   "删除照片": "Hapus Foto",
+  "移除这一格": "Hapus kotak ini",
   "测试报告": "Laporan Pengujian",
   "点击或拖入上传测试报告（图片或 PDF）": "Klik atau tarik untuk upload laporan pengujian (gambar atau PDF)",
   "点击查看": "Klik untuk lihat",
@@ -19145,6 +19229,7 @@ const I18N_ID={
   "产品名称": "Nama Produk",
   "补充说明（选填），如：新工艺，内套为双层 220g": "Catatan (opsional), mis.: proses baru, sarung dalam 2 lapis 220g",
   "取消": "Batal",
+  "确定": "OK",
   "提交": "Kirim",
   "Claude 登录已失效": "Login Claude tidak berlaku",
   "写说明重画": "Gambar Ulang dengan Catatan",
@@ -19496,7 +19581,7 @@ $("#lnew").addEventListener("click",async()=>{
 });
 $("#ldel").addEventListener("click",async()=>{
   if(!LR) return;
-  if(!confirm(tr("确定删除该批记录？此操作不可撤销。"))) return;
+  if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
   await deleteEverywhere(LR);
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
@@ -19515,9 +19600,9 @@ $("#ldel").addEventListener("click",async()=>{
 });
 
 /* head fields */
-$("#lmodel").addEventListener("change",e=>{
+$("#lmodel").addEventListener("change",async e=>{
   if(e.target.value==="__free"){
-    const v=(prompt("品名 / 品号（标准表未收录的仅记录、不判定）")||"").trim();
+    const v=((await uiPrompt(tr("品名 / 品号（标准表未收录的仅记录、不判定）")))||"").trim();
     LR.lab.model=v;
   }else LR.lab.model=e.target.value;
   labPaintHead(); labPaintGrid(); labSave();
@@ -19647,9 +19732,9 @@ $("#lstdt").addEventListener("input",e=>{
   if(k!=="m" && k!=="rb" && k!=="fh" && k!=="fi" && LAB_STD[i][k]==null) LAB_STD[i][k]=0;
 });
 $("#lstdt").addEventListener("change",()=>labRenderStd());
-$("#lstdt").addEventListener("click",e=>{
+$("#lstdt").addEventListener("click",async e=>{
   const b=e.target.closest("[data-del]"); if(!b) return;
-  if(!confirm(tr("删除品号")+" "+LAB_STD[+b.dataset.del].m+"？")) return;
+  if(!(await uiConfirm(tr("删除品号")+" "+LAB_STD[+b.dataset.del].m+"？",{ok:tr("删除"),danger:true}))) return;
   LAB_STD.splice(+b.dataset.del,1); labRenderStd();
 });
 
@@ -20495,10 +20580,10 @@ $("#histpick").addEventListener("change",async e=>{
     }catch(err){ toast(tr("无法读取文件：不是有效的 xlsx 或 JSON")); return; }
   }
   if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }
-  if(!confirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
+  if(!await uiConfirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
               "· "+tr("已存在的相同批号将被覆盖，重复导入不会产生副本")+"\n"+
               "· "+tr("导入后将同步到所有设备")+"\n"+
-              "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"))) return;
+              "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"), {ok:tr("导入")})) return;
   toast(tr("导入中…"));
   let n=0;
   for(const c of recs){
