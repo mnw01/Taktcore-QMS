@@ -30,10 +30,24 @@ const DB = {
   },
 };
 
-/* R2-shaped shim */
+/* R2-shaped shim。put 跟真的 R2 一样：带 onlyIf.etagMatches 时 etag 对不上（或对象不存在）就不写、回 null；
+   写成了回对象（带新 etag），customMetadata 跟着存，head 读得到。beforePut 是测试插一脚用的：
+   模拟「查完到写之间别人写过这一格」。 */
 const store = new Map();
+let etagN = 0, beforePut = null;
 const PHOTOS = {
-  async put(key, buf, opts) { store.set(key, { buf: Buffer.from(buf), ct: opts?.httpMetadata?.contentType }); },
+  async put(key, buf, opts) {
+    if (beforePut) { const f = beforePut; beforePut = null; await f(key); }
+    const m = opts?.onlyIf?.etagMatches, cur = store.get(key);
+    if (m !== undefined && (!cur || cur.etag !== m)) return null;
+    const o = { buf: Buffer.from(buf), ct: opts?.httpMetadata?.contentType, meta: { ...(opts?.customMetadata || {}) }, etag: "e" + (++etagN) };
+    store.set(key, o);
+    return { key, etag: o.etag, size: o.buf.length };
+  },
+  async head(key) {
+    const o = store.get(key);
+    return o ? { key, etag: o.etag, size: o.buf.length, customMetadata: o.meta } : null;
+  },
   async get(key) {
     const o = store.get(key);
     if (!o) return null;
@@ -1542,6 +1556,155 @@ console.log("\n— 首页天气 /api/wx（机场实测 + BMKG + Open-Meteo）—
     wj = await (await (await iso(4))({ PHOTOS: r2 })).json();
     ok("上一份也超过 6 小时 → 不用，最低最高退回 Open-Meteo", wj.src.hilo !== "bmkg" && bmkgHits === 3);
   } finally { globalThis.fetch = realFetch; }
+}
+
+console.log("\n— 版本闸：两台设备同时推同一条、照片比新旧（2026-12-05 架构检查第 1、2 项）—");
+{
+  /* 记录那条的毛病出在「先查、隔一次 D1 往返、再写」。同步的 D1 桩里查和写之间插不进别人，
+     所以包一层会延迟的：让旧的那次先查、写得慢，新的那次后出发、先落库。 */
+  const lag = (ms) => new Promise((r) => setTimeout(r, ms));
+  let delayFor = () => 0;
+  const slowDB = { prepare(sql) {
+    const mk = (args) => ({
+      async run() { await lag(delayFor(sql, args)); return DB.prepare(sql).bind(...args).run(); },
+      async first() { await lag(delayFor(sql, args)); return DB.prepare(sql).bind(...args).first(); },
+      async all() { await lag(delayFor(sql, args)); return DB.prepare(sql).bind(...args).all(); },
+    });
+    return { bind: (...a) => mk(a), ...mk([]) };
+  } };
+  const envS = { ...env, DB: slowDB };
+  const hitS = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envS);
+  const QA = { cookie: await acctCookie(env, "qc") }, QB = { cookie: await acctCookie(env, "qc") };
+  const AD = { cookie: await acctCookie(env, "admin") };
+  const putR = (h, id, at, locked, f = hitS) => f("/api/report/" + id, { method: "PUT",
+    headers: { "content-type": "application/json", ...h },
+    body: JSON.stringify({ type: "oqc", updatedAt: at, payload: { fields: { itemNo: "v" + at }, locked: locked ? at : 0 } }) });
+  const rowR = (id) => db.prepare("SELECT updated_at, locked, payload FROM reports WHERE id=?").get(id);
+  const T = Date.now() - 600000;
+  /* 旧的那次（B，T+30s）写入那句晚 80ms 落库；新的那次（A，T+59s）晚 10ms 出发 */
+  const slowOld = (sql, a) => /^\s*INSERT INTO reports/.test(sql) && a[4] === T + 30000 ? 80 : 2;
+
+  await putR(QA, "vg-r1", T, false);
+  delayFor = slowOld;
+  const [rb, ra] = await Promise.all([putR(QB, "vg-r1", T + 30000, false),
+                                      lag(10).then(() => putR(QA, "vg-r1", T + 59000, true))]);
+  delayFor = () => 0;
+  const r1 = rowR("vg-r1"), jb = await rb.json();
+  ok("同时推：新的「提交并锁定」先落库、旧的那次后到 → 库里仍是新版本、仍锁定",
+     r1.updated_at === T + 59000 && r1.locked === 1, JSON.stringify({ at: r1.updated_at - T, locked: r1.locked }));
+  ok("  新的那次回 saved", ra.status === 200 && (await ra.json()).status === "saved");
+  ok("  旧的那次不再回 saved：已锁 → 403 locked（客户端按「已提交锁定」拉服务端那份）",
+     rb.status === 403 && jb.error === "locked" && jb.serverUpdatedAt === T + 59000, rb.status + " " + JSON.stringify(jb));
+
+  await putR(QA, "vg-r2", T, false);
+  delayFor = slowOld;
+  const [sb, sa] = await Promise.all([putR(QB, "vg-r2", T + 30000, false),
+                                      lag(10).then(() => putR(QA, "vg-r2", T + 59000, false))]);
+  delayFor = () => 0;
+  const r2 = rowR("vg-r2"), js = await sb.json();
+  ok("同时推（都没锁）：旧的后到 → 库里仍是新的内容", r2.updated_at === T + 59000 &&
+     JSON.parse(r2.payload).fields.itemNo === "v" + (T + 59000) && (await sa.json()).status === "saved");
+  ok("  旧的那次回 stale、带服务器版本（客户端拉服务端那份、报「已被其他人修改」）",
+     js.status === "stale" && js.serverUpdatedAt === T + 59000, JSON.stringify(js));
+  ok("同一版本重推（网络重试）→ 仍是 saved", (await (await putR(QA, "vg-r2", T + 59000, false)).json()).status === "saved");
+
+  /* 管理员不受锁限制：QC 锁定跟管理员更新的一版同时到，管理员那版照样落库 */
+  await putR(QA, "vg-r3", T, false);
+  delayFor = (sql, a) => /^\s*INSERT INTO reports/.test(sql) && a[4] === T + 60000 ? 80 : 2;
+  const [ma] = await Promise.all([putR(AD, "vg-r3", T + 60000, false),
+                                  lag(10).then(() => putR(QA, "vg-r3", T + 40000, true))]);
+  delayFor = () => 0;
+  ok("管理员更新的一版跟 QC 锁定同时到 → 管理员那版落库（锁不挡管理员）",
+     (await ma.json()).status === "saved" && rowR("vg-r3").updated_at === T + 60000 && rowR("vg-r3").locked === 0);
+
+  /* ── 照片 ── */
+  await putR(QA, "vg-p", T, false, hit);
+  const ph = (h, at, body, slot = "s1", m = "PUT", id = "vg-p") => hit("/api/photo/" + id + "/" + slot, { method: m,
+    headers: { ...h, "content-type": "image/jpeg", ...(at != null ? { "x-updated-at": String(at) } : {}) },
+    ...(m === "PUT" ? { body: Buffer.from(body) } : {}) });
+  const prow = (slot = "s1", id = "vg-p") => db.prepare("SELECT updated_at, size, deleted FROM photos WHERE report_id=? AND slot=?").get(id, slot);
+  const bytes = (slot = "s1", id = "vg-p") => { const o = store.get(id + "/" + slot + ".jpg"); return o ? o.buf.toString() : null; };
+
+  ok("新照片（T+50s）→ saved", (await (await ph(QA, T + 50000, "NEW")).json()).status === "saved");
+  ok("  R2 对象上记着这张的版本", store.get("vg-p/s1.jpg").meta.at === String(T + 50000));
+  const st = await ph(QB, T + 20000, "OLD"), sj = await st.json();
+  ok("旧照片（T+20s）后到 → 200 stale，不写", st.status === 200 && sj.status === "stale" && sj.serverUpdatedAt === T + 50000, JSON.stringify(sj));
+  ok("  回包不带 updatedAt（没升级的页面会记成自己的旧戳，下次打开自己重下）", !("updatedAt" in sj));
+  ok("  R2 里还是新的那张，D1 版本没倒退", bytes() === "NEW" && prow().updated_at === T + 50000);
+  ok("同一版本重传（网络重试）→ saved", (await (await ph(QA, T + 50000, "NEW")).json()).status === "saved");
+  ok("更新的版本 → saved，盖掉", (await (await ph(QB, T + 70000, "NEWER")).json()).status === "saved" &&
+     bytes() === "NEWER" && prow().updated_at === T + 70000);
+  store.get("vg-p/s1.jpg").meta = {};
+  ok("老照片（R2 上没记版本）→ 照样按 D1 那一行比", (await (await ph(QA, T + 60000, "OLD2")).json()).status === "stale" && bytes() === "NEWER");
+
+  ok("删除不带版本（老页面 / 画图服务）→ 照原样删", (await (await ph(QA, null, "", "s1", "DELETE")).json()).status === "deleted" &&
+     !store.has("vg-p/s1.jpg") && prow().deleted === 1);
+  ok("删了的格子：比墓碑旧的照样收（删了再重拍，设备钟慢也不丢照片）",
+     (await (await ph(QA, T + 1000, "RESHOT")).json()).status === "saved" && bytes() === "RESHOT" && prow().deleted === 0);
+  const ds = await (await ph(QB, T + 500, "", "s1", "DELETE")).json();
+  ok("删除带的版本比服务器那张旧（别的设备之后重拍过）→ stale，不删", ds.status === "stale" && ds.serverUpdatedAt === T + 1000 &&
+     bytes() === "RESHOT" && prow().deleted === 0, JSON.stringify(ds));
+  ok("删除带的版本不旧 → deleted", (await (await ph(QB, T + 2000, "", "s1", "DELETE")).json()).status === "deleted" &&
+     !store.has("vg-p/s1.jpg") && prow().deleted === 1);
+
+  /* 查完到写之间别人写过这一格：R2 条件写入落空，重查。beforePut 在 put 之前插一脚（模拟别人那次的
+     字节已经进了 R2、D1 那一行还没写） */
+  await ph(QA, T + 100000, "BASE", "s2");
+  beforePut = async (key) => { await PHOTOS.put(key, Buffer.from("THEIRS"), { customMetadata: { at: String(T + 130000) } }); };
+  const c1 = await (await ph(QB, T + 120000, "MINE", "s2")).json();
+  ok("查完之后别人写进了更新的一张 → 条件写入落空、重查 → stale，R2 留别人那张",
+     c1.status === "stale" && bytes("s2") === "THEIRS", JSON.stringify(c1));
+  beforePut = async (key) => { await PHOTOS.put(key, Buffer.from("OLDER"), { customMetadata: { at: String(T + 110000) } }); };
+  const c2 = await (await ph(QB, T + 140000, "MINE2", "s2")).json();
+  ok("查完之后别人写进了更旧的一张 → 重查后照写，字节和版本对得上",
+     c2.status === "saved" && bytes("s2") === "MINE2" && prow("s2").updated_at === T + 140000 &&
+     store.get("vg-p/s2.jpg").meta.at === String(T + 140000), JSON.stringify(c2));
+
+  /* 慢网：图还在收（body 没读完）的时候，别的设备往这个原来空着的格子写进了一张。收完图必须重查，
+     不能拿收图之前那次「格子是空的」去做写入判断 —— 那样会无条件写、把别人那张的字节盖掉 */
+  const slowPut = (at, txt, slot) => {
+    let sent = false;
+    const body = new ReadableStream({ async pull(c) {
+      if (sent) { c.close(); return; }
+      sent = true;
+      await PHOTOS.put("vg-p/" + slot + ".jpg", Buffer.from("FAST"), { customMetadata: { at: String(T + 400000) } });
+      db.prepare("INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES ('vg-p',?,?,4,0)").run(slot, T + 400000);
+      c.enqueue(new TextEncoder().encode(txt));
+    } }, { highWaterMark: 0 });   /* 0：有人读才拉。默认 1 的话流一建好就先拉一次，「别人写入」会跑到收图之前 */
+    return worker.fetch(new Request("https://qc.example.com/api/photo/vg-p/" + slot, { method: "PUT", body, duplex: "half",
+      headers: { ...QA, "content-type": "image/jpeg", "x-updated-at": String(at) } }), env);
+  };
+  const sp1 = await (await slowPut(T + 350000, "SLOW", "s4")).json();
+  ok("空格子、收图期间别人写进了更新的一张 → 收完重查 → stale，R2 留别人那张",
+     sp1.status === "stale" && bytes("s4") === "FAST" && prow("s4").updated_at === T + 400000, JSON.stringify(sp1) + " " + bytes("s4"));
+  const sp2 = await (await slowPut(T + 450000, "SLOW", "s5")).json();
+  ok("  这次的更新 → 收完重查后按条件写入盖掉，字节和版本对得上",
+     sp2.status === "saved" && bytes("s5") === "SLOW" && prow("s5").updated_at === T + 450000, JSON.stringify(sp2));
+
+  /* 服务端复制（结构图发布）走同一道闸 */
+  await ph(AD, T + 200000, "XNEW", "x", "PUT", "vg-c");
+  const cp = (at) => hit("/api/photo/vg-c/x", { method: "POST",
+    headers: { ...AD, "content-type": "application/json", "x-updated-at": String(at) },
+    body: JSON.stringify({ fromId: "vg-p", fromSlot: "s2" }) });
+  const co = await (await cp(T + 150000)).json();
+  ok("服务端复制：目标格更新 → stale，不盖", co.status === "stale" && bytes("x", "vg-c") === "XNEW", JSON.stringify(co));
+  ok("  版本更新 → copied", (await (await cp(T + 250000)).json()).status === "copied" && bytes("x", "vg-c") === "MINE2");
+
+  /* 没写成的（stale）不发通知 */
+  const notes = [];
+  const HUB = { idFromName: (n) => n, get: () => ({ fetch: async (u, init) => {
+    const r = u instanceof Request ? u : new Request(u, init);
+    if (r.url.endsWith("/notify")) notes.push(JSON.parse(await r.text()));
+    return new Response("ok"); } }) };
+  const envH = { ...env, HUB };
+  const phH = (at, m = "PUT") => worker.fetch(new Request("https://qc.example.com/api/photo/vg-p/s3", { method: m,
+    headers: { ...QA, "content-type": "image/jpeg", "x-updated-at": String(at) }, ...(m === "PUT" ? { body: Buffer.from("h") } : {}) }), envH);
+  await phH(T + 300000); await lag(10);
+  ok("传成了 → 通知 photo", notes.some((n) => n.kind === "photo" && n.id === "vg-p"));
+  notes.length = 0; await phH(T + 290000); await lag(10);
+  ok("旧照片 stale → 不通知", notes.length === 0, JSON.stringify(notes));
+  notes.length = 0; await phH(T + 280000, "DELETE"); await lag(10);
+  ok("删除 stale → 不通知", notes.length === 0, JSON.stringify(notes));
 }
 
 console.log("\n— missing server config —");

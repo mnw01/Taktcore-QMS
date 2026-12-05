@@ -13305,7 +13305,7 @@ async function pushOne(rec){
   const snapOps = Object.assign({}, rec.photoOps);
   const lf = rec.fields||{}, lostName=(lf.itemNo||lf.po||lf.container||"").trim();
   let adopted=null, lostWhy="race", adoptApplied=false;
-  let photoFail=false, photoLocked=false, delRefused=false;
+  let photoFail=false, photoLocked=false, delRefused=false, photoStale=false;
   const newAt={}, pushedSize={};
   if((rec.updatedAt||0)!==(rec.syncedAt||0)){
     let res;
@@ -13343,9 +13343,13 @@ async function pushOne(rec){
           if((put.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=put.skewMs;
           continue;
         }
+        if(put.status==="stale"){ newAt[slot]=0; photoStale=true; delete rec.photoOps[slot]; continue; }
         newAt[slot] = put.updatedAt || stamp;
       }else{
-        await api("/api/photo/"+encodeURIComponent(rec.id)+"/"+encodeURIComponent(slot), { method:"DELETE" });
+        const del = await (await api("/api/photo/"+encodeURIComponent(rec.id)+"/"+encodeURIComponent(slot), {
+          method:"DELETE", headers:{"x-updated-at":String(rec.updatedAt||Date.now())}
+        })).json();
+        if(del.status==="stale") photoStale=true;
       }
       delete rec.photoOps[slot];
     }catch(e){
@@ -13373,7 +13377,7 @@ async function pushOne(rec){
           delete cur.photoOps[s];
         });
         cur.photoAt = Object.assign(cur.photoAt||{}, newAt);
-        if(delRefused) cur.photosChecked=false;
+        if(delRefused || photoStale) cur.photosChecked=false;
         if(adopted && (cur.updatedAt||0)===snapAt){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
@@ -13387,10 +13391,14 @@ async function pushOne(rec){
       delete o.photoOps[s];
       if(newAt[s]!=null){ o.photoAt=o.photoAt||{}; o.photoAt[s]=newAt[s]; }
     });
-    if(delRefused) o.photosChecked=false;
+    if(delRefused || photoStale) o.photosChecked=false;
   });
   if(adoptApplied) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
+  else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
+  if(photoStale && fresh && [R,OR,FT,IR].some(x=>x && x.id===rec.id)){
+    PHOTO_LIST_AT.delete(rec.id); hydratePhotos(rec.id).catch(()=>{});
+  }
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
   if(adoptApplied && fresh){
     if(R && R.id===fresh.id){ R=fresh; paintAll(); }

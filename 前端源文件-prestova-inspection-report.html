@@ -17034,7 +17034,7 @@ async function pushOne(rec){
   /* lostWhy / adoptApplied 要留到结尾：报给用户的那句「你刚才的改动没有保存」
      得等对完账、确认服务端那份**真的**盖下去了才能说。 */
   let adopted=null, lostWhy="race", adoptApplied=false;
-  let photoFail=false, photoLocked=false, delRefused=false;
+  let photoFail=false, photoLocked=false, delRefused=false, photoStale=false;
   const newAt={}, pushedSize={};
   if((rec.updatedAt||0)!==(rec.syncedAt||0)){
     let res;
@@ -17112,6 +17112,11 @@ async function pushOne(rec){
           if((put.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=put.skewMs;
           continue;
         }
+        /* 服务器上这一格已经是更新的那张（2026-12-05 起服务端比版本，见 worker.js putSlotVersioned）：
+           这次的不算数，跟记录抢写输了同一个规矩，服务器那张赢。待传标记跟传成功一样清掉，
+           版本记成 0：hydratePhotos 一看服务器那张比 0 新，就会下回来把本机这张换掉。
+           （stale 的回包里故意不带 updatedAt，见 worker.js photoStale。） */
+        if(put.status==="stale"){ newAt[slot]=0; photoStale=true; delete rec.photoOps[slot]; continue; }
         /* 版本号以服务端回的为准，别本地再算一遍赌它原样回显 —— 判据在它那头，
            而且它现在会把超前的挡掉（见上一段），两边各算各的迟早对不上。这个值
            参与「要不要重下」的判断：服务端大 → 每次打开都把自己刚传的重下一遍；
@@ -17120,7 +17125,12 @@ async function pushOne(rec){
            体积不在这儿记 —— 见上面发请求之前那一段，失败路径也要记得上。 */
         newAt[slot] = put.updatedAt || stamp;
       }else{
-        await api("/api/photo/"+encodeURIComponent(rec.id)+"/"+encodeURIComponent(slot), { method:"DELETE" });
+        /* 删除也带上版本（2026-12-05）：别的设备在这台删之后又重拍过这一格，服务器那张比这台的记录新，
+           服务端就不删、回 stale。放弃这次删除，跟上传 stale 一样把服务器那张下回来（结尾置回 photosChecked） */
+        const del = await (await api("/api/photo/"+encodeURIComponent(rec.id)+"/"+encodeURIComponent(slot), {
+          method:"DELETE", headers:{"x-updated-at":String(rec.updatedAt||Date.now())}
+        })).json();
+        if(del.status==="stale") photoStale=true;
       }
       delete rec.photoOps[slot];
     }catch(e){
@@ -17191,7 +17201,7 @@ async function pushOne(rec){
           delete cur.photoOps[s];
         });
         cur.photoAt = Object.assign(cur.photoAt||{}, newAt);
-        if(delRefused) cur.photosChecked=false;
+        if(delRefused || photoStale) cur.photosChecked=false;
         /* 只有整份 payload 覆盖才需要对账 —— 那才是会盖掉人改动的那个动作。本地这
            期间改过就别盖，让它下轮带着新内容自己去推（重复推一次是幂等的，丢改动
            不是）。 */
@@ -17212,7 +17222,7 @@ async function pushOne(rec){
       delete o.photoOps[s];
       if(newAt[s]!=null){ o.photoAt=o.photoAt||{}; o.photoAt[s]=newAt[s]; }
     });
-    if(delRefused) o.photosChecked=false;
+    if(delRefused || photoStale) o.photosChecked=false;
   });
   /* 报给现场看的那几句统一放在对完账之后 —— 这时候才知道服务端那份到底盖没盖下去。
      一条记录最多报一句「输掉了」：adopt 真执行了就报 lostWhy（抢写输了 / 被锁），
@@ -17221,6 +17231,12 @@ async function pushOne(rec){
      同一条记录数成两条。 */
   if(adoptApplied) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
+  /* 照片输给了别的设备更新的那张（上面 stale 那两支）：记录那头没报过就报一句「已被其他人修改」，
+     并且这条正开着的话马上去把服务器那张下回来 —— 那句话里说了「当前显示的是最新版本」 */
+  else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
+  if(photoStale && fresh && [R,OR,FT,IR].some(x=>x && x.id===rec.id)){
+    PHOTO_LIST_AT.delete(rec.id); hydratePhotos(rec.id).catch(()=>{});
+  }
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
   /* 服务端那份盖下去了，而且屏幕上正开着这一条：表单里还是输掉的那一版，追上来。
      adopt 被对账挡掉的时候**不能**走这里 —— 从库里重读重画会把人正在打、还没过

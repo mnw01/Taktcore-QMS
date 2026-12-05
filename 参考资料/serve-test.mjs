@@ -29,7 +29,14 @@ const DB = {
 };
 const blobs = new Map();
 const PHOTOS = {
-  async put(k, b, o) { blobs.set(k, { buf: Buffer.from(b), ct: o?.httpMetadata?.contentType }); },
+  /* 照真的 R2：onlyIf.etagMatches 对不上就不写、回 null；head 读得到 customMetadata（照片版本闸要用） */
+  async put(k, b, o) {
+    const m = o?.onlyIf?.etagMatches, cur = blobs.get(k);
+    if (m !== undefined && (!cur || cur.etag !== m)) return null;
+    const v = { buf: Buffer.from(b), ct: o?.httpMetadata?.contentType, meta: { ...(o?.customMetadata || {}) }, etag: "e" + Math.random().toString(36).slice(2) };
+    blobs.set(k, v); return { key: k, etag: v.etag, size: v.buf.length };
+  },
+  async head(k) { const v = blobs.get(k); return v ? { key: k, etag: v.etag, size: v.buf.length, customMetadata: v.meta } : null; },
   async get(k) { const o = blobs.get(k); return o ? { body: o.buf, httpEtag: '"e"', httpMetadata: { contentType: o.ct } } : null; },
   async delete(k) { blobs.delete(k); },
   async list({ prefix }) { return { objects: [...blobs.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key })) }; },

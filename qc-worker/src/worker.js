@@ -1064,7 +1064,16 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   /* 谁建的 / 谁改的：created_by、created_at 只在第一次插入时写（服务器时间），之后不动；
      updated_by 每次保存都换成这次的人。值来自会话（tokenAuth 的 who），客户端改不了。
      注意「建」是指**服务器第一次收到**：离线建的记录要等那台设备同步上来才有这一行。 */
-  await env.DB.prepare(
+  /* 「比新旧、看锁」要跟写入**在同一句里**（2026-12-05，架构检查第 1 项）。
+     上面那两道是先 SELECT 再判断，判断完到这句真正落库之间隔着一次 D1 往返。两台设备几乎同时
+     推同一条时，旧的那次可能先查（库里还是更早的版本、没锁）、后写 —— 新的那次（比如「提交并
+     锁定」）已经落库，又被旧的整条盖回去：锁没了、内容倒回旧版本，两台设备都收到 saved，各自
+     以为推成功了，之后谁也不会再拉这条，两边从此对不上。本机用延迟 D1 复现过。
+     所以 DO UPDATE 带上同样两条件：库里那份不比这次新、没锁（管理员不受锁限制）。条件不成立
+     就一行都不改（changes = 0），再读一次库，按现在的样子回 locked / stale —— 跟上面两道的回法
+     一样，客户端原有的处理（拉服务端那份覆盖、报「已被其他人修改」/「已提交锁定」）照常接得住。
+     上面两道先查的留着：大多数情况在那儿就挡掉了，不用白写一次。 */
+  const w = await env.DB.prepare(
     /* srv_at：服务器收到这次写入的时间（增量同步用，见迁移 0006） */
     `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by,srv_at)
      VALUES (?,?,?,?,?,0,?,?,?,?,?,?)
@@ -1072,7 +1081,8 @@ async function apiPutReport(request, env, id, role, who, ctx) {
        type=excluded.type, item_no=excluded.item_no, po=excluded.po,
        updated_at=excluded.updated_at, deleted=0,
        locked=excluded.locked, payload=excluded.payload,
-       updated_by=excluded.updated_by, srv_at=excluded.srv_at`
+       updated_by=excluded.updated_by, srv_at=excluded.srv_at
+     WHERE reports.updated_at <= excluded.updated_at AND (reports.locked = 0 OR ? = 1)`
   ).bind(
     id, type,
     String(f.itemNo || "").trim(),
@@ -1080,8 +1090,17 @@ async function apiPutReport(request, env, id, role, who, ctx) {
     updatedAt,
     locked,
     JSON.stringify(payload),
-    String(who || ""), Date.now(), String(who || ""), Date.now()
+    String(who || ""), Date.now(), String(who || ""), Date.now(),
+    role === "admin" ? 1 : 0
   ).run();
+  /* 只认明确的 0：D1 的 run() 一定带 meta.changes（官方文档），万一哪天没有，按原来的「写成了」走，别把每次保存都判成输 */
+  if (w && w.meta && w.meta.changes === 0) {
+    const now = await env.DB.prepare("SELECT updated_at, locked FROM reports WHERE id=?").bind(id).first();
+    if (now && now.locked && role !== "admin") {
+      return json({ error: "locked", need: "admin", serverUpdatedAt: Number(now.updated_at) }, 403);
+    }
+    return json({ status: "stale", serverUpdatedAt: now ? Number(now.updated_at) : 0 });
+  }
 
   /* at：这一版的 updatedAt。设备按它判断本机那份是不是旧了，不用再去读索引 */
   /* 问答记录的通知只推给管理员和提问的那个人（owner = 谁建的这条） */
@@ -1247,21 +1266,86 @@ async function apiPutPhoto(request, env, id, slot) {
     console.warn("clock skew rejected (photo)", { id, slot, skewMs: skew });
     return json({ status: "clock_skew", skewMs: skew, serverNow: Date.now() });
   }
+  /* 先比一次版本再读 body：这一格服务器上已经是更新的那张，就不用把整张图收下来再扔掉。
+     这一次只管「早点放弃」，**不拿去做写入判断** —— 车间网慢时一张 8MB 的图要收好几分钟，这期间
+     别的设备可能已经往这一格（尤其是原来空着的格子）写进了一张，收完图要重新查（putSlotVersioned
+     传 null 就是重查），条件写入盯的是那时候的 etag。 */
+  const now = stamp || Date.now();
+  const early = await slotVersion(env, id, slot);
+  if (early.at > now) return photoStale(early.at);
   const buf = await request.arrayBuffer();
   if (!buf.byteLength) return json({ error: "empty" }, 400);
   /* 结构图任务的工艺单（"src" 槽位）单独放宽：整本工艺单导出能有 25MB（46 张表），
      照片那 8MB 装不下。跟前端 ST_SRC_MAX 是同一个数，改一个必须改另一个。 */
   if (buf.byteLength > (slot === "src" ? MAX_SRC_BYTES : MAX_PHOTO_BYTES)) return json({ error: "too_large" }, 413);
-  await env.PHOTOS.put(photoKey(id, slot), buf, {
-    httpMetadata: { contentType: safeCt(request.headers.get("content-type") || "image/jpeg") },
-  });
-  const now = stamp || Date.now();
-  await env.DB.prepare(
-    `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,?,0)
-     ON CONFLICT(report_id,slot) DO UPDATE SET
-       updated_at=excluded.updated_at, size=excluded.size, deleted=0`
-  ).bind(id, slot, now, buf.byteLength).run();
+  const r = await putSlotVersioned(env, id, slot, buf,
+    safeCt(request.headers.get("content-type") || "image/jpeg"), now);
+  if (r.stale) return photoStale(r.stale);
+  if (r.busy) return json({ error: "busy" }, 503);
   return json({ status: "saved", size: buf.byteLength, updatedAt: now });
+}
+
+/* ── 一格照片的版本（2026-12-05，架构检查第 2 项）────────────────────────────
+   记录是「新的赢」（apiPutReport 比 updated_at），照片原来没有这条：服务器收到就盖。本机复现过：
+   先传一张新的（x-updated-at = T2），再来一张旧的（T1 < T2），R2 里留下的是旧的那张，photos 行
+   的 updated_at 也倒回 T1。实际到得了：两台设备改了同一条记录，抢写输掉的那台（pushOne 拿到
+   stale）照样把自己那几格照片推上来，后到的旧图盖掉先到的新图；它自己的 photoAt 记的是服务器
+   回的版本，于是这台看自己那张、别的设备看另一张，谁也不自愈。
+   现在跟记录同一个规矩：这一格服务器上**现有的那张**比这次推的新，就不写，回 200 + "stale"
+   （跟记录的 stale 一样回 200：非 2xx 客户端会当错误，4xx 还会被当成「永远传不上去」丢掉）。
+   版本就是 x-updated-at，客户端填的是记录的 updatedAt，跟记录那一列同一把尺子。
+     · 只跟**还在的**那张比，墓碑不算：删除写的是服务器时间（apiDeletePhoto），设备的钟慢几分钟
+       就比它小 —— 同一台设备删了再重拍，新拍那张会被当成旧的挡掉，照片就丢了。删了的格子照旧
+       谁传都收。
+     · 版本取 D1 那一行和 R2 对象上记的那份（customMetadata.at）里大的：D1 那一行要等字节写完才写，
+       中间那一下只有 R2 上那份是新的。老照片 R2 上没记，只看 D1。
+     · 写 R2 用 etag 做条件写入：查完到写之间这一格被别人写过，这次就落空（put 回 null），重查
+       一遍再说。只比不锁的话，两台设备几乎同时传同一格，两边都查到「我比较新」，R2 里留下的是
+       后到的那份字节，D1 记的却是新的版本号，字节和版本对不上。
+     · 还剩一种挡不住：这一格**原来是空的**，两台设备在同一瞬间（几百毫秒内）各传第一张。R2 文档
+       没写清「仅当不存在才写」能不能用，没把握的写法不上线。 */
+const photoStale = (at) =>
+  /* 回包**不带 updatedAt**，改叫 serverUpdatedAt：老版本页面不认 "stale"，会走成功那一支、拿
+     updatedAt 记这一格的版本。不给它，它就记成自己这次的戳（比服务器旧），下次打开这条时
+     hydratePhotos 看到服务器那张更新，自己会下回来 —— 没升级的页面也能自愈。 */
+  json({ status: "stale", serverUpdatedAt: at });
+async function slotVersion(env, id, slot) {
+  const [row, head] = await Promise.all([
+    env.DB.prepare("SELECT updated_at FROM photos WHERE report_id=? AND slot=? AND deleted=0").bind(id, slot).first(),
+    env.PHOTOS.head(photoKey(id, slot)),
+  ]);
+  const at = Math.max(row ? Number(row.updated_at) || 0 : 0,
+                      head ? Number((head.customMetadata || {}).at) || 0 : 0);
+  return { at, head };
+}
+/* 按版本写一格（PUT 和服务端复制共用）。返回 {saved} / {stale: 服务器那张的版本} / {busy}：
+   条件写入连着落空几次（有人一直在写这一格）回 busy，路由回 503，客户端当临时失败下轮再试。 */
+async function putSlotVersioned(env, id, slot, buf, contentType, ver) {
+  let cur = null;
+  for (let i = 0; i < 4; i++) {
+    if (!cur) cur = await slotVersion(env, id, slot);
+    if (cur.at > ver) return { stale: cur.at };
+    const put = await env.PHOTOS.put(photoKey(id, slot), buf, {
+      httpMetadata: { contentType },
+      customMetadata: { at: String(ver) },
+      ...(cur.head ? { onlyIf: { etagMatches: cur.head.etag } } : {}),
+    });
+    if (!put) { cur = null; continue; }
+    /* D1 这一行也带同一道版本闸，墓碑照旧能被覆盖。走到这里还被挡，只可能是上面说的「空格子
+       同一瞬间两张」：字节已经是这次的了，D1 记的是对方的版本，照实回 stale。 */
+    const w = await env.DB.prepare(
+      `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,?,0)
+       ON CONFLICT(report_id,slot) DO UPDATE SET
+         updated_at=excluded.updated_at, size=excluded.size, deleted=0
+       WHERE photos.deleted = 1 OR photos.updated_at <= excluded.updated_at`
+    ).bind(id, slot, ver, buf.byteLength).run();
+    if (w && w.meta && w.meta.changes === 0) {
+      const now = await env.DB.prepare("SELECT updated_at FROM photos WHERE report_id=? AND slot=?").bind(id, slot).first();
+      return { stale: now ? Number(now.updated_at) : ver };
+    }
+    return { saved: true };
+  }
+  return { busy: true };
 }
 
 /* POST /api/photo/:id/:slot  body {fromId, fromSlot, type?}  —— 服务端复制一张照片/文件。
@@ -1285,13 +1369,12 @@ async function apiCopyPhoto(request, env, id, slot) {
   if (!buf.byteLength) return json({ error: "empty" }, 400);
   const type = safeCt(CT_RE.test(String(body.type || "")) ? String(body.type)
              : (src.httpMetadata?.contentType || "image/jpeg"));
-  await env.PHOTOS.put(photoKey(id, slot), buf, { httpMetadata: { contentType: type } });
+  /* 跟 apiPutPhoto 同一道版本闸（见 putSlotVersioned）。目标格已经是更新的版本就回 stale，
+     页面（stPubCopy）只认 "copied"，别的一律退回老路：下载再走 photoOps 上传，那条路同样会被版本闸挡下。 */
   const now = stamp || Date.now();
-  await env.DB.prepare(
-    `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,?,0)
-     ON CONFLICT(report_id,slot) DO UPDATE SET
-       updated_at=excluded.updated_at, size=excluded.size, deleted=0`
-  ).bind(id, slot, now, buf.byteLength).run();
+  const r = await putSlotVersioned(env, id, slot, buf, type, now);
+  if (r.stale) return photoStale(r.stale);
+  if (r.busy) return json({ error: "busy" }, 503);
   return json({ status: "copied", size: buf.byteLength, updatedAt: now });
 }
 
@@ -1339,7 +1422,15 @@ async function photoGate(env, id, role, slot, method, stamp) {
   return null;
 }
 
-async function apiDeletePhoto(env, id, slot) {
+async function apiDeletePhoto(env, id, slot, stamp) {
+  /* 删除也比版本（2026-12-05，跟 putSlotVersioned 同一件事）：页面现在带着 x-updated-at（记录的 updatedAt）
+     来删。这一格服务器上那张比它新 —— 别的设备在这台删之后又重拍过 —— 就不删，回 stale，页面放弃这次
+     删除、把服务器那张下回来。R2 的删除没法撤回，宁可多留一张，也别删掉一张新的。
+     不带版本的（老版本页面、画图服务删旧图）照原样删。 */
+  if (stamp) {
+    const cur = await slotVersion(env, id, slot);
+    if (cur.at > stamp) return photoStale(cur.at);
+  }
   const now = Date.now();
   await env.PHOTOS.delete(photoKey(id, slot));
   await env.DB.prepare(
@@ -1959,20 +2050,24 @@ export default {
           const gate = await photoGate(env, id, role, slot, m, Number(request.headers.get("x-updated-at")) || 0);
           if (gate) return gate;
         }
+        /* 通知只在真写了 / 真删了的时候发：stale（版本旧了，没写）、clock_skew（钟快了，拒收）也是 200，
+           什么都没变，用不着让开着这条的页面再去要一遍照片清单 */
+        const did = async (res, st) => res.status === 200 && (await res.clone().json().catch(() => ({}))).status === st;
         if (m === "PUT") {
           const pres = await apiPutPhoto(request, env, id, slot);
+          const saved = await did(pres, "saved");
           /* 资料文件 / 工艺单（都在 src 槽位）传完了：通知问答 / 画图服务马上处理，不用等它下一轮来问 */
-          if (slot === "src" && env.HUB && pres.status === 200) {
+          if (slot === "src" && env.HUB && saved) {
             const t = ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type;
             hubNotify(env, ctx, { kind: "changed", type: t, id, from: role, file: true });
           }
           /* 照片单独补传 / 删掉，记录本身不变：告诉正开着这条的页面重新拿照片清单 */
-          if (pres.status === 200) hubNotify(env, ctx, { kind: "photo", id });
+          if (saved) hubNotify(env, ctx, { kind: "photo", id });
           return pres;
         }
         if (m === "DELETE") {
-          const pd = await apiDeletePhoto(env, id, slot);
-          if (pd.status === 200) hubNotify(env, ctx, { kind: "photo", id });
+          const pd = await apiDeletePhoto(env, id, slot, Number(request.headers.get("x-updated-at")) || 0);
+          if (await did(pd, "deleted")) hubNotify(env, ctx, { kind: "photo", id });
           return pd;
         }
         if (m === "POST") {

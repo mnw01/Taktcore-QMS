@@ -44,8 +44,17 @@ const DB = {
 };
 
 const blobs = new Map();
+/* put / head 照真的 R2：onlyIf.etagMatches 对不上就不写、回 null；customMetadata 存着给 head 读（照片版本闸要用） */
+let etagN = 0;
 const PHOTOS = {
-  async put(key, buf, opts) { blobs.set(key, { buf: Buffer.from(buf), ct: opts?.httpMetadata?.contentType }); },
+  async put(key, buf, opts) {
+    const m = opts?.onlyIf?.etagMatches, cur = blobs.get(key);
+    if (m !== undefined && (!cur || cur.etag !== m)) return null;
+    const o = { buf: Buffer.from(buf), ct: opts?.httpMetadata?.contentType, meta: { ...(opts?.customMetadata || {}) }, etag: "e" + (++etagN) };
+    blobs.set(key, o);
+    return { key, etag: o.etag, size: o.buf.length };
+  },
+  async head(key) { const o = blobs.get(key); return o ? { key, etag: o.etag, size: o.buf.length, customMetadata: o.meta } : null; },
   async get(key) {
     const o = blobs.get(key);
     return o ? { body: o.buf, httpEtag: '"e"', httpMetadata: { contentType: o.ct } } : null;
