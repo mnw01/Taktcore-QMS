@@ -370,7 +370,7 @@ input,textarea,button,select{font:inherit;color:inherit}
    地址栏伸缩用的，不认的老浏览器退回上一行的 vh。 */
 .ntcbox{
   background:var(--paper);color:var(--ink);border:1px solid var(--hairline);
-  border-radius:10px;width:min(860px,100%);max-height:min(86vh,860px);max-height:min(86dvh,860px,100%);
+  border-radius:10px;width:min(860px,100%);max-height:min(86vh,860px);max-height:min(86dvh,860px);
   display:flex;flex-direction:column;overflow:hidden;
   box-shadow:0 18px 48px -14px rgba(20,26,36,.5);
 }
@@ -406,8 +406,7 @@ input,textarea,button,select{font:inherit;color:inherit}
 /* 手机：几乎铺满，四周留一点边，留白收小 */
 @media (max-width:560px){
   #ntcwrap{padding:8px}
-  /* 100%：手机上打字时浮层缩到键盘上面那块（vvFit），框跟着封顶，不会顶到键盘后面 */
-  .ntcbox{max-height:92vh;max-height:min(92dvh,100%)}
+  .ntcbox{max-height:92vh;max-height:92dvh}
   .ntchead{padding:13px 16px 13px 14px}   /* 右、上跟用户管理一致（关闭 ✕ 统一，2026-12-04），左边照旧收窄 */
   .ntcbody{padding:8px 14px}
   .ntcnew{padding:10px 14px 12px}
@@ -644,7 +643,7 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   display:flex;align-items:center;justify-content:center;padding:16px}
 #acctwrap[hidden]{display:none}
 #acctwrap .ac-box{background:var(--paper);color:var(--ink);border:1px solid var(--hairline);border-radius:10px;
-  width:min(440px,100%);max-height:min(86vh,860px);max-height:min(86dvh,860px,100%);
+  width:min(440px,100%);max-height:min(86vh,860px);max-height:min(86dvh,860px);
   display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px -14px rgba(20,26,36,.5)}
 #acctwrap.wide .ac-box{width:min(980px,100%)}
 #acctwrap .ac-head{display:flex;align-items:center;gap:8px;padding:13px 16px 13px 22px;flex:0 0 auto;
@@ -722,7 +721,7 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   letter-spacing:.06em;color:var(--ink);user-select:all}
 @media (max-width:560px){
   #acctwrap{padding:8px}
-  #acctwrap .ac-box{max-height:92vh;max-height:min(92dvh,100%)}
+  #acctwrap .ac-box{max-height:92vh;max-height:92dvh}
   #acctwrap .ac-body{padding:14px 14px 16px}
   #acctwrap .ac-tw{margin:0 -14px;padding:0 14px}
 }
@@ -1051,9 +1050,7 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
    深浅主题自动跟。危险操作（删除 / 停用 / 重置密码）确定键用红色、默认焦点落在「取消」，
    回车不会误删。 */
 #uidlg{border:0;padding:0;margin:auto;background:transparent;color:var(--ink);max-width:calc(100vw - 32px);overflow:visible}
-/* 手机打字时 vvFit 把弹窗挪到键盘上面那块，遮罩也跟着盖住那块（--vv-t / --vv-b 写在 #uidlg 上；
-   认得 ::backdrop 继承的浏览器才生效，不认的照旧铺满布局视口） */
-#uidlg::backdrop{background:rgba(12,16,22,.42);top:var(--vv-t,0px);bottom:var(--vv-b,0px)}
+#uidlg::backdrop{background:rgba(12,16,22,.42)}
 #uidlg .ud-box{width:min(400px,calc(100vw - 32px));box-sizing:border-box;margin:0;background:var(--card);
   border:1px solid var(--card-line);border-radius:12px;padding:22px 22px 18px;
   box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);
@@ -15535,54 +15532,6 @@ function askPlace(){
   const bars=[...document.querySelectorAll("#home .hd-top, .bar")].filter(b=>b.offsetParent && b.getBoundingClientRect().height>0);
   const bottom=bars.reduce((m,b)=>Math.max(m, b.getBoundingClientRect().bottom), 0);
   w.style.setProperty("--ak-top", Math.round(Math.max(12, Math.min(bottom, 160))+8)+"px");
-}
-/* 手机上弹出键盘时，浮层只占键盘上面那块可见区域（用户 2026-12-05：「弹窗手机输入的时候漏底」
-   「写公告好像也有这种问题，再查下其他地方」）。
-   iPhone（以及新版安卓 Chrome）弹键盘时不缩布局视口，只缩可见区域、再把页面往上推；position:fixed 的浮层
-   贴的是布局视口，结果浮层底边停在键盘上方一截，中间露出后面的页面。这里在「浮层里的输入框正在打字」时，
-   照 visualViewport 把浮层上、下边对齐到当前可见区域；不在打字就清掉，回到样式表原来的位置
-   （iOS 26 收起键盘后 visualViewport 有时还差二十几像素，不能一直照它摆）。
-   管四处：AI 问答、公告、账号（修改密码 / 用户管理）、uiPrompt 输入框弹窗。只在窄屏（≤720）、
-   没有双指放大时生效，电脑上不碰。公告、账号的框另有 max-height:…100% 封顶，跟着浮层一起变矮；
-   框变矮后正在填的输入框若被滚到框外，把框里那层滚动条滚回来（vvReveal） */
-const VV_PANELS=["#askwrap","#ntcwrap","#acctwrap","#uidlg"];
-const VV_TYPING='textarea,select,[contenteditable=""],[contenteditable="true"],'+
-  'input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=file],[type=range],[type=color],[type=hidden])';
-function vvFit(){
-  const vv=window.visualViewport, a=document.activeElement;
-  const typing=!!(vv && innerWidth<=720 && Math.abs(vv.scale-1)<0.01 && a && a.matches && a.matches(VV_TYPING));
-  for(const sel of VV_PANELS){
-    const w=document.querySelector(sel); if(!w) continue;
-    if(typing && w.contains(a) && w.getClientRects().length){
-      const t=Math.round(vv.offsetTop), h=Math.round(vv.height), b="calc(100% - "+(t+h)+"px)";
-      w.style.top=t+"px"; w.style.bottom=b;
-      w.style.setProperty("--vv-t",t+"px"); w.style.setProperty("--vv-b",b);   /* 给 #uidlg::backdrop 用 */
-      if(w._vvA!==a || w._vvH!==h){ w._vvA=a; w._vvH=h; requestAnimationFrame(()=>vvReveal(a,w)); }
-    }else if(w._vvA){
-      w._vvA=null; w._vvH=0;
-      w.style.top=""; w.style.bottom=""; w.style.removeProperty("--vv-t"); w.style.removeProperty("--vv-b");
-    }
-  }
-}
-function vvReveal(a,w){
-  for(let p=a.parentElement; p && p!==w; p=p.parentElement){
-    const oy=getComputedStyle(p).overflowY;
-    if((oy==="auto"||oy==="scroll") && p.scrollHeight>p.clientHeight){
-      const r=a.getBoundingClientRect(), pr=p.getBoundingClientRect();
-      if(r.bottom>pr.bottom-8) p.scrollTop+=r.bottom-pr.bottom+8;
-      else if(r.top<pr.top+8) p.scrollTop-=pr.top+8-r.top;
-      return;
-    }
-  }
-}
-{
-  let raf=0; const f=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; vvFit(); }); };
-  if(window.visualViewport){ visualViewport.addEventListener("resize",f); visualViewport.addEventListener("scroll",f); }
-  document.addEventListener("focusin",f); document.addEventListener("focusout",f);
-  window.addEventListener("resize",f);
-  /* 浮层关掉 / 打开时也重算一遍：输入框被藏起来时浏览器不一定发 focusout，样式会留到下次打开 */
-  const mo=new MutationObserver(f);
-  for(const sel of VV_PANELS){ const w=document.querySelector(sel); if(w) mo.observe(w,{attributes:true,attributeFilter:["hidden","open"]}); }
 }
 window.addEventListener("resize",()=>askPlace());
 window.addEventListener("hashchange",()=>setTimeout(askPlace, 60));
