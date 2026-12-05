@@ -3072,8 +3072,8 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 @media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i{animation:none} }
 #home .hd-tip.hd-synctip{position:fixed;z-index:60;transform:translate(-100%,0)}
 #home .hd-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:32px}
-#home .hd-title .ic{display:flex;align-self:center;flex:none;margin-right:-4px;color:var(--ink-2)}
-#home .hd-title .ic svg{width:20px;height:20px;stroke-width:1.6}
+#home .hd-title h1 > .ic{display:inline-flex;vertical-align:-.15em;margin-right:.4em;color:var(--ink-2)}
+#home .hd-title h1 > .ic svg{width:1em;height:1em;stroke-width:1.6}
 #home .hd-title h1{font-family:var(--sans);font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.25}
 #home .hd-scope{align-self:center;font-size:12px;font-weight:500;color:var(--ink-3);background:var(--sunk);
   border-radius:999px;padding:3px 10px;line-height:1.4}
@@ -3093,7 +3093,7 @@ body.sn-on #home .hhead{display:none}
 #home .recent h2{font-size:14px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin-bottom:12px}
 #home .recent > h2{display:flex;align-items:center;gap:7px}
 #home .recent > h2 > .ic{display:flex;flex:none;color:var(--ink-2)}
-#home .recent > h2 > .ic svg{width:16px;height:16px;stroke-width:1.7}
+#home .recent > h2 > .ic svg{width:1.143em;height:1.143em;stroke-width:1.7}
 #home .hd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
 #home .hd-kpi{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--card-line);
   border-radius:8px;box-shadow:var(--sh-1);padding:16px;min-width:0}
@@ -3252,7 +3252,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <span class="hd-wxpop" id="hdwxpop" role="tooltip"></span>
     </span>
   </div>
-  <div class="hd-title"><span class="ic" id="hdtic"></span><h1>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button><span class="hd-scope" id="hdscope" hidden></span></div>
+  <div class="hd-title"><h1><span class="ic" id="hdtic" aria-hidden="true"></span>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button><span class="hd-scope" id="hdscope" hidden></span></div>
   <div class="hgrid" id="modcards" hidden></div>
   <div class="hd-kpis" id="hdkpis"></div>
   <section class="recent">
