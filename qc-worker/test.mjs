@@ -1429,6 +1429,13 @@ console.log("\n— 用 Google 登录 —");
   r = await join({ invite: "gj668", name: "Agus Salim" });
   ok("  同一个 Google 账号再点一次注册 → 直接登录，不建第二个号",
      r.status === 200 && db.prepare("SELECT COUNT(*) n FROM users WHERE google_sub='g-111'").all()[0].n === 1);
+  {
+    const gid = db.prepare("SELECT id FROM users WHERE google_sub='g-111'").get().id;
+    const al = db.prepare("SELECT actor, role, action, detail FROM audit_log WHERE target=? ORDER BY id").all(gid);
+    ok("  操作记录：Google 注册记一行 user.google_join（第二次点只是登录，不再记）",
+       al.length === 1 && al[0].action === "user.google_join" && al[0].actor === "agus.salim" && al[0].role === "qc" &&
+       JSON.parse(al[0].detail).email === "agus.salim@gmail.com", JSON.stringify(al));
+  }
 
   r = await call("/api/me", { headers: { cookie: gck } });
   j = await r.json();
@@ -1444,6 +1451,10 @@ console.log("\n— 用 Google 登录 —");
     body: JSON.stringify({ new: "batam2026" }) });
   const gck2 = ck(r, "qc_session");
   ok("没有密码的人设密码不用填旧密码", r.status === 200 && !!gck2);
+  {
+    const al = db.prepare("SELECT actor, action, detail FROM audit_log WHERE action='user.change_password' AND actor='agus.salim'").all();
+    ok("  操作记录：第一次设密码记 user.change_password，带 first", al.length === 1 && JSON.parse(al[0].detail).first === 1, JSON.stringify(al));
+  }
   r = await call("/api/login", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "agus.salim", password: "batam2026" }) });
   ok("  设好之后用户名 + 密码也能登（国内打不开 Google 时用）", r.status === 200);
@@ -1705,6 +1716,152 @@ console.log("\n— 版本闸：两台设备同时推同一条、照片比新旧�
   ok("旧照片 stale → 不通知", notes.length === 0, JSON.stringify(notes));
   notes.length = 0; await phH(T + 280000, "DELETE"); await lag(10);
   ok("删除 stale → 不通知", notes.length === 0, JSON.stringify(notes));
+}
+
+console.log("\n— 操作记录 audit_log：谁、什么时候、做了什么（2026-12-05）—");
+{
+  const whoOf = async (h) => (await (await hit("/api/whoami", { headers: h })).json()).who;
+  const QC = { cookie: await acctCookie(env, "qc") }, AD = { cookie: await acctCookie(env, "admin") };
+  const qcName = await whoOf(QC), adName = await whoOf(AD);
+  const T = Date.now() - 300000;
+  const putR = (h, id, at, locked, extra = {}, e = env) => worker.fetch(new Request("https://qc.example.com/api/report/" + id, {
+    method: "PUT", headers: { "content-type": "application/json", ...h },
+    body: JSON.stringify({ type: "fqc", updatedAt: at, payload: { fields: { itemNo: "PS-001", po: "PO-77" }, locked: locked ? at : 0 }, ...extra }) }), e);
+  const log = (target) => db.prepare("SELECT at, actor, role, action, detail FROM audit_log WHERE target=? ORDER BY id").all(target);
+  const last = (target) => { const a = log(target); return a[a.length - 1]; };
+
+  /* 新建 */
+  const t0 = Date.now();
+  let r = await putR(QC, "au-1", T, false);
+  let a = log("au-1");
+  ok("QC 新建报告 → report.create，记用户名、角色、服务器时间",
+     r.status === 200 && a.length === 1 && a[0].action === "report.create" && a[0].actor === qcName && a[0].role === "qc" &&
+     a[0].at >= t0 && a[0].at <= Date.now(), JSON.stringify(a));
+  const d0 = JSON.parse(a[0].detail);
+  ok("  detail 带板块、品号、PO、设备上的版本号", d0.type === "fqc" && d0.itemNo === "PS-001" && d0.po === "PO-77" && d0.updatedAt === T);
+
+  /* 修改：每一次都留一行，不是只剩最后一个人 */
+  await putR(QC, "au-1", T + 1000, false);
+  await putR(AD, "au-1", T + 2000, false);
+  a = log("au-1");
+  ok("每次修改各记一行 report.update（QC 改、管理员又改，两个人都查得到）",
+     a.length === 3 && a[1].action === "report.update" && a[1].actor === qcName &&
+     a[2].action === "report.update" && a[2].actor === adName && a[2].role === "admin", JSON.stringify(a.map((x) => x.action + ":" + x.actor)));
+
+  /* 被挡回去的不记 */
+  r = await putR(QC, "au-1", T + 500, false);
+  ok("旧版本（stale）没写进去 → 不记", (await r.json()).status === "stale" && log("au-1").length === 3);
+  r = await putR(QC, "au-1", Date.now() + 3 * 3600 * 1000, false);
+  ok("钟快的设备被拒收（clock_skew）→ 不记", (await r.json()).status === "clock_skew" && log("au-1").length === 3);
+
+  /* 锁定 / 解锁 */
+  await putR(QC, "au-1", T + 3000, true);
+  ok("提交并锁定 → report.lock", last("au-1").action === "report.lock" && last("au-1").actor === qcName);
+  r = await putR(QC, "au-1", T + 4000, false);
+  ok("QC 改已锁的 → 403，不记", r.status === 403 && log("au-1").length === 4);
+  await putR(AD, "au-1", T + 5000, false);
+  ok("管理员解除锁定 → report.unlock", last("au-1").action === "report.unlock" && last("au-1").actor === adName);
+
+  /* 照片 */
+  const ph = (h, m, at, slot = "p1", body = "JPEG") => hit("/api/photo/au-1/" + slot, { method: m,
+    headers: { ...h, "content-type": "image/jpeg", "x-updated-at": String(at) }, ...(m === "PUT" ? { body: Buffer.from(body) } : {}) });
+  r = await ph(QC, "PUT", T + 6000);
+  ok("传照片 → photo.put，记格子和大小", (await r.json()).status === "saved" && last("au-1").action === "photo.put" &&
+     JSON.parse(last("au-1").detail).slot === "p1" && JSON.parse(last("au-1").detail).size === 4 && last("au-1").actor === qcName);
+  const nPh = log("au-1").length;
+  r = await ph(QC, "PUT", T + 5500);
+  ok("  旧照片（stale）→ 不记", (await r.json()).status === "stale" && log("au-1").length === nPh);
+  r = await ph(QC, "DELETE", T + 7000);
+  ok("删照片 → photo.delete", (await r.json()).status === "deleted" && last("au-1").action === "photo.delete" &&
+     JSON.parse(last("au-1").detail).slot === "p1");
+  r = await hit("/api/photo/au-1/p2", { method: "POST", headers: { ...AD, "content-type": "application/json", "x-updated-at": String(T + 7500) },
+    body: JSON.stringify({ fromId: "au-src", fromSlot: "x" }) });
+  ok("  复制的源不存在（404）→ 不记", r.status === 404 && last("au-1").action === "photo.delete");
+  await hit("/api/photo/au-src/x", { method: "PUT", headers: { ...AD, "content-type": "image/png", "x-updated-at": String(T) }, body: Buffer.from("PNG!") });
+  r = await hit("/api/photo/au-1/p2", { method: "POST", headers: { ...AD, "content-type": "application/json", "x-updated-at": String(T + 7500) },
+    body: JSON.stringify({ fromId: "au-src", fromSlot: "x" }) });
+  ok("服务端复制照片 → photo.copy，记来源", (await r.json()).status === "copied" && last("au-1").action === "photo.copy" &&
+     JSON.parse(last("au-1").detail).from === "au-src/x" && last("au-1").actor === adName);
+
+  /* 删除：payload 清空了，板块 / 品号 / PO 靠这一行留下来 */
+  r = await hit("/api/report/au-1", { method: "DELETE", headers: AD });
+  const dl = last("au-1"), dd = JSON.parse(dl.detail);
+  ok("管理员删除 → report.delete，留下板块 / 品号 / PO / 原建档人",
+     r.status === 200 && dl.action === "report.delete" && dl.actor === adName &&
+     dd.type === "fqc" && dd.itemNo === "PS-001" && dd.po === "PO-77" && dd.createdBy === qcName, JSON.stringify(dl));
+  const nDel = log("au-1").length;
+  await hit("/api/report/au-1", { method: "DELETE", headers: AD });
+  ok("  再删一次（已经是墓碑）→ 不重复记", log("au-1").length === nDel);
+  await hit("/api/report/au-nope", { method: "DELETE", headers: AD });
+  ok("  删一条根本不存在的 → 不记", log("au-nope").length === 0);
+  r = await putR(QC, "au-1", Date.now(), false);
+  ok("删了之后又推上来（墓碑复活）→ report.create，标 restored",
+     last("au-1").action === "report.create" && JSON.parse(last("au-1").detail).restored === 1, JSON.stringify(last("au-1")));
+  r = await hit("/api/report/au-1", { method: "DELETE", headers: QC });
+  ok("QC 删除被挡（403）→ 不记", r.status === 403 && last("au-1").action === "report.create");
+
+  /* 画图服务心跳不记，任务照记 */
+  const envA = { ...env, QC_AGENT_TOKEN: "agent-au" };
+  const AG = { authorization: "Bearer agent-au" };
+  r = await worker.fetch(new Request("https://qc.example.com/api/report/au-hb", { method: "PUT",
+    headers: { "content-type": "application/json", ...AG },
+    body: JSON.stringify({ type: "structagent", updatedAt: Date.now(), payload: { beat: 1 } }) }), envA);
+  ok("画图服务心跳（每 2 分钟一次）→ 不记", r.status === 200 && log("au-hb").length === 0, String(r.status));
+
+  /* 写操作记录出错绝不连累保存 */
+  const brokenDB = { prepare(sql) {
+    if (/INSERT INTO audit_log/.test(sql)) { const boom = () => { throw new Error("no such table: audit_log"); };
+      return { bind: () => ({ run: boom }), run: boom }; }
+    return DB.prepare(sql);
+  } };
+  const warn = console.warn; let warned = 0; console.warn = () => { warned++; };
+  r = await putR(QC, "au-2", T, false, {}, { ...env, DB: brokenDB });
+  console.warn = warn;
+  ok("audit_log 写不进去（比如迁移还没执行）→ 保存照常 saved，只打一条日志",
+     r.status === 200 && (await r.json()).status === "saved" && warned === 1 &&
+     db.prepare("SELECT 1 FROM reports WHERE id='au-2'").get() && log("au-2").length === 0);
+
+  /* 用户管理 */
+  const envU = { ...env, QC_INVITE_CODE: "gj668" };
+  const post = (path, body, ck) => worker.fetch(new Request("https://qc.example.com" + path, { method: "POST",
+    headers: { "content-type": "application/json", ...(ck ? { cookie: ck } : {}) }, body: JSON.stringify(body) }), envU);
+  r = await post("/api/register", { invite: "gj668", username: "audit.budi", name: "Budi", password: "budi-pass" });
+  const budiCk = ((r.headers.getSetCookie ? r.headers.getSetCookie() : []).find((c) => c.startsWith("qc_session=")) || "").split(";")[0];
+  const uid = db.prepare("SELECT id FROM users WHERE username='audit.budi'").get().id;
+  a = log(uid);
+  ok("注册 → user.register，actor 是他自己", a.length === 1 && a[0].action === "user.register" && a[0].actor === "audit.budi" &&
+     JSON.parse(a[0].detail).name === "Budi", JSON.stringify(a));
+
+  r = await post("/api/users/" + uid, { role: "admin" }, AD.cookie);
+  a = log(uid);
+  const up = JSON.parse(a[1].detail);
+  ok("改权限 → user.update，记谁改的、旧角色 → 新角色",
+     r.status === 200 && a.length === 2 && a[1].action === "user.update" && a[1].actor === adName && a[1].role === "admin" &&
+     up.username === "audit.budi" && up.role[0] === "qc" && up.role[1] === "admin" && !("name" in up), JSON.stringify(a[1]));
+  await post("/api/users/" + uid, { role: "admin" }, AD.cookie);
+  ok("  没变化的修改（管理员再设成管理员）→ 不记", log(uid).length === 2);
+  await post("/api/users/" + uid, { disabled: true, name: "Budi S" }, AD.cookie);
+  const dis = JSON.parse(last(uid).detail);
+  ok("停用 + 改姓名 → 一行 user.update，两个字段都有旧值新值",
+     log(uid).length === 3 && dis.disabled[0] === 0 && dis.disabled[1] === 1 && dis.name[0] === "Budi" && dis.name[1] === "Budi S" && !("role" in dis));
+  await post("/api/users/" + uid, { disabled: false }, AD.cookie);
+  ok("  启用 → disabled [1, 0]", JSON.stringify(JSON.parse(last(uid).detail).disabled) === "[1,0]");
+  r = await post("/api/users/" + uid, { role: "nope" }, AD.cookie);
+  ok("  参数不对被挡（400）→ 不记", r.status === 400 && log(uid).length === 4);
+
+  r = await post("/api/users/" + uid + "/reset", {}, AD.cookie);
+  const temp = (await r.json()).temp;
+  ok("重置密码 → user.reset_password，临时密码不进记录",
+     last(uid).action === "user.reset_password" && last(uid).actor === adName && !!temp && !last(uid).detail.includes(temp));
+
+  r = await post("/api/login", { username: "audit.budi", password: temp });
+  const tck = ((r.headers.getSetCookie ? r.headers.getSetCookie() : []).find((c) => c.startsWith("qc_session=")) || "").split(";")[0];
+  r = await post("/api/password", { old: temp, new: "budi-new-pass" }, tck);
+  ok("自己改密码 → user.change_password，actor 是他自己、不带 first",
+     r.status === 200 && last(uid).action === "user.change_password" && last(uid).actor === "audit.budi" &&
+     !("first" in JSON.parse(last(uid).detail)), JSON.stringify(last(uid)));
+  r = await post("/api/password", { old: "wrong-old", new: "x-pass-123" }, budiCk);
+  ok("  旧密码不对（被挡）→ 不记", r.status !== 200 && last(uid).action === "user.change_password" && log(uid).length === 6);
 }
 
 console.log("\n— missing server config —");

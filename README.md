@@ -216,7 +216,7 @@ cd qc-worker && npx wrangler deploy
 
 ## 数据库与迁移
 
-三张表：`reports`（记录，payload 是 JSON）、`photos`（照片索引，实体在 R2）、`d1_migrations`。
+主要的表：`reports`（记录，payload 是 JSON）、`photos`（照片索引，实体在 R2）、`users`（个人账号）、`audit_log`（操作记录）、`d1_migrations`。
 
 表结构的**唯一真相源**是 `qc-worker/migrations/`。测试库和本地后端也从这里建表，三处一致。
 
@@ -231,6 +231,29 @@ npm run migrate:new -- 加XX列    # 新建迁移文件
 > 线上库，中间就是线上 500。反过来是安全的。
 >
 > **不要手工 `ALTER TABLE`**：不进 `d1_migrations`，重建库时会丢。
+
+### 操作记录（`audit_log`，迁移 0007）
+
+谁新建 / 修改 / 锁定 / 解锁 / 删除了哪条报告，谁传 / 删了照片，谁改了别人的角色、停用、重置密码，
+每一次都追加一行：`at`（服务器时间，毫秒）、`actor`（用户名；`@viewer` / `@agent` 是共用口令和画图服务）、
+`role`、`action`、`target`（记录编号或用户 id）、`detail`（JSON：板块、品号、PO、照片格子、字段旧值 → 新值）。
+不存报告内容本身；被挡回去的写入、画图服务心跳、登录不记。界面上不显示，在服务器上查：
+
+```bash
+cd qc-worker
+# 某条报告的全部经手人
+npx wrangler d1 execute prestova-qc --remote --command \
+  "SELECT datetime(at/1000,'unixepoch','+7 hours') AS wib, actor, action, detail FROM audit_log WHERE target='<记录编号>' ORDER BY at"
+# 某个人最近做了什么
+npx wrangler d1 execute prestova-qc --remote --command \
+  "SELECT datetime(at/1000,'unixepoch','+7 hours') AS wib, action, target, detail FROM audit_log WHERE actor='<用户名>' ORDER BY at DESC LIMIT 50"
+# 用户管理的全部操作
+npx wrangler d1 execute prestova-qc --remote --command \
+  "SELECT datetime(at/1000,'unixepoch','+7 hours') AS wib, actor, action, detail FROM audit_log WHERE action LIKE 'user.%' ORDER BY at DESC"
+```
+
+写这张表出错只打日志、不影响保存，所以它和代码谁先上线都行；但迁移执行之前的操作没有记录，
+那之前只能看 `reports` 上的 `created_by` / `created_at` / `updated_by`（最后一个改的人）。
 
 ---
 

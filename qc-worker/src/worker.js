@@ -1024,7 +1024,8 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   }
 
   // 同一句里把 locked 一起取出来 —— 多一个字段，不多读一行
-  const cur = await env.DB.prepare("SELECT updated_at, locked, created_by FROM reports WHERE id=?").bind(id).first();
+  /* deleted：操作记录要分「新建」和「修改」，墓碑上再存一次算新建 */
+  const cur = await env.DB.prepare("SELECT updated_at, locked, created_by, deleted FROM reports WHERE id=?").bind(id).first();
 
   /* 已提交锁定的记录只有管理员能写。解锁本身也是一次写，所以这一条规则同时
      覆盖了"QC 不能自己解锁"。**这不是安全加固，是功能必需** —— 少了它，
@@ -1102,6 +1103,19 @@ async function apiPutReport(request, env, id, role, who, ctx) {
     return json({ status: "stale", serverUpdatedAt: now ? Number(now.updated_at) : 0 });
   }
 
+  /* 操作记录：新建 / 修改 / 锁定 / 解锁各记一行（画图服务心跳除外）。cur 是写之前查的那份，
+     跟落库隔着一次往返 —— 两台设备同一瞬间推同一条新记录时，两行都可能记成 create，人照样对得上 */
+  if (type !== AGENT_TYPE) {
+    const was = cur && !cur.deleted ? cur : null;
+    const action = !was ? "report.create"
+                 : locked && !was.locked ? "report.lock"
+                 : !locked && was.locked ? "report.unlock" : "report.update";
+    await audit(env, who, role, action, id, {
+      type, itemNo: String(f.itemNo || "").trim(), po: String(f.po || "").trim(), updatedAt, locked,
+      ...(cur && cur.deleted ? { restored: 1 } : {}),
+    });
+  }
+
   /* at：这一版的 updatedAt。设备按它判断本机那份是不是旧了，不用再去读索引 */
   /* 问答记录的通知只推给管理员和提问的那个人（owner = 谁建的这条） */
   hubNotify(env, ctx, { kind: "changed", type, id, from: role, at: updatedAt,
@@ -1109,12 +1123,17 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   return json({ status: "saved", updatedAt });
 }
 
-async function apiDeleteReport(env, id, who) {
+async function apiDeleteReport(env, id, who, role, prev) {
   const now = Date.now();
   /* 删除也记一笔是谁删的（updated_by），created_by 留着 */
-  await env.DB.prepare(
+  const w = await env.DB.prepare(
     "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=?, srv_at=? WHERE id=?"
   ).bind(now, String(who || ""), now, id).run();
+  /* 操作记录：payload 清空了，板块 / 品号 / PO 只剩这里有。本来就不存在、早就删过的不记 */
+  if (prev && !prev.deleted && !(w && w.meta && w.meta.changes === 0)) {
+    await audit(env, who, role, "report.delete", id,
+                { type: prev.type || "", itemNo: prev.item_no || "", po: prev.po || "", createdBy: prev.created_by || "" });
+  }
   await env.DB.prepare(
     "UPDATE photos SET deleted=1, updated_at=?, size=0 WHERE report_id=?"
   ).bind(now, id).run();
@@ -1122,6 +1141,21 @@ async function apiDeleteReport(env, id, who) {
   const list = await env.PHOTOS.list({ prefix: `${id}/` });
   await Promise.all((list.objects || []).map(o => env.PHOTOS.delete(o.key)));
   return json({ status: "deleted", updatedAt: now });
+}
+
+/* ── 操作记录（audit_log，见迁移 0007）──────────────────────────────────
+   每次真写进库的操作记一行：谁（actor）、什么时候（服务器时间）、做了什么、对哪条。
+   **记不上就算了，绝不连累正事**：表还没建（代码先于迁移上线）、D1 一时出错，都只打一条日志，
+   保存 / 删除 / 改用户照常成功。操作记录是事后查人用的，不能反过来让车间的同步失败。 */
+async function audit(env, actor, role, action, target, detail) {
+  try {
+    await env.DB.prepare(
+      "INSERT INTO audit_log (at,actor,role,action,target,detail) VALUES (?,?,?,?,?,?)"
+    ).bind(Date.now(), String(actor || ""), String(role || ""), action, String(target || ""),
+           detail ? JSON.stringify(detail) : "").run();
+  } catch (e) {
+    console.warn("audit_log write failed", { action, target, err: String((e && e.message) || e) });
+  }
 }
 
 /* 基础资料 / 标准表这类"配置记录"：一改就影响所有人、覆盖式导入还会整份换掉，
@@ -1355,7 +1389,7 @@ async function putSlotVersioned(env, id, slot, buf, contentType, ver) {
    只给管理员（发布本来就是管理员的事）；时间戳规则跟 apiPutReport / apiPutPhoto 一样：
    超前的拒收、回 200 + clock_skew。源不存在回 404，客户端退回老路（下载再上传）。 */
 const CT_RE = /^[\w.+-]+\/[\w.+-]+$/;
-async function apiCopyPhoto(request, env, id, slot) {
+async function apiCopyPhoto(request, env, id, slot, who, role) {
   const stamp = Number(request.headers.get("x-updated-at")) || 0;
   const skew = stamp - Date.now();
   if (skew > SKEW_TOL) return json({ status: "clock_skew", skewMs: skew, serverNow: Date.now() });
@@ -1375,6 +1409,7 @@ async function apiCopyPhoto(request, env, id, slot) {
   const r = await putSlotVersioned(env, id, slot, buf, type, now);
   if (r.stale) return photoStale(r.stale);
   if (r.busy) return json({ error: "busy" }, 503);
+  await audit(env, who, role, "photo.copy", id, { slot, size: buf.byteLength, from: `${fromId}/${fromSlot}` });
   return json({ status: "copied", size: buf.byteLength, updatedAt: now });
 }
 
@@ -1510,6 +1545,7 @@ async function apiRegister(env, body, secure) {
     if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "username_taken" }, 409);
     throw e;
   }
+  await audit(env, username, NEW_ROLE, "user.register", u.id, { username, name, role: NEW_ROLE });
   return json({ status: "ok", role: NEW_ROLE }, 200, {}, await userCookies(env, u, secure));
 }
 
@@ -1541,6 +1577,9 @@ async function apiChangePassword(request, env, auth, secure) {
     "UPDATE users SET pw=?, must_change=0, ver=?, fails=0, lock_until=0 WHERE id=?"
   ).bind(await makePw(pw), ver, row.id).run();
   forgetUser(row.id);
+  /* first：Google 注册的账号第一次给自己设密码（原来没有密码） */
+  await audit(env, row.username, auth.role, "user.change_password", row.id,
+              { username: row.username, ...(row.pw === NO_PW ? { first: 1 } : {}) });
   return json({ status: "ok" }, 200, {}, await userCookies(env, { ...row, ver }, secure));
 }
 
@@ -1597,6 +1636,14 @@ async function apiUpdateUser(request, env, id, auth) {
     "UPDATE users SET role=COALESCE(?,role), disabled=COALESCE(?,disabled), name=COALESCE(?,name) WHERE id=?"
   ).bind(role, disabled, name, id).run();
   forgetUser(id);
+  /* 操作记录：只写真变了的字段，[旧值, 新值]。什么都没变（比如把检验员再设成检验员）不记 */
+  const changed = {};
+  if (role != null && role !== row.role) changed.role = [row.role, role];
+  if (disabled != null && disabled !== (row.disabled ? 1 : 0)) changed.disabled = [row.disabled ? 1 : 0, disabled];
+  if (name != null && name !== row.name) changed.name = [row.name, name];
+  if (Object.keys(changed).length) {
+    await audit(env, auth.who, auth.role, "user.update", id, { username: row.username, ...changed });
+  }
   return json({ status: "ok" });
 }
 
@@ -1616,6 +1663,8 @@ async function apiResetPassword(env, id, auth) {
     "UPDATE users SET pw=?, must_change=1, ver=ver+1, fails=0, lock_until=0 WHERE id=?"
   ).bind(await makePw(temp), id).run();
   forgetUser(id);
+  /* 临时密码本身不记 */
+  await audit(env, auth.who, auth.role, "user.reset_password", id, { username: row.username });
   return json({ status: "ok", temp });
 }
 
@@ -1763,6 +1812,7 @@ async function apiGoogleJoin(request, env, secure) {
     if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "retry" }, 409);
     throw e;
   }
+  await audit(env, username, NEW_ROLE, "user.google_join", u.id, { username, name, email: p.email, role: NEW_ROLE });
   return json({ status: "ok", role: NEW_ROLE, username }, 200, {}, [clearPend, ...(await userCookies(env, u, secure))]);
 }
 
@@ -2004,7 +2054,7 @@ export default {
         if (m === "DELETE") {
           /* 删之前先记下类型：删完 payload 清空了，通知要知道是哪种记录。
              例外：自己的问答对话谁都能删（2026-11-27 起所有角色可用；问答服务不删） */
-          const dcur = (await env.DB.prepare("SELECT type, created_by FROM reports WHERE id=?").bind(id).first()) || {};
+          const dcur = (await env.DB.prepare("SELECT 1 AS hit, type, created_by, item_no, po, deleted FROM reports WHERE id=?").bind(id).first()) || {};
           const ownAsk = dcur.type === ASK_TYPE && role !== "agent" && !!who && dcur.created_by === who;
           if (role !== "admin" && !ownAsk) return json({ error: "forbidden", need: "admin" }, 403);
           /* 配置记录（__ 开头 / ADMIN_TYPES）**谁都不许删**，管理员也不行。
@@ -2022,7 +2072,7 @@ export default {
           if (isConfigRecord(id)) {
             return json({ error: "forbidden", reason: "config_record" }, 403);
           }
-          const dres = await apiDeleteReport(env, id, who);
+          const dres = await apiDeleteReport(env, id, who, role, dcur.hit ? dcur : null);
           hubNotify(env, ctx, { kind: "changed", type: dcur.type || null, id, from: role, deleted: true, at: Date.now(),
                                 ...(dcur.type === ASK_TYPE ? { owner: String(dcur.created_by || "") } : {}) });
           return dres;
@@ -2056,6 +2106,9 @@ export default {
         if (m === "PUT") {
           const pres = await apiPutPhoto(request, env, id, slot);
           const saved = await did(pres, "saved");
+          /* 操作记录：只记真写进去的（saved）；stale / kept / clock_skew 什么都没变，不记 */
+          if (saved) await audit(env, who, role, "photo.put", id,
+                                 { slot, size: Number((await pres.clone().json().catch(() => ({}))).size) || 0 });
           /* 资料文件 / 工艺单（都在 src 槽位）传完了：通知问答 / 画图服务马上处理，不用等它下一轮来问 */
           if (slot === "src" && env.HUB && saved) {
             const t = ((await env.DB.prepare("SELECT type FROM reports WHERE id=?").bind(id).first()) || {}).type;
@@ -2067,12 +2120,15 @@ export default {
         }
         if (m === "DELETE") {
           const pd = await apiDeletePhoto(env, id, slot, Number(request.headers.get("x-updated-at")) || 0);
-          if (await did(pd, "deleted")) hubNotify(env, ctx, { kind: "photo", id });
+          if (await did(pd, "deleted")) {
+            await audit(env, who, role, "photo.delete", id, { slot });
+            hubNotify(env, ctx, { kind: "photo", id });
+          }
           return pd;
         }
         if (m === "POST") {
           if (role !== "admin") return json({ error: "forbidden", need: "admin" }, 403);
-          return apiCopyPhoto(request, env, id, slot);
+          return apiCopyPhoto(request, env, id, slot, who, role);
         }
         return json({ error: "method" }, 405);
       }
