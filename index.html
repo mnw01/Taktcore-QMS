@@ -999,6 +999,22 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #toast{background:#f4f5f7;color:#16191d}}
 :where(:root[data-theme="dark"]) #toast{background:#f4f5f7;color:#16191d}
+#updbar{position:fixed;left:0;right:0;bottom:22px;margin:0 auto;width:max-content;z-index:81;display:flex;align-items:center;gap:6px;
+  max-width:min(94vw,460px);padding:7px 7px 7px 16px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;
+  box-shadow:0 8px 26px -8px rgba(0,0,0,.5)}
+#updbar[hidden]{display:none}
+#updbar .um{flex:1 1 auto;min-width:0;line-height:1.4}
+#updbar button{flex:0 0 auto;height:30px;padding:0 12px;border-radius:5px;border:0;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+#updbar .ug{background:#fff;color:var(--ink)}
+#updbar .ul{background:none;color:inherit;opacity:.75}
+#updbar .ul:hover{opacity:1}
+#updbar button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+body:has(#updbar:not([hidden])) #toast{bottom:74px}
+@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #updbar{background:#f4f5f7;color:#16191d}
+  :where(:root:not([data-theme="light"])) #updbar .ug{background:#16191d;color:#f4f5f7}}
+:where(:root[data-theme="dark"]) #updbar{background:#f4f5f7;color:#16191d}
+:where(:root[data-theme="dark"]) #updbar .ug{background:#16191d;color:#f4f5f7}
+@media print{#updbar{display:none!important}}
 
 
 @media screen and (max-width:900px){
@@ -4608,6 +4624,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="updbar" hidden role="status" aria-live="polite"><span class="um">系统已更新至新版本。</span><button type="button" class="ug" id="updgo">立即刷新</button><button type="button" class="ul" id="updlater">稍后</button></div>
 <dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
   <span class="ud-ic" aria-hidden="true"></span>
   <h3 class="ud-t" id="ud-t"></h3>
@@ -11725,7 +11742,11 @@ function hubLater(){ if(HUB.timer) return;
   HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
 function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws, was=HUB.open; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} if(was) paintSync(); }
 function hubOn(m){
-  if(m.kind==="hello" || m.kind==="agent"){ AGENT_HUB = m.kind==="hello" ? !!m.agent : !!m.online; agentRepaint(); return; }
+  if(m.kind==="hello" || m.kind==="agent"){
+    AGENT_HUB = m.kind==="hello" ? !!m.agent : !!m.online; agentRepaint();
+    if(m.kind==="hello") updCheck(true);
+    return;
+  }
   if(m.kind==="ask-progress"){
     if(!ASK.cur || m.id!==ASK.cur.id) return;
     const prev=ASK.prog && ASK.prog.tid===m.tid ? ASK.prog : null;
@@ -12432,6 +12453,7 @@ async function showHome(){
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
+  if(UPD_NEW) setTimeout(updOffer, 0); 
   paintLangSw();
   document.title=tr("荣升家居 · 品质管理系统");
   sideSync("home");
@@ -13229,6 +13251,55 @@ const SHELL_CACHE="qc-shell";
 if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
+
+var APP_BUILD="4922d6dde1910956", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+async function updCheck(force){
+  if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
+  if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
+  UPD_AT=Date.now();
+  let id="";
+  try{
+    const r=await fetch("/app-build.txt",{cache:"no-store",credentials:"same-origin"});
+    if(!r.ok) return;
+    id=(await r.text()).trim();
+  }catch(e){ return; }
+  if(!/^[0-9a-f]{16}$/.test(id) || id===APP_BUILD) return; 
+  UPD_NEW=id; updOffer();
+}
+function updSafe(){
+  if(document.hidden || $("#home").hidden) return false;
+  if(document.querySelector("#ntcwrap:not([hidden]),#askwrap:not([hidden]),#acctwrap:not([hidden]),#picksheet:not([hidden]),"+
+     "#snshade:not([hidden]),#sidenav .sn-langmenu:not([hidden]),#lightbox:not([hidden]),dialog[open]")) return false;
+  if(ASK.busy || ASK.uploading.length || ASK.imgs.length || ASK.files.length) return false;
+  const q=$("#akin"); if(q && q.value.trim()) return false;
+  const a=document.activeElement;
+  return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+const UPD_TRIED="qc-upd-tried";
+async function updOffer(){
+  if(!UPD_NEW) return;
+  let tried=""; try{ tried=sessionStorage.getItem(UPD_TRIED)||""; }catch(e){}
+  if(tried!==UPD_NEW && updSafe()){
+    await new Promise(r=>setTimeout(r,800));
+    if(syncInflight){ try{ await syncInflight; }catch(e){} }
+    if(updSafe()){
+      try{ sessionStorage.setItem(UPD_TRIED,UPD_NEW); }catch(e){}
+      location.reload(); return;
+    }
+  }
+  if(UPD_LATER===UPD_NEW || document.hidden) return;
+  $("#updbar").hidden=false;
+}
+async function updReload(){
+  const b=$("#updgo"); b.disabled=true;
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  await new Promise(r=>setTimeout(r,600));
+  if(syncInflight){ try{ await syncInflight; }catch(e){} }
+  location.reload();
+}
+$("#updgo").addEventListener("click", updReload);
+$("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
 
 const MODS_KEY="qc-mods";
 const MOD_TTL=7*24*60*60*1000;
@@ -14479,6 +14550,9 @@ const I18N_ID={
   "会话已过期，正在重新加载": "Sesi berakhir —— memuat ulang",
 
   "公告": "Pengumuman",
+  "系统已更新至新版本。": "Sistem telah diperbarui ke versi baru.",
+  "立即刷新": "Muat ulang",
+  "稍后": "Nanti",
   "暂无公告。": "Belum ada pengumuman.",
   "输入公告内容…": "Tulis pengumuman…",
   "发布": "Terbitkan",

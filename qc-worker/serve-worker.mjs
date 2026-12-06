@@ -78,7 +78,14 @@ const env = {
   QC_COOKIE_SECRET: "harness-secret",
   /* 画图服务连本机测：STRUCT_AGENT_CONFIG 指一个 {"server":"http://localhost:8811","token":"harness-agent"} */
   QC_AGENT_TOKEN: "harness-agent",
-  ASSETS: { fetch: async () => new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }) },
+  /* 版本号文件每次现读：改一下 public/app-build.txt 就能在本机模拟「刚发了新版」 */
+  ASSETS: { fetch: async (req) => {
+    if (new URL(req.url).pathname === "/app-build.txt") {
+      try { return new Response(readFileSync("./public/app-build.txt", "utf8"), { headers: { "content-type": "text/plain; charset=utf-8" } }); }
+      catch (e) { return new Response("not found", { status: 404 }); }
+    }
+    return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
+  } },
 };
 
 /* Test-only: served ungated, and injected into every HTML response so the

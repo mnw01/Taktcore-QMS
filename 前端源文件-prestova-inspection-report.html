@@ -1222,6 +1222,25 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #toast{background:#f4f5f7;color:#16191d}}
 :where(:root[data-theme="dark"]) #toast{background:#f4f5f7;color:#16191d}
+/* ── 新版本提示条（2026-12-06）：跟 toast 同一个位置、同一套配色，但常驻、带按钮。
+   它在的时候 toast 往上让，两个不叠在一起。左右都钉 0 再 margin:auto 居中、宽度按内容：用 left:50% 平移的话，
+   手机上可用宽度只剩一半，文字会被挤成一字一行。 ── */
+#updbar{position:fixed;left:0;right:0;bottom:22px;margin:0 auto;width:max-content;z-index:81;display:flex;align-items:center;gap:6px;
+  max-width:min(94vw,460px);padding:7px 7px 7px 16px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;
+  box-shadow:0 8px 26px -8px rgba(0,0,0,.5)}
+#updbar[hidden]{display:none}
+#updbar .um{flex:1 1 auto;min-width:0;line-height:1.4}
+#updbar button{flex:0 0 auto;height:30px;padding:0 12px;border-radius:5px;border:0;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+#updbar .ug{background:#fff;color:var(--ink)}
+#updbar .ul{background:none;color:inherit;opacity:.75}
+#updbar .ul:hover{opacity:1}
+#updbar button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+body:has(#updbar:not([hidden])) #toast{bottom:74px}
+@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #updbar{background:#f4f5f7;color:#16191d}
+  :where(:root:not([data-theme="light"])) #updbar .ug{background:#16191d;color:#f4f5f7}}
+:where(:root[data-theme="dark"]) #updbar{background:#f4f5f7;color:#16191d}
+:where(:root[data-theme="dark"]) #updbar .ug{background:#16191d;color:#f4f5f7}
+@media print{#updbar{display:none!important}}
 
 
 /* ── screen-only responsive reflow (never applies to print) ───────── */
@@ -6149,6 +6168,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<!-- 发了新版、但此刻不便自动刷新时的提示条（见脚本「发新版后刷新」） -->
+<div id="updbar" hidden role="status" aria-live="polite"><span class="um">系统已更新至新版本。</span><button type="button" class="ug" id="updgo">立即刷新</button><button type="button" class="ul" id="updlater">稍后</button></div>
 <!-- 确认 / 提示对话框：uiConfirm / uiAlert / uiPrompt 用（见样式表「确认 / 提示对话框」） -->
 <dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
   <span class="ud-ic" aria-hidden="true"></span>
@@ -15004,7 +15025,12 @@ function hubLater(){ if(HUB.timer) return;
   HUB.timer=setTimeout(()=>{ HUB.timer=0; hubEnsure(); }, base*(0.5+Math.random())+Math.random()*3000); }
 function hubClose(){ clearTimeout(HUB.timer); HUB.timer=0; const s=HUB.ws, was=HUB.open; HUB.ws=null; HUB.open=false; clearInterval(HUB.ping); if(s) try{ s.close(); }catch(e){} if(was) paintSync(); }
 function hubOn(m){
-  if(m.kind==="hello" || m.kind==="agent"){ AGENT_HUB = m.kind==="hello" ? !!m.agent : !!m.online; agentRepaint(); return; }
+  if(m.kind==="hello" || m.kind==="agent"){
+    AGENT_HUB = m.kind==="hello" ? !!m.agent : !!m.online; agentRepaint();
+    /* 发布新版本时服务端会断开所有连接，重连上来的这声 hello 往往就意味着刚发了版：马上查一次 */
+    if(m.kind==="hello") updCheck(true);
+    return;
+  }
   if(m.kind==="ask-progress"){
     if(!ASK.cur || m.id!==ASK.cur.id) return;
     const prev=ASK.prog && ASK.prog.tid===m.tid ? ASK.prog : null;
@@ -15790,6 +15816,7 @@ async function showHome(){
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
   $("#struct").hidden=true;
   $("#home").hidden=false;
+  if(UPD_NEW) setTimeout(updOffer, 0);   /* 回到首页 = 手上没有开着的记录，正好换新版 */
   paintLangSw();
   document.title=tr("荣升家居 · 品质管理系统");
   sideSync("home");
@@ -16823,6 +16850,82 @@ const SHELL_CACHE="qc-shell";
 if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
+
+/* ── 发新版后刷新（用户 2026-12-06：「每更新一版，能不能让自动刷新或者提示手动刷新」）──────
+   打开页面本来就拿最新版（上面缓存脚本是网络优先），问题在**一直开着没关**的那些标签和手机：
+   页面不重新打开就一直跑旧版。
+
+   版本号：构建时把下面这个占位符换成整页内容的哈希，同一个号写到 /app-build.txt。
+   定时去读那个文件，跟自己的不一样就是发了新版。什么时候查：
+     · 通知通道重连上来的 hello —— 发版时服务端会断开所有连接，所以发完一两分钟内就能知道；
+     · 页面从后台切回来。
+   不定时轮询（用户 2026-12-06：「不用每15分钟检查一次了吧」）：通知通道连不上的设备，
+   切一次后台再回来也就查到了。
+   一分钟内最多查一次；hello 放宽到 10 秒一次 —— 切回前台时 visibilitychange 和随后重连的
+   hello 会前后脚各来一次，不用连查两遍。每次一个几十字节的请求。
+
+   发现新版以后：
+     · 「不会打断人」的时候直接刷新 —— 首页开着、没有弹窗 / 浮层、页面在前台。
+       刷新前等正在跑的那轮同步结束。数据本来就先存在本机，刷新不丢；
+     · 否则（正开着一条记录在填、弹窗开着）底部出一条提示，人自己点「立即刷新」；
+       点「稍后」就先收起，等他回到首页时再自动换。
+   **不在后台刷新**：手机拍照时页面会被切到后台，这时候刷新，拍回来的照片就接不上了。
+   同一个新版本号只自动刷新一次（记在 sessionStorage）：网络慢到缓存脚本 8 秒超时、
+   拿了存着的旧页时，刷新完还是旧版，不能一直刷 —— 第二次起只出提示条。 */
+var APP_BUILD="__QC_BUILD__", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+async function updCheck(force){
+  if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
+  if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
+  UPD_AT=Date.now();
+  let id="";
+  try{
+    const r=await fetch("/app-build.txt",{cache:"no-store",credentials:"same-origin"});
+    if(!r.ok) return;
+    id=(await r.text()).trim();
+  }catch(e){ return; }
+  if(!/^[0-9a-f]{16}$/.test(id) || id===APP_BUILD) return;   /* 口令页、出错页、老服务端都不是这个形状 */
+  UPD_NEW=id; updOffer();
+}
+/* 此刻刷新会不会打断人：首页开着、没有任何弹窗或浮层（含手机侧边抽屉、语言菜单、看大图）、
+   页面在前台、焦点不在输入框里；问答那边没有在传的资料 / 附件、没有发到一半的问题、
+   输入框里没有没发出去的字 —— 那些都不经过同步队列，关掉问答面板后还在后台跑，刷新就断了。 */
+function updSafe(){
+  if(document.hidden || $("#home").hidden) return false;
+  if(document.querySelector("#ntcwrap:not([hidden]),#askwrap:not([hidden]),#acctwrap:not([hidden]),#picksheet:not([hidden]),"+
+     "#snshade:not([hidden]),#sidenav .sn-langmenu:not([hidden]),#lightbox:not([hidden]),dialog[open]")) return false;
+  if(ASK.busy || ASK.uploading.length || ASK.imgs.length || ASK.files.length) return false;
+  const q=$("#akin"); if(q && q.value.trim()) return false;
+  const a=document.activeElement;
+  return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+const UPD_TRIED="qc-upd-tried";
+async function updOffer(){
+  if(!UPD_NEW) return;
+  let tried=""; try{ tried=sessionStorage.getItem(UPD_TRIED)||""; }catch(e){}
+  if(tried!==UPD_NEW && updSafe()){
+    /* 刚从一条记录点回首页时，那条记录最后一下改动还在保存防抖里（各板块 400~500ms），
+       这时候刷新就丢了。先等 800ms 让它落进本机数据库，再等同步，然后重新判断一遍。 */
+    await new Promise(r=>setTimeout(r,800));
+    if(syncInflight){ try{ await syncInflight; }catch(e){} }
+    if(updSafe()){
+      try{ sessionStorage.setItem(UPD_TRIED,UPD_NEW); }catch(e){}
+      location.reload(); return;
+    }
+  }
+  if(UPD_LATER===UPD_NEW || document.hidden) return;
+  $("#updbar").hidden=false;
+}
+async function updReload(){
+  const b=$("#updgo"); b.disabled=true;
+  /* 输入框的保存有 400ms 防抖：先让焦点离开、等防抖走完，再等正在跑的同步 */
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  await new Promise(r=>setTimeout(r,600));
+  if(syncInflight){ try{ await syncInflight; }catch(e){} }
+  location.reload();
+}
+$("#updgo").addEventListener("click", updReload);
+$("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
 
 /* ── 按板块同步：QC 只拉自己点进去过的板块 ─────────────────────────
    现场手机原来每 60 秒下载全库（1,547 行 / 122 KB）去用其中十几行。
@@ -18721,6 +18824,9 @@ const I18N_ID={
      公告**正文**不在这里，也翻不了：那是管理员当场打的字，不是固定词条。
      写公告的人自己决定用中文还是印尼语，原文照登。这里只有外壳文案。 */
   "公告": "Pengumuman",
+  "系统已更新至新版本。": "Sistem telah diperbarui ke versi baru.",
+  "立即刷新": "Muat ulang",
+  "稍后": "Nanti",
   "暂无公告。": "Belum ada pengumuman.",
   "输入公告内容…": "Tulis pengumuman…",
   "发布": "Terbitkan",

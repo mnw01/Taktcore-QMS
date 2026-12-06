@@ -1052,6 +1052,19 @@ console.log("\n— 离线打开：/sw.js 和缓存脚本的行为 —");
   ok("/sw.js 是 no-cache（发版后浏览器能发现新脚本）", sw.headers.get("cache-control") === "no-cache");
   ok("应用页带 x-qc-app 头", (await hit("/", auth())).headers.get("x-qc-app") === "1");
   ok("口令页不带 x-qc-app 头", !(await hit("/")).headers.get("x-qc-app"));
+  /* 发新版后刷新（2026-12-06）：页面定时读 /app-build.txt。登录了要原样走到静态文件；
+     没登录拿到的是口令页（页面那边认不出 16 位十六进制就当没有新版） */
+  {
+    const saved = env.ASSETS;
+    env.ASSETS = { fetch: async (req) => new URL(req.url).pathname === "/app-build.txt"
+      ? new Response("0123456789abcdef", { headers: { "content-type": "text/plain" } })
+      : new Response("ASSET_HTML", { headers: { "content-type": "text/html" } }) };
+    const b = await hit("/app-build.txt", auth());
+    ok("登录后 /app-build.txt 走到静态文件，原样回版本号", b.status === 200 && (await b.text()) === "0123456789abcdef");
+    const g = await hit("/app-build.txt");
+    ok("没登录 /app-build.txt 拿到的不是版本号", !/^[0-9a-f]{16}$/.test((await g.text()).trim()));
+    env.ASSETS = saved;
+  }
 
   if (src.includes("registration.unregister")) {
     /* 自我注销版（停用期间）：不能监听 fetch，否则照样可能卡住页面 */

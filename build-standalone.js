@@ -2,6 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const crypto = require("crypto");
 
 const SRC = path.join(__dirname, "前端源文件-prestova-inspection-report.html");
 const OUTDIR = __dirname;
@@ -11,6 +12,12 @@ const OUT = path.join(OUTDIR, "index.html");
 // is silent — wrangler happily deploys the stale copy and the floor keeps
 // running the old page while you think you shipped.
 const ASSET_OUT = path.join(__dirname, "qc-worker", "public", "index.html");
+// 这一版的版本号（用户 2026-12-06：「每更新一版，能不能让自动刷新或者提示手动刷新」）。
+// 页面里有一处占位符，构建时换成整页内容的 SHA-256 前 16 位，同一个号另写一份到
+// public/app-build.txt。开着的页面定时去读这个小文件，跟自己身上的号不一样就是发了新版。
+// 用内容哈希而不用时间戳：CI 构建完要 `git diff --exit-code index.html`，产物必须逐字节可复现。
+const BUILD_OUT = path.join(__dirname, "qc-worker", "public", "app-build.txt");
+const BUILD_MARK = "__QC_" + "BUILD__";
 
 let body = fs.readFileSync(SRC, "utf8");
 
@@ -176,10 +183,21 @@ if (missing.size) {
 }
 console.log("id 引用:", "OK（" + domIds.size + " 个 id）");
 
+const nMark = html.split(BUILD_MARK).length - 1;
+if (nMark !== 1) {
+  console.error("\n版本号占位符应恰好出现 1 次，实际 " + nMark + " 次 —— 已中断构建\n");
+  process.exit(1);
+}
+const build = crypto.createHash("sha256").update(html, "utf8").digest("hex").slice(0, 16);
+const out = html.replace(BUILD_MARK, build);
+console.log("版本号:", build);
+
 fs.mkdirSync(OUTDIR, { recursive: true });
-fs.writeFileSync(OUT, html, "utf8");
+fs.writeFileSync(OUT, out, "utf8");
 console.log("wrote:", OUT);
-console.log("size :", (Buffer.byteLength(html, "utf8") / 1024).toFixed(1), "KB");
+console.log("size :", (Buffer.byteLength(out, "utf8") / 1024).toFixed(1), "KB");
 fs.mkdirSync(path.dirname(ASSET_OUT), { recursive: true });
-fs.writeFileSync(ASSET_OUT, html, "utf8");
+fs.writeFileSync(ASSET_OUT, out, "utf8");
 console.log("wrote:", ASSET_OUT);
+fs.writeFileSync(BUILD_OUT, build, "utf8");
+console.log("wrote:", BUILD_OUT);
