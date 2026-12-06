@@ -4370,26 +4370,25 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 /* 首页顶栏钉在顶上，往下翻也在（各板块的顶栏本来就是 sticky） */
 #home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:52px;background:var(--cf-canvas,#fbfbfb);
   border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
-/* 滚动公告（用户 2026-12-06，替换原来的面包屑）：铃铛 + 最新几条公告。放得下就静止显示，
-   放不下才从右往左循环滚动；鼠标移上去 / 键盘聚焦时停住，点一下打开公告面板。
+/* 滚动公告（用户 2026-12-06，替换原来的面包屑）：喇叭 + 公告，**一次一条、上下滚动**（用户：「上下滚动」）。
+   每条的标题和正文接成一行，放不下用省略号；停 5 秒后向上滑走，下一条从下面滑上来。
+   鼠标移上去 / 键盘聚焦时停住，点一下打开公告面板看全文。
+   最早一版是几条连成一长串横向循环滚 —— 线上的公告一条就有几百字，第一条要滚两分多钟才轮到
+   第二条，看上去像一直在滚第一条（用户：「总是第一条循环滚动？」）。
    外层最多占顶栏宽度的 2/3，右边留出空位、不整条铺满（用户 2026-12-06）；窄屏放不下时照样往下缩。
-   margin-right:auto 把日期 / 同步 / 天气推回最右。外层宽度只由顶栏宽度决定、不随公告内容变，
-   ResizeObserver 才不会来回触发。 */
+   margin-right:auto 把日期 / 同步 / 天气推回最右。 */
 #home .hd-ntcw{flex:0 1 66.667%;min-width:0;margin-right:auto;display:flex;align-items:center}
 #home .hd-ntc{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:32px;padding:0;border:0;background:none;
-  cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);text-align:left}
+  cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);text-align:left;overflow:hidden}
 #home .hd-ntc[hidden]{display:none}
 #home .hd-ntc .ic{flex:0 0 auto;display:inline-flex;color:var(--ink-3)}
 #home .hd-ntc .ic svg{width:16px;height:16px;stroke-width:1.6}
 #home .hd-ntc .vp{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#home .hd-ntc .sep{font-style:normal;color:var(--ink-3);margin:0 14px}
+#home .hd-ntc .vp.in{animation:hdNtcIn .35s ease-out}
+#home .hd-ntc .vp.out{animation:hdNtcOut .3s ease-in forwards}
 #home .hd-ntc:hover .vp,#home .hd-ntc:focus-visible .vp{color:var(--ink)}
-#home .hd-ntc.run .vp{text-overflow:clip;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent);
-          mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent)}
-#home .hd-ntc.run .tk{display:inline-block;animation:hdNtcRoll var(--dur,20s) linear infinite}
-#home .hd-ntc.run:hover .tk,#home .hd-ntc.run:focus-visible .tk{animation-play-state:paused}
-@keyframes hdNtcRoll{to{transform:translateX(var(--shift,0))}}
+@keyframes hdNtcIn{from{transform:translateY(100%);opacity:0}}
+@keyframes hdNtcOut{to{transform:translateY(-100%);opacity:0}}
 #home .hd-date{font-size:13px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 巴淡岛天气：日期后面一个小图标 + 温度，悬停 / 键盘聚焦 / 点一下（.open，给触屏）弹出详情 */
 #home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
@@ -14829,43 +14828,50 @@ function noticePaintBadge(){
   try{ hdNoticePaint(); }catch(e){}
 }
 /* 首页顶栏的滚动公告（用户 2026-12-06）。公告一有变动（加载 / 同步下来 / 发布 / 删除）
-   都会走到上面的 noticePaintBadge，挂在那里就不会漏。只放最新 HDNTC_MAX 条：
-   全放的话一圈要滚很久，旧公告还压着新的。 */
-const HDNTC_MAX=3;
+   都会走到上面的 noticePaintBadge，挂在那里就不会漏。轮播最新 HDNTC_MAX 条，一次一条、上下滚动，
+   标题和正文接成一行显示，放不下的部分用省略号，全文点开公告面板看。
+   只有一条就一直停着不滚。鼠标停在上面时不换，移开后再换。
+   换条不靠 animationend：系统设了「减少动态效果」时动画整个不跑，那个事件也就不来。 */
+const HDNTC_MAX=3, HDNTC_HOLD=5000, HDNTC_OUT=300;
+let HDNTC_LIST=[], HDNTC_I=0, HDNTC_T=0, HDNTC_HOVER=false;
+/* 标题加正文接成一行（换行、连续空白都并成一个空格），放不下由 CSS 出省略号（用户：「标题加内容放不下用省略号」）。
+   截到 300 字只是别往 DOM 里塞几千字，顶栏再宽也显示不了这么多。 */
+function hdNoticeHead(t){
+  const line=String(t||"").replace(/\s+/g," ").trim();
+  return line.length>300 ? line.slice(0,300) : line;
+}
 function hdNoticePaint(){
   const b=$("#hdntc"), tk=$("#hdntctk"); if(!b || !tk) return;
-  const list=NOTICES.slice(0,HDNTC_MAX).map(n=>String(n.text||"").replace(/\s+/g," ").trim()).filter(Boolean);
+  const list=NOTICES.slice(0,HDNTC_MAX).map(n=>hdNoticeHead(n.text)).filter(Boolean);
   b.hidden=!list.length;
-  if(!list.length){ tk.innerHTML=""; b.classList.remove("run"); return; }
+  if(!list.length){ clearTimeout(HDNTC_T); HDNTC_LIST=[]; tk.textContent=""; return; }
   const ic=b.querySelector(".ic"); if(ic && !ic.firstChild) ic.innerHTML=micon("ticker");
   b.setAttribute("aria-label", tr("公告")+"："+list.join(" / "));
-  tk.innerHTML='<span class="seg">'+list.map(esc).join('<i class="sep">·</i>')+'</span>';
-  HDNTC_W=-1; hdNoticeFit();
+  /* 角标每次重画都会进来；公告没变就别打断正在显示的那一条 */
+  if(list.join("\n")===HDNTC_LIST.join("\n")) return;
+  HDNTC_LIST=list; HDNTC_I=0; hdNoticeShow(false);
 }
-/* 放不下才滚：复制一份接在后面，平移「一份 + 间隔」的距离后无缝回到起点。速度按每秒 40px 算，
-   条数多少都一样快。首页没显示（宽度为 0）时不算，等 ResizeObserver 在它出现时再算。
-   系统设置了「减少动态效果」就不滚，放不下的部分用省略号。 */
-let HDNTC_W=-1;
-function hdNoticeFit(){
-  const b=$("#hdntc"), tk=$("#hdntctk"), w=$("#hdntcw"); if(!b || !tk || !w || b.hidden) return;
-  const ww=w.clientWidth; if(ww===HDNTC_W) return; HDNTC_W=ww;
-  const seg=tk.querySelector(".seg"); if(!seg) return;
-  b.classList.remove("run"); b.style.removeProperty("--shift"); b.style.removeProperty("--dur");
-  tk.querySelectorAll(".dup").forEach(x=>x.remove());
+function hdNoticeShow(anim){
+  clearTimeout(HDNTC_T);
+  const tk=$("#hdntctk"); if(!tk || !HDNTC_LIST.length) return;
+  HDNTC_I%=HDNTC_LIST.length;
   const vp=tk.parentNode;
-  if(!ww || seg.offsetWidth<=vp.clientWidth) return;
-  if(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  const gap=56, dup=seg.cloneNode(true);
-  dup.classList.add("dup"); dup.setAttribute("aria-hidden","true"); dup.style.marginLeft=gap+"px";
-  tk.appendChild(dup);
-  const shift=seg.offsetWidth+gap;
-  b.style.setProperty("--shift",(-shift)+"px");
-  b.style.setProperty("--dur",Math.max(8,Math.round(shift/40))+"s");
-  b.classList.add("run");
+  vp.classList.remove("out","in");
+  tk.textContent=HDNTC_LIST[HDNTC_I];
+  if(anim){ void vp.offsetWidth; vp.classList.add("in"); }
+  if(HDNTC_LIST.length>1) HDNTC_T=setTimeout(hdNoticeNext, HDNTC_HOLD);
 }
+function hdNoticeNext(){
+  if(HDNTC_HOVER || document.hidden){ HDNTC_T=setTimeout(hdNoticeNext, 1000); return; }   /* 人正看着 / 页面在后台：等一等 */
+  const tk=$("#hdntctk"); if(!tk) return;
+  tk.parentNode.classList.remove("in"); tk.parentNode.classList.add("out");
+  HDNTC_T=setTimeout(()=>{ HDNTC_I++; hdNoticeShow(true); }, HDNTC_OUT);
+}
+$("#hdntc").addEventListener("mouseenter",()=>{ HDNTC_HOVER=true; });
+$("#hdntc").addEventListener("mouseleave",()=>{ HDNTC_HOVER=false; });
+$("#hdntc").addEventListener("focus",()=>{ HDNTC_HOVER=true; });
+$("#hdntc").addEventListener("blur",()=>{ HDNTC_HOVER=false; });
 $("#hdntc").addEventListener("click",()=>noticeOpen());
-if(window.ResizeObserver) new ResizeObserver(()=>hdNoticeFit()).observe($("#hdntcw"));
-else window.addEventListener("resize",()=>hdNoticeFit());
 /* 喇叭图标插在角标前面。用 insertAdjacentHTML 而不是 innerHTML= ——
    后者会把角标那个 span 一起冲掉，它是 JS 拿 id 抓着的。 */
 function noticePaintIcon(){

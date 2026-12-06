@@ -3010,19 +3010,16 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
   border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
 #home .hd-ntcw{flex:0 1 66.667%;min-width:0;margin-right:auto;display:flex;align-items:center}
 #home .hd-ntc{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:32px;padding:0;border:0;background:none;
-  cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);text-align:left}
+  cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);text-align:left;overflow:hidden}
 #home .hd-ntc[hidden]{display:none}
 #home .hd-ntc .ic{flex:0 0 auto;display:inline-flex;color:var(--ink-3)}
 #home .hd-ntc .ic svg{width:16px;height:16px;stroke-width:1.6}
 #home .hd-ntc .vp{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#home .hd-ntc .sep{font-style:normal;color:var(--ink-3);margin:0 14px}
+#home .hd-ntc .vp.in{animation:hdNtcIn .35s ease-out}
+#home .hd-ntc .vp.out{animation:hdNtcOut .3s ease-in forwards}
 #home .hd-ntc:hover .vp,#home .hd-ntc:focus-visible .vp{color:var(--ink)}
-#home .hd-ntc.run .vp{text-overflow:clip;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent);
-          mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent)}
-#home .hd-ntc.run .tk{display:inline-block;animation:hdNtcRoll var(--dur,20s) linear infinite}
-#home .hd-ntc.run:hover .tk,#home .hd-ntc.run:focus-visible .tk{animation-play-state:paused}
-@keyframes hdNtcRoll{to{transform:translateX(var(--shift,0))}}
+@keyframes hdNtcIn{from{transform:translateY(100%);opacity:0}}
+@keyframes hdNtcOut{to{transform:translateY(-100%);opacity:0}}
 #home .hd-date{font-size:13px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 #home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
 #home .hd-wxw[hidden]{display:none}
@@ -11596,38 +11593,43 @@ function noticePaintBadge(){
   try{ sideSetNotice(n>99?"99+":n); }catch(e){}
   try{ hdNoticePaint(); }catch(e){}
 }
-const HDNTC_MAX=3;
+const HDNTC_MAX=3, HDNTC_HOLD=5000, HDNTC_OUT=300;
+let HDNTC_LIST=[], HDNTC_I=0, HDNTC_T=0, HDNTC_HOVER=false;
+function hdNoticeHead(t){
+  const line=String(t||"").replace(/\s+/g," ").trim();
+  return line.length>300 ? line.slice(0,300) : line;
+}
 function hdNoticePaint(){
   const b=$("#hdntc"), tk=$("#hdntctk"); if(!b || !tk) return;
-  const list=NOTICES.slice(0,HDNTC_MAX).map(n=>String(n.text||"").replace(/\s+/g," ").trim()).filter(Boolean);
+  const list=NOTICES.slice(0,HDNTC_MAX).map(n=>hdNoticeHead(n.text)).filter(Boolean);
   b.hidden=!list.length;
-  if(!list.length){ tk.innerHTML=""; b.classList.remove("run"); return; }
+  if(!list.length){ clearTimeout(HDNTC_T); HDNTC_LIST=[]; tk.textContent=""; return; }
   const ic=b.querySelector(".ic"); if(ic && !ic.firstChild) ic.innerHTML=micon("ticker");
   b.setAttribute("aria-label", tr("公告")+"："+list.join(" / "));
-  tk.innerHTML='<span class="seg">'+list.map(esc).join('<i class="sep">·</i>')+'</span>';
-  HDNTC_W=-1; hdNoticeFit();
+  if(list.join("\n")===HDNTC_LIST.join("\n")) return;
+  HDNTC_LIST=list; HDNTC_I=0; hdNoticeShow(false);
 }
-let HDNTC_W=-1;
-function hdNoticeFit(){
-  const b=$("#hdntc"), tk=$("#hdntctk"), w=$("#hdntcw"); if(!b || !tk || !w || b.hidden) return;
-  const ww=w.clientWidth; if(ww===HDNTC_W) return; HDNTC_W=ww;
-  const seg=tk.querySelector(".seg"); if(!seg) return;
-  b.classList.remove("run"); b.style.removeProperty("--shift"); b.style.removeProperty("--dur");
-  tk.querySelectorAll(".dup").forEach(x=>x.remove());
+function hdNoticeShow(anim){
+  clearTimeout(HDNTC_T);
+  const tk=$("#hdntctk"); if(!tk || !HDNTC_LIST.length) return;
+  HDNTC_I%=HDNTC_LIST.length;
   const vp=tk.parentNode;
-  if(!ww || seg.offsetWidth<=vp.clientWidth) return;
-  if(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  const gap=56, dup=seg.cloneNode(true);
-  dup.classList.add("dup"); dup.setAttribute("aria-hidden","true"); dup.style.marginLeft=gap+"px";
-  tk.appendChild(dup);
-  const shift=seg.offsetWidth+gap;
-  b.style.setProperty("--shift",(-shift)+"px");
-  b.style.setProperty("--dur",Math.max(8,Math.round(shift/40))+"s");
-  b.classList.add("run");
+  vp.classList.remove("out","in");
+  tk.textContent=HDNTC_LIST[HDNTC_I];
+  if(anim){ void vp.offsetWidth; vp.classList.add("in"); }
+  if(HDNTC_LIST.length>1) HDNTC_T=setTimeout(hdNoticeNext, HDNTC_HOLD);
 }
+function hdNoticeNext(){
+  if(HDNTC_HOVER || document.hidden){ HDNTC_T=setTimeout(hdNoticeNext, 1000); return; } 
+  const tk=$("#hdntctk"); if(!tk) return;
+  tk.parentNode.classList.remove("in"); tk.parentNode.classList.add("out");
+  HDNTC_T=setTimeout(()=>{ HDNTC_I++; hdNoticeShow(true); }, HDNTC_OUT);
+}
+$("#hdntc").addEventListener("mouseenter",()=>{ HDNTC_HOVER=true; });
+$("#hdntc").addEventListener("mouseleave",()=>{ HDNTC_HOVER=false; });
+$("#hdntc").addEventListener("focus",()=>{ HDNTC_HOVER=true; });
+$("#hdntc").addEventListener("blur",()=>{ HDNTC_HOVER=false; });
 $("#hdntc").addEventListener("click",()=>noticeOpen());
-if(window.ResizeObserver) new ResizeObserver(()=>hdNoticeFit()).observe($("#hdntcw"));
-else window.addEventListener("resize",()=>hdNoticeFit());
 function noticePaintIcon(){
   const b=$("#ntcbtn");
   if(b && !b.querySelector("svg")) b.insertAdjacentHTML("afterbegin", micon("notice"));
