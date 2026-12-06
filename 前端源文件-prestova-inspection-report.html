@@ -7478,7 +7478,12 @@ const RANGE_CAP = 200;   /* 「全部」也不能真的全画出来 */
    那几条得一行行找。locked 在轻量索引里就有（metaOf 存的是 0/1），
    实验室那边拿到的是完整记录、locked 是时间戳 —— 两种都只做真假判断，通用。 */
 function recSort(rows, getDate){
+  /* 没日期的（parseDMY 认不出）排在最前面，见 rangeFilter 上面那段 */
+  /* 每条只算一次 —— 比较函数里每次都 parseDMY 的话，「全部」几千条要多跑几万次正则 */
+  const ndc=new Map(), nd=r=>{ let v=ndc.get(r);
+    if(v===undefined){ v=parseDMY(getDate(r)||"")?1:0; ndc.set(r,v); } return v; };
   rows.sort((a,b)=>
+    (nd(a)-nd(b)) ||
     slashDate(getDate(b)||"").localeCompare(slashDate(getDate(a)||"")) ||
     ((a.locked?1:0)-(b.locked?1:0)) ||
     ((b.updatedAt||0)-(a.updatedAt||0)));
@@ -7500,20 +7505,31 @@ function rangeWire(rangeSel, dateSel, render){
   if(d) d.addEventListener("change", ()=>{ RANGE_TOUCHED[dateSel]=true; render(); });
 }
 /* get(row) 要返回 DD/MM/YYYY —— 各板块的日期字段名不一样 */
+/* **没日期的记录在任何范围里都显示，排在最上面。**（用户 2026-12-06）
+   录入页的日期框能被清空：苹果手机日期选择器上的「还原」、安卓的「清除」、电脑上按
+   Delete，都是把值清成空串，网页关不掉那几个按钮（WebKit / Chromium 源码里都是无条件
+   生成的，required 也藏不掉）。原来按日期筛的时候，没日期的哪一段都对不上，记录就
+   从记录表里消失了 —— 只有「全部」里还在，还排在最末、可能被 200 条截掉。线上当时有
+   4 条，其中制程一条带 19 条不良明细。
+   现在它们不归哪一段，总是留着、排最前，日期格照日期框空着时的样子写 dd/mm/yyyy，
+   点进去补上日期就回到它该在的那一天。数据分析不动：没日期本来也没法归到哪个月。
+   「没日期」= parseDMY 认不出（空串，或者老数据里格式不对的），跟筛选口径一致。 */
+const NO_DATE_TXT = "dd/mm/yyyy";
+const recDateTxt = s => String(s==null?"":s).trim() || NO_DATE_TXT;
 function rangeFilter(rangeSel, dateSel, rows, get){
   const range=($(rangeSel)||{}).value||"month";
   const d=parseDMY(fromDateInput(($(dateSel)||{}).value||""));
   const dt=r=>parseDMY(get(r)||"");
   if(range==="day" && d)
-    return rows.filter(r=>{ const t=dt(r); return t && t.getTime()===d.getTime(); });
+    return rows.filter(r=>{ const t=dt(r); return !t || t.getTime()===d.getTime(); });
   if(range==="month" && d)
     return rows.filter(r=>{ const t=dt(r);
-      return t && t.getMonth()===d.getMonth() && t.getFullYear()===d.getFullYear(); });
+      return !t || (t.getMonth()===d.getMonth() && t.getFullYear()===d.getFullYear()); });
   if(range!=="all"){
     /* 近 N 个月 / 上个月：跟数据分析同一套完整自然月窗口，从**日期框选的那天**往回算
        （日期框默认是今天，所以默认行为不变）。「全部」不受日期框影响，照旧全给。 */
     const w=labRangeOf(range, d), from=w.from?w.from.getTime():0, to=w.to?w.to.getTime():Infinity;
-    return rows.filter(r=>{ const t=dt(r); return t && t.getTime()>=from && t.getTime()<to; });
+    return rows.filter(r=>{ const t=dt(r); return !t || (t.getTime()>=from && t.getTime()<to); });
   }
   return rows;
 }
@@ -7793,7 +7809,7 @@ async function frecRender(){
           '<td>'+esc(r.desc||"—")+'</td>'+
           '<td>'+esc(r.mattress||"—")+'</td>'+
           '<td>'+esc(r.po||"—")+'</td>'+
-          '<td>'+esc(r.inspDate||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.inspDate))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="frec-badge '+(bad?"no":"ok")+'">'+(bad?"不合格":"合格")+'</span></td>'+
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open" data-rpt="'+esc(r.id)+'">查看</button></td></tr>';
@@ -8988,7 +9004,7 @@ async function irecRender(){
           '<td>'+esc(r.itemNo||"（未填）")+'</td>'+
           '<td>'+esc(r.cat||"—")+'</td>'+
           '<td>'+esc(r.po||"—")+'</td>'+
-          '<td>'+esc(r.date||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.date))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="irec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
@@ -10531,15 +10547,20 @@ function ipqcFillFilters(){
 }
 
 /* ── 记录表 ─────────────────────────────────────────────────────────── */
-async function iprecRows(){
+async function iprecRows(strict){
   /* 区间跟数据分析一样是自选起止；两头都留空 = 全部 */
   const from=$("#iprec-from").value, to=$("#iprec-to").value;
   const shift=$("#iprec-shift").value;
   const ws=$("#iprec-ws").value, proc=$("#iprec-proc").value;
   let rows=[];
   try{ rows=(await metaAll()).filter(r=>r.type==="ipqc"); }catch(e){ return null; }
-  if(from) rows=rows.filter(r=>toDateInput(r.date)>=from);
-  if(to)   rows=rows.filter(r=>toDateInput(r.date)<=to);
+  /* 记录表上没日期的不被起止日期筛掉，见 rangeFilter 上面那段。
+     **「导出明细」传 strict，照旧严格按起止筛**：那份 CSV 是按月贴进累计工作簿再求和的，
+     没日期的要是每个区间都带上，同一条的检查数量和不良就按月重复计入。
+     两头都留空（= 全部）时跟原来一样会导出它们。 */
+  const keepND = r => !strict && !parseDMY(r.date);
+  if(from) rows=rows.filter(r=>keepND(r) || toDateInput(r.date)>=from);
+  if(to)   rows=rows.filter(r=>keepND(r) || toDateInput(r.date)<=to);
   if(shift) rows=rows.filter(r=>nShift(r.shift||"")===shift);
   if(ws) rows=rows.filter(r=>(r.ws||"")===ws);
   if(proc) rows=rows.filter(r=>(r.proc||"")===proc);
@@ -10563,7 +10584,7 @@ async function iprecRender(){
         const cls=(REC_SEEN.ipqc&&PR&&r.id===PR.id?"cur ":"")+(r.locked?"":"draft");
         return '<tr data-row="'+esc(r.id)+'"'+(cls.trim()?' class="'+cls.trim()+'"':'')+
           '><td class="seq">'+(i+1)+'</td>'+
-          '<td>'+esc(r.date||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.date))+'</td>'+
           '<td>'+esc(r.shift?tShift(r.shift):"—")+'</td>'+
           '<td>'+esc(r.ws?tr(r.ws):"—")+'</td><td>'+esc(r.proc?tProc(r.ws,r.proc):"—")+'</td>'+
           '<td class="num">'+(q?ipn(q):"—")+'</td>'+
@@ -10623,7 +10644,7 @@ async function ipqcCsv(metas){
   return { text:"\uFEFF"+csv, lines, used };      /* BOM，Excel 才认 UTF-8 */
 }
 $("#iprec-csv").addEventListener("click",async()=>{
-  const metas=await iprecRows();
+  const metas=await iprecRows(true);
   if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
   toast(tr("正在生成…"));
   const { text, lines, used } = await ipqcCsv(metas);
@@ -11473,7 +11494,7 @@ async function orecRender(){
           '<td>'+esc(r.podi||"—")+'</td>'+
           '<td>'+esc(r.container||"（未填）")+'</td>'+
           '<td>'+esc(r.seal||"—")+'</td>'+
-          '<td>'+esc(r.date||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.date))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="orec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
@@ -12980,7 +13001,7 @@ async function ftrecRender(){
     row.innerHTML='<td class="seq">'+(i+1)+'</td>'+
       '<td>'+esc(r.productType||"")+'</td>'+
       '<td>'+esc(skuFull)+'</td>'+
-      '<td>'+esc(r.testDate||"")+'</td>'+
+      '<td>'+esc(recDateTxt(r.testDate))+'</td>'+
       '<td>'+esc(r.prodDate||"")+'</td>'+
       '<td class="num'+(lnum(phrr)!=null&&lnum(phrr)>200?" warn":"")+'">'+esc(phrr)+'</td>'+
       '<td class="num'+(lnum(thrVal)!=null&&lnum(thrVal)>15?" warn":"")+'">'+esc(thrVal)+'</td>'+
@@ -20111,13 +20132,13 @@ function labBatchDate(r){
   const m=/^(\d{2})(\d{2})(\d{2})$/.exec(String((r.lab||{}).ymd||""));
   return m ? new Date(2000+ +m[1], +m[2]-1, +m[3]) : parseDMY((r.fields||{}).testDate);
 }
-/* 记录表上方「范围 + 日期」选中的那一段里有没有这一天。t 为空（日期认不出）
-   只在「全部」里出现，跟原来一样 */
+/* 记录表上方「范围 + 日期」选中的那一段里有没有这一天。t 为空（批号和测试日期
+   都认不出日期）的批在任何范围里都留下 —— 跟另外五张表一样，见 rangeFilter 上面那段 */
 function labInWindow(t){
   const range=$("#lrec-range").value;
   const d=parseDMY(fromDateInput($("#lrec-date").value));
   if(range==="all") return true;
-  if(!t) return false;
+  if(!t) return true;
   if(range==="day"&&d) return t.getTime()===d.getTime();
   /* 当天 / 当月 跟着上面选的那个日期走，可以翻回任意一个月 */
   if(range==="month"&&d) return t.getMonth()===d.getMonth()&&t.getFullYear()===d.getFullYear();
@@ -20168,6 +20189,7 @@ function labRecRecords(full){
      pointed out fqc already reads newest-first and lab didn't match */
   recs.sort((a,b)=>{
     const ta=labBatchDate(a), tb=labBatchDate(b);
+    if(!ta!==!tb) return ta?1:-1;          /* 没日期的批排最前 */
     if(ta&&tb&&ta-tb) return tb-ta;
     /* 同一天里没提交的排前面，再按最后修改倒序 —— 跟另外五张表的 recSort
        同一套。原来末级是批号倒序，同一天里刚改过的那批不在最上面（用户
@@ -20216,7 +20238,7 @@ function labRenderRec(){
       if(i===0) c.push('<td class="nm" rowspan="3">'+esc(r.lab.model||"—")+'</td>');
       c.push('<td class="nm">'+esc(labBatchNo(r.lab)+pos)+'</td>');
       if(i===0){
-        c.push('<td rowspan="3">'+esc(r.fields.testDate||"")+'</td>');
+        c.push('<td rowspan="3">'+esc(recDateTxt(r.fields.testDate))+'</td>');
         c.push('<td class="note" rowspan="3">'+esc(r.fields.note||"")+'</td>');
       }
       LAB_ITEMS.forEach(it=>{

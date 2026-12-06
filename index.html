@@ -5621,7 +5621,10 @@ function backLevel(sel, atRec){
 const RANGE_CAP = 200; 
 
 function recSort(rows, getDate){
+  const ndc=new Map(), nd=r=>{ let v=ndc.get(r);
+    if(v===undefined){ v=parseDMY(getDate(r)||"")?1:0; ndc.set(r,v); } return v; };
   rows.sort((a,b)=>
+    (nd(a)-nd(b)) ||
     slashDate(getDate(b)||"").localeCompare(slashDate(getDate(a)||"")) ||
     ((a.locked?1:0)-(b.locked?1:0)) ||
     ((b.updatedAt||0)-(a.updatedAt||0)));
@@ -5639,18 +5642,20 @@ function rangeWire(rangeSel, dateSel, render){
   if(r) r.addEventListener("change", render);
   if(d) d.addEventListener("change", ()=>{ RANGE_TOUCHED[dateSel]=true; render(); });
 }
+const NO_DATE_TXT = "dd/mm/yyyy";
+const recDateTxt = s => String(s==null?"":s).trim() || NO_DATE_TXT;
 function rangeFilter(rangeSel, dateSel, rows, get){
   const range=($(rangeSel)||{}).value||"month";
   const d=parseDMY(fromDateInput(($(dateSel)||{}).value||""));
   const dt=r=>parseDMY(get(r)||"");
   if(range==="day" && d)
-    return rows.filter(r=>{ const t=dt(r); return t && t.getTime()===d.getTime(); });
+    return rows.filter(r=>{ const t=dt(r); return !t || t.getTime()===d.getTime(); });
   if(range==="month" && d)
     return rows.filter(r=>{ const t=dt(r);
-      return t && t.getMonth()===d.getMonth() && t.getFullYear()===d.getFullYear(); });
+      return !t || (t.getMonth()===d.getMonth() && t.getFullYear()===d.getFullYear()); });
   if(range!=="all"){
     const w=labRangeOf(range, d), from=w.from?w.from.getTime():0, to=w.to?w.to.getTime():Infinity;
-    return rows.filter(r=>{ const t=dt(r); return t && t.getTime()>=from && t.getTime()<to; });
+    return rows.filter(r=>{ const t=dt(r); return !t || (t.getTime()>=from && t.getTime()<to); });
   }
   return rows;
 }
@@ -5834,7 +5839,7 @@ async function frecRender(){
           '<td>'+esc(r.desc||"—")+'</td>'+
           '<td>'+esc(r.mattress||"—")+'</td>'+
           '<td>'+esc(r.po||"—")+'</td>'+
-          '<td>'+esc(r.inspDate||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.inspDate))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="frec-badge '+(bad?"no":"ok")+'">'+(bad?"不合格":"合格")+'</span></td>'+
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open" data-rpt="'+esc(r.id)+'">查看</button></td></tr>';
@@ -6811,7 +6816,7 @@ async function irecRender(){
           '<td>'+esc(r.itemNo||"（未填）")+'</td>'+
           '<td>'+esc(r.cat||"—")+'</td>'+
           '<td>'+esc(r.po||"—")+'</td>'+
-          '<td>'+esc(r.date||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.date))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="irec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
@@ -8116,14 +8121,15 @@ function ipqcFillFilters(){
   });
 }
 
-async function iprecRows(){
+async function iprecRows(strict){
   const from=$("#iprec-from").value, to=$("#iprec-to").value;
   const shift=$("#iprec-shift").value;
   const ws=$("#iprec-ws").value, proc=$("#iprec-proc").value;
   let rows=[];
   try{ rows=(await metaAll()).filter(r=>r.type==="ipqc"); }catch(e){ return null; }
-  if(from) rows=rows.filter(r=>toDateInput(r.date)>=from);
-  if(to)   rows=rows.filter(r=>toDateInput(r.date)<=to);
+  const keepND = r => !strict && !parseDMY(r.date);
+  if(from) rows=rows.filter(r=>keepND(r) || toDateInput(r.date)>=from);
+  if(to)   rows=rows.filter(r=>keepND(r) || toDateInput(r.date)<=to);
   if(shift) rows=rows.filter(r=>nShift(r.shift||"")===shift);
   if(ws) rows=rows.filter(r=>(r.ws||"")===ws);
   if(proc) rows=rows.filter(r=>(r.proc||"")===proc);
@@ -8145,7 +8151,7 @@ async function iprecRender(){
         const cls=(REC_SEEN.ipqc&&PR&&r.id===PR.id?"cur ":"")+(r.locked?"":"draft");
         return '<tr data-row="'+esc(r.id)+'"'+(cls.trim()?' class="'+cls.trim()+'"':'')+
           '><td class="seq">'+(i+1)+'</td>'+
-          '<td>'+esc(r.date||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.date))+'</td>'+
           '<td>'+esc(r.shift?tShift(r.shift):"—")+'</td>'+
           '<td>'+esc(r.ws?tr(r.ws):"—")+'</td><td>'+esc(r.proc?tProc(r.ws,r.proc):"—")+'</td>'+
           '<td class="num">'+(q?ipn(q):"—")+'</td>'+
@@ -8196,7 +8202,7 @@ async function ipqcCsv(metas){
   return { text:"\uFEFF"+csv, lines, used }; 
 }
 $("#iprec-csv").addEventListener("click",async()=>{
-  const metas=await iprecRows();
+  const metas=await iprecRows(true);
   if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
   toast(tr("正在生成…"));
   const { text, lines, used } = await ipqcCsv(metas);
@@ -8907,7 +8913,7 @@ async function orecRender(){
           '<td>'+esc(r.podi||"—")+'</td>'+
           '<td>'+esc(r.container||"（未填）")+'</td>'+
           '<td>'+esc(r.seal||"—")+'</td>'+
-          '<td>'+esc(r.date||"—")+'</td>'+
+          '<td>'+esc(recDateTxt(r.date))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="orec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
@@ -10076,7 +10082,7 @@ async function ftrecRender(){
     row.innerHTML='<td class="seq">'+(i+1)+'</td>'+
       '<td>'+esc(r.productType||"")+'</td>'+
       '<td>'+esc(skuFull)+'</td>'+
-      '<td>'+esc(r.testDate||"")+'</td>'+
+      '<td>'+esc(recDateTxt(r.testDate))+'</td>'+
       '<td>'+esc(r.prodDate||"")+'</td>'+
       '<td class="num'+(lnum(phrr)!=null&&lnum(phrr)>200?" warn":"")+'">'+esc(phrr)+'</td>'+
       '<td class="num'+(lnum(thrVal)!=null&&lnum(thrVal)>15?" warn":"")+'">'+esc(thrVal)+'</td>'+
@@ -13252,7 +13258,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="4922d6dde1910956", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b86d665d95bd3e43", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15718,7 +15724,7 @@ function labInWindow(t){
   const range=$("#lrec-range").value;
   const d=parseDMY(fromDateInput($("#lrec-date").value));
   if(range==="all") return true;
-  if(!t) return false;
+  if(!t) return true;
   if(range==="day"&&d) return t.getTime()===d.getTime();
   if(range==="month"&&d) return t.getMonth()===d.getMonth()&&t.getFullYear()===d.getFullYear();
   const w=labRangeOf(range, d);
@@ -15747,6 +15753,7 @@ function labRecRecords(full){
   recs=recs.filter(r=>labInWindow(labBatchDate(r)));
   recs.sort((a,b)=>{
     const ta=labBatchDate(a), tb=labBatchDate(b);
+    if(!ta!==!tb) return ta?1:-1; 
     if(ta&&tb&&ta-tb) return tb-ta;
     if((a.locked?1:0)!==(b.locked?1:0)) return (a.locked?1:0)-(b.locked?1:0);
     return ((b.updatedAt||0)-(a.updatedAt||0)) ||
@@ -15788,7 +15795,7 @@ function labRenderRec(){
       if(i===0) c.push('<td class="nm" rowspan="3">'+esc(r.lab.model||"—")+'</td>');
       c.push('<td class="nm">'+esc(labBatchNo(r.lab)+pos)+'</td>');
       if(i===0){
-        c.push('<td rowspan="3">'+esc(r.fields.testDate||"")+'</td>');
+        c.push('<td rowspan="3">'+esc(recDateTxt(r.fields.testDate))+'</td>');
         c.push('<td class="note" rowspan="3">'+esc(r.fields.note||"")+'</td>');
       }
       LAB_ITEMS.forEach(it=>{
