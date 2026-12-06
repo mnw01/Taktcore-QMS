@@ -4370,8 +4370,26 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 /* 首页顶栏钉在顶上，往下翻也在（各板块的顶栏本来就是 sticky） */
 #home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:52px;background:var(--cf-canvas,#fbfbfb);
   border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
-#home .hd-crumb{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#home .hd-crumb b{color:var(--ink);font-weight:500}
+/* 滚动公告（用户 2026-12-06，替换原来的面包屑）：铃铛 + 最新几条公告。放得下就静止显示，
+   放不下才从右往左循环滚动；鼠标移上去 / 键盘聚焦时停住，点一下打开公告面板。
+   外层最多占顶栏宽度的 2/3，右边留出空位、不整条铺满（用户 2026-12-06）；窄屏放不下时照样往下缩。
+   margin-right:auto 把日期 / 同步 / 天气推回最右。外层宽度只由顶栏宽度决定、不随公告内容变，
+   ResizeObserver 才不会来回触发。 */
+#home .hd-ntcw{flex:0 1 66.667%;min-width:0;margin-right:auto;display:flex;align-items:center}
+#home .hd-ntc{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:32px;padding:0;border:0;background:none;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);text-align:left}
+#home .hd-ntc[hidden]{display:none}
+#home .hd-ntc .ic{flex:0 0 auto;display:inline-flex;color:var(--ink-3)}
+#home .hd-ntc .ic svg{width:16px;height:16px;stroke-width:1.6}
+#home .hd-ntc .vp{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#home .hd-ntc .sep{font-style:normal;color:var(--ink-3);margin:0 14px}
+#home .hd-ntc:hover .vp,#home .hd-ntc:focus-visible .vp{color:var(--ink)}
+#home .hd-ntc.run .vp{text-overflow:clip;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent);
+          mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 24px),transparent)}
+#home .hd-ntc.run .tk{display:inline-block;animation:hdNtcRoll var(--dur,20s) linear infinite}
+#home .hd-ntc.run:hover .tk,#home .hd-ntc.run:focus-visible .tk{animation-play-state:paused}
+@keyframes hdNtcRoll{to{transform:translateX(var(--shift,0))}}
 #home .hd-date{font-size:13px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 巴淡岛天气：日期后面一个小图标 + 温度，悬停 / 键盘聚焦 / 点一下（.open，给触屏）弹出详情 */
 #home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
@@ -4670,7 +4688,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </header>
   <div class="hd-top">
     <button type="button" class="hmenu" data-snmenu title="菜单" aria-label="菜单"></button>
-    <div class="hd-crumb">品质管理系统 / <b>首页看板</b></div>
+    <!-- 原来这里是面包屑「品质管理系统 / 首页看板」，跟下面的大标题重复；改放滚动公告（用户 2026-12-06）。
+         没有公告时整块不显示，外层 hd-ntcw 照样占住中间那段，日期 / 同步 / 天气仍靠右。 -->
+    <div class="hd-ntcw" id="hdntcw"><button type="button" class="hd-ntc" id="hdntc" hidden aria-label="公告"><span class="ic" aria-hidden="true"></span><span class="vp"><span class="tk" id="hdntctk"></span></span></button></div>
     <span class="hd-date" id="hddate"></span>
     <!-- 顺序：日期 · 同步 · 天气（用户 2026-12-02） -->
     <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
@@ -6240,7 +6260,12 @@ const MICONS={
      是什么。铃铛的外廓是一笔连续的钟形、底下一道小弧，笔画少、轮廓整，
      小尺寸下才立得住 —— 跟火焰那个图标记的是同一条经验。 */
   notice:'<path d="M18 8.4a6 6 0 1 0-12 0c0 6.4-2.6 8.2-2.6 8.2h17.2S18 14.8 18 8.4Z"/>'+
-         '<path d="M13.8 20.2a2 2 0 0 1-3.6 0"/>'
+         '<path d="M13.8 20.2a2 2 0 0 1-3.6 0"/>',
+  /* 首页顶栏滚动公告用的喇叭（用户 2026-12-06：跟右上角公告按钮的铃铛区分开）。
+     画成「扬声器 + 两道声波」，不画号筒：号筒那一版在 15px 上糊过（见上面铃铛的注释），
+     扬声器是一个实心轮廓加两道弧，小尺寸下认得出。 */
+  ticker:'<path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/>'+
+         '<path d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path d="M18.4 6.4a8 8 0 0 1 0 11.2"/>'
 };
 /* sw：描边粗细。水印那枚要放大到 110px，1.6 的线在那个尺寸上会显得笨重，
    给 1.1 才是「淡淡一层」而不是「一个大图标」。
@@ -14801,7 +14826,46 @@ function noticePaintBadge(){
   d.hidden = n===0;
   d.textContent = n>99 ? "99+" : String(n);
   try{ sideSetNotice(n>99?"99+":n); }catch(e){}
+  try{ hdNoticePaint(); }catch(e){}
 }
+/* 首页顶栏的滚动公告（用户 2026-12-06）。公告一有变动（加载 / 同步下来 / 发布 / 删除）
+   都会走到上面的 noticePaintBadge，挂在那里就不会漏。只放最新 HDNTC_MAX 条：
+   全放的话一圈要滚很久，旧公告还压着新的。 */
+const HDNTC_MAX=3;
+function hdNoticePaint(){
+  const b=$("#hdntc"), tk=$("#hdntctk"); if(!b || !tk) return;
+  const list=NOTICES.slice(0,HDNTC_MAX).map(n=>String(n.text||"").replace(/\s+/g," ").trim()).filter(Boolean);
+  b.hidden=!list.length;
+  if(!list.length){ tk.innerHTML=""; b.classList.remove("run"); return; }
+  const ic=b.querySelector(".ic"); if(ic && !ic.firstChild) ic.innerHTML=micon("ticker");
+  b.setAttribute("aria-label", tr("公告")+"："+list.join(" / "));
+  tk.innerHTML='<span class="seg">'+list.map(esc).join('<i class="sep">·</i>')+'</span>';
+  HDNTC_W=-1; hdNoticeFit();
+}
+/* 放不下才滚：复制一份接在后面，平移「一份 + 间隔」的距离后无缝回到起点。速度按每秒 40px 算，
+   条数多少都一样快。首页没显示（宽度为 0）时不算，等 ResizeObserver 在它出现时再算。
+   系统设置了「减少动态效果」就不滚，放不下的部分用省略号。 */
+let HDNTC_W=-1;
+function hdNoticeFit(){
+  const b=$("#hdntc"), tk=$("#hdntctk"), w=$("#hdntcw"); if(!b || !tk || !w || b.hidden) return;
+  const ww=w.clientWidth; if(ww===HDNTC_W) return; HDNTC_W=ww;
+  const seg=tk.querySelector(".seg"); if(!seg) return;
+  b.classList.remove("run"); b.style.removeProperty("--shift"); b.style.removeProperty("--dur");
+  tk.querySelectorAll(".dup").forEach(x=>x.remove());
+  const vp=tk.parentNode;
+  if(!ww || seg.offsetWidth<=vp.clientWidth) return;
+  if(window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const gap=56, dup=seg.cloneNode(true);
+  dup.classList.add("dup"); dup.setAttribute("aria-hidden","true"); dup.style.marginLeft=gap+"px";
+  tk.appendChild(dup);
+  const shift=seg.offsetWidth+gap;
+  b.style.setProperty("--shift",(-shift)+"px");
+  b.style.setProperty("--dur",Math.max(8,Math.round(shift/40))+"s");
+  b.classList.add("run");
+}
+$("#hdntc").addEventListener("click",()=>noticeOpen());
+if(window.ResizeObserver) new ResizeObserver(()=>hdNoticeFit()).observe($("#hdntcw"));
+else window.addEventListener("resize",()=>hdNoticeFit());
 /* 喇叭图标插在角标前面。用 insertAdjacentHTML 而不是 innerHTML= ——
    后者会把角标那个 span 一起冲掉，它是 JS 拿 id 抓着的。 */
 function noticePaintIcon(){
