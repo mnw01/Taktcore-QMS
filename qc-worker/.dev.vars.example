@@ -1,3 +1,9 @@
 # copy to .dev.vars for local `wrangler dev` (never commit real values)
-QC_PASSCODE=choose-anything-for-local-testing
+# 检验员 / 管理员只能用个人账号登录（凭 wrangler.toml 里的 QC_INVITE_CODE 注册）；
+# 共用口令只剩观察者。QC_PASSCODE / QC_ADMIN_PASSCODE 2026-11-23 起已停用，后端不再读取。
 QC_COOKIE_SECRET=local-dev-only
+QC_VIEWER_PASSCODE=choose-anything-for-local-testing
+# 可选：本地连画图 / 问答服务时用
+# QC_AGENT_TOKEN=local-agent-token
+# 可选：本地测 Google 登录时用（不配则登录页不显示 Google 按钮）
+# GOOGLE_CLIENT_SECRET=

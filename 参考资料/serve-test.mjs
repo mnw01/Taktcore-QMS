@@ -1,6 +1,7 @@
 /* 用真实的 worker.js + 真实 SQLite 起一个本地后端，页面用指定的 HTML。
    qc-worker/serve-worker.mjs 的变体，路径可传参，所以不用改项目里的文件。
-   用法: node serve-test.mjs <port> <page.html> <driver.js> */
+   用法: node serve-test.mjs <port> <page.html> <driver.js>
+   测试账号见下面 env 那段：harness / harnessqc，密码 test1234；观察者口令 look1234。 */
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -41,8 +42,16 @@ const PHOTOS = {
   async delete(k) { blobs.delete(k); },
   async list({ prefix }) { return { objects: [...blobs.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key })) }; },
 };
+/* 检验员 / 管理员共用口令 2026-11-23 起停用，后端只认个人账号；共用口令只剩观察者。
+   启动时建两个本机测试账号（库是内存的，每次启动都是空的），密码都是 test1234：
+     harness   管理员（跟 qc-worker/serve-worker.mjs 一致）
+     harnessqc 检验员 QC
+   driver 用 POST /api/login {username, password} 登录；观察者用 {role:"viewer", passcode:"look1234"}。
+   邀请码只是本机占位值，不是线上那个。 */
 const env = {
-  DB, PHOTOS, QC_PASSCODE: "test1234", QC_ADMIN_PASSCODE: "boss9999",
+  DB, PHOTOS,
+  QC_VIEWER_PASSCODE: "look1234",
+  QC_INVITE_CODE: "harness-invite",
   QC_COOKIE_SECRET: "harness-secret",
   ASSETS: { fetch: async () => new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } }) },
 };
@@ -57,6 +66,15 @@ function copyHeaders(r, res) {
     res.setHeader(k, v);
   }
   if (cookies.length) res.setHeader("set-cookie", cookies);
+}
+
+for (const [username, role] of [["harness", "admin"], ["harnessqc", "qc"]]) {
+  const r = await worker.fetch(new Request("http://localhost:" + PORT + "/api/register", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ invite: env.QC_INVITE_CODE, username, name: "Harness " + role, password: "test1234" }),
+  }), env);
+  if (r.status !== 200) throw new Error("建测试账号 " + username + " 失败：" + r.status + " " + (await r.text()));
+  db.prepare("UPDATE users SET role=? WHERE username=?").run(role, username);
 }
 
 let puts = 0, bad = 0;
