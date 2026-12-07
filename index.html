@@ -4195,7 +4195,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="fthead ftconcl">
     <label class="ftfield"><span>结论</span>
-      <select data-ftr="concl"><option value="">按合格判定自动</option><option value="通过">通过</option><option value="不通过">不通过</option></select></label>
+      <select data-ftr="concl"><option value="">自动判定</option><option value="通过">通过</option><option value="不通过">不通过</option></select></label>
   </div>
 </section>
 </div>
@@ -13290,7 +13290,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="be3dbf5d32619a9c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="d7b45c250e69719e", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15316,7 +15316,6 @@ const I18N_ID={
   "自熄时间": "Waktu Padam Sendiri",
   "试样烧穿 / 结构破坏": "Tembus Bakar / Kerusakan Struktur",
   "取自「测试结果」": "Diambil dari「Hasil Pengujian」",
-  "按合格判定自动": "Otomatis dari penilaian lulus",
   "通过": "Lulus",
   "不通过": "Tidak Lulus",
   "成品阻燃检验记录": "Catatan Uji Ketahanan Api Produk Jadi",
