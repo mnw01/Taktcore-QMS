@@ -16652,7 +16652,8 @@ async function renderDash(rows){
     return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),...p.slice(2)])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
       (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
-      pts.slice(0,-1).map(p=>'<circle'+spPop(p[0])+' cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="1.4" fill="currentColor"/>').join("")+
+      /* 中间各天不画点，只留最后一天的点（用户 2026-12-07：「像数据分析里的一样中间不显示点」）；
+         悬停照样按最近的那天出提示 */
       (last?'<circle'+spPop(last[0])+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
       '<circle class="sp-hot" r="3.4" visibility="hidden"/>'+
     '</svg>';
