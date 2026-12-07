@@ -3088,10 +3088,14 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 h3.ftsub{font-size:13px;font-weight:700;color:var(--ink-2);margin:16px 0 10px;
   display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #cfr1633 h3.ftsub .fthint{margin-top:0;font-size:11.5px}
-/* 观察记录两格一组（实测 | 判定），宽屏四列，窄屏两列 —— 同一项的实测和判定
-   总在同一排 */
-#cfr1633 .ftobs{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:760px){ #cfr1633 .ftobs{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* 观察记录一项一行：项目名 | 实测 | 判定（用户 2026-12-07 嫌原来四列拆开的排法难懂） */
+#cfr1633 .ftobs{display:grid;grid-template-columns:minmax(96px,170px) minmax(0,1fr) minmax(96px,180px);
+  gap:8px 14px;align-items:center}
+#cfr1633 .ftoh{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+#cfr1633 .ftoname{font-size:13px;color:var(--ink-2);line-height:1.35}
+#cfr1633 .ftoro{font-size:12.5px;color:var(--ink-3);padding:0 2px}
+#cfr1633 .ftconcl{grid-template-columns:repeat(auto-fit,minmax(140px,240px));margin-top:14px}
+@media (max-width:560px){ #cfr1633 .ftobs{grid-template-columns:78px minmax(0,1fr) 92px;gap:8px 8px} }
 #cfr1633 .ftsheet{display:none}
 
 /* ── 阻燃测试报告：A4 纵向 ───────────────────────────────────────────
@@ -5686,17 +5690,28 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <label class="ftfield" style="grid-column:1/-1"><span>工艺结构描述</span><input data-ftr="struct" placeholder="面层 10542 白针织 + 防火内套 300g + 5cm 凝胶记忆绵 + 20cm 海绵芯"></label>
   </div>
   <h3 class="ftsub">观察记录 <span class="fthint">峰值热释放率、总热释放量、自熄时间取自上方「测试结果」</span></h3>
-  <div class="fthead ftobs">
-    <label class="ftfield"><span>施焰方式 · 实测</span><input data-ftr="flame" placeholder="顶面 70 秒 / 侧面 50 秒"></label>
-    <label class="ftfield"><span>施焰方式 · 判定</span><select data-ftr="flameJ"></select></label>
-    <label class="ftfield"><span>监测时长 · 实测</span><input data-ftr="mon" placeholder="30 分钟"></label>
-    <label class="ftfield"><span>监测时长 · 判定</span><select data-ftr="monJ"></select></label>
-    <label class="ftfield"><span>燃烧现象观察 · 实测</span><input data-ftr="phen" placeholder="火焰逐渐变小，未蔓延"></label>
-    <label class="ftfield"><span>燃烧现象观察 · 判定</span><select data-ftr="phenJ"></select></label>
-    <label class="ftfield"><span>自熄时间 · 判定</span><select data-ftr="selfJ"></select></label>
-    <label class="ftfield"><span>试样烧穿 / 结构破坏 · 实测</span><input data-ftr="burn" placeholder="无"></label>
-    <label class="ftfield"><span>试样烧穿 / 结构破坏 · 判定</span><select data-ftr="burnJ"></select></label>
-    <label class="ftfield"><span>筛选结论</span>
+  <!-- 一项一行：项目 | 实测 | 判定，跟打印件第三部分同一个顺序
+       （用户 2026-12-07：原来四列一排、实测和判定拆在两格里「着实让人很难看懂」） -->
+  <div class="ftobs">
+    <span class="ftoh">观察项目</span><span class="ftoh">实测结果</span><span class="ftoh">判定结果</span>
+    <span class="ftoname">施焰方式</span>
+    <label class="ftfield"><input data-ftr="flame" aria-label="施焰方式 · 实测" placeholder="顶面 70 秒 / 侧面 50 秒"></label>
+    <label class="ftfield"><select data-ftr="flameJ" aria-label="施焰方式 · 判定"></select></label>
+    <span class="ftoname">监测时长</span>
+    <label class="ftfield"><input data-ftr="mon" aria-label="监测时长 · 实测" placeholder="30 分钟"></label>
+    <label class="ftfield"><select data-ftr="monJ" aria-label="监测时长 · 判定"></select></label>
+    <span class="ftoname">燃烧现象观察</span>
+    <label class="ftfield"><input data-ftr="phen" aria-label="燃烧现象观察 · 实测" placeholder="火焰逐渐变小，未蔓延"></label>
+    <label class="ftfield"><select data-ftr="phenJ" aria-label="燃烧现象观察 · 判定"></select></label>
+    <span class="ftoname">自熄时间</span>
+    <span class="ftoro">取自「测试结果」</span>
+    <label class="ftfield"><select data-ftr="selfJ" aria-label="自熄时间 · 判定"></select></label>
+    <span class="ftoname">试样烧穿 / 结构破坏</span>
+    <label class="ftfield"><input data-ftr="burn" aria-label="试样烧穿 / 结构破坏 · 实测" placeholder="无"></label>
+    <label class="ftfield"><select data-ftr="burnJ" aria-label="试样烧穿 / 结构破坏 · 判定"></select></label>
+  </div>
+  <div class="fthead ftconcl">
+    <label class="ftfield"><span>结论</span>
       <select data-ftr="concl"><option value="">按合格判定自动</option><option value="通过">通过</option><option value="不通过">不通过</option></select></label>
   </div>
 </section>
@@ -12208,16 +12223,19 @@ function ftRptDefaults(){
            flame:"顶面 70 秒 / 侧面 50 秒", flameJ:"合格", mon:"30 分钟", monJ:"合格",
            phen:"", phenJ:"", selfJ:"", burn:"无", burnJ:"", concl:"" };
 }
+/* 样品来源默认跟着测试类别（用户 2026-12-07：「样品来源要跟着测试类别的选择」） */
+const FT_SRC_BY_KIND={"研发筛选":"研发打样","首件确认":"量产首件","留样观察":"留样"};
 function ftRpt(){
   const d=ftRptDefaults(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{};
   Object.keys(p).forEach(k=>{ if(p[k]!=null) d[k]=p[k]; });
+  if(p.source==null && FT_SRC_BY_KIND[d.kind]) d.source=FT_SRC_BY_KIND[d.kind];
   return d;
 }
 /* 没改过的默认值在印尼语界面里按印尼语**显示**（用户 2026-10-26：印尼语版里还露着中文）。
    打印照旧用中文默认值 —— 报告是中文模板；只有人改过、存进 rpt 的才按原样打印。
    这里不用全局词典：像「无」「30 分钟」这种短词放进词典，会把界面上别处一模一样的
    字也一起翻掉。切换语言会整页重载，所以只在画的时候换一次就够。 */
-const FT_DEF_ID={"研发打样":"Sampel R&D","留样":"Sampel simpan","公司内部实验室":"Laboratorium internal perusahaan",
+const FT_DEF_ID={"研发打样":"Sampel R&D","留样":"Sampel simpan","量产首件":"Produk pertama produksi massal","公司内部实验室":"Laboratorium internal perusahaan",
   "顶面 70 秒 / 侧面 50 秒":"Atas 70 detik / samping 50 detik","30 分钟":"30 menit","无":"Tidak ada"};
 function ftPaintRpt(){
   if(!FT) return;
@@ -12239,7 +12257,10 @@ const ftRptEdit=e=>{
   const el=e.target.closest("[data-ftr]"); if(!el||!FT||FT.locked) return;
   FT.cfr1633=FT.cfr1633||{}; FT.cfr1633.rpt=FT.cfr1633.rpt||{};
   if(FT.cfr1633.rpt[el.dataset.ftr]===el.value) return;
-  FT.cfr1633.rpt[el.dataset.ftr]=el.value; ftSave();
+  FT.cfr1633.rpt[el.dataset.ftr]=el.value;
+  /* 换了测试类别：样品来源回到该类别的默认（之前手填的也换掉），立刻重画那一格 */
+  if(el.dataset.ftr==="kind"){ delete FT.cfr1633.rpt.source; ftPaintRpt(); }
+  ftSave();
 };
 $("#ftrpt").addEventListener("input",ftRptEdit);
 $("#ftrpt").addEventListener("change",ftRptEdit);
@@ -19587,6 +19608,15 @@ const I18N_ID={
   "试样烧穿 / 结构破坏 · 实测": "Tembus Bakar / Kerusakan Struktur · Hasil",
   "试样烧穿 / 结构破坏 · 判定": "Tembus Bakar / Kerusakan Struktur · Penilaian",
   "筛选结论": "Kesimpulan Penyaringan",
+  "观察项目": "Item Pengamatan",
+  "实测结果": "Hasil Terukur",
+  "判定结果": "Penilaian",
+  "施焰方式": "Cara Penyalaan",
+  "监测时长": "Durasi Pemantauan",
+  "燃烧现象观察": "Pengamatan Pembakaran",
+  "自熄时间": "Waktu Padam Sendiri",
+  "试样烧穿 / 结构破坏": "Tembus Bakar / Kerusakan Struktur",
+  "取自「测试结果」": "Diambil dari「Hasil Pengujian」",
   "按合格判定自动": "Otomatis dari penilaian lulus",
   "通过": "Lulus",
   "不通过": "Tidak Lulus",
