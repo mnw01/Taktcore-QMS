@@ -3920,8 +3920,12 @@ table.frec-table tbody tr.draft .lockdot,
      顶栏：板块图标（不写字）+ 分段标签（灰底白滑块），右边「● 已同步」小标记。
      .qacts：提交并锁定 / 删除。记录表时在记录表卡片头右边，点选一行之前不出现；
      录入页时 qActsPlace() 把整组挪到第一张卡片右上角；手机上是屏幕底部一条。 */
-  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-height:52px;padding-top:6px;padding-bottom:6px}
+  /* 所有屏幕宽度都从左排，只把「已同步」推到最右（用户 2026-12-07：「所有的屏幕尺寸都要靠左不要有这种居中的」）。
+     原来是两端分散：761~900px 两组 .grp 是 display:contents，☰ / 板块图标 / 标签直接摊在顶栏上被拉开，
+     板块图标落到正中间。宽屏两组还在时，靠第二组 margin-left:auto 推到右边，跟原来一样 */
+  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:52px;padding-top:6px;padding-bottom:6px}
   .bar.qbar > .grp{align-items:center}
+  .bar.qbar > .grp:last-child,.bar.qbar .sync{margin-left:auto}
   /* 顶栏里别的东西（菜单 ☰、图标、同步）不许被标签挤扁；窄屏标签放不下就横着滑 */
   .bar.qbar [data-snmenu],.bar.qbar .qmark,.bar.qbar .sync{flex:none;align-self:center}
   /* 同步状态做成小标记（用户 2026-11-29）：不要边框、字小；
@@ -4105,8 +4109,7 @@ table.frec-table tbody tr.draft .lockdot,
        实验室那边 .lwrap 留了 10px。统一成实验室那样：上 12px、左右 10px（用户 2026-11-29「实验室的才是对的」） */
     #mod .frec-card,#cfr1633 .frec-card,#struct .frec-card,
     #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
-    .bar.qbar{padding-left:10px;padding-right:10px;gap:8px;justify-content:flex-start}
-    .bar.qbar .sync{margin-left:auto}
+    .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
     /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
        选中的才显示文字；七个板块一个样。文字还在按钮里（字号 0），读屏照样读得到。
        物料 / 产品资料后面的条数角标手机上不显示 */
