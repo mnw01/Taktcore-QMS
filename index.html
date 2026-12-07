@@ -3194,7 +3194,7 @@ body.sn-on #home .hhead{display:none}
 #home .hd-trend .hot{fill:var(--sunk)}
 #home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
 #home .hd-trend .pop,#home .spark .pop{animation:hdPop .3s ease-out both}
-#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .8s linear .15s both}
+#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .9s cubic-bezier(.4,0,.2,1) .15s both}
 #home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
 @keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
 @keyframes hdPop{from{opacity:0}to{opacity:1}}
@@ -13102,11 +13102,10 @@ async function renderDash(rows){
     return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),...p.slice(2)])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
       (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
-      (last?'<circle'+spPop(last[0])+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
+      (last?'<circle'+(spAn?' class="pop" style="animation-delay:'+(pts.length>1?'.95':'.15')+'s"':'')+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
       '<circle class="sp-hot" r="3.4" visibility="hidden"/>'+
     '</svg>';
   };
-  const spPop=x=>spAn ? ' class="pop" style="animation-delay:'+(0.15+(x-4)/132*0.8).toFixed(2)+'s"' : '';
   const spark=t=>sparkOf(daily[t]||{}, t);
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
@@ -13289,7 +13288,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="850f9c64804ee617", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="23702e770aad1e50", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

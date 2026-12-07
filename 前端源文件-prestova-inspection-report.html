@@ -4620,7 +4620,9 @@ body.sn-on #home .hhead{display:none}
    animation 关掉，线和点直接就是画完的样子（原来 dashoffset 写在规则上，动画一关线就一直藏着） */
 #home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
 #home .hd-trend .pop,#home .spark .pop{animation:hdPop .3s ease-out both}
-#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .8s linear .15s both}
+/* 卡片小折线：跟数据分析那条一样先加速后减速（原来 .8s 匀速，中间的点去掉后起止显得生硬，
+   用户 2026-12-07：「感觉这个线动效不流畅呢」） */
+#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .9s cubic-bezier(.4,0,.2,1) .15s both}
 #home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
 @keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
 @keyframes hdPop{from{opacity:0}to{opacity:1}}
@@ -16638,7 +16640,7 @@ async function renderDash(rows){
      纵轴 0~100%，一个月里一天全合格、一天一半不合格，起伏一眼看得出。 */
   const daysIn = isNow ? Math.max(2, dom) : selDays;
   /* 平滑曲线 + 流式（用户 2026-11-29：「卡片上的不改吗」，跟下面近一年曲线一样）：an = 这次播动画，
-     线 0.15s 起 0.8s 匀速画完，各天的点按横坐标跟着淡入 */
+     线 0.15s 起 0.9s 先加速后减速画完，最后一天的点在线画到时淡入 */
   let spAn=false;
   const sparkOf=(dd,t)=>{
     const pts=[];
@@ -16654,11 +16656,10 @@ async function renderDash(rows){
       (pts.length>1?'<path class="spl'+(spAn?' draw':'')+'" d="'+iqcSmooth(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]),6,34)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>':'')+
       /* 中间各天不画点，只留最后一天的点（用户 2026-12-07：「像数据分析里的一样中间不显示点」）；
          悬停照样按最近的那天出提示 */
-      (last?'<circle'+spPop(last[0])+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
+      (last?'<circle'+(spAn?' class="pop" style="animation-delay:'+(pts.length>1?'.95':'.15')+'s"':'')+' cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="currentColor"/>':'')+
       '<circle class="sp-hot" r="3.4" visibility="hidden"/>'+
     '</svg>';
   };
-  const spPop=x=>spAn ? ' class="pop" style="animation-delay:'+(0.15+(x-4)/132*0.8).toFixed(2)+'s"' : '';
   const spark=t=>sparkOf(daily[t]||{}, t);
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     if(st && !st.has(m.id))
