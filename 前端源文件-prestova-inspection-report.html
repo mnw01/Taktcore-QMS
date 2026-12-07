@@ -1577,7 +1577,9 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 #ftentryv.locked .ftpdel,
 #ftentryv.locked .ftpbox-add,
 #iqcv.locked .iqpdel,
-#iqcv.locked .iqpbox-add{
+#iqcv.locked .iqpbox-add,
+#labv.locked .lphdel,
+#labv.locked .lphbox-add{
   display:none!important;
 }
 #ftentryv.locked .ftpbox{cursor:default}
@@ -1587,6 +1589,8 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 #ftentryv.locked .ftpbox.has.pdf{cursor:pointer}   /* PDF 报告锁了也要能点开 */
 #iqcv.locked .iqpbox{cursor:default}
 #iqcv.locked .iqpbox.has img{cursor:zoom-in}
+#labv.locked .lphbox{cursor:default}
+#labv.locked .lphbox.has img{cursor:zoom-in}
 #lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar{
   /* 五个容器都是 column flex：align-self 让提示条收缩到内容宽再居中，
      不跟着卡片一起拉满。成品的 .wrap 本来就 align-items:center，这里是空操作。 */
@@ -2000,6 +2004,12 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqsheet td.iqcat{background:#e4e4e4;font-weight:700;text-align:center;letter-spacing:.2em;font-size:9pt}
   #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt;vertical-align:top;line-height:1.8}
   #iqc .iqsheet .iqfoot{text-align:center;font-size:8pt;margin-top:4mm}
+  /* 有照片时的「四、检验照片」（用户 2026-12-07）：一排三张，整张缩进格子里不裁（object-fit:contain），
+     一排照片不跨页拆开 */
+  #iqc .iqsheet table.iqph td{border:.3mm solid #000;padding:1.5mm;text-align:center;vertical-align:top}
+  #iqc .iqsheet table.iqph tr{break-inside:avoid}
+  #iqc .iqsheet table.iqph img{display:block;width:100%;height:44mm;object-fit:contain;background:#fff}
+  #iqc .iqsheet table.iqph .cap{font-size:7.5pt;margin-top:1mm}
   /* 不合格批次的第 2 页：处理意见（多部门会签）+ 供应商改善确认（用户 2026-11-24 给的纸质单）。
      全是手写的空格子，高度按手写留 */
   #iqc .iqsheet .iqp2{break-before:page;padding-top:6mm}
@@ -2752,6 +2762,39 @@ table.frec-table tbody tr.draft .lockdot,
   padding-bottom:8px;cursor:pointer}
 #lab .lfat .lfield{flex:0 0 138px}
 #lab .lhint{font-size:11.5px;color:var(--ink-3);margin-top:5px;line-height:1.45}
+
+/* 实验室测试照片（用户 2026-12-07）：照抄来料检验 .iqpbox 那套，类名换成 lph*，限定在 #lab 下 */
+#lab .lphsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
+#lab .lphsec-t{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
+#lab .lphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+#lab .lphbox{width:180px;height:140px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
+  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:var(--field);transition:border-color .15s}
+#lab .lphbox:hover{border-color:var(--accent)}
+#lab .lphbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#lab .lphbox.has{border-style:solid}
+#lab .lphbox img{width:100%;height:100%;object-fit:cover;display:none}
+#lab .lphbox.has img{display:block;cursor:zoom-in}
+#lab .lphbox .lphlabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+#lab .lphbox .lphlabel svg{width:24px;height:24px}
+#lab .lphbox.has .lphlabel{display:none}
+#lab .lphbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#lab .lphbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#lab .lphbox.ploading .lphlabel,#lab .lphbox.pmissing .lphlabel{display:none}
+#lab .lphbox.ploading{cursor:default}
+#lab .lphbox.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #lab .lphbox.ploading .pwait{animation:none} }
+#lab .lphbox .lphdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
+  align-items:center;justify-content:center;line-height:1}
+#lab .lphbox.has .lphdel{display:flex}
+#lab .lphbox.xslot .lphdel{display:flex}
+#lab .lphbox.xslot:not(.has) .lphdel{background:var(--seg-bg);color:var(--ink-2)}
+#lab .lphbox-add{border-style:dashed;cursor:pointer;width:104px}
+#lab .lphbox-add .lphlabel{color:var(--ink-3);pointer-events:none}
+#lab .lphbox-add:hover .lphlabel{color:var(--accent)}
 
 /* batch verdict */
 #lab .lsum{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
@@ -5144,7 +5187,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2>检查项 <span class="iqhint">请勾选已检测的项目，标准按送货单填写</span></h2>
     <div class="iqitems" id="iqitems"></div>
     <!-- 检验照片（用户 2026-12-03）：放在检查项和批次判定之间（用户选的 B）。格子跟阻燃「测试照片」一样 ——
-         默认两格，末尾「增加照片」加格，加出来的格子右上角 ✕ 连格一起去掉；只在系统里看，不印进来料检验报告 -->
+         默认两格，末尾「增加照片」加格，加出来的格子右上角 ✕ 连格一起去掉；2026-12-07 起有照片就印进来料检验报告「四、检验照片」 -->
     <div class="iqpsec">
       <h3 class="iqpsec-t">检验照片</h3>
       <div class="iqphotos" id="iq-photo-wrap">
@@ -5890,6 +5933,17 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
 
+    <!-- 测试照片（用户 2026-12-07）：物性测试卡片里、批次判定上方；默认 1 格，「增加照片」加格，
+         加出来的格子右上角 ✕ 连格一起去掉；只在系统里看，不印进实验室检验报告 -->
+    <div class="lphsec">
+      <h3 class="lphsec-t">测试照片</h3>
+      <div class="lphotos" id="lb-photo-wrap">
+        <div class="lphbox lphbox-add" id="lb-photo-add" title="增加照片">
+          <span class="lphlabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加照片</span></span>
+        </div>
+      </div>
+    </div>
+
     <div class="lsum">
       <span>批次判定</span>
       <span class="lbadge na" id="lverdict">—</span>
@@ -6055,6 +6109,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
 <!-- 打印用：实验室检验报告 -->
 <div class="labsheet" id="lsheet"></div>
+<input type="file" id="lbpick" accept="image/*" hidden>
 </section>
 
 <!-- ══ 工艺：结构示意图 ═══════════════════════════════════════════════
@@ -6894,7 +6949,7 @@ function paintPhotoWait(box, rec, slot){
 /* 「加载失败，请重试」那一格点一下就重下（hydratePhotos 只下还没在下的格子，连点不会重复下） */
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
-  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : null;
+  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : box.closest("#lab") ? LR : null;
   if(rec && rec.id) hydratePhotos(rec.id);
 });
 function photoRepaint(id, slot){
@@ -6902,6 +6957,7 @@ function photoRepaint(id, slot){
   if(OR && OR.id===id) oqcPaintSlot(slot);
   if(FT && FT.id===id) ftPaintSlot(slot);
   if(IR && IR.id===id) iqPaintSlot(slot);
+  if(LR && LR.id===id) lphPaintSlot(slot);
 }
 
 function paintSlot(key){
@@ -8398,11 +8454,45 @@ const iqcStdTitle = s => s ? "《"+s.name+"》"+s.no+"（"+s.ver+"）" : "";
      三、检验项目及结果  序号 / 检验项目 / 参考标准 / 技术要求 / 检查数量 / 实测结果 / 结论 / 异常描述及处理
                       —— 「参考标准」= 标准编号 + 条款；「技术要求」= 检验员填的标准值 + 标准里的正负公差
      四、结论          批次判定，人工改判了写原判定和理由
+     有照片时（用户 2026-12-07）在三和结论之间插「四、检验照片」，结论及第 2 页各段依次顺延一号
    不合格的批次多打一页（用户 2026-11-24，照他们的纸质单，文字一字不改）：
      五、处理意见      品质 / 生产 / 研发 / 采购 / PMC 会签，总经理意见
      六、供应商改善确认 原因分析 / 纠正措施 / 效果验证 / 备注
    都是空格子，打出来手写。人工改判成合格、但有检查项不合格的（让步接收）也打，那种正要会签。
    白纸黑字，不随界面语言变（I18N_SKIP_SEL 里有 .iqsheet）。 */
+/* 印进报告的照片：本机有图的格子，按录入页的顺序（用户 2026-12-07：来料照片要印进报告） */
+function iqcSheetPhotos(){
+  if(!IR) return [];
+  return iqPhotoKeys().filter(k=>IR.photos["iq_"+k]).map(k=>IQ_URLS[k]||(IQ_URLS[k]=URL.createObjectURL(IR.photos["iq_"+k])));
+}
+/* 主体（第 2 页之前）打出来占几页：页脚「第 x 页 共 y 页」要用。照片一多第 1 页就放不下了。
+   打印样式都写在 @media print 里，屏幕上量不出来 —— 把那几条 .iqsheet 规则抄一份、挂到
+   .iqmeas 上，按纸宽（A4 210 − 两边 @page 9mm = 192mm）排一遍量高度。一页可用高 297 − 18 = 279mm。 */
+let IQ_MEAS_CSS=null;
+function iqcMainPages(){
+  const sh=$("#isheet"); if(!sh) return 1;
+  if(!IQ_MEAS_CSS){
+    const out=[];
+    for(const ss of document.styleSheets){
+      let rules; try{ rules=ss.cssRules; }catch(e){ continue; }
+      for(const r of rules){
+        if(!(r instanceof CSSMediaRule) || !/print/.test(r.conditionText||r.media.mediaText)) continue;
+        for(const x of r.cssRules) if(x.selectorText && x.selectorText.includes("#iqc .iqsheet"))
+          out.push(x.cssText.split("#iqc .iqsheet").join("#iqc .iqsheet.iqmeas"));
+      }
+    }
+    IQ_MEAS_CSS=document.createElement("style"); IQ_MEAS_CSS.textContent=out.join("\n");
+    document.head.appendChild(IQ_MEAS_CSS);
+  }
+  const keep=sh.style.cssText;
+  sh.classList.add("iqmeas");
+  sh.style.cssText="display:block;position:absolute;left:-10000px;top:0;width:192mm;visibility:hidden";
+  const top=sh.getBoundingClientRect().top, p2=sh.querySelector(".iqp2");
+  const px=(p2 ? p2.getBoundingClientRect().top : sh.getBoundingClientRect().bottom)-top;
+  sh.classList.remove("iqmeas"); sh.style.cssText=keep;
+  const mm=px/96*25.4;
+  return Math.max(1, Math.ceil((mm-1)/279));
+}
 function iqcBuildSheet(){
   const f=IR.fields||{}, q=IR.iqc||{}, items=q.items||{};
   const s=iqcStdOf(IR);
@@ -8444,6 +8534,16 @@ function iqcBuildSheet(){
       '<div class="tx"><h2>PT. Prestova Home Living Indonesia</h2>'+
         '<p>Jl. Sei Binti Komp. Latrade Industrial Park Blok E6-E8 Tanjung Uncang, Batam 29422</p>'+
         '<p><b>Tel : 0778 4099975</b></p></div><div class="vb"></div></div>';
+  /* 有照片：四、检验照片，结论顺延成五（第 2 页的处理意见、供应商改善确认也跟着顺延）；没照片照旧 */
+  const ph=iqcSheetPhotos(), hasPh=ph.length>0;
+  const NUM=hasPh ? ["五","六","七"] : ["四","五","六"];
+  let phRows="";
+  for(let i=0;i<ph.length;i+=3){
+    phRows+='<tr>'+[0,1,2].map(j=>{
+      const u=ph[i+j];
+      return u ? '<td><img alt="" src="'+u+'"><div class="cap">照片 '+(i+j+1)+'</div></td>' : '<td style="border:0"></td>';
+    }).join("")+'</tr>';
+  }
   $("#isheet").innerHTML=hdr+
     '<h1>来料检验报告</h1><p class="iqsub">INCOMING MATERIAL INSPECTION REPORT</p>'+
     '<table>'+W(15,35,15,35)+'<tbody>'+
@@ -8465,8 +8565,11 @@ function iqcBuildSheet(){
       '<tr><th>序号</th><th>检验项目</th><th>参考标准</th><th>技术要求</th><th>检查数量</th><th>实测结果</th><th>结论</th><th>异常描述 / 处理</th></tr>'+
       (body || '<tr><td colspan="8" class="c">（没有勾选检查项）</td></tr>')+
     '</tbody></table>'+
+    (hasPh ? '<table class="iqph">'+W(33.34,33.33,33.33)+'<tbody>'+
+      '<tr><td class="iqcat" colspan="3">四、检 验 照 片</td></tr>'+phRows+
+    '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
-      '<tr><td class="iqcat" colspan="2">四、结 论</td></tr>'+
+      '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
@@ -8486,17 +8589,23 @@ function iqcBuildSheet(){
         (bad.length ? '<tr><td class="k">不合格项</td><td colspan="3">'+esc(bad.map(x=>x.trim()).join("；"))+'</td></tr>' : '')+
       '</tbody></table>'+
       '<table class="iqcs">'+W(12,50,6,6,6,6,14)+'<tbody>'+
-        '<tr><td class="iqcat" colspan="7" style="height:auto">五、处 理 意 见</td></tr>'+
+        '<tr><td class="iqcat" colspan="7" style="height:auto">'+NUM[1]+'、处 理 意 见</td></tr>'+
         '<tr><th>部门</th><th>相关部门会签意见</th><th>退<br>货</th><th>返<br>修</th><th>接<br>收</th><th>报<br>废</th><th>签名</th></tr>'+
         ["品质部","生产部","研发部","采购部","PMC"].map(x=>'<tr><td class="c">'+x+'</td>'+'<td></td>'.repeat(6)+'</tr>').join("")+
         '<tr><td class="gm" colspan="7">总经理意见（涉及接收或报废时需总经理签字同意）：<span>签名：</span></td></tr>'+
       '</tbody></table>'+
       '<table class="iqsp">'+W(12,88)+'<tbody>'+
-        '<tr><td class="iqcat" colspan="2" style="height:auto">六、供 应 商 改 善 确 认</td></tr>'+
+        '<tr><td class="iqcat" colspan="2" style="height:auto">'+NUM[2]+'、供 应 商 改 善 确 认</td></tr>'+
         ["原因分析","纠正措施","效果验证"].map(x=>'<tr><td class="c">'+x+'</td><td></td></tr>').join("")+
         '<tr><td class="bz" colspan="2">备注：</td></tr>'+
       '</tbody></table>'+
       '<div class="iqfoot">第 2 页 共 2 页</div></div>' : '');
+  /* 有照片时第 1 页可能放不下：量出主体实际占几页，页脚跟着改 */
+  if(hasPh){
+    const p1=iqcMainPages(), tot=p1+(need?1:0), ft=$("#isheet").querySelectorAll(".iqfoot");
+    if(ft[0]) ft[0].textContent="第 "+p1+" 页 共 "+tot+" 页";
+    if(ft[1]) ft[1].textContent="第 "+tot+" 页 共 "+tot+" 页";
+  }
 }
 /* 报告编号：空着就按「进料日期 YYMMDD + 两位流水」编（跟实验室报告编号同一个格式），流水取同一天
    别的来料批次已经用掉的最大号 + 1，编好写回这一批。手填了就用手填的。 */
@@ -8520,7 +8629,17 @@ let IQ_TITLE_BEFORE_PRINT="";
 async function iqcPrint(){
   if(!IR) return;
   await iqcEnsureNo();
+  /* 服务器上有、本机还没下下来的照片先下（最多等 20 秒），不然报告里会少几张 */
+  const miss=()=>iqPhotoKeys().filter(k=>!IR.photos["iq_"+k] && (IR.serverPhotos||{})["iq_"+k]).length;
+  if(miss() && SYNC.enabled && !isGhost(IR)){
+    toast(tr("正在下载照片…"));
+    await Promise.race([hydratePhotos(IR.id).catch(()=>{}), new Promise(r=>setTimeout(r,20000))]);
+  }
   iqcBuildSheet();
+  const left=miss();
+  if(left) toast(tr("部分照片未能下载，报告中暂不包含"), 7000);
+  /* 图片解码完再开打印，不然打印预览里照片可能是空白 */
+  await Promise.all([...$("#isheet").querySelectorAll("img")].map(im=>im.decode ? im.decode().catch(()=>{}) : null));
   /* 存 PDF 时浏览器拿 document.title 当默认文件名 */
   IQ_TITLE_BEFORE_PRINT=document.title;
   const f=IR.fields||{};
@@ -8699,7 +8818,7 @@ async function iqcLoad(id){
 
 /* ── 照片（用户 2026-12-03）：照抄防火「测试照片」────────────────────
    槽位：固定两格 iq_p1 / iq_p2（用户 2026-12-03 定默认 2 格），加出来的 iq_x<n>_<时间戳>。
-   只在系统里看，不进来料检验报告（iqcBuildSheet 不读 photos）。 */
+   2026-12-07 起有照片就印进来料检验报告（iqcBuildSheet 的「四、检验照片」，结论顺延成五）。 */
 const IQ_URLS = {};
 function iqSetURL(k, url){
   if(IQ_URLS[k]) URL.revokeObjectURL(IQ_URLS[k]);
@@ -15102,7 +15221,7 @@ function hubOn(m){
   }
   /* 照片单独补传 / 删了：正开着这条的话重新拿照片清单（hydratePhotos 10 秒内只问一次，先把那个记号清掉） */
   if(m.kind==="photo"){
-    if([R,OR,FT,IR].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    if([R,OR,FT,IR,LR].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
     return;
   }
   if(m.kind!=="changed") return;
@@ -17450,7 +17569,7 @@ async function pushOne(rec){
      库里那份；开着的那份还留着旧待办，人接着一改、一提交，save 就整条写回库，旧待办又活过来 ——
      照片再传一遍，删除则在锁定之后每轮 403（2026-11-24 查 BEAU5989160：16:40:16 删完、16:40:32
      提交，13 格待删全部复活）。守卫跟上面对账同一套：换了动作、换了图的格子不碰。 */
-  if(fresh) [R,OR,FT,IR].forEach(o=>{
+  if(fresh) [R,OR,FT,IR,LR].forEach(o=>{
     if(!o || o===fresh || o.id!==rec.id || !o.photoOps) return;
     Object.keys(snapOps).forEach(s=>{
       if(s in rec.photoOps || o.photoOps[s]!==snapOps[s]) return;
@@ -17470,7 +17589,7 @@ async function pushOne(rec){
   /* 照片输给了别的设备更新的那张（上面 stale 那两支）：记录那头没报过就报一句「已被其他人修改」，
      并且这条正开着的话马上去把服务器那张下回来 —— 那句话里说了「当前显示的是最新版本」 */
   else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
-  if(photoStale && fresh && [R,OR,FT,IR].some(x=>x && x.id===rec.id)){
+  if(photoStale && fresh && [R,OR,FT,IR,LR].some(x=>x && x.id===rec.id)){
     PHOTO_LIST_AT.delete(rec.id); hydratePhotos(rec.id).catch(()=>{});
   }
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
@@ -17750,7 +17869,7 @@ async function hydratePhotos(id){
       rec.photosChecked = true;
       if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
       /* 正开着的那份内存记录也跟上，不然下失败的格子判不出「服务器上其实有」（paintPhotoWait） */
-      [R,OR,FT,IR].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
+      [R,OR,FT,IR,LR].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
       /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
       if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
@@ -17793,6 +17912,7 @@ async function hydratePhotos(id){
       if(OR && OR.id===id && !OR.photoOps[slot]){ OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
       if(IR && IR.id===id && !(IR.photoOps||{})[slot]){ IR.photos[slot]=got[slot]; iqPaintSlot(slot); }
+      if(LR && LR.id===id && !(LR.photoOps||{})[slot]){ LR.photos[slot]=got[slot]; lphPaintSlot(slot); }
     }catch(e){ PHOTO_FAILED.add(id+"|"+slot); /* 显示「加载失败，请重试」；下次打开 / 点一下再下 */ }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
@@ -17850,7 +17970,7 @@ async function patchRec(id, fn){
 const PHOTO_KEEP_MS   = 7*24*60*60*1000;
 const PHOTO_CLEAN_KEY = "qc-photo-clean-at";
 const PHOTO_OPEN_KEY  = "qc-photo-opened";    /* {id: 最后打开时间} */
-const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc"];
+const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc","lab"];
 function photoOpenedAll(){
   try{ return JSON.parse(localStorage.getItem(PHOTO_OPEN_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
@@ -17873,7 +17993,7 @@ function photoCleanable(rec, now, opened){
   if((rec.updatedAt||0)!==(rec.syncedAt||0) || !(rec.syncedAt>0)) return false;
   if(Object.keys(rec.photoOps||{}).length) return false;
   if(now-(opened[rec.id]||0) < PHOTO_KEEP_MS) return false;
-  if([R,OR,FT,IR].some(x=>x && x.id===rec.id)) return false;
+  if([R,OR,FT,IR,LR].some(x=>x && x.id===rec.id)) return false;
   return Object.keys(rec.photos||{}).some(s=>rec.photos[s] && photoOnServer(rec, s));
 }
 async function cleanupOldPhotos(force){
@@ -18572,7 +18692,7 @@ function labPaintHead(){
   ["lfat-at","lfat-h","lfat-i"].forEach(id=>{ $("#"+id).disabled=!f.on; });
 }
 function labPaintAll(){
-  labPaintHead(); labPaintGrid(); labRelabel(); labPaintRpt();
+  labPaintHead(); labPaintGrid(); labRelabel(); labPaintRpt(); lphBuildPhotoGrid();
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
@@ -18645,8 +18765,133 @@ async function labLoad(id){
   LR.lab=Object.assign(base,r.lab||{});
   LR.lab.v=Object.assign(base.v,(r.lab||{}).v||{});
   LR.lab.fat=Object.assign({on:false,at:1,h:"",i:""},(r.lab||{}).fat||{});
+  LR.photos=LR.photos||{}; LR.photoOps=LR.photoOps||{}; LR.serverPhotos=LR.serverPhotos||{};
+  lphClearURLs();              /* 换记录 / 同步重读都要清，跟来料 iqcLoad 同理 */
   labPaintAll(); await labRefreshList();
+  /* 录入页开着才下照片；记录表点一行只是在挑，切到录入页时 labShow 再补（同来料） */
+  if(!$(".lwrap",$("#lab")).hidden) lphHydrate();
 }
+
+/* ── 测试照片（用户 2026-12-07）：照抄来料检验「检验照片」────────────────
+   槽位：固定一格 lb_p1（用户定默认 1 格），加出来的 lb_x<n>_<时间戳>。
+   只在系统里看，不进实验室检验报告（报告不读 photos）。 */
+const LPH_URLS = {};
+let LPH_URLS_ID = null;       /* 这些 objectURL 属于哪一批：+新批次、删批次换了 LR 不经过 labLoad，靠它清 */
+function lphSetURL(k, url){
+  if(LPH_URLS[k]) URL.revokeObjectURL(LPH_URLS[k]);
+  if(url) LPH_URLS[k]=url; else delete LPH_URLS[k];
+}
+function lphClearURLs(){ Object.keys(LPH_URLS).forEach(k=>lphSetURL(k,null)); LPH_URLS_ID=null; }
+const LPH_FIXED=["p1"];
+const lphXAt = k => +(String(k).split("_")[1]||0);
+function lphPhotoKeys(){
+  if(!LR) return [];
+  const keys=new Set(Object.keys(LR.photos||{}).filter(k=>k.startsWith("lb_")).map(k=>k.slice(3)));
+  LPH_FIXED.forEach(k=>keys.add(k));
+  return [...keys].sort((a,b)=>{
+    const ia=LPH_FIXED.indexOf(a), ib=LPH_FIXED.indexOf(b);
+    if(ia>=0 || ib>=0) return (ia<0?9:ia)-(ib<0?9:ib);
+    return (lphXAt(a)-lphXAt(b)) || (a<b?-1:a>b?1:0);
+  });
+}
+const lphCanEdit = () => !!LR && !LR.locked && !isViewer() && !isGhost(LR);
+const lphSlotFilled = k => !!(LR && (LR.photos["lb_"+k] || (LR.serverPhotos||{})["lb_"+k]));
+let lphPhotoCounter=0, lphPendingSlot=null;
+function lphMakePhotoBox(k){
+  const box=document.createElement("div");
+  const extra=!LPH_FIXED.includes(k);
+  box.className="lphbox"+(extra?" xslot":""); box.title=lphCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
+  box.dataset.lbslot=k;
+  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  lphBindPhotoBox(box,k);
+  return box;
+}
+function lphOpen(k){
+  const cells=[...document.querySelectorAll("#lb-photo-wrap .lphbox.has")];
+  const keys=lphPhotoKeys();
+  lbShow(cells.map(b=>({ src:b.querySelector("img").getAttribute("src"),
+    cap:tr("照片")+" "+(keys.indexOf(b.dataset.lbslot)+1) })), cells.findIndex(b=>b.dataset.lbslot===k));
+}
+async function lphPutFile(k, f){
+  const rec=LR;
+  try{
+    const blob=await ftPrepFile(f), sk="lb_"+k;   /* 压到 1400px，超 8MB 当场拒收（同防火 / 来料） */
+    if(LR!==rec) return;                          /* 压图的工夫换了批次：不往别的批次里塞 */
+    LR.photos[sk]=blob; LR.photoOps[sk]="put";
+    lphSetURL(k, URL.createObjectURL(blob));
+    lphBuildPhotoGrid(); labSave();
+  }catch(err){ toast(ftFileErr(err), 7000); }
+}
+function lphBindPhotoBox(box,k){
+  box.addEventListener("click",e=>{
+    if(e.target.closest(".lphdel")) return;
+    if(box.classList.contains("has")) return lphOpen(k);     /* 锁定 / 观察者也能看 */
+    if(!lphCanEdit()) return;
+    if(box.classList.contains("ploading") || box.classList.contains("pmissing")) return;
+    lphPendingSlot=k; $("#lbpick").value=""; $("#lbpick").click();
+  });
+  $(".lphdel",box).addEventListener("click",e=>{
+    e.stopPropagation();
+    if(!lphCanEdit()) return;
+    const sk="lb_"+k;
+    /* 点两次（同来料）：有照片先只删照片；加出来的格子空了再点一次 ✕ 才连格子去掉 */
+    if(!LPH_FIXED.includes(k) && lphSlotFilled(k)) LR.photos[sk]=null; else delete LR.photos[sk];
+    LR.photoOps[sk]="del"; delete LR.serverPhotos[sk];
+    lphSetURL(k,null);
+    lphBuildPhotoGrid(); labSave();
+  });
+  box.addEventListener("dragover",e=>{ e.preventDefault(); if(!lphCanEdit()) return; box.classList.add("dragover"); });
+  box.addEventListener("dragleave",()=>{ box.classList.remove("dragover"); });
+  box.addEventListener("drop",e=>{
+    e.preventDefault(); box.classList.remove("dragover");
+    if(!lphCanEdit()||DRAG_INSIDE) return;
+    if(box.classList.contains("has") || box.classList.contains("ploading") || box.classList.contains("pmissing")) return;
+    const f=e.dataTransfer.files[0];
+    if(f && f.type.startsWith("image/")) lphPutFile(k, f);
+  });
+}
+function lphBuildPhotoGrid(){
+  const wrap=$("#lb-photo-wrap"), addBtn=$("#lb-photo-add");
+  if(!wrap || !LR) return;
+  if(LPH_URLS_ID!==LR.id){ lphClearURLs(); LPH_URLS_ID=LR.id; }
+  wrap.querySelectorAll(".lphbox:not(.lphbox-add)").forEach(el=>el.remove());
+  lphPhotoKeys().forEach(k=>{
+    const box=lphMakePhotoBox(k), blob=LR.photos["lb_"+k];
+    paintPhotoWait(box, LR, "lb_"+k);
+    if(blob){
+      const url=LPH_URLS[k]||(LPH_URLS[k]=URL.createObjectURL(blob));
+      $("img",box).src=url; box.classList.add("has");
+    }
+    wrap.insertBefore(box,addBtn);
+  });
+}
+/* hydratePhotos 一张到就补一格；格子还不存在（别的设备加的）就整块重建 */
+function lphPaintSlot(slot){
+  if(!LR || !String(slot).startsWith("lb_")) return;
+  const k=slot.slice(3);
+  const box=$('#lb-photo-wrap .lphbox[data-lbslot="'+CSS.escape(k)+'"]');
+  if(!box) return lphBuildPhotoGrid();
+  const blob=LR.photos[slot];
+  paintPhotoWait(box, LR, slot);
+  if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
+  lphSetURL(k, URL.createObjectURL(blob));
+  $("img",box).src=LPH_URLS[k]; box.classList.add("has");
+}
+function lphHydrate(){
+  if(!SYNC.enabled || !LR || !LR.id || isGhost(LR)) return;
+  hydratePhotos(LR.id);       /* 逐张回来时 hydratePhotos 自己调 lphPaintSlot */
+}
+$("#lb-photo-add").addEventListener("click",()=>{
+  if(!lphCanEdit()) return;
+  const k="x"+(++lphPhotoCounter)+"_"+Date.now();
+  LR.photos["lb_"+k]=null;               /* 占位，先画出来：取消选文件也能点这一格的 ✕ 去掉 */
+  lphBuildPhotoGrid();
+  lphPendingSlot=k; $("#lbpick").value=""; $("#lbpick").click();
+});
+$("#lbpick").addEventListener("change",e=>{
+  const f=e.target.files[0], k=lphPendingSlot; lphPendingSlot=null;
+  if(f && k && lphCanEdit()) lphPutFile(k, f);
+});
 
 /* ── 印尼语词典 ───────────────────────────────────────────────────────
    key 是界面上原样出现的中文，value 是印尼语。查不到就保持中文，所以缺词
@@ -19471,6 +19716,8 @@ const I18N_ID={
   "工艺要求": "Persyaratan Proses",
   "测试照片": "Foto Pengujian",
   "检验照片": "Foto Inspeksi",
+  "正在下载照片…": "Mengunduh foto…",
+  "部分照片未能下载，报告中暂不包含": "Sebagian foto gagal diunduh dan tidak dimasukkan ke laporan",
   "增加照片": "Tambah Foto",
   "点击上传或拖入照片": "Klik untuk upload atau tarik foto ke sini",
   "删除照片": "Hapus Foto",
@@ -20113,7 +20360,7 @@ function labShow(view){
      persist. Hanging the save off the button alone lost edits. */
   if(view==="entry" && isGhost(LR)) return;   /* 还没有可打开的批次（见 GHOST） */
   if(LAB_VIEW==="std" && view!=="std") saveLabStd();
-  if(view==="entry") REC_SEEN.lab=true;
+  if(view==="entry"){ REC_SEEN.lab=true; lphHydrate(); }
   LAB_VIEW=view;
   Object.entries(LAB_VIEWS).forEach(([k,v])=>{
     if(v.node) $(v.node).hidden = (k!==view);
