@@ -390,7 +390,17 @@ export function makeQa(ctx) {
     const ip = d.prepare("INSERT INTO products VALUES(?,?,?)");
     for (const a of cfgPayload(d, "__ipqcmat").mat || []) if (Array.isArray(a)) ip.run(...[0, 1, 2].map((i) => String(a[i] ?? "")));
     const is = d.prepare("INSERT INTO lab_std VALUES(?,?,?,?,?,?,?,?)");
-    for (const s of cfgPayload(d, "__labstd").std || []) if (s && s.m) is.run(s.m, s.d ?? null, s.h ?? null, s.rb ?? null, s.p ?? null, s.cs ?? null, s.fh ?? null, s.fi ?? null);
+    const std = cfgPayload(d, "__labstd").std || [];
+    for (const s of std) if (s && s.m) is.run(s.m, s.d ?? null, s.h ?? null, s.rb ?? null, s.p ?? null, s.cs ?? null, s.fh ?? null, s.fi ?? null);
+    /* 实验室判定按现行标准整体重算（用户 2026-12-07）。判定是记录拉进副本那一刻按当时的标准算的，
+       标准表改了而实验室记录本身没改，增量和 6 小时全量核对都不会再拉它们，判定就一直是旧标准的
+       —— 网页上是每次显示现算的，问答跟记录表就对不上。这里每次全量核对（含启动时那次）和
+       增量里配置类记录变了时都跑一遍：只读副本里的内容，不访问服务器，两千来批不到一秒。 */
+    const lv = d.prepare("UPDATE reports SET verdict=? WHERE id=?");
+    for (const r of d.prepare("SELECT id, payload FROM reports WHERE type='lab'").all()) {
+      let p = {}; try { p = JSON.parse(r.payload || "{}"); } catch (_) {}
+      lv.run(derive("lab", p, std).verdict, r.id);
+    }
   }
   /* 画图服务解析过的工艺单：同一型号画过几次只留最新那份 */
   function rebuildBom(d) {
