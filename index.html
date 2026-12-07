@@ -6486,13 +6486,20 @@ async function iqcEnsureNo(){
   iqcSave();
 }
 let IQ_TITLE_BEFORE_PRINT="";
+let IQ_PRINTING=false;
 async function iqcPrint(){
-  if(!IR) return;
+  if(!IR || IQ_PRINTING) return;
+  IQ_PRINTING=true;
+  try{ await iqcPrintRun(); } finally{ IQ_PRINTING=false; }
+}
+async function iqcPrintRun(){
   await iqcEnsureNo();
+  const id=IR.id;
   const miss=()=>iqPhotoKeys().filter(k=>!IR.photos["iq_"+k] && (IR.serverPhotos||{})["iq_"+k]).length;
   if(miss() && SYNC.enabled && !isGhost(IR)){
     toast(tr("正在下载照片…"));
     await Promise.race([hydratePhotos(IR.id).catch(()=>{}), new Promise(r=>setTimeout(r,20000))]);
+    if(!IR || IR.id!==id || $("#iqc").hidden) return;
   }
   iqcBuildSheet();
   const left=miss();
@@ -13393,7 +13400,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="ddebe89e9fa3f470", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="56a4c3e52392c166", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -14524,7 +14531,7 @@ async function lphPutFile(k, f){
   const rec=LR;
   try{
     const blob=await ftPrepFile(f), sk="lb_"+k; 
-    if(LR!==rec) return; 
+    if(!LR || LR.id!==rec.id) return;
     LR.photos[sk]=blob; LR.photoOps[sk]="put";
     lphSetURL(k, URL.createObjectURL(blob));
     lphBuildPhotoGrid(); labSave();

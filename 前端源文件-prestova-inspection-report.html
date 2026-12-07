@@ -8626,14 +8626,23 @@ async function iqcEnsureNo(){
   iqcSave();
 }
 let IQ_TITLE_BEFORE_PRINT="";
+/* 等照片那会儿（最多 20 秒）再点一次「打印报告」不重复开打印框 */
+let IQ_PRINTING=false;
 async function iqcPrint(){
-  if(!IR) return;
+  if(!IR || IQ_PRINTING) return;
+  IQ_PRINTING=true;
+  try{ await iqcPrintRun(); } finally{ IQ_PRINTING=false; }
+}
+async function iqcPrintRun(){
   await iqcEnsureNo();
+  const id=IR.id;
   /* 服务器上有、本机还没下下来的照片先下（最多等 20 秒），不然报告里会少几张 */
   const miss=()=>iqPhotoKeys().filter(k=>!IR.photos["iq_"+k] && (IR.serverPhotos||{})["iq_"+k]).length;
   if(miss() && SYNC.enabled && !isGhost(IR)){
     toast(tr("正在下载照片…"));
     await Promise.race([hydratePhotos(IR.id).catch(()=>{}), new Promise(r=>setTimeout(r,20000))]);
+    /* 等的工夫换到了别的批次 / 离开了来料：不打，免得印出另一批 */
+    if(!IR || IR.id!==id || $("#iqc").hidden) return;
   }
   iqcBuildSheet();
   const left=miss();
@@ -18816,7 +18825,9 @@ async function lphPutFile(k, f){
   const rec=LR;
   try{
     const blob=await ftPrepFile(f), sk="lb_"+k;   /* 压到 1400px，超 8MB 当场拒收（同防火 / 来料） */
-    if(LR!==rec) return;                          /* 压图的工夫换了批次：不往别的批次里塞 */
+    /* 压图的工夫换了批次：不往别的批次里塞。比 id 不比对象 —— 同步把这一批从库里重读一遍
+       （labLoad 换了个新对象）照片照样落进去，不能悄悄丢掉 */
+    if(!LR || LR.id!==rec.id) return;
     LR.photos[sk]=blob; LR.photoOps[sk]="put";
     lphSetURL(k, URL.createObjectURL(blob));
     lphBuildPhotoGrid(); labSave();
