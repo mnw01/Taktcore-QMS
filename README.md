@@ -283,7 +283,7 @@ node build-standalone.js
 注意事项：
 
 - `qc-worker/test.mjs` 不加载前端页面，前端错误不会导致其失败。
-- `qc-worker/serve-worker.mjs` 启动时自动创建本地测试管理员账号 `harness`（密码 `test1234`），观察者口令为 `look1234`。以上均为本地测试值。
+- `qc-worker/serve-worker.mjs` 启动时自动创建本地测试管理员账号 `harness`；`参考资料/serve-test.mjs` 另创建检验员账号 `harnessqc`。密码均为 `test1234`，观察者口令为 `look1234`。以上均为本地测试值。注入脚本应以 `POST /api/login {username, password}` 登录。
 - cookie 按 host 保存、不区分端口；更换端口重跑测试前，先调用 `POST /api/logout`。
 
 ---

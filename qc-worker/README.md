@@ -16,7 +16,7 @@
     npm install
     npm run migrate:list                             # 有无未应用的迁移
     npm run migrate                                  # 应用迁移到线上
-    npm test                                         # 后端单元测试（161 项）
+    npm test                                         # 后端单元测试（500 项，2026-12-08）
     npx wrangler secret put QC_VIEWER_PASSCODE --name qc    # 改观察者口令（旧的观察者会话会自动失效）
     npx wrangler tail                                # 实时日志
     npx wrangler deploy                              # 手动部署（平时不用，走 CI）
@@ -47,7 +47,7 @@
 
 - `git diff --exit-code index.html` —— 仓库里那份 index.html 是构建产物。改了
   源文件却忘了重新构建就 push 的话，CI 构建出来的和提交的不一致，这里当场红。
-- `npm test` —— 161 项服务端测试（认证、角色、路由、批量拉取、last-write-wins、锁定）。构建本身只检查
+- `npm test` —— 服务端测试（2026-12-08 为 500 项：认证、账号、角色、路由、批量拉取、last-write-wins、锁定、照片版本闸等）。构建本身只检查
   前端的板块隔离，完全不碰 worker.js；没有这一步，改坏鉴权也会照常上线。
 
 `node -v` 只在非生产分支跑，把 CI 的 Node 版本记进日志——测试用 node:sqlite，
@@ -81,7 +81,7 @@ Output Directory: `.`）把整个 Worker 替换掉，后果：
 只有 `deploy` 会自动生成配置。所以非生产分支构建失败是安全的。
 
 ## 跨设备同步测试（两个浏览器配置模拟两台设备）
-    node serve-worker.mjs 8801        # 用真实 worker.js 起本地 HTTP（口令 test1234）
+    node serve-worker.mjs 8801        # 用真实 worker.js 起本地 HTTP（自动建管理员账号 harness / test1234，观察者口令 look1234）
     node probe.mjs 2                  # 收测试结果
     # 然后用两个不同 --user-data-dir 的 Chrome 分别打开
     #   http://localhost:8801/?phase=A   (写)
