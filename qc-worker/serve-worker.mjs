@@ -2,7 +2,7 @@
  * Runs the REAL worker.js over plain HTTP on localhost, backed by real SQLite
  * and an in-memory R2 stand-in, so a browser can exercise the actual front-end
  * sync code against the actual backend code. workerd won't start on this
- * machine and the production passcode is (correctly) not available here.
+ * machine and production credentials are (correctly) not available here.
  */
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -89,7 +89,7 @@ const env = {
 };
 
 /* Test-only: served ungated, and injected into every HTML response so the
-   driver script also runs on the Worker-generated passcode page. Nothing here
+   driver script also runs on the Worker-generated login page. Nothing here
    exists in the deployed Worker. */
 const TEST_JS = readFileSync("./driver.js");
 
