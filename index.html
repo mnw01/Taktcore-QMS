@@ -6248,7 +6248,7 @@ const IQC_STDS=[
   {k:"sn029", name:"松紧带质量检验标准", no:"SN-WI-PZ-029", ver:"A/3", cat:/边带|拉手|pita/i, nm:/松紧/,
    it:{s:["尺寸","宽度 ≤32mm：±1mm；>32mm：±1.5mm；长度 ≤1%"], lb:["尺寸","≤32mm：±1mm；>32mm：±1.5mm"], ln:["尺寸","≤1%"],
        ap:["外观","无污渍、破损、霉变；无断边、松档、脱纬、跳纱；与封样色差 3~4级"], od:["异味","无异味"]}},
-  {k:"sn016", name:"涤纶边带质量检验标准", no:"SN-WI-PZ-016", ver:"A/3", cat:/边带|拉手|pita/i,
+  {k:"sn016", name:"涤纶边带质量检验标准", no:"SN-WI-PZ-016", ver:"A/3", cat:/边带|拉手|pita/i, nm:/^(?!.*刺绣)/, 
    it:{s:["尺寸","宽度 <25mm：±1.0mm；>25mm：偏差率 ≤5%"], lb:["尺寸","<25mm：±1.0mm；>25mm：偏差率 ≤5%"],
        g:["尺寸","单位长度质量偏差率 ≤5%"], w:["尺寸","单位长度质量偏差率 ≤5%"],
        ap:["外观","无污渍、破损、霉变、色差、毛边；每卷接头 ≤1个；与封样色差 ≥4级"], od:["异味","无异味"]}},
@@ -6264,7 +6264,7 @@ const IQC_STDS=[
   {k:"sn035", name:"生物基悬浮芯质量检验标准", no:"SN-WI-PZ-035", ver:"A/0", cat:/./, nm:/悬浮芯/,
    it:{g:["克重 / GB/T 6343-2009","克重偏差 ≤±5%"],
        ap:["外观 / GB/T 3920-2008","与标准样品色差 ΔE ≤1.5；无油污、灰尘、金属屑；无直径 >3mm 杂质点"]}},
-  {k:"sn036", name:"3D填充材料质量检验标准", no:"SN-WI-PZ-036", ver:"A/0", cat:/./, nm:/3d|填充/i,
+  {k:"sn036", name:"3D填充材料质量检验标准", no:"SN-WI-PZ-036", ver:"A/0", cat:/./, nm:/^(?!.*布).*(3d|填充)/i, 
    it:{t:["表面质量 / GB/T 6342-1996","单层厚度 ±1mm"], g:["克重 / GB/T 6343-2009","密度偏差 ≤±5%"],
        ap:["外观 / GB/T 3920-2008","色差 ΔE ≤1.5；表面无塌陷扭曲；网格均匀，无断裂粘连变形"]}},
   {k:"pz012", name:"防火罗纹布质量检验标准", no:"SN-WI-PZ-012", ver:"B/0", cat:/螺纹布|罗纹布|kainulir/i,
@@ -6299,11 +6299,12 @@ const IQC_STDS=[
        w:["产品重量","单卷重量 > 单卷长度 × 标准克重（265g）"],
        oi:["极限耗氧量 / GB/T 5454-1997","原材料阻燃粘胶氧指数 ≥28%"],
        ap:["外观","色泽均匀；表面整洁、厚度均匀、干燥；无分层、颗粒残留、杂物、破洞、烂边"], od:["气味检测","无异味，气味等级 ≤2级"]}},
-  {k:"pz08", name:"棉毡质量检验标准", no:"SN-WI-PZ-08", ver:"B/0", cat:/打底|片绵|片棉|serpihan|kapas hitam|pk\/|棉毡|base layer/i,
+  {k:"pz08", name:"棉毡质量检验标准", no:"SN-WI-PZ-08", ver:"B/0", cat:/打底|kapas hitam|pk\/|棉毡|base layer/i,
    it:{s:["尺寸","长宽：硬质棉 ±5mm；PK棉/热压棉/白、黑棉毡 -0.5/+1.5cm"], t:["尺寸","硬质棉：≤20mm +2mm；≥30mm ±3mm"],
        g:["克重偏差","标准克重 -20/+100g/㎡"],
        ap:["外观","色泽均匀；表面整洁、厚度均匀、干燥；无分层、杂物、破洞、烂边；拍打无明显掉粉"], od:["气味检测","无异味，气味等级 ≤2级"]}},
-  {k:"pz05", name:"海绵质量检验标准", no:"SN-WI-PZ-05", ver:"A/3", cat:/海棉|海绵|spons/i,
+  {k:"pz05", name:"海绵质量检验标准", no:"SN-WI-PZ-05", ver:"A/3",
+   cat:/^(?!.*(原料|bahan baku|海绵垫)).*(海棉|海绵|spons|片绵|片棉|serpihan|条棉|kapas strip)/i,
    it:{s:["尺寸偏差","长宽：封边绵 ±0.5cm；普通/复合棉 +1cm；记忆棉 +3cm（不允许负公差）"],
        t:["尺寸偏差","<25mm：+1mm；25~75mm：+2mm；>75mm：+3mm（不允许负公差）"],
        ap:["外观","无硬块粉末；颜色与工艺要求一致；刀纹、气孔凹凸 ≤2mm；无边皮"], od:["气味检测","无异味，气味等级 ≤2级"]}},
@@ -13400,7 +13401,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="56a4c3e52392c166", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="158a7da3b3fa7c96", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
