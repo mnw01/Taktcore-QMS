@@ -429,6 +429,20 @@ body:not([data-google="1"]) .gwrap{display:none}
   .box{margin-block:auto}
 }
 
+/* 大屏（27 寸 1920×1080 这类，用户 2026-12-08「27寸的屏幕登陆页感觉没有16寸的那么协调」）：
+   原来产品图封顶 540×440、表单 380 宽，屏幕一大全缩在左上角和中间，四周大片空白。
+   字号不动（用户定过「字号不能放大，只能拉宽」），只放开图、拉宽表单、按屏宽加边距：
+   左栏放到一半宽，产品图按剩下的地方撑满（最宽 860）；表单 440 宽，离中线的距离跟着屏宽走。
+   1600 以下（16 寸笔记本那一档）一点不变。 */
+@media (min-width:1600px) and (min-height:560px){
+  .shell{grid-template-columns:50% 1fr}
+  .brand{padding-left:clamp(52px,4.2vw,108px);padding-right:clamp(52px,4.2vw,108px)}
+  .b-art{max-width:860px}
+  .b-art svg{max-height:none}
+  .main{padding-left:clamp(112px,9vw,240px)}
+  .box{width:min(440px,100%)}
+}
+
 /* 平板 / 手机：不分栏，品牌区收成表单上方一行 */
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
