@@ -422,8 +422,12 @@ body:not([data-google="1"]) .gwrap{display:none}
   .b-mid{margin-top:0}
   .b-eyebrow{margin-bottom:clamp(10px,2vh,22px)}
   .b-claim{font-size:clamp(28px,4.8vh,44px);margin-bottom:clamp(10px,2vh,22px)}
-  .b-art{flex:1 1 0;min-height:0;margin:0;display:flex}
-  .b-art svg{width:100%;height:100%;max-height:440px}
+  /* 左右各占一半、床垫在左栏里左右留得一样宽（用户 2026-12-08「就不能一直保持床垫左边像右边一样宽？中线向右移一点」）：
+     原来笔记本上左栏 44%、图封顶 540 宽贴左边，右侧空得比左侧多；大屏上图封顶 860 后也偏左。
+     现在图框占满左栏（扣掉左右边距），床垫按可用高度缩放、在框里居中；框到 860 宽封顶后整个框居中。 */
+  .shell{grid-template-columns:50% 1fr}
+  .b-art{flex:1 1 0;min-height:0;margin:0;display:flex;width:100%;max-width:860px;align-self:center}
+  .b-art svg{width:100%;height:100%}
   /* 居中用 margin:auto 而不用 justify-content:center —— 表单比一屏高时上面不会被裁到滚不上去 */
   .main{overflow-y:auto;justify-content:flex-start}
   .box{margin-block:auto}
@@ -432,15 +436,17 @@ body:not([data-google="1"]) .gwrap{display:none}
 /* 大屏（27 寸 1920×1080 这类，用户 2026-12-08「27寸的屏幕登陆页感觉没有16寸的那么协调」）：
    原来产品图封顶 540×440、表单 380 宽，屏幕一大全缩在左上角和中间，四周大片空白。
    字号不动（用户定过「字号不能放大，只能拉宽」），只放开图、拉宽表单、按屏宽加边距：
-   左栏放到一半宽，产品图按剩下的地方撑满（最宽 860）；表单 440 宽，离中线的距离跟着屏宽走。
-   1600 以下（16 寸笔记本那一档）一点不变。 */
+   表单 440 宽，离中线的距离跟着屏宽走；左边距放宽。
+   不在 1600 一下跳过去（用户 2026-12-08 同意改成平滑过渡）：1600 宽时每一项都正好等于笔记本那一档的值，
+   往上按屏宽直线变大，到 1920 宽时到达大屏的值，再往上照大屏的算法。下面每个式子在 1600 / 1920 两头都对得上
+   （左栏一半宽、产品图怎么放，现在所有电脑屏幕都一样，写在上面那段里）：
+     左边距 52 → 4.2vw（80.6） ：8.95vw - 91.2px
+     表单左距 6vw（96）→ 9vw   ：24vw - 288px
+     表单宽 380 → 440          ：18.75vw + 80px */
 @media (min-width:1600px) and (min-height:560px){
-  .shell{grid-template-columns:50% 1fr}
-  .brand{padding-left:clamp(52px,4.2vw,108px);padding-right:clamp(52px,4.2vw,108px)}
-  .b-art{max-width:860px}
-  .b-art svg{max-height:none}
-  .main{padding-left:clamp(112px,9vw,240px)}
-  .box{width:min(440px,100%)}
+  .brand{padding-left:min(calc(8.95vw - 91.2px),4.2vw,108px);padding-right:min(calc(8.95vw - 91.2px),4.2vw,108px)}
+  .main{padding-left:min(calc(24vw - 288px),9vw,240px)}
+  .box{width:min(clamp(380px,calc(18.75vw + 80px),440px),100%)}
 }
 
 /* 平板 / 手机：不分栏，品牌区收成表单上方一行 */
@@ -476,7 +482,7 @@ body:not([data-google="1"]) .gwrap{display:none}
       <p class="b-lede">Inspection, testing and compliance records for every stage of production — from incoming materials to the loaded container.</p>
     </div>
     <figure class="b-art" aria-hidden="true">
-      <svg viewBox="0 0 852.0 671.2" preserveAspectRatio="xMinYMid meet"><image class="ly" data-src="/login-art/l7.webp?v=b56cb0c879" x="0.0" y="360.2" width="852" height="311" style="--d:0px"/><image class="ly" data-src="/login-art/l6.webp?v=b56cb0c879" x="1.1" y="265.6" width="844" height="259" style="--d:8.7px"/><image class="ly" data-src="/login-art/l5.webp?v=b56cb0c879" x="1.1" y="196.6" width="844" height="205" style="--d:44.1px"/><image class="ly" data-src="/login-art/l4.webp?v=b56cb0c879" x="0.6" y="147.3" width="846" height="163" style="--d:74.2px"/><image class="ly" data-src="/login-art/l3.webp?v=b56cb0c879" x="0.6" y="99.7" width="846" height="146" style="--d:107.9px"/><image class="ly" data-src="/login-art/l2.webp?v=b56cb0c879" x="1.1" y="59.1" width="845" height="123" style="--d:141.5px"/><image class="ly" data-src="/login-art/l1.webp?v=b56cb0c879" x="1.7" y="0.0" width="849" height="127" style="--d:169.9px"/></svg>
+      <svg viewBox="0 0 852.0 671.2" preserveAspectRatio="xMidYMid meet"><image class="ly" data-src="/login-art/l7.webp?v=b56cb0c879" x="0.0" y="360.2" width="852" height="311" style="--d:0px"/><image class="ly" data-src="/login-art/l6.webp?v=b56cb0c879" x="1.1" y="265.6" width="844" height="259" style="--d:8.7px"/><image class="ly" data-src="/login-art/l5.webp?v=b56cb0c879" x="1.1" y="196.6" width="844" height="205" style="--d:44.1px"/><image class="ly" data-src="/login-art/l4.webp?v=b56cb0c879" x="0.6" y="147.3" width="846" height="163" style="--d:74.2px"/><image class="ly" data-src="/login-art/l3.webp?v=b56cb0c879" x="0.6" y="99.7" width="846" height="146" style="--d:107.9px"/><image class="ly" data-src="/login-art/l2.webp?v=b56cb0c879" x="1.1" y="59.1" width="845" height="123" style="--d:141.5px"/><image class="ly" data-src="/login-art/l1.webp?v=b56cb0c879" x="1.7" y="0.0" width="849" height="127" style="--d:169.9px"/></svg>
     </figure>
     <div class="b-bot">
       <p>© 2026 PT. Prestova Home Living Indonesia</p>
