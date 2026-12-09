@@ -204,7 +204,7 @@ input,textarea,button,select{font:inherit;color:inherit}
   background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
   box-shadow:var(--sh-1);padding:14px 16px 13px;
 }
-.hhcard .hh-grid{display:grid;grid-template-columns:20px repeat(var(--wk),minmax(0,1fr));gap:3px;align-items:center}
+.hhcard .hh-grid{display:grid;grid-template-columns:20px repeat(var(--wk),minmax(0,22px));gap:3px;align-items:center}
 .hhcard .hh-grid .m{font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:visible;line-height:1.2;padding-bottom:1px}
 .hhcard .hh-grid .w{font-size:10px;color:var(--ink-3);line-height:1}
 .hhcard .hh-grid i{display:block;aspect-ratio:1;border-radius:3px;background:var(--sunk)}
@@ -2639,7 +2639,7 @@ table.frec-table tbody tr.draft .lockdot,
 }
 @media screen{
   #home .hhcard{
-    display:grid;grid-template-columns:minmax(0,1fr) 250px;
+    display:grid;grid-template-columns:minmax(0,max-content) 250px;justify-content:space-between;
     grid-template-areas:"g m" "f m";column-gap:24px;row-gap:8px;align-items:start;
     padding:16px 18px 14px;transition:transform .12s,box-shadow .12s;
   }
@@ -11261,10 +11261,12 @@ function renderCards(rows){
   });
 }
 const HEAT_PITCH=17, HEAT_MIN_WEEKS=13, HEAT_MAX_WEEKS=52;
+const HEAT_CELL_MAX=22, HEAT_GAP=3, HEAT_WIDE_MAX_WEEKS=156;
 function heatWeeks(host){
   const narrow=matchMedia("(max-width:760px)").matches;
   const gridW=(host.clientWidth||600) - 36 - (narrow?0:296) - 20;
-  return Math.max(HEAT_MIN_WEEKS, Math.min(HEAT_MAX_WEEKS, Math.floor(gridW/HEAT_PITCH)));
+  const base=Math.max(HEAT_MIN_WEEKS, Math.min(HEAT_MAX_WEEKS, Math.floor(gridW/HEAT_PITCH)));
+  return Math.max(base, Math.min(HEAT_WIDE_MAX_WEEKS, Math.floor(gridW/(HEAT_CELL_MAX+HEAT_GAP))));
 }
 let HEAT_SEL=null;
 let HEAT_LAST_ROWS=null;
@@ -11428,6 +11430,7 @@ async function renderHeat(rows, opt){
     for(let r=0;r<7;r++){ const d=new Date(mon); d.setDate(mon.getDate()+r);
       if(d.getDate()===1){ colLab[c]={t:monName(d.getMonth()), ym:ymOf(d)}; break; } }
   }
+  if(HEAT_WEEKS>53) colLab.forEach(x=>{ if(x && x.ym.endsWith("-1")) x.t = ID ? x.t+" "+x.ym.split("-")[0] : x.ym.split("-")[0]+"年"+x.t; });
   if(!colLab[0]){
     const next=colLab.findIndex(x=>x);
     if(next<0 || next>=3) colLab[0]={t:monName(start.getMonth()), ym:ymOf(start)};
@@ -13401,7 +13404,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="158a7da3b3fa7c96", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="f2b08b41dea90b36", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

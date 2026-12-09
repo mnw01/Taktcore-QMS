@@ -233,7 +233,10 @@ input,textarea,button,select{font:inherit;color:inherit}
 }
 /* 一张网格装完：第 1 行是月份，第 1 列是星期，其余每格一天、每列一周（周一在上）。
    格子用 1fr + aspect-ratio 跟着栏宽缩放，所以桌面两栏、手机单栏用同一套。 */
-.hhcard .hh-grid{display:grid;grid-template-columns:20px repeat(var(--wk),minmax(0,1fr));gap:3px;align-items:center}
+/* 格子最大 22px（用户 2026-12-09「为什么越缩小这个不合格热力图越来越大或者不变呢？其他的都会缩啊」）：
+   原来每列是 1fr，周数到 52 封顶以后，再宽的地方全分给格子 —— 浏览器缩小（网页变宽）时格子反而变大。
+   27 寸 1920 宽、缩放 100% 时格子 21px 左右，不受这条影响。 */
+.hhcard .hh-grid{display:grid;grid-template-columns:20px repeat(var(--wk),minmax(0,22px));gap:3px;align-items:center}
 .hhcard .hh-grid .m{font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:visible;line-height:1.2;padding-bottom:1px}
 .hhcard .hh-grid .w{font-size:10px;color:var(--ink-3);line-height:1}
 .hhcard .hh-grid i{display:block;aspect-ratio:1;border-radius:3px;background:var(--sunk)}
@@ -3798,7 +3801,9 @@ table.frec-table tbody tr.draft .lockdot,
    不如原来好看，已撤回 —— 首页其余部分维持改版前的样子。 */
 @media screen{
   #home .hhcard{
-    display:grid;grid-template-columns:minmax(0,1fr) 250px;
+    /* 热力图这栏按格子的最大宽度封顶（max-content），再宽的地方空在热力图和板块分布中间，
+       板块分布照旧贴右边 */
+    display:grid;grid-template-columns:minmax(0,max-content) 250px;justify-content:space-between;
     grid-template-areas:"g m" "f m";column-gap:24px;row-gap:8px;align-items:start;
     padding:16px 18px 14px;transition:transform .12s,box-shadow .12s;
   }
@@ -14437,14 +14442,19 @@ function renderCards(rows){
      那部分；管理员 / 观察者拉全量，看到的是全厂。 */
 /* 显示多少周：按卡片宽度算，让每格的间距稳定在 ~17px（格子 ~14px）。
    日历是整行的，电脑上宽到能放满一年（52 周），越窄周数越少，最少一个季度。
-   写死周数的话，整行宽度下格子会被撑到 30 多 px，手机上又挤成 5px。 */
+   写死周数的话，整行宽度下格子会被撑到 30 多 px，手机上又挤成 5px。
+   放满一年以后还更宽（浏览器缩小、超宽屏）：格子封顶 22px（见 .hh-grid），不再变大，
+   改成往前多显示几周把卡片铺满（用户 2026-12-09 选的，原来格子会越缩越大），最多三年。
+   27 寸 1920 宽、缩放 100% 时算出来不到 52 周，照旧是一年。 */
 const HEAT_PITCH=17, HEAT_MIN_WEEKS=13, HEAT_MAX_WEEKS=52;
+const HEAT_CELL_MAX=22, HEAT_GAP=3, HEAT_WIDE_MAX_WEEKS=156;
 function heatWeeks(host){
   const narrow=matchMedia("(max-width:760px)").matches;
   /* 卡片左右内边距 36；宽屏时右边还有板块分布那一栏（250 + 间距 24 + 内衬 22）；
      网格自己还有 20px 的星期列 */
   const gridW=(host.clientWidth||600) - 36 - (narrow?0:296) - 20;
-  return Math.max(HEAT_MIN_WEEKS, Math.min(HEAT_MAX_WEEKS, Math.floor(gridW/HEAT_PITCH)));
+  const base=Math.max(HEAT_MIN_WEEKS, Math.min(HEAT_MAX_WEEKS, Math.floor(gridW/HEAT_PITCH)));
+  return Math.max(base, Math.min(HEAT_WIDE_MAX_WEEKS, Math.floor(gridW/(HEAT_CELL_MAX+HEAT_GAP))));
 }
 /* 选中的月份 "YYYY-M"（月从 1 起）或某一天 "YYYY-M-D"；null = 当月。
    点月份标签选整月，点格子选那一天（用户 2026-10-04 要的：原来点格子也是选整月）。
@@ -14659,6 +14669,8 @@ async function renderHeat(rows, opt){
     for(let r=0;r<7;r++){ const d=new Date(mon); d.setDate(mon.getDate()+r);
       if(d.getDate()===1){ colLab[c]={t:monName(d.getMonth()), ym:ymOf(d)}; break; } }
   }
+  /* 超过一年时同一个月份会出现两次，1 月的标签带上年份，分得清是哪一年 */
+  if(HEAT_WEEKS>53) colLab.forEach(x=>{ if(x && x.ym.endsWith("-1")) x.t = ID ? x.t+" "+x.ym.split("-")[0] : x.ym.split("-")[0]+"年"+x.t; });
   if(!colLab[0]){
     const next=colLab.findIndex(x=>x);
     if(next<0 || next>=3) colLab[0]={t:monName(start.getMonth()), ym:ymOf(start)};
