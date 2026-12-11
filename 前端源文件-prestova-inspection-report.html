@@ -5204,7 +5204,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
     <!-- 结论 / 反馈（用户 2026-12-11：判定前面加一行）：一格自由文字，存 IR.iqc.fb；
-         填了就印进来料检验报告「结论」段、批次判定上面一行，没填不印（跟装柜「意见、反馈」同一规矩）。
+         填了就印进来料检验报告「结论」段、批次判定（和改判理由）下面一行，没填不印（跟装柜「意见、反馈」同一规矩）。
          名字跟实验室那格一样（实验室是把原来的「备注 / 说明」改名，没另加） -->
     <div class="iqfb">
       <label class="iqfield"><span>结论 / 反馈</span><input id="iq-fb"></label>
@@ -5998,14 +5998,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="lfield"><span>检验日期</span><input id="lr-idate" placeholder="YYYY/MM/DD"></label>
       <label class="lfield"><span>检验环境 温度 ℃</span><input id="lr-temp" inputmode="decimal" placeholder="26"></label>
       <label class="lfield"><span>检验环境 相对湿度 %RH</span><input id="lr-rh" inputmode="decimal" placeholder="60"></label>
-      <!-- 结论 / 反馈（用户 2026-12-11）：原来叫「备注 / 说明」、排在综合判定后面；改名并挪到判定前面。
-           数据还是 rpt.remark，老记录里写过的照样显示、照样打印 -->
+      <!-- 结论 / 反馈（用户 2026-12-11）：原来叫「备注 / 说明」，改名。数据还是 rpt.remark，老记录写过的照样显示、照样打印。
+           这里原来还有一格「综合判定」下拉，用户 2026-12-11 去掉：上面物性测试已经有批次判定，再填一遍是两个来源 ——
+           线上 24 批人工改判成合格、这格还停在「不合格」。打印件的综合判定改为直接取批次判定（labVerdict）。 -->
       <label class="lfield" style="grid-column:1/-1"><span>结论 / 反馈</span>
         <input id="lr-remark" placeholder="海绵气孔过大，孔径不均匀。"></label>
-      <label class="lfield"><span>综合判定</span>
-        <select id="lr-overall">
-          <option value="合格">合格</option><option value="有条件通过">有条件通过</option><option value="不合格">不合格</option>
-        </select></label>
     </div>
   </section>
 
@@ -8589,10 +8586,11 @@ function iqcBuildSheet(){
     '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
       '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
-      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
+      /* 结论 / 反馈印在判定（和改判理由）后面（用户 2026-12-11）；录入页仍在判定上面 */
+      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
     '</tbody></table>'+
     '<table class="iqsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td><td>审核：____________</td>'+
@@ -21202,7 +21200,6 @@ $("#histpick").addEventListener("change",async e=>{
 function labReportDefaults(){
   const p=LR.lab.rpt||{};
   const s=labStdOf(LR.lab.model);
-  const auto=labVerdict(LR);
   return {
     no:      p.no      || (LR.lab.ymd||ymdToday())+(LR.lab.seq||"01"),
     kind:    p.kind    || "样品",
@@ -21223,14 +21220,13 @@ function labReportDefaults(){
     idate:   p.idate   || slashDate(LR.fields.testDate),
     temp:    p.temp    || "",
     rh:      p.rh      || "",
-    overall: p.overall || (auto==="不合格"?"不合格":"合格"),
     remark:  p.remark  || ""
   };
 }
 const LRPT_FIELDS=[["lr-no","no"],["lr-kind","kind"],["lr-sup","sup"],["lr-mat","mat"],
   ["lr-no2","matNo"],["lr-spec","spec"],["lr-qty","qty"],["lr-sdate","sdate"],
   ["lr-basis","basis"],["lr-idate","idate"],["lr-temp","temp"],["lr-rh","rh"],
-  ["lr-overall","overall"],["lr-remark","remark"]];
+  ["lr-remark","remark"]];
 /* 检验报告信息常态显示（用户 2026-11-20 去掉了「出检验报告」按钮和 ✕），所以每次画这一批
    都要把它填上 —— labPaintAll 里调。**只显示默认值，不写回 LR.lab.rpt**：原来是点「出检验
    报告」那一刻才把默认值落进记录，现在每画一次都落的话，一条只是打开看看的批次也会被写成
@@ -21338,15 +21334,16 @@ function labBuildSheet(){
     '</tbody></table>'+
     '<p class="lbnote">注：检验项目依物料类别选做——海绵类物理性能引用 57～71 系列实验室作业指导书，'+
       '外送第三方项目（如 16 CFR 1632 / 1633 床垫阻燃）另附第三方报告。</p>'+
-    /* 表3 / 表4 —— 模板里是两张独立的表。用户 2026-12-11：原「备注 / 说明」改名「结论 / 反馈」，
-       挪到综合判定前面（录入页同样排在判定前面） */
-    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
-      esc(d.remark)+'</td></tr></tbody></table>'+
+    /* 表3 / 表4 —— 模板里是两张独立的表：综合判定在前，结论 / 反馈（原「备注 / 说明」）在后（用户 2026-12-11）。
+       综合判定直接勾批次判定（含人工改判），不再读报告信息里另填的那格（已去掉）；「有条件通过」照模板印着，不勾。
+       还没判出来（待填）就三个都不勾。 */
     '<table class="lb">'+W(19.2,80.8)+'<tbody><tr><td class="k">综合判定</td><td>'+
       ["合格","有条件通过","不合格"].map(k=>'<span class="ck"><span class="cbx">'+
-        (d.overall===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
+        (labVerdict(LR)===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
         '</span>').join("　　")+
       '</td></tr></tbody></table>'+
+    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
+      esc(d.remark)+'</td></tr></tbody></table>'+
     /* 表5 —— 单行下划线签名，模板列宽 55.9 / 55.9 / 62.8 mm */
     '<table class="lbsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td>'+

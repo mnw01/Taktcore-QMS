@@ -4458,10 +4458,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="lfield"><span>检验环境 相对湿度 %RH</span><input id="lr-rh" inputmode="decimal" placeholder="60"></label>
       <label class="lfield" style="grid-column:1/-1"><span>结论 / 反馈</span>
         <input id="lr-remark" placeholder="海绵气孔过大，孔径不均匀。"></label>
-      <label class="lfield"><span>综合判定</span>
-        <select id="lr-overall">
-          <option value="合格">合格</option><option value="有条件通过">有条件通过</option><option value="不合格">不合格</option>
-        </select></label>
     </div>
   </section>
 
@@ -6440,10 +6436,10 @@ function iqcBuildSheet(){
     '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
       '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
-      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
+      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
     '</tbody></table>'+
     '<table class="iqsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td><td>审核：____________</td>'+
@@ -13412,7 +13408,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="6b8a3f8d7d3e7fb0", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="3d09a9fa5432c3b9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -16566,7 +16562,6 @@ $("#histpick").addEventListener("change",async e=>{
 function labReportDefaults(){
   const p=LR.lab.rpt||{};
   const s=labStdOf(LR.lab.model);
-  const auto=labVerdict(LR);
   return {
     no:      p.no      || (LR.lab.ymd||ymdToday())+(LR.lab.seq||"01"),
     kind:    p.kind    || "样品",
@@ -16585,14 +16580,13 @@ function labReportDefaults(){
     idate:   p.idate   || slashDate(LR.fields.testDate),
     temp:    p.temp    || "",
     rh:      p.rh      || "",
-    overall: p.overall || (auto==="不合格"?"不合格":"合格"),
     remark:  p.remark  || ""
   };
 }
 const LRPT_FIELDS=[["lr-no","no"],["lr-kind","kind"],["lr-sup","sup"],["lr-mat","mat"],
   ["lr-no2","matNo"],["lr-spec","spec"],["lr-qty","qty"],["lr-sdate","sdate"],
   ["lr-basis","basis"],["lr-idate","idate"],["lr-temp","temp"],["lr-rh","rh"],
-  ["lr-overall","overall"],["lr-remark","remark"]];
+  ["lr-remark","remark"]];
 function labPaintRpt(){
   if(!LR) return;
   const d=labReportDefaults();
@@ -16688,13 +16682,13 @@ function labBuildSheet(){
     '</tbody></table>'+
     '<p class="lbnote">注：检验项目依物料类别选做——海绵类物理性能引用 57～71 系列实验室作业指导书，'+
       '外送第三方项目（如 16 CFR 1632 / 1633 床垫阻燃）另附第三方报告。</p>'+
-    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
-      esc(d.remark)+'</td></tr></tbody></table>'+
     '<table class="lb">'+W(19.2,80.8)+'<tbody><tr><td class="k">综合判定</td><td>'+
       ["合格","有条件通过","不合格"].map(k=>'<span class="ck"><span class="cbx">'+
-        (d.overall===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
+        (labVerdict(LR)===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
         '</span>').join("　　")+
       '</td></tr></tbody></table>'+
+    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
+      esc(d.remark)+'</td></tr></tbody></table>'+
     '<table class="lbsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td>'+
       '<td>审核：____________</td>'+
