@@ -3755,6 +3755,12 @@ table.frec-table tbody tr.draft .lockdot,
 #struct .stjobacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #struct .stjobacts .recbtn{height:32px}
 #struct .stjobacts .stdel{color:var(--no)}
+/* 重画框上方：这个任务以前提过的修改要求（重画时一并沿用，这次只写新的） */
+#struct .stredohist{margin:0 0 8px;padding:8px 10px;border:1px solid var(--card-line);border-radius:var(--r-ctl);
+  background:var(--sunk);font-size:12.5px;color:var(--ink-2);line-height:1.5}
+#struct .stredohist b{display:block;font-weight:600;color:var(--ink);margin-bottom:2px}
+#struct .stredohist ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px}
+#struct .stredohist p{margin:4px 0 0;color:var(--ink-3)}
 #struct .stredo textarea{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--field-line);
   border-radius:var(--r-ctl);background:var(--field);color:var(--ink);resize:vertical;margin-bottom:8px}
 /* 重画附图（用户 2026-11-23：光写字说不清）：重画框里待传的、任务信息里已附的，同一种小图 */
@@ -6211,6 +6217,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <button type="button" class="recbtn stdel" id="st-jobdel">删除任务</button>
       </div>
       <div class="stredo" id="st-redobox" hidden>
+        <div class="stredohist" id="st-redohist" hidden></div>
         <textarea id="st-redonote" rows="2" placeholder="请说明修改内容，如：内套应为双层 220g；刺绣位于床头大侧"></textarea>
         <div class="stredopics" id="st-redopics" hidden></div>
         <div class="stjobacts"><button type="button" class="recbtn" id="st-redocancel">取消</button><button type="button" class="recnew" id="st-redogo">重画</button></div>
@@ -13641,6 +13648,9 @@ function stFileName(){
      by / at  谁、什么时候提交的；model / short / confirm / error / mins 由画图服务填
      redoNote 管理员要求重画时写的说明；force 重画时跳过「已经出过」那道判断
      redoImgs 重画时附的图的槽位（redo1..redo4，用户 2026-11-23 加的）；画图服务等这些图传上来才开画
+     redoHist 这个任务以前几轮重画的要求 [{at:那一轮的 requeuedAt, note, pics:附图张数}]（用户 2026-12-11：
+              「重画能不能保留上下文」）。点重画时把上一轮的 redoNote 挪进来；画图服务每次重画都把历次要求
+              一起交给 Claude，并在上一版图上改（见 tools/struct-agent/agent.mjs 的 redoLines）
      srcFrom  一个 xlsx 勾了几张表时，工艺单只传一份，挂在第一条任务上，其余指过去
    工艺单在 "src" 槽位，出的图在 st_<语言>_<img|pdf>（跟结构图记录同名，查看页直接复用）。
    画图服务的心跳是一条 type "structagent"、id "struct-agent" 的记录（2 分钟一次）。
@@ -14138,7 +14148,22 @@ async function stRedoAdd(files){
   }
   stRedoPicsPaint();
 }
-$("#st-redo").addEventListener("click",()=>{ $("#st-redobox").hidden=false; $("#st-redonote").value=""; stRedoPicsClear(); $("#st-redonote").focus(); });
+/* 这个任务以前几轮重画的要求：redoHist（更早的）+ 当前这条的 redoNote / redoImgs（上一轮） */
+function stRedoRounds(j){
+  const r=(Array.isArray(j.redoHist) ? j.redoHist : []).slice();
+  if(j.redoNote || (j.redoImgs||[]).length) r.push({ at:j.requeuedAt||0, note:j.redoNote||"", pics:(j.redoImgs||[]).length });
+  return r;
+}
+function stPaintRedoHist(){
+  const box=$("#st-redohist"), r=ST ? stRedoRounds(stJobOf(ST)) : [];
+  box.hidden=!r.length;
+  if(!r.length){ box.innerHTML=""; return; }
+  const pics=n=> LANG==="id" ? n+" gambar" : n+" 张附图";
+  box.innerHTML="<b>"+esc(tr("此前的修改要求"))+"</b><ol>"+
+    r.map(x=>"<li>"+esc(String(x.note||"").trim() || tr("（未填写说明）"))+(x.pics ? "（"+esc(pics(x.pics))+"）" : "")+"</li>").join("")+
+    "</ol><p>"+esc(tr("重画时以上要求一并沿用，并在上一版图上修改；此处只需填写新的修改内容。"))+"</p>";
+}
+$("#st-redo").addEventListener("click",()=>{ $("#st-redobox").hidden=false; $("#st-redonote").value=""; stRedoPicsClear(); stPaintRedoHist(); $("#st-redonote").focus(); });
 $("#st-redocancel").addEventListener("click",()=>{ $("#st-redobox").hidden=true; stRedoPicsClear(); });
 $("#st-redonote").addEventListener("paste",e=>{
   const files=[...((e.clipboardData||{}).items||[])].filter(it=>it.kind==="file").map(it=>it.getAsFile()).filter(Boolean);
@@ -14161,7 +14186,9 @@ $("#st-redogo").addEventListener("click",async()=>{
   const slots=ST_REDO_PICS.map((p,i)=>"redo"+(i+1));
   ST_REDO_PICS.forEach((p,i)=>{ cur.photos[slots[i]]=p.blob; cur.photoOps[slots[i]]="put"; });
   old.filter(s=>!slots.includes(s)).forEach(s=>{ delete cur.photos[s]; cur.photoOps[s]="del"; delete cur.serverPhotos[s]; });
-  cur.structjob=Object.assign({}, stJobOf(cur), { status:"queued", redoNote:note, redoImgs:slots, force:true, error:"", confirm:[], requeuedAt:Date.now() });
+  /* 上一轮的要求挪进 redoHist，画图服务把历次要求一起交给 Claude（最多留 20 轮） */
+  const redoHist=stRedoRounds(stJobOf(cur)).slice(-20);
+  cur.structjob=Object.assign({}, stJobOf(cur), { status:"queued", redoNote:note, redoImgs:slots, redoHist, force:true, error:"", confirm:[], requeuedAt:Date.now() });
   cur.updatedAt=Date.now();
   await dbPut(cur); ST=cur;
   stRedoPicsClear();
@@ -19847,6 +19874,9 @@ const I18N_ID={
   "请填写修改说明或粘贴截图": "Tulis apa yang perlu diubah, atau tempel tangkapan layar",
   "最多可附 4 张图": "Maksimal 4 gambar",
   "重画附图": "Gambar lampiran",
+  "此前的修改要求": "Permintaan revisi sebelumnya",
+  "（未填写说明）": "(tanpa keterangan)",
+  "重画时以上要求一并沿用，并在上一版图上修改；此处只需填写新的修改内容。": "Saat digambar ulang, semua permintaan di atas tetap berlaku dan revisi dilakukan pada versi sebelumnya; cukup isi perubahan yang baru di sini.",
   "已重新排队": "Sudah masuk antrean lagi",
   "批准生成": "Setujui & Buat",
   "已批准，进入排队": "Disetujui, masuk antrean",
