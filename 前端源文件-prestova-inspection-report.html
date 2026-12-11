@@ -5204,7 +5204,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
     <!-- 结论 / 反馈（用户 2026-12-11：判定前面加一行）：一格自由文字，存 IR.iqc.fb；
-         填了就印进来料检验报告「结论」段、批次判定上面一行，没填不印（跟装柜「意见、反馈」同一规矩）。
+         填了就印进来料检验报告「结论」段、批次判定（和改判理由）下面一行，没填不印（跟装柜「意见、反馈」同一规矩）。
          名字跟实验室那格一样（实验室是把原来的「备注 / 说明」改名，没另加） -->
     <div class="iqfb">
       <label class="iqfield"><span>结论 / 反馈</span><input id="iq-fb"></label>
@@ -8589,10 +8589,11 @@ function iqcBuildSheet(){
     '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
       '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
-      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
+      /* 结论 / 反馈印在判定（和改判理由）后面（用户 2026-12-11）；录入页仍在判定上面 */
+      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
     '</tbody></table>'+
     '<table class="iqsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td><td>审核：____________</td>'+
@@ -21338,15 +21339,15 @@ function labBuildSheet(){
     '</tbody></table>'+
     '<p class="lbnote">注：检验项目依物料类别选做——海绵类物理性能引用 57～71 系列实验室作业指导书，'+
       '外送第三方项目（如 16 CFR 1632 / 1633 床垫阻燃）另附第三方报告。</p>'+
-    /* 表3 / 表4 —— 模板里是两张独立的表。用户 2026-12-11：原「备注 / 说明」改名「结论 / 反馈」，
-       挪到综合判定前面（录入页同样排在判定前面） */
-    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
-      esc(d.remark)+'</td></tr></tbody></table>'+
+    /* 表3 / 表4 —— 模板里是两张独立的表。用户 2026-12-11：原「备注 / 说明」改名「结论 / 反馈」；
+       打印件上排在综合判定后面（录入页排在判定前面） */
     '<table class="lb">'+W(19.2,80.8)+'<tbody><tr><td class="k">综合判定</td><td>'+
       ["合格","有条件通过","不合格"].map(k=>'<span class="ck"><span class="cbx">'+
         (d.overall===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
         '</span>').join("　　")+
       '</td></tr></tbody></table>'+
+    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
+      esc(d.remark)+'</td></tr></tbody></table>'+
     /* 表5 —— 单行下划线签名，模板列宽 55.9 / 55.9 / 62.8 mm */
     '<table class="lbsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td>'+
