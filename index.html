@@ -4458,6 +4458,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="lfield"><span>检验环境 相对湿度 %RH</span><input id="lr-rh" inputmode="decimal" placeholder="60"></label>
       <label class="lfield" style="grid-column:1/-1"><span>结论 / 反馈</span>
         <input id="lr-remark" placeholder="海绵气孔过大，孔径不均匀。"></label>
+      <label class="lfield"><span>综合判定</span>
+        <select id="lr-overall">
+          <option value="合格">合格</option><option value="有条件通过">有条件通过</option><option value="不合格">不合格</option>
+        </select></label>
     </div>
   </section>
 
@@ -13408,7 +13412,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="3d09a9fa5432c3b9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="628ee7e434db5479", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -16562,6 +16566,7 @@ $("#histpick").addEventListener("change",async e=>{
 function labReportDefaults(){
   const p=LR.lab.rpt||{};
   const s=labStdOf(LR.lab.model);
+  const auto=labVerdict(LR);
   return {
     no:      p.no      || (LR.lab.ymd||ymdToday())+(LR.lab.seq||"01"),
     kind:    p.kind    || "样品",
@@ -16580,13 +16585,14 @@ function labReportDefaults(){
     idate:   p.idate   || slashDate(LR.fields.testDate),
     temp:    p.temp    || "",
     rh:      p.rh      || "",
+    overall: p.overall || (auto==="不合格"?"不合格":"合格"),
     remark:  p.remark  || ""
   };
 }
 const LRPT_FIELDS=[["lr-no","no"],["lr-kind","kind"],["lr-sup","sup"],["lr-mat","mat"],
   ["lr-no2","matNo"],["lr-spec","spec"],["lr-qty","qty"],["lr-sdate","sdate"],
   ["lr-basis","basis"],["lr-idate","idate"],["lr-temp","temp"],["lr-rh","rh"],
-  ["lr-remark","remark"]];
+  ["lr-overall","overall"],["lr-remark","remark"]];
 function labPaintRpt(){
   if(!LR) return;
   const d=labReportDefaults();
@@ -16684,7 +16690,7 @@ function labBuildSheet(){
       '外送第三方项目（如 16 CFR 1632 / 1633 床垫阻燃）另附第三方报告。</p>'+
     '<table class="lb">'+W(19.2,80.8)+'<tbody><tr><td class="k">综合判定</td><td>'+
       ["合格","有条件通过","不合格"].map(k=>'<span class="ck"><span class="cbx">'+
-        (labVerdict(LR)===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
+        (d.overall===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
         '</span>').join("　　")+
       '</td></tr></tbody></table>'+
     '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
