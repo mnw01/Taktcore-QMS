@@ -1976,6 +1976,8 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqsum .why{flex:1 1 220px;min-width:0}
 /* 打印按钮靠右；外观走「界面视觉系统」里五个打印按钮那条统一规则 */
 #iqc .iqprt{margin-left:auto}
+/* 结论 / 反馈（用户 2026-12-11）：检验照片和批次判定之间单独一行，跟装柜「意见、反馈」一个意思 */
+#iqc .iqfb{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 
 /* ── 来料检验报告：A4 打印（用户 2026-11-20）────────────────────────────
    页眉跟装柜 / 实验室同一套（logo + 公司名地址 + 右侧竖条 + 棕线），白纸黑字写死，
@@ -5201,6 +5203,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         </div>
       </div>
     </div>
+    <!-- 结论 / 反馈（用户 2026-12-11：判定前面加一行）：一格自由文字，存 IR.iqc.fb；
+         填了就印进来料检验报告「结论」段、批次判定上面一行，没填不印（跟装柜「意见、反馈」同一规矩）。
+         名字跟实验室那格一样（实验室是把原来的「备注 / 说明」改名，没另加） -->
+    <div class="iqfb">
+      <label class="iqfield"><span>结论 / 反馈</span><input id="iq-fb"></label>
+    </div>
     <div class="iqsum">
       <span>批次判定</span>
       <span class="iqbadge na" id="iqverdict">—</span>
@@ -5990,12 +5998,14 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="lfield"><span>检验日期</span><input id="lr-idate" placeholder="YYYY/MM/DD"></label>
       <label class="lfield"><span>检验环境 温度 ℃</span><input id="lr-temp" inputmode="decimal" placeholder="26"></label>
       <label class="lfield"><span>检验环境 相对湿度 %RH</span><input id="lr-rh" inputmode="decimal" placeholder="60"></label>
+      <!-- 结论 / 反馈（用户 2026-12-11）：原来叫「备注 / 说明」、排在综合判定后面；改名并挪到判定前面。
+           数据还是 rpt.remark，老记录里写过的照样显示、照样打印 -->
+      <label class="lfield" style="grid-column:1/-1"><span>结论 / 反馈</span>
+        <input id="lr-remark" placeholder="海绵气孔过大，孔径不均匀。"></label>
       <label class="lfield"><span>综合判定</span>
         <select id="lr-overall">
           <option value="合格">合格</option><option value="有条件通过">有条件通过</option><option value="不合格">不合格</option>
         </select></label>
-      <label class="lfield" style="grid-column:1/-1"><span>备注 / 说明</span>
-        <input id="lr-remark" placeholder="海绵气孔过大，孔径不均匀。"></label>
     </div>
   </section>
 
@@ -8282,7 +8292,7 @@ function iqcBlank(){
   return {
     id:uid(), type:"iqc", updatedAt:Date.now(), syncedAt:0,
     fields:{ date:today(), supplier:"", container:"", code:"", cat:"", name:"", spec:"", unit:"", qty:"", inspector:"" },
-    iqc:{ items },
+    iqc:{ items, fb:"" },
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
@@ -8579,6 +8589,7 @@ function iqcBuildSheet(){
     '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
       '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
+      (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
@@ -8748,6 +8759,7 @@ function iqcPaintHead(){
   $("#iq-qty").value=IR.fields.qty||"";
   $("#iq-inspector").value=IR.fields.inspector||"";
   $("#iq-no").value=(IR.iqc||{}).no||"";
+  $("#iq-fb").value=(IR.iqc||{}).fb||"";
   $("#iq-no").placeholder=tr("打印时自动编号");
   iqcPaintStd();
 }
@@ -8806,6 +8818,7 @@ $("#iqoverride").addEventListener("change",e=>{
   iqcPaintVerdict(); iqcSave();
 });
 $("#iqwhy").addEventListener("input",e=>{ IR.iqc.why=e.target.value; iqcSave(); });
+$("#iq-fb").addEventListener("input",e=>{ IR.iqc.fb=e.target.value; iqcSave(); });
 $("#iqprt").addEventListener("click",iqcPrint);
 function iqcPaintAll(){
   iqcPaintHead(); iqcPaintItems(); iqcRelabel(); iqBuildPhotoGrid();
@@ -12127,6 +12140,8 @@ function isBlankReport(rec){
   if(String(lf.h||"").trim()||String(lf.i||"").trim()) return false;
   /* 人工改判本身就是"人动过这条记录"，不能被空记录清理端走 */
   if(((rec.iqc||{}).override||"").trim() || ((rec.oqc||{}).override||"").trim()) return false;
+  /* 结论 / 反馈（2026-12-11）是人写的，写了就不是空记录 */
+  if(String((rec.iqc||{}).fb||"").trim()) return false;
   /* 制程检验：检查数量或任意一条不良明细，都说明这条记录真的被用过 */
   const pq=(rec.ipqc||{});
   if(String((rec.fields||{}).qty||"").trim()) return false;
@@ -19344,7 +19359,6 @@ const I18N_ID={
   "型号 SKU": "Model SKU",
   "处理": "Proses",
   "备注": "Keterangan",
-  "备注 / 说明": "Keterangan",
   "外箱标签应与纸箱及产品型号一致。": "Label karton luar harus sesuai dengan karton dan model produk.",
   "外箱标签无漏贴、错贴、贴错位。": "Label karton luar tidak ada yang terlewat, salah, atau salah posisi.",
   "套装": "Sarung Foam",
@@ -19413,6 +19427,7 @@ const I18N_ID={
   "待添加": "Segera",
   "总经理": "Direktur",
   "意见、反馈": "Saran / Masukan",
+  "结论 / 反馈": "Kesimpulan / Masukan",
   "成品": "Barang Jadi",
   "成品和外观": "Barang Jadi & Tampilan",
   "成品是否有严重的异味？": "Apakah barang jadi berbau menyengat?",
@@ -21323,14 +21338,15 @@ function labBuildSheet(){
     '</tbody></table>'+
     '<p class="lbnote">注：检验项目依物料类别选做——海绵类物理性能引用 57～71 系列实验室作业指导书，'+
       '外送第三方项目（如 16 CFR 1632 / 1633 床垫阻燃）另附第三方报告。</p>'+
-    /* 表3 / 表4 —— 模板里是两张独立的表 */
+    /* 表3 / 表4 —— 模板里是两张独立的表。用户 2026-12-11：原「备注 / 说明」改名「结论 / 反馈」，
+       挪到综合判定前面（录入页同样排在判定前面） */
+    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
+      esc(d.remark)+'</td></tr></tbody></table>'+
     '<table class="lb">'+W(19.2,80.8)+'<tbody><tr><td class="k">综合判定</td><td>'+
       ["合格","有条件通过","不合格"].map(k=>'<span class="ck"><span class="cbx">'+
         (d.overall===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
         '</span>').join("　　")+
       '</td></tr></tbody></table>'+
-    '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">备注 / 说明</td><td>'+
-      esc(d.remark)+'</td></tr></tbody></table>'+
     /* 表5 —— 单行下划线签名，模板列宽 55.9 / 55.9 / 62.8 mm */
     '<table class="lbsig">'+W(32,32,36)+'<tbody><tr>'+
       '<td>检验：____________</td>'+
