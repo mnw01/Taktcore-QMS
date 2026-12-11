@@ -1976,6 +1976,8 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqsum .why{flex:1 1 220px;min-width:0}
 /* 打印按钮靠右；外观走「界面视觉系统」里五个打印按钮那条统一规则 */
 #iqc .iqprt{margin-left:auto}
+/* 结论、反馈（用户 2026-12-11）：检验照片和批次判定之间单独一行，跟装柜「意见、反馈」一个意思 */
+#iqc .iqfb{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 
 /* ── 来料检验报告：A4 打印（用户 2026-11-20）────────────────────────────
    页眉跟装柜 / 实验室同一套（logo + 公司名地址 + 右侧竖条 + 棕线），白纸黑字写死，
@@ -2809,6 +2811,8 @@ table.frec-table tbody tr.draft .lockdot,
 #lab .lsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--rule-2);
   border-radius:4px;background:var(--paper);color:var(--ink)}
 #lab .lsum .why{flex:1 1 220px;min-width:0}
+/* 结论、反馈（用户 2026-12-11）：测试照片和批次判定之间单独一行，同来料 */
+#lab .lfb{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 /* only the surfaces need a dark patch now — every text/state colour above goes
    through the tokens re-declared on #lab. Placed after every base rule that
    also paints these selectors with var(--paper) (.lcard, .lfield/.lrow inputs,
@@ -5201,6 +5205,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         </div>
       </div>
     </div>
+    <!-- 结论、反馈（用户 2026-12-11：判定前面加一行）：一格自由文字，存 IR.iqc.fb；
+         填了就印进来料检验报告「结论」段、批次判定上面一行，没填不印（跟装柜「意见、反馈」同一规矩） -->
+    <div class="iqfb">
+      <label class="iqfield"><span>结论、反馈</span><input id="iq-fb"></label>
+    </div>
     <div class="iqsum">
       <span>批次判定</span>
       <span class="iqbadge na" id="iqverdict">—</span>
@@ -5949,6 +5958,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
 
+    <!-- 结论、反馈（用户 2026-12-11：判定前面加一行）：一格自由文字，存 LR.lab.fb；
+         实验室检验报告照他们的纸质模板排，已有「备注 / 说明」，这格只在系统里看，不印（同测试照片） -->
+    <div class="lfb">
+      <label class="lfield"><span>结论、反馈</span><input id="lfb"></label>
+    </div>
     <div class="lsum">
       <span>批次判定</span>
       <span class="lbadge na" id="lverdict">—</span>
@@ -8282,7 +8296,7 @@ function iqcBlank(){
   return {
     id:uid(), type:"iqc", updatedAt:Date.now(), syncedAt:0,
     fields:{ date:today(), supplier:"", container:"", code:"", cat:"", name:"", spec:"", unit:"", qty:"", inspector:"" },
-    iqc:{ items },
+    iqc:{ items, fb:"" },
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
@@ -8579,6 +8593,7 @@ function iqcBuildSheet(){
     '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
       '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
+      (String(q.fb||"").trim() ? '<tr><td class="k">结论、反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
@@ -8748,6 +8763,7 @@ function iqcPaintHead(){
   $("#iq-qty").value=IR.fields.qty||"";
   $("#iq-inspector").value=IR.fields.inspector||"";
   $("#iq-no").value=(IR.iqc||{}).no||"";
+  $("#iq-fb").value=(IR.iqc||{}).fb||"";
   $("#iq-no").placeholder=tr("打印时自动编号");
   iqcPaintStd();
 }
@@ -8806,6 +8822,7 @@ $("#iqoverride").addEventListener("change",e=>{
   iqcPaintVerdict(); iqcSave();
 });
 $("#iqwhy").addEventListener("input",e=>{ IR.iqc.why=e.target.value; iqcSave(); });
+$("#iq-fb").addEventListener("input",e=>{ IR.iqc.fb=e.target.value; iqcSave(); });
 $("#iqprt").addEventListener("click",iqcPrint);
 function iqcPaintAll(){
   iqcPaintHead(); iqcPaintItems(); iqcRelabel(); iqBuildPhotoGrid();
@@ -12127,6 +12144,8 @@ function isBlankReport(rec){
   if(String(lf.h||"").trim()||String(lf.i||"").trim()) return false;
   /* 人工改判本身就是"人动过这条记录"，不能被空记录清理端走 */
   if(((rec.iqc||{}).override||"").trim() || ((rec.oqc||{}).override||"").trim()) return false;
+  /* 结论、反馈（2026-12-11）是人写的，写了就不是空记录 */
+  if(String((rec.iqc||{}).fb||"").trim() || String((rec.lab||{}).fb||"").trim()) return false;
   /* 制程检验：检查数量或任意一条不良明细，都说明这条记录真的被用过 */
   const pq=(rec.ipqc||{});
   if(String((rec.fields||{}).qty||"").trim()) return false;
@@ -18543,7 +18562,7 @@ function labBlank(){
     id:uid(), type:"lab", updatedAt:Date.now(), syncedAt:0,
     fields:{ itemNo:"", po:"", testDate:today(), note:"" },
     lab:{ model:"", ymd:ymdYesterday(), seq:"01", line:"A01",
-          v, fat:{on:false,at:1,h:"",i:""}, override:"", why:"", rpt:{} },
+          v, fat:{on:false,at:1,h:"",i:""}, override:"", why:"", fb:"", rpt:{} },
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
@@ -18709,6 +18728,7 @@ function labPaintHead(){
   labFillPicks();
   $("#lbt-date").value=toDateInput(LR.fields.testDate);
   $("#lbt-note").value=LR.fields.note||"";
+  $("#lfb").value=LR.lab.fb||"";
   const f=LR.lab.fat;
   $("#lfat-on").checked=!!f.on;
   $("#lfat-at").value=String(f.at==null?1:f.at);
@@ -19413,6 +19433,7 @@ const I18N_ID={
   "待添加": "Segera",
   "总经理": "Direktur",
   "意见、反馈": "Saran / Masukan",
+  "结论、反馈": "Kesimpulan / Masukan",
   "成品": "Barang Jadi",
   "成品和外观": "Barang Jadi & Tampilan",
   "成品是否有严重的异味？": "Apakah barang jadi berbau menyengat?",
@@ -20243,6 +20264,7 @@ $("#lvoverride").addEventListener("change",e=>{
   labPaintGrid(); labSave();
 });
 $("#lwhy").addEventListener("input",e=>{ LR.lab.why=e.target.value; labSave(); });
+$("#lfb").addEventListener("input",e=>{ LR.lab.fb=e.target.value; labSave(); });
 
 
 /* ── 标准表 editor ────────────────────────────────────────────────── */

@@ -1450,6 +1450,7 @@ table.frec-table tbody tr.draft .lockdot,
   border-radius:4px;background:var(--field);color:var(--ink)}
 #iqc .iqsum .why{flex:1 1 220px;min-width:0}
 #iqc .iqprt{margin-left:auto}
+#iqc .iqfb{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 
 #iqc .iqsheet{display:none}
 @media print{
@@ -2046,6 +2047,7 @@ table.frec-table tbody tr.draft .lockdot,
 #lab .lsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--rule-2);
   border-radius:4px;background:var(--paper);color:var(--ink)}
 #lab .lsum .why{flex:1 1 220px;min-width:0}
+#lab .lfb{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) #lab .lcard{background:#30302e;border-color:#3e3d39}
   :where(:root:not([data-theme="light"])) #lab .lfield input,:where(:root:not([data-theme="light"])) #lab .lfield select,:where(:root:not([data-theme="light"])) #lab .lfield textarea,
@@ -3710,6 +3712,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         </div>
       </div>
     </div>
+    <div class="iqfb">
+      <label class="iqfield"><span>结论、反馈</span><input id="iq-fb"></label>
+    </div>
     <div class="iqsum">
       <span>批次判定</span>
       <span class="iqbadge na" id="iqverdict">—</span>
@@ -4413,6 +4418,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
 
+    <div class="lfb">
+      <label class="lfield"><span>结论、反馈</span><input id="lfb"></label>
+    </div>
     <div class="lsum">
       <span>批次判定</span>
       <span class="lbadge na" id="lverdict">—</span>
@@ -6193,7 +6201,7 @@ function iqcBlank(){
   return {
     id:uid(), type:"iqc", updatedAt:Date.now(), syncedAt:0,
     fields:{ date:today(), supplier:"", container:"", code:"", cat:"", name:"", spec:"", unit:"", qty:"", inspector:"" },
-    iqc:{ items },
+    iqc:{ items, fb:"" },
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
@@ -6436,6 +6444,7 @@ function iqcBuildSheet(){
     '</tbody></table>' : '')+
     '<table>'+W(15,85)+'<tbody>'+
       '<tr><td class="iqcat" colspan="2">'+NUM[0]+'、结 论</td></tr>'+
+      (String(q.fb||"").trim() ? '<tr><td class="k">结论、反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
       '<tr><td class="k">批次判定</td><td>'+ck(v==="accept","合格")+'　　'+ck(v==="reject","不合格")+
         (ov && ov!==auto ? '　　（人工改判，原自动判定：'+(auto==="reject"?"不合格":auto==="accept"?"合格":"—")+'）' : '')+'</td></tr>'+
       (ov && ov!==auto && q.why ? '<tr><td class="k">改判理由</td><td>'+esc(q.why)+'</td></tr>' : '')+
@@ -6580,6 +6589,7 @@ function iqcPaintHead(){
   $("#iq-qty").value=IR.fields.qty||"";
   $("#iq-inspector").value=IR.fields.inspector||"";
   $("#iq-no").value=(IR.iqc||{}).no||"";
+  $("#iq-fb").value=(IR.iqc||{}).fb||"";
   $("#iq-no").placeholder=tr("打印时自动编号");
   iqcPaintStd();
 }
@@ -6632,6 +6642,7 @@ $("#iqoverride").addEventListener("change",e=>{
   iqcPaintVerdict(); iqcSave();
 });
 $("#iqwhy").addEventListener("input",e=>{ IR.iqc.why=e.target.value; iqcSave(); });
+$("#iq-fb").addEventListener("input",e=>{ IR.iqc.fb=e.target.value; iqcSave(); });
 $("#iqprt").addEventListener("click",iqcPrint);
 function iqcPaintAll(){
   iqcPaintHead(); iqcPaintItems(); iqcRelabel(); iqBuildPhotoGrid();
@@ -9384,6 +9395,7 @@ function isBlankReport(rec){
   const lf=(rec.lab||{}).fat||{};
   if(String(lf.h||"").trim()||String(lf.i||"").trim()) return false;
   if(((rec.iqc||{}).override||"").trim() || ((rec.oqc||{}).override||"").trim()) return false;
+  if(String((rec.iqc||{}).fb||"").trim() || String((rec.lab||{}).fb||"").trim()) return false;
   const pq=(rec.ipqc||{});
   if(String((rec.fields||{}).qty||"").trim()) return false;
   if((pq.defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||
@@ -13404,7 +13416,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="f2b08b41dea90b36", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="179daf3c070cfd0d", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -14278,7 +14290,7 @@ function labBlank(){
     id:uid(), type:"lab", updatedAt:Date.now(), syncedAt:0,
     fields:{ itemNo:"", po:"", testDate:today(), note:"" },
     lab:{ model:"", ymd:ymdYesterday(), seq:"01", line:"A01",
-          v, fat:{on:false,at:1,h:"",i:""}, override:"", why:"", rpt:{} },
+          v, fat:{on:false,at:1,h:"",i:""}, override:"", why:"", fb:"", rpt:{} },
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
@@ -14426,6 +14438,7 @@ function labPaintHead(){
   labFillPicks();
   $("#lbt-date").value=toDateInput(LR.fields.testDate);
   $("#lbt-note").value=LR.fields.note||"";
+  $("#lfb").value=LR.lab.fb||"";
   const f=LR.lab.fat;
   $("#lfat-on").checked=!!f.on;
   $("#lfat-at").value=String(f.at==null?1:f.at);
@@ -15074,6 +15087,7 @@ const I18N_ID={
   "待添加": "Segera",
   "总经理": "Direktur",
   "意见、反馈": "Saran / Masukan",
+  "结论、反馈": "Kesimpulan / Masukan",
   "成品": "Barang Jadi",
   "成品和外观": "Barang Jadi & Tampilan",
   "成品是否有严重的异味？": "Apakah barang jadi berbau menyengat?",
@@ -15846,6 +15860,7 @@ $("#lvoverride").addEventListener("change",e=>{
   labPaintGrid(); labSave();
 });
 $("#lwhy").addEventListener("input",e=>{ LR.lab.why=e.target.value; labSave(); });
+$("#lfb").addEventListener("input",e=>{ LR.lab.fb=e.target.value; labSave(); });
 
 
 function labRenderStd(){
