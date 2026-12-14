@@ -21,6 +21,7 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
 Copy-Item (Join-Path $PSScriptRoot "agent.mjs") $app -Force
+Copy-Item (Join-Path $PSScriptRoot "path-guard.mjs") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "quota.mjs") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "qa.mjs") $app -Force
 Copy-Item (Join-Path $PSScriptRoot "qa-mcp.mjs") $app -Force

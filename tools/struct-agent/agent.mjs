@@ -34,7 +34,7 @@ import { quotaUntil } from "./quota.mjs";
 import { makeQa, QA_VERSION } from "./qa.mjs";
 import { makeHub, makeNap } from "./hub.mjs";
 
-const VERSION = "2026-12-11";
+const VERSION = "2026-12-14";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = path.join(process.env.LOCALAPPDATA || os.homedir(), "prestova-struct-agent");
 const DEF = {
@@ -396,19 +396,34 @@ function promptFor(job) {
     "画不了（SKILL.md 支持范围里的「不支持」，或工艺单读不出来）就写 ok:false，unsupported 写原因，files 留空。",
   ].filter((l) => l !== "").join("\n");
 }
+/* 挂路径检查钩子的 --settings（JSON 字符串）。路径用正斜杠、加引号：钩子命令在 Windows 上也能被 bash / cmd 正确解析 */
+function guardSettings() {
+  const q = (p) => '"' + p.replace(/\\/g, "/") + '"';
+  const command = `${q(process.execPath)} ${q(path.join(HERE, "path-guard.mjs"))} --hook || exit 2`;
+  return JSON.stringify({ hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command }] }] } });
+}
 function runClaude(dir, prompt) {
+  if (!fs.existsSync(path.join(HERE, "path-guard.mjs"))) throw new Error("缺 path-guard.mjs，不画（读写会不受限）");
   return new Promise((resolve) => {
     /* Bash 只放行「结构图skill」里的脚本，带不带 -I 都行（新版 SKILL.md 写的是 python3 -I extract_images.py） */
     const runPy = skillScripts().flatMap((f) => [`Bash(py ${f}:*)`, `Bash(py -I ${f}:*)`]);
     /* 画图用的模型（用户 2026-11-13 要能单独设）。每个任务重读一次配置，改了下一个任务就生效 */
     const model = String((readJson(process.env.STRUCT_AGENT_CONFIG || path.join(HOME, "config.json")) || {}).model || "").trim();
+    /* 读写只许在任务目录（2026-12-14，12-10 审计）：原来放的是不带路径的 Read / Write / Edit / Glob / Grep，
+       往上两级就是 config.json 里连系统的口令。现在两道：
+         1. 权限只放当前目录：Read(./**)、Edit(./**)（Edit 规则也管 Write）；Glob / Grep 不再整体放行，
+            它们在当前目录里本来就不用批准，-p 模式下要批准的一律拒绝。
+         2. PreToolUse 钩子 path-guard.mjs：每次调工具前按真实路径查（含 ..、绝对路径、符号链接、py 脚本参数），
+            不在任务目录就拦。钩子起不来也拦（|| exit 2），不会放行。 */
     const args = ["-p", prompt, ...(model ? ["--model", model] : []), "--output-format", "json", "--permission-mode", "acceptEdits",
-      "--allowedTools", "Read", "Write", "Edit", "Glob", "Grep", ...runPy,
+      "--settings", guardSettings(),
+      "--allowedTools", "Read(./**)", "Edit(./**)", ...runPy,
       "--disallowedTools", "WebFetch", "WebSearch", "Task", "Agent"];
     const tok = claudeToken();
     /* stdin 不接：接着的话 claude -p 会等 3 秒、打一句「no stdin data received」警告（无害，但会混进失败原因里） */
     const ch = spawn(cfg.claude, args, { cwd: dir, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
-                                       env: { ...process.env, PYTHONIOENCODING: "utf-8", ...(tok ? { CLAUDE_CODE_OAUTH_TOKEN: tok } : {}) } });
+                                       env: { ...process.env, PYTHONIOENCODING: "utf-8", STRUCT_JOB_DIR: dir,
+                                              ...(tok ? { CLAUDE_CODE_OAUTH_TOKEN: tok } : {}) } });
     let out = "", err = "";
     ch.stdout.on("data", (d) => { out += d; });
     ch.stderr.on("data", (d) => { err += d; });
@@ -444,9 +459,17 @@ function collectOutputs(dir) {
   const od = path.join(dir, "out");
   const byName = Object.fromEntries(Object.entries(LANG_ZH).map(([k, v]) => [v, k]));
   const files = [];
+  let real = ""; try { real = fs.realpathSync.native(dir); } catch (_) {}
   for (const f of (fs.existsSync(od) ? fs.readdirSync(od) : [])) {
     const m = /^(.+?)结构图-(中文|印尼语|英文|阿拉伯语)\.(png|pdf)$/i.exec(f);
     if (!m) continue;
+    /* 只传真文件：符号链接、或解析后不在任务目录里的一律不传（防有人把 config.json 链成「xx结构图-中文.png」传回系统） */
+    try {
+      const p = path.join(od, f);
+      if (!fs.lstatSync(p).isFile()) { log("out/ 里", f, "不是普通文件，不传"); continue; }
+      const rp = fs.realpathSync.native(p);
+      if (!real || !(process.platform === "win32" ? rp.toLowerCase() : rp).startsWith((process.platform === "win32" ? real.toLowerCase() : real) + path.sep)) { log("out/ 里", f, "指到任务目录外，不传"); continue; }
+    } catch (_) { continue; }
     files.push({ file: path.join(od, f), short: m[1], lang: byName[m[2]], fmt: /pdf/i.test(m[3]) ? "pdf" : "img" });
   }
   return files;

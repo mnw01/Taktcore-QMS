@@ -277,6 +277,7 @@ node build-standalone.js
 | `cd qc-worker && npm test` | 上述测试，加上以 `wrangler deploy --dry-run` 打包后的产物再测一次 | ✅ |
 | `node test-client.mjs` | 客户端 `api()`：超时分档、截止时间戳、错误分类（当前 55 项） | ❌ |
 | `node tools/struct-agent/quota-test.mjs` | 画图服务对 Claude 额度提示的识别 | ❌ |
+| `node tools/struct-agent/path-guard.test.mjs` | 画图时 Claude 的读写只限任务目录（路径检查钩子） | ❌ |
 | `node 参考资料/serve-test.mjs 8801 index.html <driver.js>` | 端到端：真实后端 + 浏览器内注入脚本 | ❌ |
 | `node 参考资料/dashtest.js` | 实验室看板计算与真实历史数据对拍（需本机历史数据文件） | ❌ |
 
@@ -406,6 +407,8 @@ node agent.mjs --once     # 仅运行一轮（排查用）
 ```
 
 配置文件位于 `%LOCALAPPDATA%\prestova-struct-agent\config.json`，包含服务器地址、`QC_AGENT_TOKEN` 及可选的画图模型。密钥仅保存在该电脑与 Worker Secret 中，不纳入版本库。
+
+画图时 Claude 只能读写本任务的工作目录 `jobs\<任务>\`：权限只放行当前目录（`Read(./**)`、`Edit(./**)` 和「结构图skill」里的 py 脚本），另由 `path-guard.mjs` 作为 PreToolUse 钩子在每次调用工具前按真实路径检查（含 `..`、绝对路径、符号链接和 py 脚本参数），目录外一律拦下；钩子无法启动时同样拦下。工作目录上两级即为存放密钥的 `config.json`，工艺单是外部上传的文件，因此这一限制不能只靠提示词。上传结果时只接受 `out\` 中的普通文件。
 
 **重画**
 
