@@ -2186,6 +2186,68 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipadd:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}
 #ipqc .ipdempty{color:var(--ink-3);padding:14px 4px;text-align:center;font-size:12.5px}
 
+/* 检验要求与标准（SIP）：选了工序才出现。中文在上、印尼语原文在下。
+   表格在容器够宽时按六栏排；容器窄（手机、分栏模式）时每一条变成一张小卡，
+   用容器查询而不是视口查询 —— 分栏时录入区本身就窄。 */
+#ipqc .ipsip{margin-top:12px;container-type:inline-size}
+#ipqc .ipsip details{border:1px solid var(--hairline);border-radius:5px;overflow:hidden}
+#ipqc .ipsip summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:4px 12px;
+  flex-wrap:wrap;padding:8px 12px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+#ipqc .ipsip summary::-webkit-details-marker{display:none}
+#ipqc .ipsip summary::before{content:"";align-self:center;width:6px;height:6px;margin-right:2px;
+  border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
+  transform:rotate(-45deg);transition:transform .15s}
+#ipqc .ipsip details[open] > summary::before{transform:rotate(45deg)}
+#ipqc .ipsip details[open] > summary{border-bottom:1px solid var(--hairline)}
+#ipqc .ipsip summary:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#ipqc .ipsip summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#ipqc .ipsip .ipsipt{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+#ipqc .ipsip .ipsipt i,#ipqc .ipsip .ipsipm i{font-style:normal;font-weight:400;color:var(--ink-3);margin-left:6px}
+#ipqc .ipsip .ipsipm{font-size:12px;color:var(--ink-2)}
+#ipqc .ipsip .ipsipb{padding:4px 12px 10px}
+#ipqc .ipsip .ipsiph{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;
+  padding:10px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink-2)}
+#ipqc .ipsip .ipsiph i{font-style:normal;font-weight:400;color:var(--ink-3)}
+#ipqc .ipsip .ipsiph small{font-size:11px;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#ipqc .ipsip .ipsipw{overflow-x:auto}
+#ipqc .ipsip table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}
+#ipqc .ipsip th,#ipqc .ipsip td{text-align:left;vertical-align:top;padding:7px 8px;
+  border-bottom:1px solid var(--hairline);font-size:12.5px;line-height:1.45;color:var(--ink)}
+#ipqc .ipsip th{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap}
+#ipqc .ipsip th i,#ipqc .ipsip td i{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+#ipqc .ipsip th i{font-size:10.5px;font-weight:400;margin-top:0}
+#ipqc .ipsip tbody tr:last-child td{border-bottom:0}
+#ipqc .ipsip td.n,#ipqc .ipsip th.n{width:30px;text-align:center;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#ipqc .ipsip td.it{font-weight:600}
+#ipqc .ipsip td.it i{font-weight:400}
+#ipqc .ipsip col.c-it{width:14%}
+#ipqc .ipsip col.c-how{width:23%}
+#ipqc .ipsip col.c-ok{width:24%}
+#ipqc .ipsip col.c-when{width:17%}
+#ipqc .ipsip col.c-ng{width:22%}
+/* 合格标准是现场最常对照的一栏，底色略加区分 */
+#ipqc .ipsip td.ok{background:color-mix(in srgb,var(--ok) 7%,transparent)}
+#ipqc .ipsip .ipsipx{font-size:11.5px;color:var(--ink-3);line-height:1.5;margin-top:8px}
+#ipqc .ipsip .ipsipx b{font-weight:600;color:var(--ink-2)}
+#ipqc .ipsip .ipsipnone{font-size:12px;color:var(--ink-3);padding:8px 12px;
+  border:1px dashed var(--hairline);border-radius:5px}
+#ipqc .ipsip .ipsipnone i{font-style:normal;margin-left:8px}
+@container (max-width:720px){
+  #ipqc .ipsip table{min-width:0}
+  #ipqc .ipsip table,#ipqc .ipsip tbody,#ipqc .ipsip tr,#ipqc .ipsip td{display:block;width:auto}
+  #ipqc .ipsip thead,#ipqc .ipsip colgroup{display:none}
+  #ipqc .ipsip tr{border:1px solid var(--hairline);border-radius:5px;margin-top:8px;overflow:hidden}
+  #ipqc .ipsip td{border-bottom:0;padding:4px 10px}
+  #ipqc .ipsip td.n{display:none}
+  #ipqc .ipsip td.it{padding:8px 10px 6px;background:color-mix(in srgb,var(--ink) 4%,transparent);
+    border-bottom:1px solid var(--hairline)}
+  #ipqc .ipsip td.it::before{content:attr(data-n) "  ";color:var(--ink-3);font-weight:400;font-variant-numeric:tabular-nums}
+  #ipqc .ipsip td[data-h]::before{content:attr(data-h);display:block;font-size:10.5px;color:var(--ink-3);
+    letter-spacing:.02em;margin:4px 0 1px}
+  #ipqc .ipsip td.ok{background:color-mix(in srgb,var(--ok) 7%,transparent)}
+  #ipqc .ipsip td:last-child{padding-bottom:9px}
+}
+
 #ipqc .ipsum{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
   border-top:1px solid var(--hairline);font-size:13px}
 #ipqc .ipsum b{font-size:17px;font-variant-numeric:tabular-nums}
@@ -5370,6 +5432,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="ipfield"><span>检查数量（生产数量）</span><input id="ip-qty" inputmode="numeric"></label>
       <label class="ipfield"><span>检验员</span><input id="ip-inspector"></label>
     </div>
+    <!-- 检验要求与标准：随工序切换，内容来自 SIP（ipqcPaintSip 现填） -->
+    <div class="ipsip" id="ip-sip" hidden></div>
     <div class="ipsum">
       <span>不良合计 <b id="ip-bad">0</b></span>
       <span class="bad">不良率 <b id="ip-rate">—</b></span>
@@ -6508,7 +6572,7 @@ const tr = zh => {
 /* 打印件不翻：那几张 A4 是对外的正式单据，版式里本来就是英文 + 中文两行，
    把中文那半换成印尼语会破坏他们盖章存档的格式。要翻再单独说。 */
 const I18N_SKIP_TAG={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
-const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.iqsheet,.ak-q,.ak-a";
+const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.iqsheet,.ak-q,.ak-a,.ipsip";
 /* .prtfoot 和 .fe-x 是例外：打印按钮、右上角的 ✕ 虽然长在 .sheet 那张纸上，但它们
    是界面元素、不是单据内容（打印时 display:none），所以照常翻。不开这个口子，印尼语下
    它们会一直显示「打印 / 存 PDF」「关闭」。 */
@@ -10340,6 +10404,385 @@ const IPQC_DEFECTS={
     ["海绵高度太高","Tinggi Busa Over"]]
 };
 
+/* ── 制程检验：检验要求与标准（SIP）────────────────────────────────────
+   来源：用户 2026-12-16 发来的两份 SIP（Standard Inspection Procedure
+   Produksi Spring / Foam）。印尼语照原文（只改了「Janis」「kain.t.」这类
+   明显笔误），中文是对照原文译的。每条 = [项目, Item, 检验方法, Cara,
+   合格标准, Kriteria OK, 检验时机, Waktu, 不合格处理, Tindakan jika NG]。
+   IPQC_SIP_OF 把 车间|工序 对到一份或几份 SIP；发泡两份文件里都没有。 */
+const IPQC_SIP_HAND=(how,ng)=>["操作员手部清洁","Kebersihan tangan operator",
+  "拿布前，用白色碎布或 A4 纸擦拭操作员双手进行检查。",how,
+  "双手须干净、干燥，白布或纸上不得留下污渍。","Tangan harus bersih dan kering. Tidak boleh meninggalkan noda pada kain putih atau kertas.",
+  "开工前，以及每次手部明显变脏时。","Sebelum mulai bekerja dan setiap kali tangan terlihat kotor.",
+  "洗净擦干双手后重新检查；布料已被弄脏的，隔离并报告 QC。",ng];
+const IPQC_SIP_HAND_CEK=IPQC_SIP_HAND(
+  "Cek tangan operator dengan menggosokkan tangan menggunakan kain scrap putih atau kertas A4 sebelum memegang kain.",
+  "Cuci dan keringkan tangan, kemudian lakukan pemeriksaan ulang. Jika kain sudah terkena noda, pisahkan dan laporkan ke QC.");
+const IPQC_SIP_HAND_PERIKSA=IPQC_SIP_HAND(
+  "Periksa kebersihan tangan operator dengan menggosokkan tangan menggunakan kain scrap putih atau kertas A4 sebelum memegang kain.",
+  "Cuci dan keringkan tangan, kemudian lakukan pemeriksaan ulang. Jika kain sudah terkena noda, pisahkan dan laporkan kepada QC.");
+const IPQC_SIP_SEWTOOLS=["白色碎布或 A4 纸、直尺、线剪、已确认的样品、图纸、缝纫机。",
+  "Kain sisa (scrap) berwarna putih atau kertas A4, penggaris, gunting benang, contoh produk yang sudah disetujui, drawing atau gambar kerja, mesin jahit."];
+const IPQC_SIP_PACK={
+  tools:["机器参数检查表、直尺或卷尺、秤、条码扫描器、图纸或产品包装标准。",
+    "Checklist parameter mesin, penggaris atau meteran, timbangan, scanner barcode, drawing atau standar packing produk."],
+  items:[
+  ["压包机参数","Parameter mesin press",
+   "按型号标准表检查机器设置。","Periksa pengaturan mesin sesuai tabel standar model.",
+   "压机最小压缩间距不小于 2 cm，其他参数符合型号表。","Jarak tekanan minimum mesin tidak kurang dari 2 cm dan parameter lainnya sesuai tabel model.",
+   "每班开始、换型号时，以及调整机器后。","Awal shift, pergantian model, dan setelah penyesuaian mesin.",
+   "停机重新设置，然后检查首件。","Hentikan mesin, lakukan pengaturan ulang, kemudian periksa hasil first piece."],
+  ["PE 袋封口","Seal plastik PE",
+   "检查塑料袋四边的热压封口。","Periksa hasil press pada keempat sisi plastik.",
+   "封口须严密、熔合良好；外套和标签不得被压到或损坏。","Seal harus rapat dan menyatu. Sarung serta label tidak boleh terkena press atau rusak.",
+   "首件，以及 K、CLK 型号每 15 分钟一次。","Pada hasil pertama (first piece) dan setiap 15 menit untuk model K dan CLK.",
+   "扣留产品，重新调整温度、时间或压力后复检。","Tahan produk, atur ulang suhu, waktu, atau tekanan mesin, kemudian periksa ulang."],
+  ["卷包直径","Diameter gulungan",
+   "卷包后测量卷筒直径。","Ukur diameter roll setelah proses penggulungan.",
+   "卷筒直径须与纸箱尺寸相符，公差 ±1 cm。","Diameter roll sesuai ukuran kardus dengan toleransi ±1 cm.",
+   "包装过程中检查 2–3 次。","2–3 kali selama proses packing.",
+   "重新调整卷包工艺，隔离尺寸不符的产品。","Atur ulang proses penggulungan dan pisahkan produk yang tidak sesuai ukuran."],
+  ["卷包与封口牢度","Ketahanan roll dan seal",
+   "卷包和封口后检查塑料袋状态。","Periksa kondisi plastik setelah proses penggulungan dan sealing.",
+   "塑料袋不得松弛或破裂。","Plastik tidak boleh kendur atau pecah.",
+   "首件，以及按控制计划抽检。","Pada hasil pertama (first piece) dan sampling sesuai control plan.",
+   "扣留产品，重新检查塑料袋、封口及机器设置。","Tahan produk dan periksa kembali kondisi plastik, seal, serta pengaturan mesin."],
+  ["法律标签与条码","Label hukum dan barcode",
+   "将法律标签信息与产品标准核对，并扫描条码。","Cocokkan informasi label hukum dengan standar produk, kemudian scan barcode.",
+   "型号、规格、尺寸、ASIN 和文字须正确，条码须可读。","Model, spesifikasi, ukuran, ASIN, dan tulisan harus benar. Barcode harus terbaca.",
+   "贴标前 100% 检查。","Pemeriksaan 100% sebelum label ditempel.",
+   "扣留产品，修正或更换标签后重新扫描。","Tahan produk, perbaiki atau ganti label, kemudian scan ulang."],
+  ["纸箱状态与尺寸","Kondisi dan ukuran kardus",
+   "检查纸箱状态、尺寸，以及有无凸起或鼓胀。","Periksa kondisi kardus, ukuran, serta bagian yang menonjol atau menggembung.",
+   "纸箱无破损、鼓胀不超过 1 cm，尺寸符合型号标准。","Kardus tidak rusak atau menggembung lebih dari 1 cm dan ukurannya sesuai standar model.",
+   "每次换型号时，以及包装过程中抽检。","Setiap pergantian model dan sampling selama packing.",
+   "更换纸箱或重新包装。","Ganti kardus atau lakukan packing ulang."],
+  ["产品重量","Berat produk",
+   "称重，并与同型号的标准重量比较。","Timbang produk dan bandingkan dengan standar berat model yang sama.",
+   "与型号标准重量相差不超过 ±1 kg。","Selisih berat maksimal ±1 kg dari standar model.",
+   "首件，以及每个型号抽检。","Pada hasil pertama (first piece) dan sampling setiap model.",
+   "重新检查产品、物料及包装过程。","Periksa kembali produk, material, dan proses packing."]
+  ]};
+const IPQC_SIP_FOAMOK=["海绵状态与尺寸","Kondisi dan ukuran busa",
+   "按图纸检查海绵尺寸，并检查表面有无破裂、多孔或破洞。","Periksa ukuran busa sesuai drawing serta kondisi permukaannya dari sobek, keropos, atau berlubang.",
+   "尺寸符合图纸，无影响产品质量的损伤。","Ukuran sesuai drawing dan tidak ada kerusakan yang memengaruhi kualitas produk.",
+   "每个型号，以及首件。","Setiap model dan pada hasil pertama (first piece).",
+   "隔离不合格海绵，不得用于贴合。","Pisahkan busa NG dan jangan digunakan untuk proses pengeleman."];
+const IPQC_SIP={
+  "08":{code:"08",doc:"SIP-QA-PHLI-08",rev:"A02",zh:"床网制作",id:"Pembuatan Unit Pegas (Spring Wire)",
+    tools:["图纸、卷尺、游标卡尺、秤、检查表。","Drawing atau gambar kerja, meteran, jangka sorong, timbangan, dan checklist pemeriksaan."],
+    items:[
+    ["钢丝检查","Cek Kawat",
+     "核对钢丝种类和线径是否符合图纸 / BOM。","Periksa jenis dan diameter kawat sesuai drawing/BOM.",
+     "钢丝线径符合规格（按型号为 1.6 mm、1.7 mm、2.0 mm 或 2.2 mm）。","Diameter kawat sesuai spesifikasi (1,6 mm; 1,7 mm; 2,0 mm; atau 2,2 mm sesuai model).",
+     "开机前，以及每次更换钢丝时。","Sebelum mesin dijalankan dan setiap pergantian kawat.",
+     "隔离不合格钢丝，使用前报告 QC。","Pisahkan kawat NG dan laporkan kepada QC sebelum digunakan."],
+    ["弹簧标准","Standar Kawat",
+     "检查弹簧圈数、直径、高度、重量及分区。","Periksa putaran, diameter, tinggi, berat, dan pembagian area kawat.",
+     "各项参数符合图纸及产品标准。","Seluruh parameter kawat sesuai drawing dan standar produk.",
+     "开始生产时，以及每次换型号或调整机器设置时。","Awal produksi dan setiap pergantian model atau setting mesin.",
+     "停机调整，重新检查首件。","Hentikan mesin, lakukan penyetelan, dan periksa ulang hasil first piece."],
+    ["床网尺寸与状态","Ukuran dan Kondisi Unit Pegas",
+     "检查床网尺寸、弹簧是否笔直、袋布（PK 布）状态及粘合效果。","Periksa ukuran unit pegas, kelurusan kawat, kondisi pocket/kain PK, dan hasil perekatan.",
+     "无袋破洞、袋布脱落、弹簧弯曲，尺寸符合图纸。","Tidak ada pocket berlubang, kain terlepas, kawat bengkok, atau ukuran tidak sesuai drawing.",
+     "首件检查时，以及生产过程中定期检查。","Saat pemeriksaan first piece dan secara berkala selama produksi.",
+     "隔离不合格品并返修，经 QC 确认后方可继续生产。","Pisahkan produk NG, lakukan perbaikan, dan minta verifikasi QC sebelum produksi dilanjutkan."]
+    ]},
+  "09":{code:"09",doc:"SIP-QA-PHLI-09",rev:"A02",zh:"裥绵",id:"Quilting",
+    tools:["图纸、卷尺、记号笔、白色碎布或 A4 纸、检查表。","Drawing atau gambar kerja, meteran, marker penanda, kain scrap putih/kertas A4, dan checklist pemeriksaan."],
+    items:[
+    IPQC_SIP_HAND_CEK,
+    ["针排","Susunan Jarum",
+     "检查针的数量、状态、针距，以及线的颜色和穿线。","Periksa jumlah, kondisi, jarak jarum, serta warna dan pemasangan benang.",
+     "针齐全、无弯曲或变钝，线符合标准。","Jarum lengkap, tidak bengkok atau tumpul, dan benang sesuai standar.",
+     "开机前，以及每次换型号时。","Sebelum mesin dijalankan dan setiap pergantian model.",
+     "更换损坏的针、纠正穿线后再开机。","Ganti jarum yang rusak dan perbaiki pemasangan benang sebelum mesin dijalankan."],
+    ["布料检查","Cek Kain",
+     "检查布料有无污渍、破损及花型错误。","Periksa kondisi kain dari noda, kerusakan, dan kesalahan pola.",
+     "布料干净、无破损，花型符合产品标准。","Kain bersih, tidak rusak, dan pola sesuai standar produk.",
+     "绗缝前，以及绗缝过程中抽检。","Sebelum dan cek sampling selama proses quilting.",
+     "隔离不合格布料，换用合格布料。","Pisahkan kain NG dan ganti dengan kain yang sesuai."],
+    ["绗缝效果","Hasil Quilting",
+     "检查缝线，确认无漏针、无漏缝。","Periksa hasil jahitan untuk memastikan tidak ada jahitan terlewat atau tidak terjahit.",
+     "绗缝线迹完整、整齐，符合花型。","Jahitan quilting lengkap, rapi, dan sesuai pola.",
+     "首件，以及生产过程中抽检。","Pada hasil pertama dan cek sampling selama proses produksi.",
+     "停机调整缝纫设置，重新检查。","Hentikan mesin, perbaiki pengaturan jahitan, dan periksa ulang hasilnya."],
+    ["绗缝尺寸","Ukuran Hasil Quilting",
+     "用卷尺测量绗缝成品，并与图纸对照。","Ukur hasil quilting menggunakan meteran dan sesuaikan dengan drawing.",
+     "尺寸符合产品规格。","Ukuran sesuai dengan spesifikasi produk.",
+     "首件完成后，以及每次换型号时。","Setelah hasil quilting pertama selesai dan setiap pergantian model.",
+     "调整机器设置，重新测量后再继续生产。","Sesuaikan pengaturan mesin dan lakukan pengukuran ulang sebelum produksi dilanjutkan."]
+    ]},
+  "10":{code:"10",doc:"SIP-QA-PHLI-10",rev:"A02",zh:"刺绣",id:"Bordir",
+    tools:["白色碎布或 A4 纸、直尺或卷尺、图纸、CTQ 标准、检查表。","Kain scrap putih atau kertas A4, penggaris atau meteran, drawing atau gambar kerja, standar CTQ, dan checklist pemeriksaan."],
+    items:[
+    IPQC_SIP_HAND_PERIKSA,
+    ["针与线","Jarum dan Benang",
+     "检查刺绣机针的数量和状态、线的颜色、针距及穿线。","Periksa jumlah dan kondisi jarum, warna benang, jarak jarum, serta pemasangan benang pada mesin bordir.",
+     "针数齐全、无弯曲或变钝，线色符合设计，穿线正确。","Jumlah jarum harus lengkap, tidak bengkok atau tumpul, warna benang sesuai desain, dan pemasangan benang harus benar.",
+     "开机前，以及每次换型号、线色或换针时。","Sebelum mesin dijalankan dan setiap pergantian model, warna benang, atau jarum.",
+     "暂停机器准备，更换损坏的针，纠正穿线或机器设置后重新检查。","Hentikan persiapan mesin. Ganti jarum yang rusak dan perbaiki pemasangan benang atau setting mesin, kemudian lakukan pemeriksaan ulang."],
+    ["刺绣质量","Kualitas Bordir",
+     "检查刺绣成品，确认无漏针、跳线、线团或不整齐。","Periksa hasil bordir untuk memastikan tidak ada jahitan terlewat, benang lompat, benang menggumpal, atau hasil bordir yang tidak rapi.",
+     "刺绣须完整、整齐、符合设计；不得有漏针、跳线或线团。","Hasil bordir harus utuh, rapi, dan sesuai desain. Tidak boleh ada jahitan terlewat, benang lompat, atau benang menggumpal.",
+     "刺绣首件，以及刺绣过程中。","Pada hasil bordir pertama (first piece) dan selama proses bordir.",
+     "停止刺绣，隔离不合格品，调整机器设置或穿线后重新检查。","Hentikan proses bordir, pisahkan hasil yang NG, perbaiki setting mesin atau pemasangan benang, kemudian lakukan pemeriksaan ulang."],
+    ["刺绣标准","Standar Bordir",
+     "测量刺绣尺寸、检查刺绣位置，并与图纸或产品标准对照。","Ukur ukuran dan periksa posisi bordir, kemudian bandingkan dengan drawing atau standar produk.",
+     "刺绣尺寸和位置须符合图纸及规定公差。","Ukuran dan posisi bordir harus sesuai dengan drawing dan toleransi yang telah ditentukan.",
+     "刺绣首件，以及每次换型号或调整机器设置时。","Pada hasil bordir pertama (first piece) dan setiap pergantian model atau setting mesin.",
+     "扣留有问题的刺绣件，重新测量，纠正位置或尺寸后由 QC 复检。","Tahan hasil bordir yang bermasalah, lakukan pengukuran ulang, perbaiki posisi atau ukuran bordir, kemudian pemeriksaan ulang oleh QC."]
+    ]},
+  "11":{code:"11",doc:"SIP-QA-PHLI-11",rev:"A03",zh:"缝纫",id:"Sewing",
+    tools:IPQC_SIP_SEWTOOLS,
+    items:[
+    IPQC_SIP_HAND_PERIKSA,
+    ["针距","Jarak Jahitan",
+     "用直尺检查针距和密度，并与产品作业指导书核对。","Periksa jarak dan kerapatan jahitan menggunakan penggaris, kemudian cocokkan dengan instruksi kerja produk.",
+     "针距符合标准，即每 1 cm 2.5–3 针；产品另有规定的除外。","Jarak jahitan sesuai standar, yaitu 2,5–3 tusuk jarum per 1 cm, kecuali ada ketentuan khusus produk.",
+     "开始生产、首件检查时，以及每次换型号或调整机器设置时。","Awal produksi, pemeriksaan first piece, dan setiap pergantian model atau setting mesin.",
+     "停机调整针距，重新检查缝线。","Hentikan mesin, lakukan penyetelan jarak jahitan, dan periksa ulang hasil jahitan."],
+    ["跳线","Benang Lompat",
+     "目视检查缝线路径，确认没有漏针或未成形的线迹。","Periksa jalur jahitan secara visual untuk memastikan tidak ada jahitan yang terlewat atau tidak terbentuk.",
+     "无跳线、断线或漏缝部位。","Tidak ada benang lompat, jahitan terputus, atau bagian yang tidak terjahit.",
+     "生产过程中定期检查。","Selama proses produksi secara berkala.",
+     "停止作业，隔离不合格品，检查机器和缝线状态，修复后重新检查。","Hentikan proses, pisahkan produk NG, periksa kondisi mesin dan benang, lalu lakukan perbaikan dan pemeriksaan ulang."],
+    ["缝制过程","Proses Menjahit",
+     "按产品作业指导书检查缝线是否笔直、位置是否正确、接缝是否整齐，以及线头。","Periksa kelurusan, posisi, kerapian sambungan, dan sisa benang pada hasil jahitan sesuai instruksi kerja produk.",
+     "缝线笔直整齐、位置正确、接缝牢固，无缝制缺陷或过多线头。","Jahitan lurus, rapi, posisi sesuai, sambungan kuat, dan tidak ada cacat jahitan atau sisa benang berlebih.",
+     "首件检查时，以及生产过程中定期检查。","Saat pemeriksaan first piece dan secara berkala selama produksi.",
+     "隔离不合格品，返修缝线或剪除线头后请 QC 复检。","Pisahkan produk NG, lakukan perbaikan jahitan atau pemotongan sisa benang, kemudian minta QC memeriksa kembali."],
+    ["标签检查","Cek Label",
+     "按产品文件检查标签位置及信息（PROTOTYPE ID、REG.NO、地址、型号、顺序 / 周期、生产日期）。","Periksa posisi pemasangan dan informasi label (PROTOTYPE ID, REG.NO, alamat, model, urutan/siklus, dan tanggal produksi) sesuai dokumen produk.",
+     "标签位置正确、信息相符、字迹清晰可读。","Label terpasang pada posisi yang benar, informasi sesuai, dan tulisan terbaca jelas.",
+     "每个型号 / 批次开始生产时，以及缝标签过程中定期检查。","Awal produksi setiap model/lot dan secara berkala selama pemasangan label.",
+     "停止缝标签，隔离不合格品，更换标签并对产品 100% 复检。","Hentikan pemasangan label, pisahkan produk NG, lakukan penggantian label, dan periksa ulang 100% produk."]
+    ]},
+  "12":{code:"12",doc:"SIP-QA-PHLI-12",rev:"A03",zh:"上胶与套装",id:"Pengeleman dan Penyarungan",
+    tools:["图纸、CTQ 标准、直尺、卷尺、所需量具、白色碎布或 A4 纸。","Drawing atau gambar kerja, standar CTQ, penggaris, meteran, alat ukur sesuai kebutuhan, dan kain scrap putih/kertas A4."],
+    items:[
+    IPQC_SIP_HAND_PERIKSA,
+    ["海绵尺寸","Ukuran Busa",
+     "检查弹簧种类、高度和海绵尺寸，并与图纸 / BOM 核对。","Periksa jenis kawat, tinggi, dan ukuran busa, kemudian cocokkan dengan drawing/BOM.",
+     "弹簧种类和海绵尺寸符合图纸 / BOM，物料状态良好。","Jenis kawat dan ukuran busa sesuai drawing/BOM serta material dalam kondisi baik.",
+     "上胶前、开始生产时，以及每次换物料或型号时。","Sebelum pengeleman, awal produksi, dan setiap pergantian material atau model.",
+     "隔离不合格物料，不得使用；申请更换，或经 QC / 组长批准。","Pisahkan material NG, jangan digunakan, dan minta penggantian atau persetujuan QC/Leader."],
+    ["海绵上胶","Pengeleman Busa",
+     "检查胶层厚度、喷胶时间，以及待粘合表面的胶水均匀度。","Periksa ketebalan, waktu penyemprotan, dan pemerataan lem pada seluruh permukaan yang akan direkatkan.",
+     "粘合区域胶水均匀、厚度符合标准，无结块、无漏喷。","Lem merata pada seluruh area rekat, ketebalan sesuai standar, tidak menggumpal, dan tidak ada bagian yang terlewat.",
+     "开始生产时，以及上胶过程中定期检查。","Awal produksi dan secara berkala selama proses pengeleman.",
+     "停止作业，调整喷胶压力、距离或时间，修正后重新检查粘合力。","Hentikan proses, sesuaikan tekanan, jarak, atau waktu penyemprotan, lalu perbaiki dan periksa kembali daya rekat."],
+    ["内套","Sarung Dalam",
+     "检查内套尺寸和安装是否整齐，并确认海绵与床网粘合良好。","Periksa ukuran dan kerapian pemasangan sarung dalam serta pastikan busa dan kawat menempel dengan baik.",
+     "内套尺寸相符、安装整齐，海绵与床网各部位粘合良好。","Ukuran sarung dalam sesuai, pemasangan rapi, dan seluruh bagian busa serta kawat merekat dengan baik.",
+     "首件检查时，以及安装内套后定期检查。","Saat pemeriksaan first piece dan secara berkala setelah pemasangan sarung dalam.",
+     "隔离不合格品，修复未粘牢部位并重新上胶，请 QC 复检。","Pisahkan produk NG, perbaiki bagian yang tidak merekat, lakukan pengeleman ulang, dan minta QC memeriksa kembali."],
+    ["部件位置","Posisi Komponen",
+     "检查床网、海绵、面布、底布、外套及内套的顺序和位置，并检查侧边套的松紧度。","Periksa urutan dan posisi kawat, busa, alas atas, alas bawah, sarung, dan sarung dalam. Periksa juga kekencangan sarung samping.",
+     "各部件位置正确，套子不过紧也不过松。","Semua komponen terpasang pada posisi yang benar dan sarung tidak terlalu ketat atau terlalu longgar.",
+     "首件检查时，以及套装过程中。","Saat pemeriksaan first piece dan selama proses penyarungan.",
+     "停止作业，纠正位置和松紧度，重新检查后再继续。","Hentikan proses, perbaiki posisi dan kekencangan sarung, lalu lakukan pemeriksaan ulang sebelum proses dilanjutkan."]
+    ]},
+  "13":{code:"13",doc:"SIP-QA-PHLI-13",rev:"A03",zh:"围边",id:"Jahit Pinggir",
+    tools:["图纸、CTQ 标准、卷尺、白色碎布或 A4 纸。","Drawing atau gambar kerja, standar CTQ, meteran, dan kain scrap putih/kertas A4."],
+    items:[
+    IPQC_SIP_HAND_PERIKSA,
+    ["边带与缝线","Pita dan Benang",
+     "按产品作业指导书检查围边带的种类和颜色，以及缝线颜色。","Periksa warna dan jenis pita pinggir serta warna benang sesuai instruksi kerja produk.",
+     "边带和缝线的种类、颜色符合当前生产产品的标准。","Jenis dan warna pita serta benang sesuai dengan standar produk yang sedang diproduksi.",
+     "缝制前，以及每次换型号或换物料批次时。","Sebelum proses menjahit dan setiap pergantian model atau lot material.",
+     "不得开工；更换不符的边带或缝线后重新检查。","Jangan mulai proses, ganti pita atau benang yang tidak sesuai, lalu lakukan pemeriksaan ulang."],
+    ["围边","Jahit Pinggir",
+     "检查侧边布、面布、底布、刺绣、商标和标签的位置，并确认布面干净。","Periksa posisi sarung pinggir, alas atas, alas bawah, bordir, logo, dan label. Pastikan juga kain dalam kondisi bersih.",
+     "所有部件、刺绣、商标和标签位置正确，布面无污渍或缺陷。","Posisi seluruh komponen, bordir, logo, dan label benar serta tidak ada noda atau cacat pada kain.",
+     "首件检查时，以及围边过程中定期检查。","Saat pemeriksaan first piece dan secara berkala selama proses jahit pinggir.",
+     "停止作业，纠正位置或缝线，清洁或更换有污渍的物料后重新检查。","Hentikan proses, perbaiki posisi atau jahitan, bersihkan atau ganti material yang bernoda, lalu periksa kembali hasilnya."],
+    ["检查","Pemeriksaan",
+     "检查边带缝线，确认无跳线、漏缝、线不直、线头或针痕。","Periksa hasil jahitan pita untuk memastikan tidak ada benang lompat, jahitan terlewat, garis tidak lurus, sisa benang, atau bekas jahitan.",
+     "缝线整齐笔直，无跳线、漏缝、线头或其他缝制缺陷。","Jahitan rapi dan lurus, tidak ada benang lompat, bagian yang tidak terjahit, sisa benang, atau cacat jahitan lainnya.",
+     "过程中定期检查，以及最终检查时。","Secara berkala selama proses dan pada pemeriksaan akhir.",
+     "隔离不合格品，返修或重新缝制，调整机器设置后请 QC 复检。","Pisahkan produk NG, lakukan perbaikan atau jahit ulang, sesuaikan setting mesin, lalu minta QC memeriksa kembali."]
+    ]},
+  "14":{code:"14",doc:"SIP-QA-PHLI-14",rev:"A05",zh:"包装（压包卷包）",id:"Packing Press & Roll",
+    tools:IPQC_SIP_PACK.tools, items:IPQC_SIP_PACK.items},
+  "01":{code:"01",doc:"SIP-QA-CUT-001",rev:"00",zh:"裁布",id:"Pemotongan Kain",
+    tools:["白色碎布或 A4 纸、卷尺或直尺、纸样或记号笔、标记不合格布料用的红色贴纸。","Kain sisa (scrap) berwarna putih atau kertas A4, meteran atau penggaris, pola atau marker penanda, stiker merah untuk menandai kain yang NG."],
+    items:[
+    IPQC_SIP_HAND_CEK,
+    ["布面状态","Kondisi permukaan kain",
+     "展开布料，检查有无污渍、破损、破洞、抽纱或色差。","Bentangkan kain dan periksa apakah ada noda, robek, lubang, benang tertarik, atau warna yang berbeda.",
+     "布料不得有影响外观或功能的缺陷；缺陷部位须做标记并隔离。","Kain tidak boleh memiliki cacat yang memengaruhi tampilan atau fungsi produk. Bagian yang cacat harus diberi tanda dan dipisahkan.",
+     "每次开卷时，以及裁剪过程中。","Setiap membuka roll kain dan selama proses pemotongan.",
+     "标记缺陷部位，与合格布料分开，并报告 QC 或组长。","Beri tanda pada bagian yang cacat, pisahkan dari kain OK, dan laporkan kepada QC atau Leader."],
+    ["纸样与尺寸标记","Kesesuaian pola dan tanda ukuran",
+     "核对排料标记、纸样、尺寸，以及布纹或花型方向是否与图纸一致。","Periksa kesesuaian marker, pola, ukuran, dan arah kain atau motif dengan drawing.",
+     "纸样、尺寸、布纹或花型方向须符合图纸。","Pola, ukuran, arah kain atau motif harus sesuai dengan drawing.",
+     "首次裁剪前，以及每次换型号或尺寸时。","Sebelum pemotongan pertama dan setiap pergantian model atau ukuran.",
+     "停止裁剪，修正尺寸或排料标记，重新检查后再开工。","Hentikan proses pemotongan. Perbaiki ukuran atau marker penanda, kemudian lakukan pemeriksaan ulang sebelum bekerja kembali."],
+    ["裁片尺寸","Ukuran hasil potongan",
+     "测量裁片，并与图纸再次核对。","Ukur potongan kain dan konfirmasi ulang terhadap drawing.",
+     "裁片尺寸须符合图纸规定的尺寸和公差。","Ukuran hasil potongan harus sesuai dengan ukuran dan toleransi yang ditetapkan pada drawing.",
+     "首件，以及按 QC 规定对每一扎定期检查。","Pada potongan pertama (first piece) dan secara berkala pada setiap bundle sesuai ketentuan QC.",
+     "扣留有问题的整扎，重新测量，并复查自上次判定合格以来的所有裁片。","Tahan bundle yang bermasalah, lakukan pengukuran ulang, dan periksa kembali hasil potongan sejak pemeriksaan terakhir yang dinyatakan OK."]
+    ]},
+  "02":{code:"02",doc:"SIP-QA-SEW-001",rev:"00",zh:"缝纫",id:"Sewing Foam",
+    tools:IPQC_SIP_SEWTOOLS,
+    items:[
+    IPQC_SIP_HAND_CEK,
+    ["针距","Jarak jahitan",
+     "用直尺数 1 cm 长度内的针数。","Hitung jumlah tusukan jahitan dalam panjang 1 cm menggunakan penggaris.",
+     "标准为每 cm 2.5–3 针；产品图纸另有规定的，按图纸执行。","Standar jahitan adalah 2,5–3 tusukan per cm. Jika drawing produk menetapkan standar berbeda, ikuti drawing tersebut.",
+     "首件、调整机器后，以及至少每 1 小时一次。","Pada hasil jahitan pertama (first piece), setelah pengaturan mesin, dan minimal setiap 1 jam.",
+     "重新调整针距；QC 须复查自上次判定合格以来的缝制品。","Atur ulang jarak jahitan pada mesin. QC harus memeriksa kembali hasil jahitan sejak pemeriksaan terakhir yang dinyatakan OK."],
+    ["跳线或线迹未成形","Benang lompat atau jahitan tidak terbentuk",
+     "检查上下线迹、接缝、转角及难缝部位。","Periksa jalur jahitan bagian atas dan bawah, bagian sambungan, sudut, serta area yang sulit dijahit.",
+     "不得有跳线、断线或漏缝。","Tidak boleh ada benang lompat, jahitan terputus, atau bagian kain yang belum terjahit.",
+     "操作员 100% 目视检查，QC 抽检。","Operator melakukan pemeriksaan visual 100%. QC melakukan pemeriksaan secara sampling.",
+     "停机修复；检查针、线、线张力及布料位置。","Hentikan mesin dan lakukan perbaikan. Periksa kondisi jarum, benang, ketegangan benang, dan posisi kain."],
+    ["缝制整齐度与质量","Kerapian dan kualitas jahitan",
+     "检查缝线是否笔直、布料位置是否正确、包边是否整齐、tiktok 线迹是否符合要求，有无线团、线头或接缝不齐。","Periksa apakah jahitan lurus, posisi kain benar, obras rapi, jahitan tiktok sesuai, tidak ada benang menggumpal, sisa benang, atau sambungan yang tidak rapi.",
+     "缝线须笔直、牢固、整齐、位置正确；不得松脱、起团或有缝制缺陷。","Jahitan harus lurus, kuat, rapi, dan sesuai posisi. Tidak boleh renggang, menggumpal, atau terdapat cacat jahitan.",
+     "首件，以及至少每 1 小时例行检查。","Pada hasil jahitan pertama (first piece) dan pemeriksaan rutin minimal setiap 1 jam.",
+     "隔离不合格品，按作业指导书返修后重新检查。","Pisahkan produk yang NG. Lakukan perbaikan sesuai instruksi kerja, kemudian periksa kembali hasil jahitan."],
+    ["标签缝制与信息","Pemasangan dan informasi label",
+     "检查标签位置及缝制效果；将 Prototype ID、REG.NO、地址、型号和生产日期与图纸或已确认的样品核对。","Periksa posisi dan hasil jahitan label. Cocokkan Prototype ID, REG.NO, alamat, model, dan tanggal produksi dengan drawing atau contoh yang sudah disetujui.",
+     "标签位置正确、不折叠、清晰可读，所有信息须与图纸一致。","Label harus terpasang pada posisi yang benar, tidak terlipat, mudah dibaca, dan seluruh informasi harus sesuai dengan drawing.",
+     "每次换型号 / 批次的首件，以及每件产品 100% 检查标签。","Pada first piece setiap pergantian model/batch dan pemeriksaan label 100% pada setiap produk.",
+     "发现标签错误立即停止作业；扣留不合格品，更换或修正标签后重新检查。","Hentikan proses jika ditemukan kesalahan label. Tahan produk NG, ganti atau perbaiki label, kemudian periksa kembali produk."]
+    ]},
+  "03":{code:"03",doc:"SIP-QA-COV-001",rev:"00",zh:"套装",id:"Penyarungan",
+    tools:["白色碎布或 A4 纸、图纸尺寸表、生产标签、尺寸量具。","Kain sisa (scrap) berwarna putih atau kertas A4, tabel ukuran sesuai drawing, label produksi, alat ukur dimensi."],
+    items:[
+    IPQC_SIP_HAND_CEK,
+    ["上胶后海绵状态","Kondisi busa setelah proses lem",
+     "检查海绵上的胶是否已干，有无胶量过多、不足或仍未干。","Periksa apakah lem pada busa sudah kering dan tidak ada lem yang berlebihan, kurang, atau masih basah.",
+     "海绵须经过 12 小时干燥，胶水湿度不超过 5%，符合 CTQ 标准。","Busa harus melalui proses pengeringan selama 12 jam dan memiliki kadar kelembapan lem maksimal 5%, sesuai standar CTQ.",
+     "每个型号或批次套装前。","Setiap model atau batch sebelum proses penyarungan.",
+     "不得继续套装；隔离海绵，待干燥时间和胶水状态达标；不符合时报告 QC。","Jangan lanjutkan proses penyarungan. Pisahkan busa dan tunggu sampai waktu pengeringan serta kondisi lem memenuhi standar. Laporkan kepada QC jika tidak sesuai."],
+    ["标签、型号与生产日期","Kesesuaian label, model, dan tanggal produksi",
+     "核对标签上的型号与待套装的海绵是否一致，并检查标签上的生产日期。","Cocokkan model pada label dengan busa yang akan dipasangkan. Periksa juga tanggal produksi pada label.",
+     "标签型号须与海绵一致；日期要求按现行 CTQ 标准执行。","Model pada label harus sesuai dengan busa. Ketentuan tanggal harus mengikuti standar CTQ yang berlaku.",
+     "每次换型号或批次时，以及首件检查时。","Setiap pergantian model atau batch dan pada pemeriksaan first piece.",
+     "扣留不符的物料并报告 QC，检查后方可继续。","Tahan material yang tidak sesuai dan laporkan kepada QC untuk dilakukan pemeriksaan sebelum proses dilanjutkan."],
+    ["外套与海绵尺寸","Kesesuaian ukuran sarung dan busa",
+     "测量外套和海绵，并与图纸尺寸表核对；确认上胶后海绵状态正常。","Ukur sarung dan busa, kemudian cocokkan dengan tabel ukuran sesuai drawing. Pastikan kondisi busa sudah sesuai setelah proses lem.",
+     "外套和海绵尺寸须符合图纸尺寸表；外套不得过松或过紧。","Ukuran sarung dan busa harus sesuai dengan tabel ukuran drawing. Sarung tidak boleh terlalu longgar atau terlalu sempit.",
+     "首件，以及每次换尺寸或型号时。","Pada hasil pertama (first piece) dan setiap pergantian ukuran atau model.",
+     "隔离不符的物料，按 QC 决定更换外套或修整海绵。","Pisahkan material yang tidak sesuai. Lakukan penggantian sarung atau perbaikan busa sesuai keputusan QC."],
+    ["套装外观与拉链","Penampilan hasil penyarungan dan kondisi zipper",
+     "检查有无污渍、跳线、外套破损、拉链损坏 / 卡滞，以及套装效果。","Periksa noda, benang lompat, sarung robek, zipper rusak/macet, dan hasil pemasangan.",
+     "外套干净、无破损，缝线良好，拉链开合正常。","Sarung bersih, tidak robek, jahitan baik, zipper berfungsi normal.",
+     "100% 目视检查，每件产品测试拉链。","Pemeriksaan visual 100% dan uji zipper setiap produk.",
+     "隔离不合格品，更换外套或拉链后重新检查。","Pisahkan produk NG, ganti sarung atau zipper; periksa ulang."]
+    ]},
+  "04":{code:"04",doc:"SIP-QA-PKG-001",rev:"00",zh:"包装",id:"Packing Foam",
+    tools:IPQC_SIP_PACK.tools, items:IPQC_SIP_PACK.items},
+  "05":{code:"05",doc:"SIP-QA-GLU-001",rev:"00",zh:"贴合（液体胶）",id:"Pengeleman Busa (Lem Cair)",
+    tools:["图纸、卷尺、胶水秤、滚轮水平检测工具、尺寸量具、磨刀工具。","Drawing atau gambar kerja, meteran, timbangan lem, alat pemeriksa kerataan roller, alat ukur dimensi, alat pengasah pisau."],
+    items:[
+    IPQC_SIP_FOAMOK,
+    ["液体胶用量","Penggunaan lem cair",
+     "按海绵表面积检查用胶量。","Periksa jumlah lem yang digunakan sesuai luas permukaan busa.",
+     "用胶量低于 50 g/m²（CTQ CMIM-05）。","Penggunaan lem kurang dari 50 g/m² sesuai CTQ CMIM-05.",
+     "每班开始、调机后、换型号时，以及按检查计划。","Awal shift, setelah setting, pergantian model, dan sesuai jadwal pemeriksaan.",
+     "停止作业，重新调整胶量，并扣留自上次判定合格以来的产品。","Hentikan proses, atur ulang jumlah lem, dan tahan hasil sejak pemeriksaan terakhir yang dinyatakan OK."],
+    ["滚轮位置与涂胶效果","Posisi roller dan hasil aplikasi lem",
+     "检查滚轮位置，确认胶水均匀附着在海绵表面。","Periksa posisi roller dan pastikan lem menempel merata pada permukaan busa.",
+     "滚轮须水平，胶水分布均匀；波浪海绵的涂胶位置距波峰不超过 5 mm。","Roller harus rata (horizontal) dan lem tersebar merata. Pada busa gelombang, posisi lem maksimal 5 mm dari puncak gelombang.",
+     "首件，以及至少每 1 小时一次。","Pada hasil pertama (first piece) dan minimal setiap 1 jam.",
+     "调整滚轮位置、纠正涂胶后再继续。","Atur ulang posisi roller dan perbaiki aplikasi lem sebelum proses dilanjutkan."],
+    ["海绵叠放位置","Posisi susunan busa",
+     "从贴合机右侧检查底部两层海绵的位置。","Periksa posisi dua lapisan busa bagian bawah dari sisi kanan mesin lem.",
+     "海绵须叠放整齐，不得碰触或撞到侧边挡板。","Busa harus tersusun lurus dan tidak menyentuh atau bertabrakan dengan penyangga samping.",
+     "首件，以及每次调整设置或换尺寸时。","Pada hasil pertama (first piece) dan setiap pergantian pengaturan atau ukuran.",
+     "停止作业，重新调整海绵和导向位置后复检。","Hentikan proses, atur kembali posisi busa dan panduan, kemudian periksa ulang."],
+    ["侧边切割效果","Hasil pemotongan sisi",
+     "检查切边平整度及刀片状态。","Periksa kerataan sisi potongan dan kondisi pisau pemotong.",
+     "刀片须每 20 分钟磨一次；切面须平整、无波浪。","Pisau harus diasah setiap 20 menit. Hasil potongan harus rata dan tidak bergelombang.",
+     "每 20 分钟一次，以及切面开始不平时。","Setiap 20 menit dan saat hasil potongan mulai tidak rata.",
+     "磨刀或换刀后重新检查切面，隔离不合格品。","Asah atau ganti pisau, kemudian periksa kembali hasil potongan. Pisahkan hasil yang tidak sesuai."],
+    ["贴合成品","Hasil akhir pengeleman busa",
+     "贴合后检查尺寸、海绵四边及胶水状态。","Periksa ukuran, empat sisi busa, dan kondisi lem setelah proses pengeleman.",
+     "尺寸符合图纸，四边粘合良好，无切割缺陷。","Ukuran sesuai drawing, lem menempel dengan baik pada empat sisi, dan tidak ada cacat hasil pemotongan.",
+     "首件，以及每个型号抽检。","Pada hasil pertama (first piece) dan sampling setiap model.",
+     "扣留不合格品，重新检查贴合和切割工艺。","Tahan hasil NG dan periksa kembali proses pengeleman serta pemotongan."]
+    ]},
+  "06":{code:"06",doc:"SIP-QA-GLU-002",rev:"00",zh:"贴合（波浪海绵 PUR 胶）",id:"Pengeleman Busa Gelombang (PUR)",
+    tools:["图纸、卷尺、胶量秤或计量工具、PUR 胶标识检查表、尺寸量具、磨刀工具。","Drawing atau gambar kerja, meteran, timbangan atau alat ukur jumlah lem, checklist identitas lem PUR, alat ukur dimensi, alat pengasah pisau."],
+    items:[
+    IPQC_SIP_FOAMOK,
+    ["胶水种类","Jenis lem",
+     "使用前检查胶水标签或标识。","Periksa label atau identitas lem sebelum digunakan.",
+     "所有波浪海绵必须使用 PUR 胶。","Semua busa gelombang wajib menggunakan lem PUR.",
+     "每次换型号时，以及用胶前。","Setiap pergantian model dan sebelum penggunaan lem.",
+     "停止作业，换用正确的 PUR 胶，隔离使用了不符胶水的产品。","Hentikan proses, ganti dengan lem PUR yang benar, dan pisahkan hasil yang menggunakan lem tidak sesuai."],
+    ["PUR 胶用量","Jumlah pemakaian lem PUR",
+     "按海绵表面积检查用胶量。","Periksa jumlah lem yang digunakan sesuai luas permukaan busa.",
+     "用胶量须在 10–15 g/m²（CTQ CMIM-06）。","Penggunaan lem harus berada pada kisaran 10–15 g/m² sesuai CTQ CMIM-06.",
+     "每班开始、每次重新设置时，以及按检查计划。","Awal shift, setiap pengaturan ulang, dan sesuai jadwal pemeriksaan.",
+     "重新调整胶量，并扣留自上次判定合格以来的产品。","Atur ulang jumlah lem dan tahan hasil sejak pemeriksaan terakhir yang dinyatakan OK."],
+    ["涂胶均匀度","Pemerataan lem",
+     "检查波浪海绵表面的胶水分布。","Periksa sebaran lem pada permukaan busa gelombang.",
+     "胶水均匀，不过多、不过少，无结块或拉丝。","Lem harus merata, tidak berlebihan, tidak kurang, dan tidak menggumpal atau berserabut.",
+     "首件，以及至少每 1 小时一次。","Pada hasil pertama (first piece) dan minimal setiap 1 jam.",
+     "调整滚轮或喷嘴后，重新检查贴合效果。","Atur ulang roller atau nozzle, kemudian periksa kembali hasil pengeleman."],
+    ["海绵叠放位置","Posisi susunan busa",
+     "从贴合机右侧检查底部两层海绵的位置。","Periksa posisi dua lapisan busa bagian bawah dari sisi kanan mesin lem.",
+     "海绵须叠放整齐，不得碰触侧边挡板。","Busa harus tersusun lurus dan tidak menyentuh penyangga samping.",
+     "首件，以及每次调整机器设置时。","Pada hasil pertama (first piece) dan setiap pergantian pengaturan mesin.",
+     "重新调整海绵位置并核对图纸后复检。","Atur kembali posisi busa dan cek drawing, kemudian periksa ulang."],
+    ["侧边切割效果","Hasil pemotongan sisi",
+     "检查刀片状态及切面平整度。","Periksa kondisi pisau dan kerataan hasil potongan busa.",
+     "刀片须每 20 分钟磨一次；切面须平整、无波浪。","Pisau harus diasah setiap 20 menit. Hasil potongan harus rata dan tidak bergelombang.",
+     "每 20 分钟一次，以及切面开始不平时。","Setiap 20 menit dan saat hasil potongan mulai tidak rata.",
+     "磨刀或换刀，检查并隔离不合格品。","Asah atau ganti pisau, kemudian periksa dan pisahkan hasil yang tidak sesuai."],
+    ["贴合成品","Hasil akhir laminasi",
+     "测量尺寸，并检查海绵叠放是否对齐。","Ukur dimensi dan periksa kesejajaran susunan busa.",
+     "尺寸符合图纸，海绵叠放对齐，公差 ±1 cm。","Ukuran sesuai drawing dan susunan busa sejajar dengan toleransi ±1 cm.",
+     "首件，以及每个型号抽检。","Pada hasil pertama (first piece) dan sampling setiap model.",
+     "扣留不合格品，经 QC 同意后重新叠放或重新切割。","Tahan hasil NG dan lakukan perbaikan susunan atau pemotongan ulang sesuai persetujuan QC."]
+    ]},
+  "07":{code:"07",doc:"SIP-QA-FOC-001",rev:"00",zh:"海绵裁切",id:"Pemotongan Busa",
+    tools:["BOM 或物料需求清单、图纸、海绵标签、卷尺、机器设置检查表。","BOM atau daftar kebutuhan material, drawing atau gambar kerja, label busa, meteran, checklist pengaturan mesin."],
+    items:[
+    ["刀片设置","Pengaturan pisau",
+     "开机前检查刀片位置和设置。","Periksa posisi dan pengaturan pisau sebelum mesin digunakan.",
+     "刀片位置和设置须符合尺寸及图纸 / 作业指导书。","Posisi dan pengaturan pisau harus sesuai dengan ukuran dan drawing / instruksi kerja.",
+     "每班开始、换型号时，以及重新调整机器后。","Awal shift, pergantian model, dan setelah pengaturan ulang mesin.",
+     "停机重新调整刀片位置后再继续切割。","Hentikan mesin dan atur kembali posisi pisau sebelum pemotongan dilanjutkan."],
+    ["海绵种类","Jenis busa",
+     "核对海绵种类与 BOM 或产品型号。","Cocokkan jenis busa dengan BOM atau model produk.",
+     "海绵种类须符合型号需求及已批准的尺寸。","Jenis busa harus sesuai dengan kebutuhan model dan ukuran yang telah disetujui.",
+     "开始切割海绵前。","Sebelum memulai pemotongan busa.",
+     "隔离种类错误的海绵，并检查受影响的切割件。","Pisahkan busa yang salah jenis dan periksa hasil potongan yang terdampak."],
+    ["切割过程","Proses pemotongan",
+     "检查每道工序的切割件，确认尺寸和切割方向保持不变。","Periksa hasil potongan pada setiap tahap untuk memastikan ukuran dan arah potong tetap sesuai.",
+     "切割件须一致，未经指示不得改变尺寸或切割方向。","Hasil potongan harus konsisten, tidak berubah ukuran atau arah potong tanpa instruksi.",
+     "首件，以及切割过程中。","Pada hasil pertama (first piece) dan selama proses pemotongan.",
+     "停止作业，检查刀片、导轨及机器设置后再继续。","Hentikan proses, periksa kondisi pisau, panduan, dan pengaturan mesin sebelum dilanjutkan."],
+    ["切割件状态与尺寸","Kondisi dan ukuran hasil potongan",
+     "检查海绵有无破裂、破洞、表面不平，并按图纸测量切割件。","Periksa busa dari sobek, lubang, permukaan tidak rata, dan ukur hasil potongan sesuai drawing.",
+     "海绵不得有缺陷，尺寸须符合图纸或型号规格。","Busa tidak boleh cacat (NG) dan ukuran harus sesuai drawing atau spesifikasi model.",
+     "首件，以及至少每 1 小时或每次换海绵型号时例行检查。","Pada hasil pertama (first piece) dan pemeriksaan rutin minimal setiap 1 jam atau setiap pergantian model busa.",
+     "隔离不合格海绵；如可行且经 QC 同意，重新切割。","Pisahkan busa NG. Lakukan pemotongan ulang jika masih memungkinkan dan disetujui QC."]
+    ]}
+};
+/* 车间|工序 → SIP。缝纫两处各挂两份：弹簧的刺绣（SIP 10）、海绵的裁布（SIP 01）
+   在系统里没有单独的工序，现有不良目录里刺绣类不良就记在弹簧缝纫下。 */
+const IPQC_SIP_OF={
+  "弹簧床垫车间|围边":["13"],
+  "弹簧床垫车间|缝纫":["11","10"],
+  "弹簧床垫车间|裥绵":["09"],
+  "弹簧床垫车间|床网":["08"],
+  "弹簧床垫车间|扣布":["12"],
+  "弹簧床垫车间|包装":["14"],
+  "海绵床垫车间|缝纫":["02","01"],
+  "海绵床垫车间|包装":["04"],
+  "海绵床垫车间|贴合":["05","06"],
+  "海绵床垫车间|套装":["03"],
+  "海绵床垫车间|裁切":["07"]
+};
+
 /* ── 制程检验：一条记录 = 某天 + 某车间 + 某道工序 ─────────────────────
    这是这个板块最关键的结构决定。原来的 Excel 把「检查数量」和「不良数量」
    塞在同一张平表里，但两者粒度根本不同：检查数量是"这天这道工序过了多少件"，
@@ -10462,6 +10905,7 @@ function ipqcFillWsProc(){
       '<option value="'+esc(p[0])+'">'+esc(LANG==="id"?(p[1]||p[0]):p[0])+'</option>').join('');
   $("#ip-proc").value=procs.some(p=>p[0]===cur)?cur:"";
   PR.fields.proc=$("#ip-proc").value;
+  ipqcPaintSip();
 }
 /* 班次下拉。旧记录（8-26 之前）没有这个字段，给它们额外补一个空选项 ——
    不补的话 <select> 会自动落在第一项上，屏幕上写着「早班」而记录里其实是空的，
@@ -10473,6 +10917,50 @@ function ipqcFillShift(){
     IPQC_SHIFTS.map(x=>'<option value="'+esc(x[0])+'">'+
       esc(LANG==="id"?(x[1]||x[0]):x[0])+'</option>').join('');
   s.value=cur;
+}
+/* 检验要求与标准：跟着 车间+工序 换。同一工序两次重画之间内容不变就不动 DOM，
+   免得把用户刚展开 / 收起的状态冲掉。展开与否记在本机（默认展开）。 */
+function ipqcSipHtml(s,multi){
+  const H=[["项目","Item / CTQ"],["检验方法","Cara Pemeriksaan"],["合格标准","Kriteria OK"],
+           ["检验时机","Waktu Pemeriksaan"],["不合格处理","Tindakan jika NG"]];
+  const cell=(zh,id)=>esc(zh)+'<i>'+esc(id)+'</i>';
+  const rows=s.items.map((r,i)=>'<tr>'+
+    '<td class="n">'+(i+1)+'</td>'+
+    '<td class="it" data-n="'+(i+1)+'">'+cell(r[0],r[1])+'</td>'+
+    '<td data-h="'+esc(H[1].join(" · "))+'">'+cell(r[2],r[3])+'</td>'+
+    '<td class="ok" data-h="'+esc(H[2].join(" · "))+'">'+cell(r[4],r[5])+'</td>'+
+    '<td data-h="'+esc(H[3].join(" · "))+'">'+cell(r[6],r[7])+'</td>'+
+    '<td data-h="'+esc(H[4].join(" · "))+'">'+cell(r[8],r[9])+'</td></tr>').join('');
+  return (multi?'<div class="ipsiph">SIP '+esc(s.code)+' '+esc(s.zh)+'<i>'+esc(s.id)+'</i>'+
+      '<small>'+esc(s.doc)+' · Rev '+esc(s.rev)+'</small></div>':'')+
+    '<div class="ipsipw"><table>'+
+    '<colgroup><col class="c-n"><col class="c-it"><col class="c-how"><col class="c-ok"><col class="c-when"><col class="c-ng"></colgroup>'+
+    '<thead><tr><th class="n">#</th>'+H.map(h=>'<th>'+esc(h[0])+'<i>'+esc(h[1])+'</i></th>').join('')+'</tr></thead>'+
+    '<tbody>'+rows+'</tbody></table></div>'+
+    '<p class="ipsipx"><b>检验工具</b> '+esc(s.tools[0])+'<br><b>Alat bantu</b> '+esc(s.tools[1])+'</p>';
+}
+function ipqcPaintSip(){
+  const host=$("#ip-sip"); if(!host) return;
+  const ws=PR.fields.ws||"", proc=PR.fields.proc||"";
+  const key=ws+"|"+proc;
+  if(!ws||!proc){ host.hidden=true; host.innerHTML=""; host.dataset.k=""; return; }
+  host.hidden=false;
+  if(host.dataset.k===key) return;
+  host.dataset.k=key;
+  const sips=(IPQC_SIP_OF[key]||[]).map(c=>IPQC_SIP[c]).filter(Boolean);
+  if(!sips.length){
+    host.innerHTML='<p class="ipsipnone">该工序暂无检验标准（SIP）<i>Belum ada SIP untuk proses ini</i></p>';
+    return;
+  }
+  const multi=sips.length>1;
+  const meta=multi
+    ? sips.map(s=>'SIP '+s.code).join(' + ')+' · '+esc(proc)+'<i>'+esc(sips.map(s=>s.id).join(' / '))+'</i>'
+    : 'SIP '+esc(sips[0].code)+' '+esc(sips[0].zh)+'<i>'+esc(sips[0].id)+' · '+esc(sips[0].doc)+' · Rev '+esc(sips[0].rev)+'</i>';
+  const open=localStorage.getItem("ipsip-open")!=="0";
+  host.innerHTML='<details'+(open?' open':'')+'><summary>'+
+      '<span class="ipsipt">检验要求与标准<i>Standar Pemeriksaan</i></span>'+
+      '<span class="ipsipm">'+meta+'</span></summary>'+
+    '<div class="ipsipb">'+sips.map(s=>ipqcSipHtml(s,multi)).join('')+'</div></details>';
 }
 function ipqcPaintHead(){
   $("#ip-date").value=toDateInput(PR.fields.date);
@@ -10639,8 +11127,12 @@ $("#ip-ws").addEventListener("change",e=>{
 });
 $("#ip-proc").addEventListener("change",e=>{
   PR.fields.proc=e.target.value;
-  ipqcPaintDefects(); ipqcSave();
+  ipqcPaintSip(); ipqcPaintDefects(); ipqcSave();
 });
+/* toggle 不冒泡，用捕获 */
+$("#ip-sip").addEventListener("toggle",e=>{
+  if(e.target.tagName==="DETAILS") localStorage.setItem("ipsip-open",e.target.open?"1":"0");
+},true);
 $("#ip-qty").addEventListener("input",e=>{ PR.fields.qty=e.target.value; ipqcPaintSum(); ipqcSave(); });
 $("#ip-inspector").addEventListener("input",e=>{ PR.fields.inspector=e.target.value; ipqcSave(); });
 
