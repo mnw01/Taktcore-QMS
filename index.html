@@ -1629,13 +1629,15 @@ table.frec-table tbody tr.draft .lockdot,
   padding:10px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink-2)}
 #ipqc .ipsip .ipsiph small{font-size:11px;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip .ipsipw{overflow-x:auto}
-#ipqc .ipsip table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}
+#ipqc .ipsip table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:800px}
 #ipqc .ipsip th,#ipqc .ipsip td{text-align:left;vertical-align:top;padding:7px 8px;
   border-bottom:1px solid var(--hairline);font-size:12.5px;line-height:1.45;color:var(--ink)}
 #ipqc .ipsip th{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap}
 #ipqc .ipsip tbody tr:last-child td{border-bottom:0}
 #ipqc .ipsip td.n,#ipqc .ipsip th.n{width:30px;text-align:center;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip td.it{font-weight:600}
+#ipqc .ipsip col.c-ctq{width:46px}
+#ipqc .ipsip td.ctq{font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 #ipqc .ipsip col.c-it{width:14%}
 #ipqc .ipsip col.c-how{width:23%}
 #ipqc .ipsip col.c-ok{width:24%}
@@ -1652,7 +1654,7 @@ table.frec-table tbody tr.draft .lockdot,
   #ipqc .ipsip thead,#ipqc .ipsip colgroup{display:none}
   #ipqc .ipsip tr{border:1px solid var(--hairline);border-radius:5px;margin-top:8px;overflow:hidden}
   #ipqc .ipsip td{border-bottom:0;padding:4px 10px}
-  #ipqc .ipsip td.n{display:none}
+  #ipqc .ipsip td.n,#ipqc .ipsip td.ctq{display:none}
   #ipqc .ipsip td.it{padding:8px 10px 6px;background:color-mix(in srgb,var(--ink) 4%,transparent);
     border-bottom:1px solid var(--hairline)}
   #ipqc .ipsip td.it::before{content:attr(data-n) "  ";color:var(--ink-3);font-weight:400;font-variant-numeric:tabular-nums}
@@ -8064,7 +8066,7 @@ const IPQC_SIP_FOAMOK=["海绵状态与尺寸","Kondisi dan ukuran busa",
    "每个型号，以及首件。","Setiap model dan pada hasil pertama (first piece).",
    "隔离不合格海绵，不得用于贴合。","Pisahkan busa NG dan jangan digunakan untuk proses pengeleman."];
 const IPQC_SIP={
-  "08":{code:"08",doc:"SIP-QA-PHLI-08",rev:"A02",zh:"床网制作",id:"Pembuatan Unit Pegas (Spring Wire)",
+  "08":{code:"08",doc:"SIP-QA-PHLI-08",rev:"A02",cmim:"CMIM-09 A02",ctq:["H1","H2","H3"],zh:"床网制作",id:"Pembuatan Unit Pegas (Spring Wire)",
     tools:["图纸、卷尺、游标卡尺、秤、检查表。","Drawing atau gambar kerja, meteran, jangka sorong, timbangan, dan checklist pemeriksaan."],
     items:[
     ["钢丝检查","Cek Kawat",
@@ -8083,7 +8085,7 @@ const IPQC_SIP={
      "首件检查时，以及生产过程中定期检查。","Saat pemeriksaan first piece dan secara berkala selama produksi.",
      "隔离不合格品并返修，经 QC 确认后方可继续生产。","Pisahkan produk NG, lakukan perbaikan, dan minta verifikasi QC sebelum produksi dilanjutkan."]
     ]},
-  "09":{code:"09",doc:"SIP-QA-PHLI-09",rev:"A02",zh:"裥绵",id:"Quilting",
+  "09":{code:"09",doc:"SIP-QA-PHLI-09",rev:"A02",cmim:"CMIM-10 A02",ctq:["I1","I2","I3","I4","I5"],zh:"裥绵",id:"Quilting",
     tools:["图纸、卷尺、记号笔、白色碎布或 A4 纸、检查表。","Drawing atau gambar kerja, meteran, marker penanda, kain scrap putih/kertas A4, dan checklist pemeriksaan."],
     items:[
     IPQC_SIP_HAND_CEK,
@@ -8108,7 +8110,7 @@ const IPQC_SIP={
      "首件完成后，以及每次换型号时。","Setelah hasil quilting pertama selesai dan setiap pergantian model.",
      "调整机器设置，重新测量后再继续生产。","Sesuaikan pengaturan mesin dan lakukan pengukuran ulang sebelum produksi dilanjutkan."]
     ]},
-  "10":{code:"10",doc:"SIP-QA-PHLI-10",rev:"A02",zh:"刺绣",id:"Bordir",
+  "10":{code:"10",doc:"SIP-QA-PHLI-10",rev:"A02",cmim:"CMIM-11 A02",ctq:["J1","J2","J3","J4"],zh:"刺绣",id:"Bordir",
     tools:["白色碎布或 A4 纸、直尺或卷尺、图纸、CTQ 标准、检查表。","Kain scrap putih atau kertas A4, penggaris atau meteran, drawing atau gambar kerja, standar CTQ, dan checklist pemeriksaan."],
     items:[
     IPQC_SIP_HAND_PERIKSA,
@@ -8128,7 +8130,7 @@ const IPQC_SIP={
      "刺绣首件，以及每次换型号或调整机器设置时。","Pada hasil bordir pertama (first piece) dan setiap pergantian model atau setting mesin.",
      "扣留有问题的刺绣件，重新测量，纠正位置或尺寸后由 QC 复检。","Tahan hasil bordir yang bermasalah, lakukan pengukuran ulang, perbaiki posisi atau ukuran bordir, kemudian pemeriksaan ulang oleh QC."]
     ]},
-  "11":{code:"11",doc:"SIP-QA-PHLI-11",rev:"A03",zh:"缝纫",id:"Sewing",
+  "11":{code:"11",doc:"SIP-QA-PHLI-11",rev:"A03",cmim:"CMIM-12 A03",ctq:["K1","K2","K3","K4","K5"],zh:"缝纫",id:"Sewing",
     tools:IPQC_SIP_SEWTOOLS,
     items:[
     IPQC_SIP_HAND_PERIKSA,
@@ -8153,7 +8155,7 @@ const IPQC_SIP={
      "每个型号 / 批次开始生产时，以及缝标签过程中定期检查。","Awal produksi setiap model/lot dan secara berkala selama pemasangan label.",
      "停止缝标签，隔离不合格品，更换标签并对产品 100% 复检。","Hentikan pemasangan label, pisahkan produk NG, lakukan penggantian label, dan periksa ulang 100% produk."]
     ]},
-  "12":{code:"12",doc:"SIP-QA-PHLI-12",rev:"A03",zh:"上胶与套装",id:"Pengeleman dan Penyarungan",
+  "12":{code:"12",doc:"SIP-QA-PHLI-12",rev:"A03",cmim:"CMIM-13 A03",ctq:["L1","L2","L3","L4","L5"],zh:"上胶与套装",id:"Pengeleman dan Penyarungan",
     tools:["图纸、CTQ 标准、直尺、卷尺、所需量具、白色碎布或 A4 纸。","Drawing atau gambar kerja, standar CTQ, penggaris, meteran, alat ukur sesuai kebutuhan, dan kain scrap putih/kertas A4."],
     items:[
     IPQC_SIP_HAND_PERIKSA,
@@ -8178,7 +8180,7 @@ const IPQC_SIP={
      "首件检查时，以及套装过程中。","Saat pemeriksaan first piece dan selama proses penyarungan.",
      "停止作业，纠正位置和松紧度，重新检查后再继续。","Hentikan proses, perbaiki posisi dan kekencangan sarung, lalu lakukan pemeriksaan ulang sebelum proses dilanjutkan."]
     ]},
-  "13":{code:"13",doc:"SIP-QA-PHLI-13",rev:"A03",zh:"围边",id:"Jahit Pinggir",
+  "13":{code:"13",doc:"SIP-QA-PHLI-13",rev:"A03",cmim:"CMIM-14 A03",ctq:["M1","M2","M3","M4"],zh:"围边",id:"Jahit Pinggir",
     tools:["图纸、CTQ 标准、卷尺、白色碎布或 A4 纸。","Drawing atau gambar kerja, standar CTQ, meteran, dan kain scrap putih/kertas A4."],
     items:[
     IPQC_SIP_HAND_PERIKSA,
@@ -8198,9 +8200,9 @@ const IPQC_SIP={
      "过程中定期检查，以及最终检查时。","Secara berkala selama proses dan pada pemeriksaan akhir.",
      "隔离不合格品，返修或重新缝制，调整机器设置后请 QC 复检。","Pisahkan produk NG, lakukan perbaikan atau jahit ulang, sesuaikan setting mesin, lalu minta QC memeriksa kembali."]
     ]},
-  "14":{code:"14",doc:"SIP-QA-PHLI-14",rev:"A05",zh:"包装（压包卷包）",id:"Packing Press & Roll",
+  "14":{code:"14",doc:"SIP-QA-PHLI-14",rev:"A05",cmim:"CMIM-15 A04",ctq:["N1","N2","N3","N4","N5","N5","N6"],zh:"包装（压包卷包）",id:"Packing Press & Roll",
     tools:IPQC_SIP_PACK.tools, items:IPQC_SIP_PACK.items},
-  "01":{code:"01",doc:"SIP-QA-PHLI-01",rev:"A01",zh:"裁布",id:"Pemotongan Kain",
+  "01":{code:"01",doc:"SIP-QA-PHLI-01",rev:"A01",cmim:"CMIM-01 A03",ctq:["A1","A2","A3","A3"],zh:"裁布",id:"Pemotongan Kain",
     tools:["白色碎布或 A4 纸、卷尺或直尺、纸样或记号笔、标记不合格布料用的红色贴纸。","Kain sisa (scrap) berwarna putih atau kertas A4, meteran atau penggaris, pola atau marker penanda, stiker merah untuk menandai kain yang NG."],
     items:[
     IPQC_SIP_HAND_CEK,
@@ -8220,7 +8222,7 @@ const IPQC_SIP={
      "首件，以及按 QC 规定对每一扎定期检查。","Pada potongan pertama (first piece) dan secara berkala pada setiap bundle sesuai ketentuan QC.",
      "扣留有问题的整扎，重新测量，并复查自上次判定合格以来的所有裁片。","Tahan bundle yang bermasalah, lakukan pengukuran ulang, dan periksa kembali hasil potongan sejak pemeriksaan terakhir yang dinyatakan OK."]
     ]},
-  "02":{code:"02",doc:"SIP-QA-PHLI-02",rev:"A01",zh:"缝纫",id:"Sewing Foam",
+  "02":{code:"02",doc:"SIP-QA-PHLI-02",rev:"A01",cmim:"CMIM-02 A04",ctq:["B1","B2","B3","B4","B5"],zh:"缝纫",id:"Sewing Foam",
     tools:IPQC_SIP_SEWTOOLS,
     items:[
     IPQC_SIP_HAND_CEK,
@@ -8245,7 +8247,7 @@ const IPQC_SIP={
      "每次换型号 / 批次的首件，以及每件产品 100% 检查标签。","Pada first piece setiap pergantian model/batch dan pemeriksaan label 100% pada setiap produk.",
      "发现标签错误立即停止作业；扣留不合格品，更换或修正标签后重新检查。","Hentikan proses jika ditemukan kesalahan label. Tahan produk NG, ganti atau perbaiki label, kemudian periksa kembali produk."]
     ]},
-  "03":{code:"03",doc:"SIP-QA-PHLI-03",rev:"A01",zh:"套装",id:"Penyarungan",
+  "03":{code:"03",doc:"SIP-QA-PHLI-03",rev:"A01",cmim:"CMIM-03 A04",ctq:["C1","C2","C3","C4","C5"],zh:"套装",id:"Penyarungan",
     tools:["白色碎布或 A4 纸、图纸尺寸表、生产标签、尺寸量具。","Kain sisa (scrap) berwarna putih atau kertas A4, tabel ukuran sesuai drawing, label produksi, alat ukur dimensi."],
     items:[
     IPQC_SIP_HAND_CEK,
@@ -8270,9 +8272,9 @@ const IPQC_SIP={
      "100% 目视检查，每件产品测试拉链。","Pemeriksaan visual 100% dan uji zipper setiap produk.",
      "隔离不合格品，更换外套或拉链后重新检查。","Pisahkan produk NG, ganti sarung atau zipper; periksa ulang."]
     ]},
-  "04":{code:"04",doc:"SIP-QA-PHLI-04",rev:"A01",zh:"包装",id:"Packing Foam",
+  "04":{code:"04",doc:"SIP-QA-PHLI-04",rev:"A01",cmim:"CMIM-04 A04",ctq:["D1","D2","D3","D4","D5","D5","D6"],zh:"包装",id:"Packing Foam",
     tools:IPQC_SIP_PACK.tools, items:IPQC_SIP_PACK.items},
-  "05":{code:"05",doc:"SIP-QA-PHLI-05",rev:"A01",zh:"贴合（液体胶）",id:"Pengeleman Busa (Lem Cair)",
+  "05":{code:"05",doc:"SIP-QA-PHLI-05",rev:"A01",cmim:"CMIM-05 A03",ctq:["E1","E2","E3","E4","E5","E6"],zh:"贴合（液体胶）",id:"Pengeleman Busa (Lem Cair)",
     tools:["图纸、卷尺、胶水秤、滚轮水平检测工具、尺寸量具、磨刀工具。","Drawing atau gambar kerja, meteran, timbangan lem, alat pemeriksa kerataan roller, alat ukur dimensi, alat pengasah pisau."],
     items:[
     IPQC_SIP_FOAMOK,
@@ -8302,7 +8304,7 @@ const IPQC_SIP={
      "首件，以及每个型号抽检。","Pada hasil pertama (first piece) dan sampling setiap model.",
      "扣留不合格品，重新检查贴合和切割工艺。","Tahan hasil NG dan periksa kembali proses pengeleman serta pemotongan."]
     ]},
-  "06":{code:"06",doc:"SIP-QA-PHLI-06",rev:"A01",zh:"贴合（波浪海绵 PUR 胶）",id:"Pengeleman Busa Gelombang (PUR)",
+  "06":{code:"06",doc:"SIP-QA-PHLI-06",rev:"A01",cmim:"CMIM-06 A04",ctq:["F1","F2","F2","F3","F4","F5","F6"],zh:"贴合（波浪海绵 PUR 胶）",id:"Pengeleman Busa Gelombang (PUR)",
     tools:["图纸、卷尺、胶量秤或计量工具、PUR 胶标识检查表、尺寸量具、磨刀工具。","Drawing atau gambar kerja, meteran, timbangan atau alat ukur jumlah lem, checklist identitas lem PUR, alat ukur dimensi, alat pengasah pisau."],
     items:[
     IPQC_SIP_FOAMOK,
@@ -8337,7 +8339,7 @@ const IPQC_SIP={
      "首件，以及每个型号抽检。","Pada hasil pertama (first piece) dan sampling setiap model.",
      "扣留不合格品，经 QC 同意后重新叠放或重新切割。","Tahan hasil NG dan lakukan perbaikan susunan atau pemotongan ulang sesuai persetujuan QC."]
     ]},
-  "07":{code:"07",doc:"SIP-QA-PHLI-07",rev:"A01",zh:"海绵裁切",id:"Pemotongan Busa",
+  "07":{code:"07",doc:"SIP-QA-PHLI-07",rev:"A01",cmim:"CMIM-07 A03",ctq:["G1","G2","G3","G4"],zh:"海绵裁切",id:"Pemotongan Busa",
     tools:["BOM 或物料需求清单、图纸、海绵标签、卷尺、机器设置检查表。","BOM atau daftar kebutuhan material, drawing atau gambar kerja, label busa, meteran, checklist pengaturan mesin."],
     items:[
     ["刀片设置","Pengaturan pisau",
@@ -8471,22 +8473,26 @@ function ipqcFillShift(){
       esc(LANG==="id"?(x[1]||x[0]):x[0])+'</option>').join('');
   s.value=cur;
 }
+function ipqcSipRef(s){
+  return esc(s.doc)+' · Rev '+esc(s.rev)+(s.cmim?' · CTQ '+esc(s.cmim):'');
+}
 function ipqcSipHtml(s,multi){
   const L=LANG==="id"?1:0;
-  const H=[["项目","Item / CTQ"],["检验方法","Cara Pemeriksaan"],["合格标准","Kriteria OK"],
+  const H=[["项目","Item"],["检验方法","Cara Pemeriksaan"],["合格标准","Kriteria OK"],
            ["检验时机","Waktu Pemeriksaan"],["不合格处理","Tindakan jika NG"]].map(h=>h[L]);
   const rows=s.items.map((r,i)=>'<tr>'+
     '<td class="n">'+(i+1)+'</td>'+
-    '<td class="it" data-n="'+(i+1)+'">'+esc(r[0+L])+'</td>'+
+    '<td class="ctq">'+esc((s.ctq&&s.ctq[i])||"")+'</td>'+
+    '<td class="it" data-n="'+esc((s.ctq&&s.ctq[i])||(i+1))+'">'+esc(r[0+L])+'</td>'+
     '<td data-h="'+esc(H[1])+'">'+esc(r[2+L])+'</td>'+
     '<td class="ok" data-h="'+esc(H[2])+'">'+esc(r[4+L])+'</td>'+
     '<td data-h="'+esc(H[3])+'">'+esc(r[6+L])+'</td>'+
     '<td data-h="'+esc(H[4])+'">'+esc(r[8+L])+'</td></tr>').join('');
   return (multi?'<div class="ipsiph">SIP '+esc(s.code)+' '+esc(L?s.id:s.zh)+
-      '<small>'+esc(s.doc)+' · Rev '+esc(s.rev)+'</small></div>':'')+
+      '<small>'+ipqcSipRef(s)+'</small></div>':'')+
     '<div class="ipsipw"><table>'+
-    '<colgroup><col class="c-n"><col class="c-it"><col class="c-how"><col class="c-ok"><col class="c-when"><col class="c-ng"></colgroup>'+
-    '<thead><tr><th class="n">#</th>'+H.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead>'+
+    '<colgroup><col class="c-n"><col class="c-ctq"><col class="c-it"><col class="c-how"><col class="c-ok"><col class="c-when"><col class="c-ng"></colgroup>'+
+    '<thead><tr><th class="n">#</th><th>CTQ</th>'+H.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>'+
     '<p class="ipsipx"><b>'+(L?'Alat bantu':'检验工具')+'</b> '+esc(s.tools[L])+'</p>';
 }
@@ -8507,7 +8513,7 @@ function ipqcPaintSip(){
   const name=x=>esc(L?x.id:x.zh);
   const meta=sips.length>1
     ? sips.map(x=>'SIP '+esc(x.code)+' '+name(x)).join(' + ')
-    : 'SIP '+esc(sips[0].code)+' '+name(sips[0])+'<i>'+esc(sips[0].doc)+' · Rev '+esc(sips[0].rev)+'</i>';
+    : 'SIP '+esc(sips[0].code)+' '+name(sips[0])+'<i>'+ipqcSipRef(sips[0])+'</i>';
   const open=localStorage.getItem("ipsip-open")!=="0";
   host.innerHTML='<details'+(open?' open':'')+'><summary>'+
       '<span class="ipsipt">'+(L?'Standar Pemeriksaan':'检验要求与标准')+'</span>'+
@@ -13905,7 +13911,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="67199b92acdb44a6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b5631683420c49d3", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
