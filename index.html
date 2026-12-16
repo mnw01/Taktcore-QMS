@@ -8071,7 +8071,7 @@ const IPQC_SIP={
     items:[
     ["钢丝检查","Cek Kawat",
      "核对钢丝种类和线径是否符合图纸 / BOM。","Periksa jenis dan diameter kawat sesuai drawing/BOM.",
-     "钢丝线径符合规格（按型号为 1.6 mm、1.7 mm、2.0 mm 或 2.2 mm）。","Diameter kawat sesuai spesifikasi (1,6 mm; 1,7 mm; 2,0 mm; atau 2,2 mm sesuai model).",
+     "钢丝线径符合规格（按型号为 1.7 mm、1.8 mm、2.0 mm 或 2.2 mm）。","Diameter kawat sesuai spesifikasi (1,7 mm; 1,8 mm; 2,0 mm; atau 2,2 mm sesuai model).",
      "开机前，以及每次更换钢丝时。","Sebelum mesin dijalankan dan setiap pergantian kawat.",
      "隔离不合格钢丝，使用前报告 QC。","Pisahkan kawat NG dan laporkan kepada QC sebelum digunakan."],
     ["弹簧标准","Standar Kawat",
@@ -13911,7 +13911,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="b5631683420c49d3", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="9cad0d28492d3579", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
