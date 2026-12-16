@@ -8200,9 +8200,9 @@ const IPQC_SIP={
      "过程中定期检查，以及最终检查时。","Secara berkala selama proses dan pada pemeriksaan akhir.",
      "隔离不合格品，返修或重新缝制，调整机器设置后请 QC 复检。","Pisahkan produk NG, lakukan perbaikan atau jahit ulang, sesuaikan setting mesin, lalu minta QC memeriksa kembali."]
     ]},
-  "14":{code:"14",doc:"SIP-QA-PHLI-14",rev:"A05",cmim:"CMIM-15 A04",ctq:["N1","N2","N3","N4","N5","N5","N6"],zh:"包装（压包卷包）",id:"Packing Press & Roll",
+  "14":{code:"14",doc:"SIP-QA-PHLI-14",rev:"A05",cmim:"CMIM-15 A04",ctq:["N1","N2","N3","N4","N5","N6","N7"],zh:"包装（压包卷包）",id:"Packing Press & Roll",
     tools:IPQC_SIP_PACK.tools, items:IPQC_SIP_PACK.items},
-  "01":{code:"01",doc:"SIP-QA-PHLI-01",rev:"A01",cmim:"CMIM-01 A03",ctq:["A1","A2","A3","A3"],zh:"裁布",id:"Pemotongan Kain",
+  "01":{code:"01",doc:"SIP-QA-PHLI-01",rev:"A01",cmim:"CMIM-01 A03",ctq:["A1","A2","A3","A4"],zh:"裁布",id:"Pemotongan Kain",
     tools:["白色碎布或 A4 纸、卷尺或直尺、纸样或记号笔、标记不合格布料用的红色贴纸。","Kain sisa (scrap) berwarna putih atau kertas A4, meteran atau penggaris, pola atau marker penanda, stiker merah untuk menandai kain yang NG."],
     items:[
     IPQC_SIP_HAND_CEK,
@@ -8272,13 +8272,13 @@ const IPQC_SIP={
      "100% 目视检查，每件产品测试拉链。","Pemeriksaan visual 100% dan uji zipper setiap produk.",
      "隔离不合格品，更换外套或拉链后重新检查。","Pisahkan produk NG, ganti sarung atau zipper; periksa ulang."]
     ]},
-  "04":{code:"04",doc:"SIP-QA-PHLI-04",rev:"A01",cmim:"CMIM-04 A04",ctq:["D1","D2","D3","D4","D5","D5","D6"],zh:"包装",id:"Packing Foam",
+  "04":{code:"04",doc:"SIP-QA-PHLI-04",rev:"A01",cmim:"CMIM-04 A04",ctq:["D1","D2","D3","D4","D5","D6","D7"],zh:"包装",id:"Packing Foam",
     tools:IPQC_SIP_PACK.tools, items:IPQC_SIP_PACK.items},
-  "05":{code:"05",doc:"SIP-QA-PHLI-05",rev:"A01",cmim:"CMIM-05 A03",ctq:["E1","E2","E3","E4","E5","E6"],zh:"贴合（液体胶）",id:"Pengeleman Busa (Lem Cair)",
+  "05":{code:"05",doc:"SIP-QA-PHLI-05",rev:"A01",cmim:"CMIM-05 A03",ctq:["E1","E2","E3","E4","E5","E6"],zh:"贴合（水性胶）",id:"Pengeleman Busa (Lem Berbasis Air)",
     tools:["图纸、卷尺、胶水秤、滚轮水平检测工具、尺寸量具、磨刀工具。","Drawing atau gambar kerja, meteran, timbangan lem, alat pemeriksa kerataan roller, alat ukur dimensi, alat pengasah pisau."],
     items:[
     IPQC_SIP_FOAMOK,
-    ["液体胶用量","Penggunaan lem cair",
+    ["水性胶用量","Penggunaan lem berbasis air",
      "按海绵表面积检查用胶量。","Periksa jumlah lem yang digunakan sesuai luas permukaan busa.",
      "用胶量低于 50 g/m²（CTQ CMIM-05）。","Penggunaan lem kurang dari 50 g/m² sesuai CTQ CMIM-05.",
      "每班开始、调机后、换型号时，以及按检查计划。","Awal shift, setelah setting, pergantian model, dan sesuai jadwal pemeriksaan.",
@@ -8304,7 +8304,7 @@ const IPQC_SIP={
      "首件，以及每个型号抽检。","Pada hasil pertama (first piece) dan sampling setiap model.",
      "扣留不合格品，重新检查贴合和切割工艺。","Tahan hasil NG dan periksa kembali proses pengeleman serta pemotongan."]
     ]},
-  "06":{code:"06",doc:"SIP-QA-PHLI-06",rev:"A01",cmim:"CMIM-06 A04",ctq:["F1","F2","F2","F3","F4","F5","F6"],zh:"贴合（波浪海绵 PUR 胶）",id:"Pengeleman Busa Gelombang (PUR)",
+  "06":{code:"06",doc:"SIP-QA-PHLI-06",rev:"A01",cmim:"CMIM-06 A04",ctq:["F1","F2","F3","F4","F5","F6","F7"],zh:"贴合（PUR热熔胶）",id:"Pengeleman Busa (Lem PUR Hot Melt)",
     tools:["图纸、卷尺、胶量秤或计量工具、PUR 胶标识检查表、尺寸量具、磨刀工具。","Drawing atau gambar kerja, meteran, timbangan atau alat ukur jumlah lem, checklist identitas lem PUR, alat ukur dimensi, alat pengasah pisau."],
     items:[
     IPQC_SIP_FOAMOK,
@@ -13911,7 +13911,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="c0269954fcdd16ba", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="90cc187a00d29d49", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
