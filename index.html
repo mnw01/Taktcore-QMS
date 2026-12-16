@@ -1622,24 +1622,20 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipsip summary:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 #ipqc .ipsip summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #ipqc .ipsip .ipsipt{font-size:12.5px;font-weight:700;color:var(--ink-2)}
-#ipqc .ipsip .ipsipt i,#ipqc .ipsip .ipsipm i{font-style:normal;font-weight:400;color:var(--ink-3);margin-left:6px}
+#ipqc .ipsip .ipsipm i{font-style:normal;font-weight:400;color:var(--ink-3);margin-left:8px}
 #ipqc .ipsip .ipsipm{font-size:12px;color:var(--ink-2)}
 #ipqc .ipsip .ipsipb{padding:4px 12px 10px}
 #ipqc .ipsip .ipsiph{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;
   padding:10px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink-2)}
-#ipqc .ipsip .ipsiph i{font-style:normal;font-weight:400;color:var(--ink-3)}
 #ipqc .ipsip .ipsiph small{font-size:11px;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip .ipsipw{overflow-x:auto}
 #ipqc .ipsip table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}
 #ipqc .ipsip th,#ipqc .ipsip td{text-align:left;vertical-align:top;padding:7px 8px;
   border-bottom:1px solid var(--hairline);font-size:12.5px;line-height:1.45;color:var(--ink)}
 #ipqc .ipsip th{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap}
-#ipqc .ipsip th i,#ipqc .ipsip td i{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3);margin-top:2px}
-#ipqc .ipsip th i{font-size:10.5px;font-weight:400;margin-top:0}
 #ipqc .ipsip tbody tr:last-child td{border-bottom:0}
 #ipqc .ipsip td.n,#ipqc .ipsip th.n{width:30px;text-align:center;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip td.it{font-weight:600}
-#ipqc .ipsip td.it i{font-weight:400}
 #ipqc .ipsip col.c-it{width:14%}
 #ipqc .ipsip col.c-how{width:23%}
 #ipqc .ipsip col.c-ok{width:24%}
@@ -1650,7 +1646,6 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipsip .ipsipx b{font-weight:600;color:var(--ink-2)}
 #ipqc .ipsip .ipsipnone{font-size:12px;color:var(--ink-3);padding:8px 12px;
   border:1px dashed var(--hairline);border-radius:5px}
-#ipqc .ipsip .ipsipnone i{font-style:normal;margin-left:8px}
 @container (max-width:720px){
   #ipqc .ipsip table{min-width:0}
   #ipqc .ipsip table,#ipqc .ipsip tbody,#ipqc .ipsip tr,#ipqc .ipsip td{display:block;width:auto}
@@ -8477,23 +8472,23 @@ function ipqcFillShift(){
   s.value=cur;
 }
 function ipqcSipHtml(s,multi){
+  const L=LANG==="id"?1:0;
   const H=[["项目","Item / CTQ"],["检验方法","Cara Pemeriksaan"],["合格标准","Kriteria OK"],
-           ["检验时机","Waktu Pemeriksaan"],["不合格处理","Tindakan jika NG"]];
-  const cell=(zh,id)=>esc(zh)+'<i>'+esc(id)+'</i>';
+           ["检验时机","Waktu Pemeriksaan"],["不合格处理","Tindakan jika NG"]].map(h=>h[L]);
   const rows=s.items.map((r,i)=>'<tr>'+
     '<td class="n">'+(i+1)+'</td>'+
-    '<td class="it" data-n="'+(i+1)+'">'+cell(r[0],r[1])+'</td>'+
-    '<td data-h="'+esc(H[1].join(" · "))+'">'+cell(r[2],r[3])+'</td>'+
-    '<td class="ok" data-h="'+esc(H[2].join(" · "))+'">'+cell(r[4],r[5])+'</td>'+
-    '<td data-h="'+esc(H[3].join(" · "))+'">'+cell(r[6],r[7])+'</td>'+
-    '<td data-h="'+esc(H[4].join(" · "))+'">'+cell(r[8],r[9])+'</td></tr>').join('');
-  return (multi?'<div class="ipsiph">SIP '+esc(s.code)+' '+esc(s.zh)+'<i>'+esc(s.id)+'</i>'+
+    '<td class="it" data-n="'+(i+1)+'">'+esc(r[0+L])+'</td>'+
+    '<td data-h="'+esc(H[1])+'">'+esc(r[2+L])+'</td>'+
+    '<td class="ok" data-h="'+esc(H[2])+'">'+esc(r[4+L])+'</td>'+
+    '<td data-h="'+esc(H[3])+'">'+esc(r[6+L])+'</td>'+
+    '<td data-h="'+esc(H[4])+'">'+esc(r[8+L])+'</td></tr>').join('');
+  return (multi?'<div class="ipsiph">SIP '+esc(s.code)+' '+esc(L?s.id:s.zh)+
       '<small>'+esc(s.doc)+' · Rev '+esc(s.rev)+'</small></div>':'')+
     '<div class="ipsipw"><table>'+
     '<colgroup><col class="c-n"><col class="c-it"><col class="c-how"><col class="c-ok"><col class="c-when"><col class="c-ng"></colgroup>'+
-    '<thead><tr><th class="n">#</th>'+H.map(h=>'<th>'+esc(h[0])+'<i>'+esc(h[1])+'</i></th>').join('')+'</tr></thead>'+
+    '<thead><tr><th class="n">#</th>'+H.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>'+
-    '<p class="ipsipx"><b>检验工具</b> '+esc(s.tools[0])+'<br><b>Alat bantu</b> '+esc(s.tools[1])+'</p>';
+    '<p class="ipsipx"><b>'+(L?'Alat bantu':'检验工具')+'</b> '+esc(s.tools[L])+'</p>';
 }
 function ipqcPaintSip(){
   const host=$("#ip-sip"); if(!host) return;
@@ -8503,20 +8498,21 @@ function ipqcPaintSip(){
   host.hidden=false;
   if(host.dataset.k===key) return;
   host.dataset.k=key;
+  const L=LANG==="id"?1:0;
   const sips=(IPQC_SIP_OF[key]||[]).map(c=>IPQC_SIP[c]).filter(Boolean);
   if(!sips.length){
-    host.innerHTML='<p class="ipsipnone">该工序暂无检验标准（SIP）<i>Belum ada SIP untuk proses ini</i></p>';
+    host.innerHTML='<p class="ipsipnone">'+(L?'Belum ada SIP untuk proses ini':'该工序暂无检验标准（SIP）')+'</p>';
     return;
   }
-  const multi=sips.length>1;
-  const meta=multi
-    ? sips.map(s=>'SIP '+s.code).join(' + ')+' · '+esc(proc)+'<i>'+esc(sips.map(s=>s.id).join(' / '))+'</i>'
-    : 'SIP '+esc(sips[0].code)+' '+esc(sips[0].zh)+'<i>'+esc(sips[0].id)+' · '+esc(sips[0].doc)+' · Rev '+esc(sips[0].rev)+'</i>';
+  const name=x=>esc(L?x.id:x.zh);
+  const meta=sips.length>1
+    ? sips.map(x=>'SIP '+esc(x.code)+' '+name(x)).join(' + ')
+    : 'SIP '+esc(sips[0].code)+' '+name(sips[0])+'<i>'+esc(sips[0].doc)+' · Rev '+esc(sips[0].rev)+'</i>';
   const open=localStorage.getItem("ipsip-open")!=="0";
   host.innerHTML='<details'+(open?' open':'')+'><summary>'+
-      '<span class="ipsipt">检验要求与标准<i>Standar Pemeriksaan</i></span>'+
+      '<span class="ipsipt">'+(L?'Standar Pemeriksaan':'检验要求与标准')+'</span>'+
       '<span class="ipsipm">'+meta+'</span></summary>'+
-    '<div class="ipsipb">'+sips.map(s=>ipqcSipHtml(s,multi)).join('')+'</div></details>';
+    '<div class="ipsipb">'+sips.map(x=>ipqcSipHtml(x,sips.length>1)).join('')+'</div></details>';
 }
 function ipqcPaintHead(){
   $("#ip-date").value=toDateInput(PR.fields.date);
@@ -13909,7 +13905,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e9360fc845645026", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="983946e82c31786b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

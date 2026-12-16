@@ -2186,9 +2186,10 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipadd:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}
 #ipqc .ipdempty{color:var(--ink-3);padding:14px 4px;text-align:center;font-size:12.5px}
 
-/* 检验要求与标准（SIP）：选了工序才出现。中文在上、印尼语原文在下。
+/* 检验要求与标准（SIP）：选了工序才出现。
    表格在容器够宽时按六栏排；容器窄（手机、分栏模式）时每一条变成一张小卡，
-   用容器查询而不是视口查询 —— 分栏时录入区本身就窄。 */
+   用容器查询而不是视口查询 —— 分栏时录入区本身就窄。
+   语言跟界面走，只显示一种（用户 2026-12-16：选中文就显示中文，不是一起显示）。 */
 #ipqc .ipsip{margin-top:12px;container-type:inline-size}
 #ipqc .ipsip details{border:1px solid var(--hairline);border-radius:5px;overflow:hidden}
 #ipqc .ipsip summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:4px 12px;
@@ -2202,24 +2203,20 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipsip summary:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 #ipqc .ipsip summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #ipqc .ipsip .ipsipt{font-size:12.5px;font-weight:700;color:var(--ink-2)}
-#ipqc .ipsip .ipsipt i,#ipqc .ipsip .ipsipm i{font-style:normal;font-weight:400;color:var(--ink-3);margin-left:6px}
+#ipqc .ipsip .ipsipm i{font-style:normal;font-weight:400;color:var(--ink-3);margin-left:8px}
 #ipqc .ipsip .ipsipm{font-size:12px;color:var(--ink-2)}
 #ipqc .ipsip .ipsipb{padding:4px 12px 10px}
 #ipqc .ipsip .ipsiph{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;
   padding:10px 0 4px;font-size:12.5px;font-weight:700;color:var(--ink-2)}
-#ipqc .ipsip .ipsiph i{font-style:normal;font-weight:400;color:var(--ink-3)}
 #ipqc .ipsip .ipsiph small{font-size:11px;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip .ipsipw{overflow-x:auto}
 #ipqc .ipsip table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}
 #ipqc .ipsip th,#ipqc .ipsip td{text-align:left;vertical-align:top;padding:7px 8px;
   border-bottom:1px solid var(--hairline);font-size:12.5px;line-height:1.45;color:var(--ink)}
 #ipqc .ipsip th{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap}
-#ipqc .ipsip th i,#ipqc .ipsip td i{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3);margin-top:2px}
-#ipqc .ipsip th i{font-size:10.5px;font-weight:400;margin-top:0}
 #ipqc .ipsip tbody tr:last-child td{border-bottom:0}
 #ipqc .ipsip td.n,#ipqc .ipsip th.n{width:30px;text-align:center;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip td.it{font-weight:600}
-#ipqc .ipsip td.it i{font-weight:400}
 #ipqc .ipsip col.c-it{width:14%}
 #ipqc .ipsip col.c-how{width:23%}
 #ipqc .ipsip col.c-ok{width:24%}
@@ -2231,7 +2228,6 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipsip .ipsipx b{font-weight:600;color:var(--ink-2)}
 #ipqc .ipsip .ipsipnone{font-size:12px;color:var(--ink-3);padding:8px 12px;
   border:1px dashed var(--hairline);border-radius:5px}
-#ipqc .ipsip .ipsipnone i{font-style:normal;margin-left:8px}
 @container (max-width:720px){
   #ipqc .ipsip table{min-width:0}
   #ipqc .ipsip table,#ipqc .ipsip tbody,#ipqc .ipsip tr,#ipqc .ipsip td{display:block;width:auto}
@@ -10406,7 +10402,7 @@ const IPQC_DEFECTS={
 
 /* ── 制程检验：检验要求与标准（SIP）────────────────────────────────────
    来源：用户 2026-12-16 发来的两份 SIP（Standard Inspection Procedure
-   Produksi Spring / Foam）。印尼语照原文（只改了「Janis」「kain.t.」这类
+   Produksi Spring / Foam）。界面是中文就显示中文、是印尼语就显示印尼语。印尼语照原文（只改了「Janis」「kain.t.」这类
    明显笔误），中文是对照原文译的。每条 = [项目, Item, 检验方法, Cara,
    合格标准, Kriteria OK, 检验时机, Waktu, 不合格处理, Tindakan jika NG]。
    IPQC_SIP_OF 把 车间|工序 对到一份或几份 SIP；发泡两份文件里都没有。 */
@@ -10921,23 +10917,25 @@ function ipqcFillShift(){
 /* 检验要求与标准：跟着 车间+工序 换。同一工序两次重画之间内容不变就不动 DOM，
    免得把用户刚展开 / 收起的状态冲掉。展开与否记在本机（默认展开）。 */
 function ipqcSipHtml(s,multi){
+  /* 跟界面语言走：中文界面只显示中文，印尼语界面只显示印尼语原文（用户 2026-12-16）。
+     切语言是整页重载（setLang），所以这里按当时的 LANG 画一次就够。 */
+  const L=LANG==="id"?1:0;
   const H=[["项目","Item / CTQ"],["检验方法","Cara Pemeriksaan"],["合格标准","Kriteria OK"],
-           ["检验时机","Waktu Pemeriksaan"],["不合格处理","Tindakan jika NG"]];
-  const cell=(zh,id)=>esc(zh)+'<i>'+esc(id)+'</i>';
+           ["检验时机","Waktu Pemeriksaan"],["不合格处理","Tindakan jika NG"]].map(h=>h[L]);
   const rows=s.items.map((r,i)=>'<tr>'+
     '<td class="n">'+(i+1)+'</td>'+
-    '<td class="it" data-n="'+(i+1)+'">'+cell(r[0],r[1])+'</td>'+
-    '<td data-h="'+esc(H[1].join(" · "))+'">'+cell(r[2],r[3])+'</td>'+
-    '<td class="ok" data-h="'+esc(H[2].join(" · "))+'">'+cell(r[4],r[5])+'</td>'+
-    '<td data-h="'+esc(H[3].join(" · "))+'">'+cell(r[6],r[7])+'</td>'+
-    '<td data-h="'+esc(H[4].join(" · "))+'">'+cell(r[8],r[9])+'</td></tr>').join('');
-  return (multi?'<div class="ipsiph">SIP '+esc(s.code)+' '+esc(s.zh)+'<i>'+esc(s.id)+'</i>'+
+    '<td class="it" data-n="'+(i+1)+'">'+esc(r[0+L])+'</td>'+
+    '<td data-h="'+esc(H[1])+'">'+esc(r[2+L])+'</td>'+
+    '<td class="ok" data-h="'+esc(H[2])+'">'+esc(r[4+L])+'</td>'+
+    '<td data-h="'+esc(H[3])+'">'+esc(r[6+L])+'</td>'+
+    '<td data-h="'+esc(H[4])+'">'+esc(r[8+L])+'</td></tr>').join('');
+  return (multi?'<div class="ipsiph">SIP '+esc(s.code)+' '+esc(L?s.id:s.zh)+
       '<small>'+esc(s.doc)+' · Rev '+esc(s.rev)+'</small></div>':'')+
     '<div class="ipsipw"><table>'+
     '<colgroup><col class="c-n"><col class="c-it"><col class="c-how"><col class="c-ok"><col class="c-when"><col class="c-ng"></colgroup>'+
-    '<thead><tr><th class="n">#</th>'+H.map(h=>'<th>'+esc(h[0])+'<i>'+esc(h[1])+'</i></th>').join('')+'</tr></thead>'+
+    '<thead><tr><th class="n">#</th>'+H.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>'+
-    '<p class="ipsipx"><b>检验工具</b> '+esc(s.tools[0])+'<br><b>Alat bantu</b> '+esc(s.tools[1])+'</p>';
+    '<p class="ipsipx"><b>'+(L?'Alat bantu':'检验工具')+'</b> '+esc(s.tools[L])+'</p>';
 }
 function ipqcPaintSip(){
   const host=$("#ip-sip"); if(!host) return;
@@ -10947,20 +10945,21 @@ function ipqcPaintSip(){
   host.hidden=false;
   if(host.dataset.k===key) return;
   host.dataset.k=key;
+  const L=LANG==="id"?1:0;
   const sips=(IPQC_SIP_OF[key]||[]).map(c=>IPQC_SIP[c]).filter(Boolean);
   if(!sips.length){
-    host.innerHTML='<p class="ipsipnone">该工序暂无检验标准（SIP）<i>Belum ada SIP untuk proses ini</i></p>';
+    host.innerHTML='<p class="ipsipnone">'+(L?'Belum ada SIP untuk proses ini':'该工序暂无检验标准（SIP）')+'</p>';
     return;
   }
-  const multi=sips.length>1;
-  const meta=multi
-    ? sips.map(s=>'SIP '+s.code).join(' + ')+' · '+esc(proc)+'<i>'+esc(sips.map(s=>s.id).join(' / '))+'</i>'
-    : 'SIP '+esc(sips[0].code)+' '+esc(sips[0].zh)+'<i>'+esc(sips[0].id)+' · '+esc(sips[0].doc)+' · Rev '+esc(sips[0].rev)+'</i>';
+  const name=x=>esc(L?x.id:x.zh);
+  const meta=sips.length>1
+    ? sips.map(x=>'SIP '+esc(x.code)+' '+name(x)).join(' + ')
+    : 'SIP '+esc(sips[0].code)+' '+name(sips[0])+'<i>'+esc(sips[0].doc)+' · Rev '+esc(sips[0].rev)+'</i>';
   const open=localStorage.getItem("ipsip-open")!=="0";
   host.innerHTML='<details'+(open?' open':'')+'><summary>'+
-      '<span class="ipsipt">检验要求与标准<i>Standar Pemeriksaan</i></span>'+
+      '<span class="ipsipt">'+(L?'Standar Pemeriksaan':'检验要求与标准')+'</span>'+
       '<span class="ipsipm">'+meta+'</span></summary>'+
-    '<div class="ipsipb">'+sips.map(s=>ipqcSipHtml(s,multi)).join('')+'</div></details>';
+    '<div class="ipsipb">'+sips.map(x=>ipqcSipHtml(x,sips.length>1)).join('')+'</div></details>';
 }
 function ipqcPaintHead(){
   $("#ip-date").value=toDateInput(PR.fields.date);
