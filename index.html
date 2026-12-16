@@ -1634,7 +1634,7 @@ table.frec-table tbody tr.draft .lockdot,
   border-bottom:1px solid var(--hairline);font-size:12.5px;line-height:1.45;color:var(--ink)}
 #ipqc .ipsip th{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap}
 #ipqc .ipsip tbody tr:last-child td{border-bottom:0}
-#ipqc .ipsip td.n,#ipqc .ipsip th.n{width:30px;text-align:center;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#ipqc .ipsip td.n,#ipqc .ipsip th.n{width:34px;text-align:center;color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ipqc .ipsip td.it{font-weight:600}
 #ipqc .ipsip col.c-ctq{width:46px}
 #ipqc .ipsip td.ctq{font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -8492,7 +8492,7 @@ function ipqcSipHtml(s,multi){
       '<small>'+ipqcSipRef(s)+'</small></div>':'')+
     '<div class="ipsipw"><table>'+
     '<colgroup><col class="c-n"><col class="c-ctq"><col class="c-it"><col class="c-how"><col class="c-ok"><col class="c-when"><col class="c-ng"></colgroup>'+
-    '<thead><tr><th class="n">#</th><th>CTQ</th>'+H.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead>'+
+    '<thead><tr><th class="n">No</th><th>CTQ</th>'+H.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>'+
     '<p class="ipsipx"><b>'+(L?'Alat bantu':'检验工具')+'</b> '+esc(s.tools[L])+'</p>';
 }
@@ -13911,7 +13911,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="9cad0d28492d3579", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="c0269954fcdd16ba", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
