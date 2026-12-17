@@ -15586,7 +15586,7 @@ function acctPaintUsers(){
   body.classList.toggle("ac-ulist", ACCT_USERS.length>0);
   body.innerHTML=temp+
     (ACCT_USERS.length
-      ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th class="rl">'+esc(tr("角色"))+acctRoleFilter()+'</th><th>'+esc(tr("能力评分"))+'</th><th>'+
+      ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th class="rl">'+esc(tr("角色"))+acctRoleFilter()+'</th><th>'+esc(tr("评分"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       : '<p class="ac-lede">'+esc(tr("暂无注册用户。"))+'</p>');
   /* 底部原来有一句说明（默认角色 / 可调整角色、停用、重置密码），用户 2026-11-26 要求删掉 */
@@ -19747,7 +19747,7 @@ const I18N_ID={
   "姓名 / 用户名": "Nama / Username",
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
-  "能力评分": "Skor Kemampuan",
+  "评分": "Skor",
   "{n} 分": "Skor {n}",
   "搜索姓名 / 用户名 / 邮箱": "Cari nama / username / email",
   "没有符合条件的用户。": "Tidak ada pengguna yang cocok.",
