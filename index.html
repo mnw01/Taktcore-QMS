@@ -545,6 +545,13 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
 #acctwrap .ac-head{display:flex;align-items:center;gap:8px;padding:13px 16px 13px 22px;flex:0 0 auto;
   border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
 #acctwrap .ac-t{flex:1 1 auto}
+#acctwrap.wide .ac-t{flex:0 0 auto}
+#acctwrap .ac-q{flex:0 1 380px;min-width:0;height:32px;margin-left:18px;padding:0 10px;font:inherit;font-size:13px;
+  letter-spacing:normal;text-transform:none;color:var(--ink);background:var(--field,transparent);
+  border:1px solid var(--field-line,var(--hairline));border-radius:6px}
+#acctwrap .ac-q::placeholder{color:var(--ink-3)}
+#acctwrap .ac-q:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#acctwrap.wide .ac-x{margin-left:auto}
 #acctwrap .ac-x{border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:15px;
   width:28px;height:28px;border-radius:6px}
 #acctwrap .ac-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
@@ -3080,6 +3087,9 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
 #sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sidenav .sn-me .sn-who small{font-size:11.5px}
+#sidenav .sn-me .sn-sk{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+#sidenav .sn-me .sn-sk.lv-ok{color:var(--ok)}
+#sidenav .sn-me .sn-sk.lv-low{color:var(--no)}
 @media (max-height:760px){
   #sidenav .sn-item{height:30px}
   #sidenav .sn-sec{padding:8px 12px 3px}
@@ -3483,6 +3493,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="ac-box" role="dialog" aria-modal="true" aria-labelledby="actitle">
     <div class="ac-head">
       <span class="ac-t" id="actitle"></span>
+      <input type="search" class="ac-q" id="acq" hidden autocomplete="off" spellcheck="false">
       <button type="button" class="ac-x" id="acx" aria-label="关闭">✕</button>
     </div>
     <div class="ac-body" id="acbody"></div>
@@ -12114,6 +12125,8 @@ $("#logout").addEventListener("click",async()=>{
 });
 
 const ROLE_ZH={viewer:"观察者", qc:"检验员 QC", admin:"管理员"};
+let ACCT_Q="";
+$("#acq").addEventListener("input",e=>{ ACCT_Q=e.target.value; acctPaintUsers(); const tw=$("#acbody .ac-tw"); if(tw) tw.scrollTop=0; });
 let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null, ACCT_META={ownerSet:false, meOwner:false}, ACCT_SHOW_OFF=false, ACCT_ROLE_F="";
 async function acctApi(path, body){
   const r=await fetch(path, body===undefined ? {credentials:"same-origin"} :
@@ -12123,7 +12136,9 @@ async function acctApi(path, body){
 }
 function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; $("#acbody").classList.remove("ac-ulist"); ACCT_VIEW=""; ACCT_TEMP=null; }
 function acctOpen(view){
-  ACCT_VIEW=view; ACCT_TEMP=null; ACCT_SHOW_OFF=false; ACCT_ROLE_F="";
+  ACCT_VIEW=view; ACCT_TEMP=null; ACCT_SHOW_OFF=false; ACCT_ROLE_F=""; ACCT_Q="";
+  const q=$("#acq"); q.value=""; q.hidden=view!=="users";
+  q.placeholder=tr("搜索姓名 / 用户名 / 邮箱"); q.setAttribute("aria-label", tr("搜索姓名 / 用户名 / 邮箱"));
   $("#acbody").classList.remove("ac-ulist");
   $("#acctwrap").classList.toggle("wide", view==="users");
   $("#actitle").textContent=tr(view==="users" ? "用户管理" : "修改密码");
@@ -12208,7 +12223,9 @@ function acctFmt(t){
 function acctPaintUsers(){
   if(ACCT_VIEW!=="users") return;
   const me=WHO ? WHO.username.toLowerCase() : "";
-  const pick=ACCT_USERS.filter(u=>!ACCT_ROLE_F || u.role===ACCT_ROLE_F);
+  const qq=ACCT_Q.trim().toLowerCase();
+  const pick=ACCT_USERS.filter(u=>(!ACCT_ROLE_F || u.role===ACCT_ROLE_F) &&
+    (!qq || [u.name,u.username,u.email].some(x=>String(x||"").toLowerCase().includes(qq))));
   const live=pick.filter(u=>!u.disabled), offs=pick.filter(u=>u.disabled);
   const rowOf=(u,i,hide)=>{
     const self=String(u.username).toLowerCase()===me;
@@ -12243,7 +12260,7 @@ function acctPaintUsers(){
           esc(tr("已停用（{n}）").replace("{n}",offs.length))+'</button></td></tr>'+
         offs.map((u,i)=>rowOf(u,live.length+i,!ACCT_SHOW_OFF)).join("")
       : '')+
-    (pick.length ? '' : '<tr class="ac-none"><td colspan="7">'+esc(tr("没有该角色的用户。"))+'</td></tr>');
+    (pick.length ? '' : '<tr class="ac-none"><td colspan="7">'+esc(tr(qq ? "没有符合条件的用户。" : "没有该角色的用户。"))+'</td></tr>');
   const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
     esc(tr("请将临时密码告知本人。使用临时密码登录后须设置新密码。该密码仅显示一次。"))+'</div>' : '';
   const body=$("#acbody"), old=body.querySelector(".ac-tw");
@@ -13364,6 +13381,24 @@ function sideItem(key, ic, zh, badge, badgeTip, badgeCls){
     (badge!=null?'<span class="sn-badge'+(badgeCls?' '+badgeCls:'')+'"'+(badgeTip?' title="'+esc(tr(badgeTip))+'"':'')+'>'+badge+'</span>':'')+
   '</button>';
 }
+const MY_SKILL_KEY="qc-my-skill";
+function mySkill(){
+  if(ROLE!=="qc" || !WHO) return null;
+  try{ const o=JSON.parse(localStorage.getItem(MY_SKILL_KEY)||"null"); return o && o.u===WHO.username && o.v!=null ? Number(o.v) : null; }catch(e){ return null; }
+}
+function sideMySkill(){
+  const v=mySkill(); if(v==null) return "";
+  return ' · <span class="sn-sk'+(v>=80?" lv-ok":v<60?" lv-low":"")+'">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
+}
+async function mySkillRefresh(){
+  if(ROLE!=="qc" || !WHO) return;
+  let j=null; try{ const r=await fetch("/api/me",{credentials:"same-origin"}); if(r.ok) j=await r.json(); }catch(e){}
+  if(!j || !j.user || j.user.username!==WHO.username) return;
+  const v=j.user.skill==null ? null : Number(j.user.skill);
+  if(v===mySkill()) return;
+  try{ localStorage.setItem(MY_SKILL_KEY, JSON.stringify({u:WHO.username, v})); }catch(e){}
+  sideSafeRender();
+}
 function sideRender(){
   const body=$("#snbody"); if(!body) return;
   const wide=SIDE_MQ.matches, mini=wide && sideMini();
@@ -13392,7 +13427,7 @@ function sideRender(){
     '</div>'+
     (WHO
       ? '<div class="sn-me" title="'+esc(WHO.name+" ("+WHO.username+") · "+role)+'"><span class="sn-av">'+esc(sideInitials(WHO.name||WHO.username))+'</span>'+
-          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+'</small></span>'
+          '<span class="sn-who"><b>'+esc(WHO.name||WHO.username)+'</b><small>'+esc(role)+sideMySkill()+'</small></span>'
       : '<div class="sn-me" title="'+esc(role)+'"><span class="sn-av">'+av+'</span>'+
           '<span class="sn-who"><b>'+esc(role)+'</b><small>'+esc(isViewer()?tr("只读"):tr("已登录"))+'</small></span>')+
       (WHO ? '<button type="button" class="sn-btn sn-meb" data-sn="pw" title="'+esc(tr("修改密码"))+'" aria-label="'+esc(tr("修改密码"))+'">'+sideSvg("key")+'</button>' : '')+
@@ -13485,6 +13520,7 @@ function sideInit(){
   document.querySelectorAll("#home .recent > h2 > .ic[data-ic]").forEach(x=>{ x.innerHTML=sideSvg(x.dataset.ic); });
   const d=new Date(); $("#hddate").textContent=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   sideRender();
+  mySkillRefresh();
   wxInit();
 }
 
@@ -13998,7 +14034,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="af704a735d111601", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="37fcb8e80bc87540", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15336,6 +15372,9 @@ const I18N_ID={
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
   "能力评分": "Skor Kemampuan",
+  "{n}分": "Skor {n}",
+  "搜索姓名 / 用户名 / 邮箱": "Cari nama / username / email",
+  "没有符合条件的用户。": "Tidak ada pengguna yang cocok.",
   "未评分": "Belum dinilai",
   "点击评分": "Klik untuk menilai",
   "近 30 天检验 {n} 份": "{n} pemeriksaan dalam 30 hari",

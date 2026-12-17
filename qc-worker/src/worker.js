@@ -1522,9 +1522,9 @@ async function apiRegister(env, body, secure) {
   const u = { id: newUserId(), username, name, role: NEW_ROLE, ver: 1 };
   try {
     await env.DB.prepare(
-      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen)
-       VALUES (?,?,?,?,?,?,1,?,?)`
-    ).bind(u.id, username, key, name, await makePw(pw), NEW_ROLE, Date.now(), Date.now()).run();
+      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,skill)
+       VALUES (?,?,?,?,?,?,1,?,?,?)`
+    ).bind(u.id, username, key, name, await makePw(pw), NEW_ROLE, Date.now(), Date.now(), NEW_SKILL).run();
   } catch (e) {
     /* 两个人同时抢同一个用户名：上面那句查不出来，UNIQUE 在这里挡 */
     if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "username_taken" }, 409);
@@ -1538,10 +1538,12 @@ async function apiRegister(env, body, secure) {
 async function apiMe(env, auth) {
   const u = auth.user;
   if (!u) return json({ status: "ok", role: auth.role, user: null });
-  const row = await env.DB.prepare("SELECT pw FROM users WHERE id=?").bind(u.id).first();
+  const row = await env.DB.prepare("SELECT pw,skill FROM users WHERE id=?").bind(u.id).first();
+  /* skill：本人的能力评分（用户 2026-12-17「每个QC自己这里可以显示自己的分数」），侧边栏名字下面显示 */
   return json({ status: "ok", role: auth.role,
                 user: { username: u.username, name: u.name, email: u.email || "", google: !!u.google_sub,
-                        mustChange: !!u.must_change, hasPassword: !!row && row.pw !== NO_PW } });
+                        mustChange: !!u.must_change, hasPassword: !!row && row.pw !== NO_PW,
+                        skill: row && row.skill != null ? Number(row.skill) : null } });
 }
 
 /* POST /api/password {old, new} —— 改自己的密码（被重置后第一次登录也走这里）。
@@ -1580,6 +1582,8 @@ const actorIsOwner = (env, auth) => !!(auth && auth.user) && isOwnerName(env, au
 /* 能力评分（skill，管理员手动打 0–100，NULL = 没评过）只在这里和 apiUpdateUser 读写，
    不进 USER_COLS —— 登录、鉴权那条路径不依赖这一列。
    近 30 天检验份数（jobs30）现算：按 created_by = 用户名数六个检验板块里没删的记录，只做参考。 */
+/* 新注册（用户名密码 / Google）的账号默认能力评分 100（用户 2026-12-17「新注册的进去默认是100分」） */
+const NEW_SKILL = 100;
 const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633"];
 const JOBS_WINDOW_MS = 30 * 24 * 3600 * 1000;
 async function apiListUsers(env, auth) {
@@ -1794,10 +1798,10 @@ async function apiGoogleJoin(request, env, secure) {
   const u = { id: newUserId(), username, name, role: NEW_ROLE, ver: 1 };
   try {
     await env.DB.prepare(
-      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,email,google_sub)
-       VALUES (?,?,?,?,?,?,1,?,?,?,?)`
+      `INSERT INTO users (id,username,uname_key,name,pw,role,ver,created_at,last_seen,email,google_sub,skill)
+       VALUES (?,?,?,?,?,?,1,?,?,?,?,?)`
     ).bind(u.id, username, username.toLowerCase(), name, NO_PW, NEW_ROLE, Date.now(), Date.now(),
-           p.email, p.sub).run();
+           p.email, p.sub, NEW_SKILL).run();
   } catch (e) {
     if (/UNIQUE/i.test(String(e && e.message))) return json({ error: "retry" }, 409);
     throw e;
