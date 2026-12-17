@@ -888,7 +888,9 @@ const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
                             "labstd", "iqcmat", "ipqcmat", "notice", "struct",
                             "structjob", "structagent", "ask", "kdoc",
                             /* 测试 · 美标 / 欧标滚压测试（2026-12-17） */
-                            "rollus", "rolleu", "comprec"]);
+                            "rollus", "rolleu", "comprec",
+                            /* 阻燃检验 · 留样清单（2026-12-17，配置记录 __retain） */
+                            "retain"]);
 
 /* ── 数据问答（ask）──────────────────────────────────────────────────────
    管理员在侧边栏「数据问答」里提问 → 一条 ask 记录（问题排在 payload.ask.turns 末尾，
@@ -1152,7 +1154,8 @@ async function apiDeleteReport(env, id, who) {
    走的是跟基础资料同一道闸，不用另写权限判断。 */
 /* struct（结构示意图）同理：工艺资料由管理员上传，其余角色只看、只下载。
    删除不受影响 —— DELETE 那道闸只按 id 认配置记录，结构图的 id 是随机串。 */
-const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct"]);
+/* retain（留样清单，2026-12-17）同理：每月的留样表由管理员导入，QC 只按编号选样。 */
+const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct", "retain"]);
 const isConfigRecord = (id, type) => ADMIN_TYPES.has(type) || /^__/.test(id);
 
 /* ── 结构图生成任务（structjob）和画图服务心跳（structagent）的写闸 ──────────

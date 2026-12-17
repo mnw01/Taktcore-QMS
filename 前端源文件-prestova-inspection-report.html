@@ -2422,6 +2422,20 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 .ftsum .fail{color:var(--no);font-weight:600}
 #cfr1633 .ftverdict{font-size:14px;font-weight:700}
 
+/* 留样清单：外壳沿用记录表 frec-*，这里只补本表自己的几处 */
+#cfr1633 #ftret td.rtid{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+#cfr1633 #ftret td.rtsku,#cfr1633 #ftret td.rtdue{white-space:nowrap}
+#cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
+/* 做过阻燃 = 实物烧掉了：整行划掉，只留「备注」那格看得清是哪条记录 */
+#cfr1633 #ftret tr.rtburn>td:not(.rtnc){text-decoration:line-through;color:var(--ink-3)}
+#cfr1633 #ftret .rtnote{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+#cfr1633 #ftret .rtlink{font:inherit;font-size:12px;line-height:1.4;padding:2px 9px;border:1px solid var(--hairline);
+  border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+#cfr1633 #ftret .rtlink:hover{border-color:var(--accent);color:var(--accent)}
+#cfr1633 #ftret .rtlink.fire{border-color:color-mix(in srgb,var(--no) 45%,transparent);color:var(--no)}
+#cfr1633 #ftret .rtdup{font-size:12px;color:var(--no);font-weight:600}
+#cfr1633 #ftret .rtrm{color:var(--ink-2)}
+
 /* ── 防火数据分析：KPI + 分布条 ──────────────────────────────────
    形状照抄制程的 .ipan-*（同一套 KPI 卡 / 横条），只是 fill 默认走 --accent-fill、
    超限那一档才转红 —— 这里的条子是「分布」不是「不良」，整排全红没有信息量。
@@ -4086,7 +4100,7 @@ table.frec-table tbody tr.draft .lockdot,
    .frec-card 这个类成品记录表、成品数据分析、防火记录表三处共用，所以按
    外层屏的 id 区分，只放宽记录表那两处。 */
 @media screen{
-  #frec .frec-card,#ftrec .frec-card,
+  #frec .frec-card,#ftrec .frec-card,#ftret .frec-card,
   #irec .irec-card,#iprec .iprec-card,#orec .orec-card{max-width:1380px}
   /* 结构示意图的记录表 / 生成任务两张表原来漏在这条外面，停在 .frec-card 默认的 1180：
      1440 的屏上收起侧边栏，别的板块撑到 1328，它不动、两边空着（用户 2026-11-14）。
@@ -4440,7 +4454,7 @@ table.frec-table tbody tr.draft .lockdot,
        有删除时两个一起排在这段宽度里 */
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{min-height:38px;font-size:14px;flex:none;padding-left:18px;padding-right:18px}
-    :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftentryv,#rlrec,#rlentryv,#lsheetv){padding-bottom:84px}
+    :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftret,#ftentryv,#rlrec,#rlentryv,#lsheetv){padding-bottom:84px}
     #lab > .lwrap{padding-bottom:84px}
     /* 数据分析 */
     #iqc .iqgrid-21,#iqc .iqgrid-3{grid-template-columns:minmax(0,1fr)}
@@ -4448,7 +4462,7 @@ table.frec-table tbody tr.draft .lockdot,
   }
   /* 切屏淡入：记录表 / 数据分析 / 标准表这几屏一出现就 0.18s 淡入，不再「啪」地换掉。
      只动 opacity 不动 transform —— transform 会让里面的 sticky 表头 / 浮层错位 */
-  :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftdash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
+  :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
   @keyframes qcfade{from{opacity:0}to{opacity:1}}
   /* 各板块顶栏：跟控制台顶栏一样，画布底 + 底部细线，板块名改无衬线 */
   .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:52px}   /* 58 → 52（用户 2026-11-29：顶栏收窄一点，左边栏顶部、首页顶栏同步收，线要对齐） */
@@ -4539,6 +4553,23 @@ table.frec-table tbody tr.draft .lockdot,
 /* 只竖向滚。overflow-y:auto 会顺带把横向也变成 auto，收起成 64 宽时被裁掉的文字
    撑出一条横向滚动条（用户嫌难看） */
 #sidenav .sn-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:10px 14px;display:flex;flex-direction:column}
+/* 侧边栏滚动条：4px 细条、没有上下箭头，平时透明，鼠标停在侧边栏上才显出来（用户 2026-12-17：
+   「滑动条太粗了，改细，鼠标停到菜单栏滑动时才显示」）。
+   Chrome / Edge 走 ::-webkit-scrollbar —— **不能同时写 scrollbar-width / scrollbar-color**：
+   Chrome 121 起只要设了这两个标准属性，::-webkit-scrollbar 整套就被忽略，Windows 上的上下箭头
+   又会回来（第一版就是这样）。Firefox 不认 ::-webkit-scrollbar，在 @supports 里单给它标准属性。
+   滚动条一直占着位置（只是透明），悬停显出来时菜单不会左右跳。 */
+#sidenav .sn-body::-webkit-scrollbar{width:4px}   /* 用户先嫌粗改 6px，又说「再细一点」→ 4px */
+#sidenav .sn-body::-webkit-scrollbar-button{display:none;width:0;height:0}
+#sidenav .sn-body::-webkit-scrollbar-track{background:transparent}
+#sidenav .sn-body::-webkit-scrollbar-thumb{background:transparent;border-radius:2px}
+/* 滑块用**不透明**的颜色（跟侧边栏底色 --bar-bg 混出来），不用半透明：用户说移上去「先闪一下颜色才变浅」，
+   半透明的滑块在 Chrome 里第一帧可能先按不透明画、再合成成浅色。 */
+#sidenav:hover .sn-body::-webkit-scrollbar-thumb,#sidenav .sn-body:focus-within::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg))}
+@supports not selector(::-webkit-scrollbar){
+  #sidenav .sn-body{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  #sidenav:hover .sn-body,#sidenav .sn-body:focus-within{scrollbar-color:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg)) transparent}
+}
 /* 里面的菜单项不许被压扁：sn-body 是纵向 flex，子项默认 flex-shrink:1，窗口矮
    （笔记本 + 浏览器工具栏）时菜单会挤成一团，而不是让侧边栏自己滚（2026-10-08 发现的） */
 #sidenav .sn-body > *{flex-shrink:0}
@@ -5901,6 +5932,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <span class="segnav">
       <button type="button" id="ftrecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
       <button type="button" id="ftdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="ftretbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4h17v4h-17z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>留样清单</button>
     </span>
   </span>
   <span class="grp">
@@ -5913,6 +5945,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <section class="ftcard">
     <h2>测试信息<button type="button" class="plx" id="fte-close" title="关闭" data-lockok>✕</button></h2>
     <div class="fthead">
+      <!-- 样品编号（用户 2026-12-17，名称跟三个测试板块统一）：从留样清单里选一件，型号 / 产品类型跟着带出来；
+           存在 fields.retainId。见「阻燃检验：留样清单」 -->
+      <label class="ftfield"><span>样品编号</span>
+        <input id="ft-retain" data-pm="retain" autocomplete="off" placeholder="输入 SKU 选择"></label>
       <label class="ftfield"><span>产品类型</span>
         <select id="ft-prodtype">
           <option value="">—</option>
@@ -6073,6 +6109,44 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="frec-wrap"><table class="frec-table" id="ftrec-table"></table></div>
 </section>
+</div>
+
+<!-- 留样清单（用户 2026-12-17）：每月《留样筛选结果.xlsx》导入；做过哪些测试从记录现算，做过阻燃的划掉 -->
+<div id="ftret" hidden>
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>留样清单 <span id="ftret-scope"></span></h2>
+    <button type="button" class="recbtn" id="ftret-import" hidden>导入 Excel 表</button>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>SKU / 样品编号</span><input type="text" id="ftret-q" placeholder="全部"></label>
+    <label class="frec-field"><span>留样月份</span><select id="ftret-ym"><option value="">全部</option></select></label>
+    <label class="frec-field"><span>产品类型</span>
+      <select id="ftret-type">
+        <option value="">全部</option>
+        <option value="海绵床垫">海绵床垫</option>
+        <option value="弹簧床垫">弹簧床垫</option>
+      </select></label>
+    <label class="frec-field"><span>测试时间</span>
+      <select id="ftret-plan">
+        <option value="">全部</option>
+        <option value="立即">立即</option>
+        <option value="2个月">2个月</option>
+        <option value="6个月">6个月</option>
+      </select></label>
+    <label class="frec-field"><span>状态</span>
+      <select id="ftret-st">
+        <option value="">全部</option>
+        <option value="todo">未测试</option>
+        <option value="due">到期未测</option>
+        <option value="done">已测试</option>
+        <option value="fire">已做阻燃</option>
+      </select></label>
+    <button type="button" class="recbtn" id="ftret-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="ftret-table"></table></div>
+</section>
+<input type="file" id="ftretpick" accept=".xlsx" hidden>
 </div>
 
 <!-- 数据分析 -->
@@ -7076,6 +7150,7 @@ function metaOf(r){
     m.result=(f.result||"").trim();
     m.inspector=(f.inspector||"").trim();
     m.ftVerdict=ftVerdict(r);
+    m.retainId=(f.retainId||"").trim();   /* 留样清单靠它算「这件做过什么」 */
   }
   /* 滚压测试：记录表要的品号 / 客户 / 结论等，见 rlMeta */
   if(ROLL_SPEC[type]) rlMeta(m, r);
@@ -7102,7 +7177,7 @@ const dbDelete = id => tx([STORE,META],"readwrite", t=>{
    **以后改 metaOf 里任何一处推导，就把 META_VER 加 1。** 开机对不上就整表
    重算一遍，不用再写一次性回填。重算只写索引、不碰记录本身，也不动
    updatedAt/syncedAt，所以不会引起任何同步。 */
-const META_VER = 7;   /* 7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
+const META_VER = 8;   /* 8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
 const META_VER_KEY = "qc-meta-ver";
 
 /* 只重写索引行，不重写记录 —— 记录里带着照片 Blob，1400 条全 put 一遍又慢
@@ -9772,7 +9847,7 @@ addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>
    顶满时卡片底都离屏幕底约 5px（实验室原来就是这样）；记录表、物料 / 产品资料、标准表都算（用户：「标准表物料成品资料也要」）。最少 300px，跟 CSS 的 min-height 一样。
    手机上照旧用 CSS（底部还有提交条，整页本来就要滚）。卡片尺寸变了（切页面、行数变、筛选栏折行）
    和窗口缩放时重算；算出来一样就不写，免得 ResizeObserver 来回触发。 */
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
+const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
                  "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap"];
 const REC_GAP=4;   /* 上面取整会多出约 1px，实际留空 5px，跟实验室原来一样 */
 function recFit(){
@@ -10049,6 +10124,7 @@ let PM_FRESH=false;
 /* 成品检验数据分析的品名候选：已有记录里出现过的品名，由 fqcDashRender 刷新 */
 let FQC_DESCS=[];
 function pmSourceFor(inp){
+  if(inp.dataset.pm==="retain") return rtPickRows(inp);   /* 留样清单，见「阻燃检验：留样清单」 */
   if(inp.dataset.pm==="fqcdesc") return FQC_DESCS.map(d=>[d,"",""]);
   if(inp.dataset.pm==="dept"){
     /* 类型的候选：基础资料里的类型列，加上当前这份记录里已经有的值。
@@ -10069,7 +10145,8 @@ function pmSourceFor(inp){
    十来个就被摊开了，跟旁边型号框不一致（用户报的）。按数量猜的根本毛病是
    **同一个框的行为会随数据量变化** —— 今天摊开明天不摊开，用的人建立不起
    预期。按字段类型判断，行为是固定的。 */
-const pmBrowsable = inp => inp.dataset.pm==="dept";
+/* 留样编号也摊开：可选的就是清单里还没烧掉的那些，按到期月排好，点进来最早到期的在最上面 */
+const pmBrowsable = inp => inp.dataset.pm==="dept" || inp.dataset.pm==="retain";
 function pmFilter(inp){
   /* PM_FRESH（刚点进来还没打字）只对短清单生效 —— 长清单不给"空关键词摊开"
      这条路，跟来料检验的品号搜索对齐。 */
@@ -10112,7 +10189,11 @@ function pmOpen(inp){
     PM_ROWS=[]; p.hidden=true; p.innerHTML=""; return;
   }
   PM_ROWS=pmFilter(inp);
-  if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc"){
+  if(inp.dataset.pm==="retain" && !RT.length){
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
+  }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（做过阻燃的不能再选）"))+'</div>';
+  }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain"){
     p.innerHTML='<div class="pmsugg-empty">尚未导入产品基础资料，请在「制程检验」工具栏点击「产品基础资料」导入</div>';
   }else if(!PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">无匹配项，可直接手动填写</div>';
@@ -10145,6 +10226,13 @@ function pmMove(d){
   const cur=p.querySelector(".pmsugg-row.on");
   if(cur) cur.scrollIntoView({block:"nearest"});
 }
+/* 留样编号：点进来先按最新的记录重算一遍「哪件已经烧掉」再摊开 —— 别的设备刚选走的、
+   本机另一条阻燃记录刚选的，都要立刻从候选里消失 */
+document.addEventListener("focusin",e=>{
+  const t=e.target;
+  if(!(t.matches && t.matches('input[data-pm="retain"]'))) return;
+  Promise.all([rtLoad(), rtRefreshUse()]).then(()=>{ if(PM_HOST===t && PM_FRESH) pmOpen(t); }).catch(()=>{});
+});
 document.addEventListener("focusin",e=>{
   const t=e.target;
   if(t.matches && t.matches("input[data-pm]")){ PM_FRESH=true; pmOpen(t); }
@@ -13081,7 +13169,7 @@ function ftClearURLs(){ Object.keys(FT_URLS).forEach(k=>ftSetURL(k,null)); }
 function ftBlank(){
   return {
     id:uid(), type:"cfr1633", updatedAt:Date.now(), syncedAt:0,
-    fields:{ productType:"", sku:"",
+    fields:{ productType:"", sku:"", retainId:"",
              testDate:today(), videoNo:"", prodDate:"", craft:"",
              phrr:"", thr:"", remark:"", result:"", inspector:"",
              itemNo:"", po:"" },
@@ -13142,6 +13230,7 @@ function ftPickLabel(r){
 function ftPaintAll(){
   if(!FT) return;
   const f=FT.fields;
+  $("#ft-retain").value=f.retainId||"";
   $("#ft-prodtype").value=f.productType||"";
   $("#ft-sku").value=f.sku||"";
   $("#ft-testdate").value=toDateInput(f.testDate);
@@ -13631,14 +13720,17 @@ function ftShow(view){
   if(view==="entry") REC_SEEN.cfr1633=true;
   $("#ftentryv").hidden = view!=="entry";
   $("#ftrec").hidden = view!=="rec";
+  $("#ftret").hidden = view!=="ret";
   $("#ftdash").hidden = view!=="dash";
   $("#ftrecbtn").classList.toggle("cur", view==="rec");
+  $("#ftretbtn").classList.toggle("cur", view==="ret");
   $("#ftdashbtn").classList.toggle("cur", view==="dash");
   backLevel("#ftback", view==="rec");
   $("#ftlockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#ftacts", view==="rec", view==="entry", "#ftnew", "#fte-close");
   if(view==="rec"){ ftrecDefaultRange(); ftrecRender(); }
   if(view==="dash"){ ftDashDefaultRange(); ftdashRender(); }
+  if(view==="ret") rtRender();
   /* 记录表点行是 skipPhotos 进来的，真开录入屏时在这儿补拉（同装柜 oqcShow） */
   if(view==="entry" && FT && FT.id) ftHydrate(FT.id);
 }
@@ -13856,6 +13948,7 @@ async function enterCfr1633(recordId){
   ftShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 16 CFR 1633 阻燃检验");
   await pmLoad();                          /* SKU 建议要用产品基础资料 */
+  await rtLoad().catch(()=>{}); rtRefreshUse().catch(()=>{});   /* 留样编号的候选 */
   try{
     if(recordId){ await ftLoad(recordId); }
     else{
@@ -13902,7 +13995,7 @@ $("#ftlockbtn").addEventListener("click",async()=>{
 
 /* head fields */
 const FT_FIELDS=[
-  ["ft-prodtype","productType"],["ft-sku","sku"],
+  ["ft-retain","retainId"],["ft-prodtype","productType"],["ft-sku","sku"],
   ["ft-videono","videoNo"],["ft-inspector","inspector"],["ft-craft","craft"],
   ["ft-phrr","phrr"],["ft-thr","thr"],["ft-result","result"],["ft-remark","remark"]
 ];
@@ -14056,9 +14149,259 @@ $("#ftrec-clear").addEventListener("click",()=>{
   ftrecRender();
 });
 $("#ftrecbtn").addEventListener("click",()=>ftShow("rec"));
+$("#ftretbtn").addEventListener("click",()=>ftShow("ret"));
 $("#fte-close").addEventListener("click",()=>ftShow("rec"));
 
 lockGate("#ftentryv", ()=>!!(FT && FT.locked));
+
+/* ── 阻燃检验：留样清单 ─────────────────────────────────────────────────
+   用户 2026-12-17：每月的《留样筛选结果.xlsx》导进来，阻燃和三个测试板块按留样编号
+   选样、自动带出品号 / 类型 / 尺寸，清单这边就能看出每件留样做过哪些测试。
+     · 一条配置记录 __retain（type "retain"，数据在 rec.retain.items）。跟产品资料一个
+       规矩：只有管理员能导入（服务端 ADMIN_TYPES），所有角色都同步下来（CFG_TYPES）。
+     · **每件实物一个留样编号**「年月-序号」，如 2612-05；留样数量大于 1 的拆成
+       2612-05-1、2612-05-2。同一个 SKU 每个月都可能留，按 SKU 选分不清是哪一件，
+       所以选的是编号（实物贴编号，用户确认现场能做到）。
+     · 「做过什么测试」不写回清单，现算：哪几条记录的 fields.retainId 指着它（meta 索引里有）。
+       几个人同时测也不会互相覆盖清单；测试记录删了，那件自动回到可选。
+     · 阻燃是破坏性测试：被任何一条阻燃记录选过就整行划掉，哪个板块都不能再选。
+       滚压、压缩恢复可以叠加在同一件上（用户确认）。
+     · 测试时间（立即 / 2个月 / 6个月）照表里那三列，到期月 = 留样月 + 0 / 2 / 6。
+     · 重导同一个月：同一 SKU 沿用原来的编号，已经被记录选用的件即使表里没了也留着。 */
+const RT_ID="__retain";
+let RT=[];        /* [{id, ym:"2026-12", sku, type, size, reason, remark, n, of, plan, due}] */
+let RT_USE={};    /* 留样编号 → [{type, id, testDate, locked}]，从 meta 索引现算 */
+const RT_PLAN_M={"立即":0,"2个月":2,"6个月":6};
+const rtTypeZh = t => t==="cfr1633" ? "阻燃检验" : ((ROLL_SPEC[t]||{}).zh || t);
+const rtYm = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+const rtYmAdd = (ym,k) => { const a=ym.split("-").map(Number); return rtYm(new Date(a[0], a[1]-1+k, 1)); };
+const rtFind = id => RT.find(x=>x.id===id);
+async function rtLoad(){
+  let rec=null; try{ rec=await dbGet(RT_ID); }catch(e){}
+  RT=(rec && rec.retain && Array.isArray(rec.retain.items)) ? rec.retain.items : [];
+  return RT;
+}
+async function rtRefreshUse(){
+  const map={};
+  (await metaAll()).forEach(m=>{
+    const k=String(m.retainId||"").trim();
+    if(!k || (m.type!=="cfr1633" && !ROLL_SPEC[m.type])) return;
+    (map[k]=map[k]||[]).push({ type:m.type, id:m.id, testDate:m.testDate||"", locked:m.locked });
+  });
+  RT_USE=map;
+  return map;
+}
+/* 这件被哪几条阻燃记录用掉了。exceptId = 正在编辑的那条：它自己选的不算「已被别人烧掉」 */
+const rtFireUses = (id, exceptId) => (RT_USE[id]||[]).filter(u=>u.type==="cfr1633" && u.id!==exceptId);
+/* 尺寸：导入时从产品资料补；当时资料里没有、后来补导了的，显示时再查一次 */
+function rtSpec(it){
+  if(it.size) return it.size;
+  const m=PMAT_BY_M[it.sku] || PMAT_BY_M[it.sku+"-GJ"];
+  return m ? String(m[1]||"") : "";
+}
+/* 测试板块的「规格（mm）」：产品资料是「宽*长*高 cm」，那边要「长×宽×高」毫米（pmSize3 返回 [宽,长,高]） */
+function rtSizeMm(it){
+  const z=pmSize3(String(rtSpec(it)).replace(/cm/ig,""));
+  if(!z) return "";
+  const mm=x=>String(Math.round(x*10));
+  return mm(z[1])+"×"+mm(z[0])+"×"+mm(z[2]);
+}
+/* 留样编号下拉的候选：去掉已被别的阻燃记录烧掉的，按到期月、编号排 */
+function rtPickRows(inp){
+  const cur = inp.closest("#cfr1633") ? FT : RL, curId = cur ? cur.id : "";
+  return RT.filter(it=>!rtFireUses(it.id, curId).length)
+    .sort((a,b)=>(a.due||"9999-99").localeCompare(b.due||"9999-99") || a.id.localeCompare(b.id,"en",{numeric:true}))
+    .map(it=>{
+      const done=[...new Set((RT_USE[it.id]||[]).filter(u=>u.id!==curId).map(u=>tr(rtTypeZh(u.type))))];
+      return [it.id, it.sku, [tr(it.type||""), it.plan ? tr(it.plan)+" "+(it.due||"") : "",
+                             done.length ? tr("已做")+"："+done.join("、") : ""].filter(Boolean).join(" · ")];
+    });
+}
+
+/* 读表：表头认「工厂SKU」「留样原因」两列就算找到，其余列有就用。
+   表里大部分列用不上（用户：只要 SKU、产品类型、尺寸、留样原因、留样数量、备注，另加测试时间）。 */
+function rtFromXlsx(book, fname){
+  const sheet=Object.values(book)[0]||[];
+  const want={ sku:["工厂SKU","SKU","型号SKU","型号","品号"], sys:["系统品号"],
+    type:["产品分类","产品类型","床垫类型","产品分类2"], size:["尺寸","规格"],
+    reason:["留样原因"], qty:["留样数量"], remark:["备注"],
+    p0:["立即测试"], p2:["2个月测试"], p6:["6个月测试"] };
+  let hr=-1, col={};
+  for(let rn=0; rn<sheet.length && hr<0; rn++){
+    const row=sheet[rn]; if(!row) continue;
+    const at={};
+    row.forEach((v,ci)=>{ const k=oqNormHdr(v); if(k && at[k]==null) at[k]=ci; });
+    const c={};
+    Object.keys(want).forEach(k=>{ for(const h of want[k]){ const ci=at[oqNormHdr(h)]; if(ci!=null){ c[k]=ci; break; } } });
+    if(c.sku!=null && c.reason!=null){ hr=rn; col=c; }
+  }
+  if(hr<0) throw new Error(tr("未找到表头（须包含「工厂SKU」「留样原因」两列）"));
+  const cell=(row,k)=> col[k]==null ? "" : String(row[col[k]]==null?"":row[col[k]]).trim();
+  const yes=v=>!!v && v!=="0";
+  const groups=[];
+  for(let rn=hr+1; rn<sheet.length; rn++){
+    const row=sheet[rn]; if(!row) continue;
+    const sku=cell(row,"sku"); if(!sku) continue;
+    let qty=1;
+    if(col.qty!=null){ qty=Math.round(Number(cell(row,"qty"))||0); if(qty<=0) continue; }
+    const plan = yes(cell(row,"p0")) ? "立即" : yes(cell(row,"p2")) ? "2个月" : yes(cell(row,"p6")) ? "6个月" : "";
+    groups.push({ sku, sys:cell(row,"sys"), type:cell(row,"type"), size:cell(row,"size"),
+                  reason:cell(row,"reason"), remark:cell(row,"remark"), qty, plan });
+  }
+  /* 留样月**只认文件名**「26年12月份…」（用户 2026-12-17：「识别文件名不行吗」）。
+     原来认不出时退回去取「业务交期月份」最多的那个月 —— 12 月那张表里 11、12 月混着，猜错了
+     会把整张表并进别的月，两个月都有的 SKU 被当成已导过、静默跳过。认不出就不导，让人改文件名。 */
+  const fm=/(\d{2,4})\s*年\s*(\d{1,2})\s*月/.exec(fname||"");
+  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入"));
+  let y=+fm[1]; if(y<100) y+=2000;
+  const ym=y+"-"+String(+fm[2]).padStart(2,"0");
+  return { ym, groups };
+}
+/* 把一个月的表并进清单 —— **增量**（用户 2026-12-17：「每次导入做成增量型的，原有的不清空」）。
+   已有的条目一律原样保留、编号不变；只把这次表里多出来的件追加进去：
+   同一个月同一 SKU 已经有 k 件，表里写 n 件，就只补 n-k 件（n≤k 不动）。
+   编号 = 年月(YYMM)-序号[-件号]，序号接着这个月已有的最大号往下排。
+   返回 { items, added }，added 是这次新加的件数。 */
+function rtMerge(ym, groups){
+  const code=ym.slice(2,4)+ym.slice(5,7);
+  const out=RT.slice(), ids=new Set(out.map(it=>it.id));
+  const bySku={};
+  out.filter(it=>it.ym===ym).forEach(it=>{ (bySku[it.sku]=bySku[it.sku]||[]).push(it); });
+  const seqOf=id=>{ const m=/^\d{4}-(\d+)/.exec(id); return m ? +m[1] : 0; };
+  let next=out.filter(it=>it.ym===ym).reduce((mx,it)=>Math.max(mx,seqOf(it.id)),0), added=0;
+  groups.forEach(g=>{
+    const have=(bySku[g.sku]||[]).splice(0,g.qty);   /* 这一行对应上的已有件，用掉就不再给同 SKU 的下一行 */
+    const pm=PMAT_BY_M[g.sku] || (g.sys && PMAT_BY_M[g.sys]) || PMAT_BY_M[g.sku+"-GJ"] || null;
+    const extra=g.qty-have.length;
+    if(extra<=0) return;
+    const seq=++next;
+    for(let k=1; k<=extra; k++){
+      let id=code+"-"+String(seq).padStart(2,"0")+(extra>1 ? "-"+k : "");
+      while(ids.has(id)) id+="'";   /* 理论上撞不到，撞了也别让两件共用一个编号 */
+      ids.add(id); added++;
+      out.push({ id, ym, sku:g.sku, type:g.type || (pm ? String(pm[2]||"") : ""),
+                 size:g.size || (pm ? String(pm[1]||"") : ""), reason:g.reason, remark:g.remark,
+                 n:k, of:extra, plan:g.plan, due:g.plan ? rtYmAdd(ym, RT_PLAN_M[g.plan]) : "" });
+    }
+  });
+  return { items:out, added };
+}
+async function rtSave(items){
+  const rec={ id:RT_ID, type:"retain", updatedAt:Date.now(), fields:{}, retain:{ items },
+              syncedAt:0, photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
+  try{ const old=await dbGet(RT_ID); if(old) rec.syncedAt=old.syncedAt||0; }catch(e){}
+  await dbPut(rec); RT=items; scheduleSync(300);
+}
+
+let RT_TOK=0;
+async function rtRender(){
+  const tok=++RT_TOK;
+  await rtLoad(); await rtRefreshUse();
+  if(tok!==RT_TOK) return;   /* 打字筛选时连着触发，只画最后一次 */
+  $("#ftret-import").hidden=!isAdmin();
+  const ymSel=$("#ftret-ym"), curYm=ymSel.value;
+  const yms=[...new Set(RT.map(it=>it.ym))].sort().reverse();
+  ymSel.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+yms.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("");
+  if(yms.indexOf(curYm)>=0) ymSel.value=curYm;
+  const q=$("#ftret-q").value.trim().toLowerCase(), ym=ymSel.value, ty=$("#ftret-type").value,
+        pl=$("#ftret-plan").value, st=$("#ftret-st").value, now=rtYm(new Date());
+  const stat=it=>{ const u=RT_USE[it.id]||[]; return { u, fire:u.filter(x=>x.type==="cfr1633"),
+    /* due = 到了该测的月份还没测（含本月）；late = 该测的月份已经过去了，只有这种标红。
+       导入当天「立即」那批全是本月到期，一片红反而看不出哪件真拖了 */
+    due:!u.length && !!it.due && it.due<=now, late:!u.length && !!it.due && it.due<now }; };
+  const all=RT.slice().sort((a,b)=>b.ym.localeCompare(a.ym) || a.id.localeCompare(b.id,"en",{numeric:true}));
+  const rows=all.filter(it=>{
+    if(ym && it.ym!==ym) return false;
+    if(ty && it.type!==ty) return false;
+    if(pl && it.plan!==pl) return false;
+    if(q && !(it.sku.toLowerCase().includes(q) || it.id.toLowerCase().includes(q))) return false;
+    if(st){
+      const s=stat(it);
+      if(st==="todo" && s.u.length) return false;
+      if(st==="due" && !s.due) return false;
+      if(st==="done" && !s.u.length) return false;
+      if(st==="fire" && !s.fire.length) return false;
+    }
+    return true;
+  });
+  const nDone=all.filter(it=>(RT_USE[it.id]||[]).length).length, nFire=all.filter(it=>stat(it).fire.length).length;
+  $("#ftret-scope").textContent = !all.length ? "" :
+    (rows.length<all.length ? rows.length+" / " : "")+all.length+" "+tr("件")+" · "+tr("已测试")+" "+nDone+" · "+tr("已做阻燃")+" "+nFire;
+  const tbl=$("#ftret-table");
+  if(!all.length){
+    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("还没有导入留样清单。"))+(isAdmin()?esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
+    return;
+  }
+  if(!rows.length){
+    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("没有符合条件的留样。"))+'</td></tr></tbody>';
+    return;
+  }
+  const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
+  tbl.innerHTML='<thead><tr>'+th("序号","seq")+th("样品编号")+th("SKU")+th("产品类型")+th("尺寸")+th("留样原因")+
+    th("留样数量","num")+th("测试时间")+th("备注")+'</tr></thead><tbody>'+
+    rows.map((it,i)=>{
+      const s=stat(it);
+      /* 备注：表里原有的备注 + 做过的测试（阻燃排最前），点一下打开那条记录 */
+      const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
+      const note=(it.remark ? '<span class="rtrm">'+esc(it.remark)+'</span>' : "")+
+        uses.map(u=>'<button type="button" class="rtlink'+(u.type==="cfr1633"?" fire":"")+'" data-rtt="'+esc(u.type)+'" data-rti="'+esc(u.id)+'">'+
+          esc(tr(rtTypeZh(u.type)))+(u.testDate ? " "+esc(recDateTxt(u.testDate)) : "")+'</button>').join("")+
+        (s.fire.length>1 ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
+      const due = it.plan ? esc(tr(it.plan))+(it.due ? " · "+esc(it.due) : "")+(s.late ? " · "+esc(tr("已逾期")) : s.due ? " · "+esc(tr("本月到期")) : "") : "—";
+      return '<tr'+(s.fire.length ? ' class="rtburn"' : '')+'>'+
+        '<td class="seq">'+(i+1)+'</td>'+
+        '<td class="rtid">'+esc(it.id)+'</td>'+
+        '<td class="rtsku">'+esc(it.sku)+'</td>'+
+        '<td>'+esc(it.type ? tr(it.type) : "—")+'</td>'+
+        '<td>'+esc(rtSpec(it)||"—")+'</td>'+
+        '<td>'+esc(it.reason||"—")+'</td>'+
+        '<td class="num">'+(it.of>1 ? it.n+" / "+it.of : "1")+'</td>'+
+        '<td class="rtdue'+(s.late ? " warn" : "")+'">'+due+'</td>'+
+        '<td class="rtnc"><div class="rtnote">'+(note||"—")+'</div></td></tr>';
+    }).join("")+'</tbody>';
+}
+["ftret-ym","ftret-type","ftret-plan","ftret-st"].forEach(id=>$("#"+id).addEventListener("change",rtRender));
+$("#ftret-q").addEventListener("input",rtRender);
+$("#ftret-clear").addEventListener("click",()=>{
+  ["ftret-ym","ftret-type","ftret-plan","ftret-st","ftret-q"].forEach(id=>{ $("#"+id).value=""; });
+  rtRender();
+});
+$("#ftret-table").addEventListener("click",async e=>{
+  const b=e.target.closest(".rtlink"); if(!b) return;
+  const t=b.dataset.rtt, id=b.dataset.rti;
+  history.replaceState(null,"","#/"+t);
+  if(ROLL_SPEC[t]) return enterRoll(t,{ view:"entry", id });
+  await enterModule(t,id);
+});
+$("#ftret-import").addEventListener("click",()=>{ if(isAdmin()) $("#ftretpick").click(); });
+$("#ftretpick").addEventListener("change",async e=>{
+  const file=e.target.files && e.target.files[0]; e.target.value="";
+  if(!file) return;
+  if(!/\.xlsx$/i.test(file.name)){ toast(tr("请选择 .xlsx 文件")); return; }
+  try{
+    toast(tr("正在读取表格…"));
+    const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
+    if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
+    await rtLoad(); await rtRefreshUse();
+    const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
+    if(!m.added){ toast(tr("表里的留样都已在清单中，没有新增")); return; }
+    const msg=tr("留样月份")+"："+r.ym+"；SKU "+r.groups.length+"；"+tr("件数")+" "+pcs+"；"+tr("新增")+" "+m.added+"。"+
+      tr("已有的留样保留不动。");
+    if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
+    await rtSave(m.items);
+    toast(tr("留样清单已导入")+"："+r.ym+" · "+tr("新增")+" "+m.added+" "+tr("件"));
+    $("#ftret-ym").value=r.ym;
+    rtRender();
+  }catch(err){ toast(tr("读取失败：")+(err && err.message || err)); }
+});
+/* 阻燃录入：选了一件留样 → 型号、产品类型跟着它（明确挑了一件，覆盖式填） */
+$("#ft-retain").addEventListener("pmpick",e=>{
+  if(!FT || FT.locked) return;
+  const it=rtFind(((e.detail||{}).item||[])[0]); if(!it) return;
+  FT.fields.retainId=it.id; FT.fields.sku=it.sku;
+  if([...$("#ft-prodtype").options].some(o=>o.value===it.type)) FT.fields.productType=it.type;
+  ftPaintAll(); ftSave();
+});
 
 /* ── 滚压测试：数据与界面（2026-12-17）────────────────────────────────────
    用户 2026-12-17：「增加一个测试板块放到工艺上面 —— 美标滚压测试 / 欧标滚压测试」，
@@ -14128,7 +14471,7 @@ function rlClearURLs(){ Object.keys(RL_URLS).forEach(k=>rlSetURL(k,null)); }
 function rlBlank(kind){
   return {
     id:uid(), type:kind||RL_KIND, updatedAt:Date.now(), syncedAt:0,
-    fields:{ sku:"", mtype:"", size:"", prodDate:"", sampleNo:"",
+    fields:{ retainId:"", sku:"", mtype:"", size:"", prodDate:"", sampleNo:"",
              purpose:ROLL_DEF_PURPOSE, testDate:today(), inspector:"", itemNo:"", po:"" },
     roll: (kind||RL_KIND)==="comprec" ? { basis:ROLL_DEF_BASIS, store:CR_STORE[0] } : { basis:ROLL_DEF_BASIS },
     locked:0,
@@ -14244,7 +14587,7 @@ const rlE=s=>esc(s==null?"":String(s));
 function rlIn(attr,key,o){
   o=o||{};
   return '<input '+attr+'="'+key+'"'+(o.type?' type="'+o.type+'"':'')+(o.num?' inputmode="decimal"':'')+
-    (o.ph?' placeholder="'+rlE(tr(o.ph))+'"':'')+(o.pm?' data-pm="model" autocomplete="off"':'')+
+    (o.ph?' placeholder="'+rlE(tr(o.ph))+'"':'')+(o.pm?' data-pm="model" autocomplete="off"':'')+(o.rt?' data-pm="retain" autocomplete="off"':'')+
     (o.aria?' aria-label="'+rlE(o.aria)+'"':'')+(o.date?' data-rdate':'')+'>';
 }
 const rlK =(k,o)=>rlIn("data-rk",k,o);
@@ -14263,11 +14606,13 @@ const rlCard=(h,body,extra)=>'<section class="rlcard"><h2>'+rlE(tr(h))+(extra||"
 function rlCardSample(){
   return rlCard("一、样品信息",
     '<div class="rlhead">'+
+      /* 样品编号放第一格，就在这一格里从留样清单选（用户 2026-12-17：「已经有样品编号了，挪到前面就行了」）。
+         选中的那件同时记进 fields.retainId，清单靠它算；手改成别的编号就断开，见 rlOnEdit */
+      rlF("样品编号", rlFd("sampleNo",{rt:1,ph:"输入 SKU 选择"}))+
       rlF("品号 / SKU", rlFd("sku",{pm:1}))+
       rlF("床垫类型", rlSel("data-rf","mtype",RL_MTYPE,"—"))+
       rlF("规格（mm）", rlFd("size"))+
       rlF("生产日期", rlFd("prodDate",{type:"date",date:1}))+
-      rlF("样品编号", rlFd("sampleNo"))+
       rlF("测试员", rlFd("inspector"))+   /* 原「送样人」，用户 2026-12-17 改：三个板块都叫测试员，判定卡片底下的签名格去掉 */
       rlF("测试目的", rlSel("data-rf","purpose",ROLL_PURPOSE,"—"))+
       rlF("测试日期", rlFd("testDate",{type:"date",date:1}))+
@@ -14505,10 +14850,24 @@ function rlOnEdit(e){
   const bag = isF ? RL.fields : RL.roll;
   if((bag[k]==null?"":bag[k])===v) return;
   bag[k]=v;
+  /* 样品编号兼作留样编号：跟清单里某件的编号一致才算选了那件，改成别的就不再占着它 */
+  if(isF && k==="sampleNo") RL.fields.retainId = rtFind(String(v).trim()) ? String(v).trim() : "";
   rlPaintCalc(); rlSave();
 }
 $("#rlentryv").addEventListener("input",rlOnEdit);
 $("#rlentryv").addEventListener("change",rlOnEdit);
+/* 选了一件留样：品号、床垫类型、规格（换算成 mm）、样品编号（= 留样编号）一起带出来 */
+$("#rlentryv").addEventListener("pmpick",e=>{
+  const t=e.target;
+  if(!RL || RL.locked || !t.matches || !t.matches('[data-rf="sampleNo"]')) return;
+  const it=rtFind(((e.detail||{}).item||[])[0]); if(!it) return;
+  const f=RL.fields;
+  f.retainId=it.id; f.sku=it.sku; f.sampleNo=it.id;
+  if(RL_MTYPE.indexOf(it.type)>=0) f.mtype=it.type;
+  const mm=rtSizeMm(it); if(mm) f.size=mm;
+  ["sku","sampleNo","mtype","size"].forEach(k=>{ const n=$('#rlcards [data-rf="'+k+'"]'); if(n) n.value=f[k]||""; });
+  rlSave();
+});
 
 /* ── 照片 ─────────────────────────────────────────────────────────────── */
 const rlSlotGroup = sk => { const m=/^rl_([a-z0-9]+)-/.exec(sk); return m ? m[1] : ""; };
@@ -14644,6 +15003,7 @@ async function enterRoll(kind, back){
   rlPaintAll();
   rlShow("rec");
   pmLoad().catch(()=>{});
+  rtLoad().then(()=>rtRefreshUse()).catch(()=>{});   /* 留样编号的候选 */
   try{
     if(rid){ await rlLoad(rid); if(tok!==RL_TOK) return; if(RL && RL.id===rid) rlShow("entry"); }
     else{
@@ -14730,7 +15090,7 @@ wireRowMark("#rlrec-table", id=>rlLoad(id, true), "#rllockbtn");
 /* 索引行要的几个数（记录表一行一个，不开记录本体） */
 function rlMeta(m, r){
   const f=r.fields||{};
-  ["sku","mtype","size","sampleNo","purpose","testDate","inspector"].forEach(k=>{ m[k]=String(f[k]||"").trim(); });
+  ["sku","mtype","size","sampleNo","purpose","testDate","inspector","retainId"].forEach(k=>{ m[k]=String(f[k]||"").trim(); });
   if(r.type==="comprec"){
     /* 记录表那两列：72 小时恢复率、软硬度等级 */
     m.hPct=crPct(crCalc(r).rate["72h"]);
@@ -18912,7 +19272,7 @@ const MOD_TTL=7*24*60*60*1000;
 /* 三条配置记录永远同步：一共才 3 行，而 ipqcmat（产品基础资料）是制程 /
    装柜 / 成品三个板块共用的品名建议来源 —— 漏了会变成"下拉是空的"这种
    很难往同步上想的问题。 */
-const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent"];
+const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain"];
 /* {板块id: 上次进入的毫秒时间戳} */
 function modsMap(){
   try{
@@ -19126,7 +19486,7 @@ let SYNC_BATCH_OFF = false;   /* 服务端没有批量接口（老版本）时�
    Undefined keys are dropped by JSON.stringify, so an fqc report is unchanged. */
 /* payload 里的板块数据键。payloadOf 写它们、adoptServer 清它们 —— 原来这份清单
    在三个地方各抄了一遍，加板块时要记得三处都改。 */
-const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent"];
+const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent","retain"];
 
 function payloadOf(r){
   const p={ fields:r.fields||{}, checks:r.checks||{}, caps:r.caps||{},
@@ -19471,7 +19831,7 @@ async function pullAll(override){
   }
 
   const noteFail = rs => { if((rs||[]).some(x=>!x || !x.ok)) pullFailed=true; };
-  let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false, rlChanged=false;
+  let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false, rlChanged=false, rtChanged=false;
   let stChanged=false, stOpenChanged=false;
   /* 拉回一条之后对屏幕的交代：正开着的那条要重画、记录表要不要重画。逐条和
      批量两条路共用，别各写一份。 */
@@ -19507,6 +19867,8 @@ async function pullAll(override){
       else if(rec.type===RL_KIND){ rlChanged=true; }
     }
     if(rec.type==="struct" || rec.type==="structjob" || rec.type==="structagent"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
+    /* 留样清单本身、或者任何一条可能选了留样的记录变了：清单和选样下拉都要重算 */
+    if(rec.type==="retain" || rec.type==="cfr1633" || ROLL_SPEC[rec.type]) rtChanged=true;
   };
   /* 逐条拉：原来的做法，一条一个请求。现在是**后备**：只有一条要拉时直接走它
      （平时 60 秒一轮多半就 0~几条，行为跟以前一模一样），批量那条路失败时也退回它。 */
@@ -19587,6 +19949,10 @@ async function pullAll(override){
      属性上），所以还要看板块本身开着没有 */
   if(fqcChanged && !$("#mod").hidden && !$("#frec").hidden) await frecRender();
   if(ftChanged && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
+  if(rtChanged){
+    if(!$("#cfr1633").hidden && !$("#ftret").hidden) await rtRender();
+    else{ await rtLoad().catch(()=>{}); await rtRefreshUse().catch(()=>{}); }
+  }
   if(rlChanged && !$("#roll").hidden && !$("#rlrec").hidden) await rlrecRender();
   if(stChanged && !$("#struct").hidden){
     await stRender();
@@ -20829,6 +21195,37 @@ const I18N_ID={
   "{n} 分": "Skor {n}",
   "搜索姓名 / 用户名 / 邮箱": "Cari nama / username / email",
   "没有符合条件的用户。": "Tidak ada pengguna yang cocok.",
+  "留样清单": "Daftar Sampel Simpan",
+  "留样月份": "Bulan Simpan",
+  "留样原因": "Alasan Simpan",
+  "留样数量": "Jumlah Simpan",
+  "测试时间": "Waktu Uji",
+  "SKU / 样品编号": "SKU / No. Sampel",
+  "输入 SKU 选择": "Ketik SKU untuk memilih",
+  "立即": "Segera",
+  "2个月": "2 bulan",
+  "6个月": "6 bulan",
+  "未测试": "Belum diuji",
+  "到期未测": "Jatuh tempo, belum diuji",
+  "已测试": "Sudah diuji",
+  "已做阻燃": "Sudah uji api",
+  "已逾期": "Terlambat",
+  "本月到期": "Jatuh tempo bulan ini",
+  "已做": "Sudah",
+  "重复选用": "Dipilih ganda",
+  "件数": "Jumlah pcs",
+  "还没有导入留样清单。": "Daftar sampel simpan belum diimpor.",
+  "没有符合条件的留样。": "Tidak ada sampel simpan yang cocok.",
+  "导入留样清单？": "Impor daftar sampel simpan?",
+  "留样清单已导入": "Daftar sampel simpan sudah diimpor",
+  "表里没有读到留样数据": "Tidak ada data sampel simpan di tabel",
+  "新增": "Baru",
+  "文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入": "Nama file tidak memuat bulan simpan; ubah nama file seperti 「26年12月份留样筛选结果」 lalu impor lagi",
+  "已有的留样保留不动。": "Sampel simpan yang sudah ada tetap dipertahankan.",
+  "表里的留样都已在清单中，没有新增": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru",
+  "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
+  "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
+  "没有可选的留样（做过阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah uji api tidak bisa dipilih lagi)",
   "解压日期": "Tanggal buka kemasan",
   "卷包日期": "Tanggal roll-pack",
   "常温 180 天": "Suhu ruang 180 hari",
