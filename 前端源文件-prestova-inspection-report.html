@@ -6464,7 +6464,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
      只有管理员（按钮在 enterStruct 里按角色显示，服务端 ADMIN_TYPES 兜底）。
      JS 见「工艺：结构示意图：数据与界面」那段。 -->
 <!-- ══ 滚压测试（2026-12-17）══════════════════════════════════════════
-     侧边栏「测试」组：美标滚压测试（rollus，ASTM F1566）/ 欧标滚压测试（rolleu，EN 1957）/ 压缩恢复测试（comprec）。
+     侧边栏「测试」组：压缩恢复测试（comprec）/ 美标滚压测试（rollus，ASTM F1566）/ 欧标滚压测试（rolleu，EN 1957）。
      两种记录共用这一个板块：录入页的卡片由 rlBuildCards 按标准画，记录表、打印件同理。 -->
 <section id="roll" hidden>
 <div class="bar qbar">
@@ -14413,7 +14413,8 @@ $("#ft-retain").addEventListener("pmpick",e=>{
      · 人填的格子：样品信息等在 fields（data-rf），其余全在 rec.roll 一个平铺对象里（data-rk），
        payload 键 "roll"（PAYLOAD_KEYS 里有它）。平均、变化量、变化率、各项结论都是现算的，不存。
      · 照片按阶段分组，槽位 rl_<组>-<时间>，组名见 ROLL_SPEC 的 pg；跟防火一样走 photos / hydratePhotos。 */
-const ROLL_TYPES=["rollus","rolleu","comprec"];
+/* 侧边栏「测试」组按这个顺序排：压缩恢复放最上面（用户 2026-12-17：「压缩恢复测试在最上面」） */
+const ROLL_TYPES=["comprec","rollus","rolleu"];
 const ROLL_SPEC={
   rollus:{ zh:"美标滚压测试", std:"ASTM F1566", title:"床垫滚压耐久测试记录（ASTM F1566）",
     /* 测试过程 / 高度 / 软硬度的阶段：k 进存储键，不能改 */
@@ -14443,8 +14444,8 @@ const ROLL_SPEC={
 };
 /* 压缩恢复：阶段（k 进存储键，不能改）、存放条件选项（第一个是新记录默认值） */
 const CR_ST=[["0","压缩前"],["1h","拆包 1 小时"],["24h","拆包 24 小时"],["48h","拆包 48 小时"],["72h","拆包 72 小时"]];
-/* 常温分 7 / 30 / 90 / 180 天（用户 2026-12-17） */
-const CR_STORE=["高温 70 ℃ / 72 h","常温 7 天","常温 30 天","常温 90 天","常温 180 天"];
+/* 常温分 7 / 30 / 60 / 90 / 180 天（用户 2026-12-17；60 天是后加的「存放条件增加常温60天」） */
+const CR_STORE=["高温 70 ℃ / 72 h","常温 7 天","常温 30 天","常温 60 天","常温 90 天","常温 180 天"];
 /* 三个板块样品信息里原来的「客户」改成床垫类型（用户 2026-12-17），存在 fields.mtype */
 const RL_MTYPE=["海绵床垫","弹簧床垫"];
 const CR_NOTE="1. 高温箱取出后，拆包前产品需降温至室温；2. 测量方法需前后一致；3. 每个测量时段均需拍照。";
@@ -14732,13 +14733,11 @@ function rlCardsCR(){
   const ph=g=>'<td class="ph"><div class="rlphotos" data-rlg="'+g+'"></div></td>';
   return rlCardSample()+
   rlCard("二、压缩与存放",
+    /* 卷包日期、解压日期、送测部门三格删了（用户 2026-12-17）；旧记录里填过的值还在数据里，只是不显示、不打印。
+       只剩存放条件一格，单独一行会被拉满，跟检验要求、检验器具并成一行三格 */
     '<div class="rlhead">'+
-      rlF("存放条件", rlSel("data-rk","store",CR_STORE,"—"))+
-      rlF("卷包日期", rlK("packT",{type:"date",date:1}))+
-      rlF("解压日期", rlK("unpackT",{type:"date",date:1}))+
-      rlF("送测部门", rlK("dept"))+
+      rlF("存放条件", rlSel("data-rk","store",CR_STORE,"—"))+rlFix("检验要求","产品整体结构测量")+rlFix("检验器具","卷尺")+
     '</div>'+
-    '<div class="rlhead rlfixrow">'+rlFix("检验要求","产品整体结构测量")+rlFix("检验器具","卷尺")+'</div>'+
     '<p class="rlnote"><b>'+rlE(tr("备注"))+'：</b>'+rlE(tr(CR_NOTE))+'</p>')+
   rlCard("三、尺寸恢复",
     '<div class="rltw"><table class="rltbl rlproc crrec"><thead>'+
@@ -15201,11 +15200,9 @@ function rlBuildSheet(){
 /* 压缩恢复的打印件二～五部分；照片照样印在对应格子里（尺寸恢复那张印在该阶段下面一行） */
 function crSheetBody(rec,E,W,pimg){
   const r=rec.roll, c=crCalc(rec), pt=[0,1,2,3,4,5,6,7];
-  const dt=s=>E(slashDate(s||""));
   let h='<h3>二、压缩与存放</h3><table class="rb">'+W(16,34,16,34)+'<tbody>'+
-    '<tr><td class="k">存放条件</td><td>'+E(r.store)+'</td><td class="k">送测部门</td><td>'+E(r.dept)+'</td></tr>'+
-    '<tr><td class="k">卷包日期</td><td>'+dt(r.packT)+'</td><td class="k">解压日期</td><td>'+dt(r.unpackT)+'</td></tr>'+
-    '<tr><td class="k">检验器具</td><td>卷尺</td><td class="k">检验要求</td><td>产品整体结构测量</td></tr>'+
+    '<tr><td class="k">存放条件</td><td>'+E(r.store)+'</td><td class="k">检验器具</td><td>卷尺</td></tr>'+
+    '<tr><td class="k">检验要求</td><td colspan="3">产品整体结构测量</td></tr>'+
     '</tbody></table><p class="np">备注：'+E(CR_NOTE)+'</p>';
   h+='<h3>三、尺寸恢复（cm）</h3><table class="rb">'+W(15,8,8,...Array(8).fill(7.6),12)+'<tbody>'+
     '<tr><th rowspan="2">阶段</th><th colspan="2">产品</th><th colspan="8">高度</th><th rowspan="2">平均恢复率 %</th></tr>'+
@@ -21226,10 +21223,9 @@ const I18N_ID={
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
   "没有可选的留样（做过阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah uji api tidak bisa dipilih lagi)",
-  "解压日期": "Tanggal buka kemasan",
-  "卷包日期": "Tanggal roll-pack",
   "常温 180 天": "Suhu ruang 180 hari",
   "常温 90 天": "Suhu ruang 90 hari",
+  "常温 60 天": "Suhu ruang 60 hari",
   "常温 30 天": "Suhu ruang 30 hari",
   "常温 7 天": "Suhu ruang 7 hari",
   "压缩恢复测试": "Uji Pemulihan Kompresi",
@@ -21240,7 +21236,6 @@ const I18N_ID={
   "卷包时间": "Waktu roll-pack",
   "解压时间": "Waktu buka kemasan",
   "流程编码": "Kode proses",
-  "送测部门": "Departemen pengirim",
   "检验要求": "Persyaratan inspeksi",
   "产品整体结构测量": "Pengukuran struktur produk secara keseluruhan",
   "检验器具": "Alat inspeksi",

@@ -11326,7 +11326,7 @@ $("#ft-retain").addEventListener("pmpick",e=>{
   ftPaintAll(); ftSave();
 });
 
-const ROLL_TYPES=["rollus","rolleu","comprec"];
+const ROLL_TYPES=["comprec","rollus","rolleu"];
 const ROLL_SPEC={
   rollus:{ zh:"美标滚压测试", std:"ASTM F1566", title:"床垫滚压耐久测试记录（ASTM F1566）",
     stages:[["b","测试前","预压后 6 min"],["30k","中间30,000次","1小时"],["70k","中间70,000次","1小时"],["100k","100,000 次","24小时"]],
@@ -11348,7 +11348,7 @@ const ROLL_SPEC={
   }
 };
 const CR_ST=[["0","压缩前"],["1h","拆包 1 小时"],["24h","拆包 24 小时"],["48h","拆包 48 小时"],["72h","拆包 72 小时"]];
-const CR_STORE=["高温 70 ℃ / 72 h","常温 7 天","常温 30 天","常温 90 天","常温 180 天"];
+const CR_STORE=["高温 70 ℃ / 72 h","常温 7 天","常温 30 天","常温 60 天","常温 90 天","常温 180 天"];
 const RL_MTYPE=["海绵床垫","弹簧床垫"];
 const CR_NOTE="1. 高温箱取出后，拆包前产品需降温至室温；2. 测量方法需前后一致；3. 每个测量时段均需拍照。";
 const ROLL_PURPOSE=["PVT","留样","客诉","研发"];
@@ -11609,12 +11609,8 @@ function rlCardsCR(){
   return rlCardSample()+
   rlCard("二、压缩与存放",
     '<div class="rlhead">'+
-      rlF("存放条件", rlSel("data-rk","store",CR_STORE,"—"))+
-      rlF("卷包日期", rlK("packT",{type:"date",date:1}))+
-      rlF("解压日期", rlK("unpackT",{type:"date",date:1}))+
-      rlF("送测部门", rlK("dept"))+
+      rlF("存放条件", rlSel("data-rk","store",CR_STORE,"—"))+rlFix("检验要求","产品整体结构测量")+rlFix("检验器具","卷尺")+
     '</div>'+
-    '<div class="rlhead rlfixrow">'+rlFix("检验要求","产品整体结构测量")+rlFix("检验器具","卷尺")+'</div>'+
     '<p class="rlnote"><b>'+rlE(tr("备注"))+'：</b>'+rlE(tr(CR_NOTE))+'</p>')+
   rlCard("三、尺寸恢复",
     '<div class="rltw"><table class="rltbl rlproc crrec"><thead>'+
@@ -12051,11 +12047,9 @@ function rlBuildSheet(){
 }
 function crSheetBody(rec,E,W,pimg){
   const r=rec.roll, c=crCalc(rec), pt=[0,1,2,3,4,5,6,7];
-  const dt=s=>E(slashDate(s||""));
   let h='<h3>二、压缩与存放</h3><table class="rb">'+W(16,34,16,34)+'<tbody>'+
-    '<tr><td class="k">存放条件</td><td>'+E(r.store)+'</td><td class="k">送测部门</td><td>'+E(r.dept)+'</td></tr>'+
-    '<tr><td class="k">卷包日期</td><td>'+dt(r.packT)+'</td><td class="k">解压日期</td><td>'+dt(r.unpackT)+'</td></tr>'+
-    '<tr><td class="k">检验器具</td><td>卷尺</td><td class="k">检验要求</td><td>产品整体结构测量</td></tr>'+
+    '<tr><td class="k">存放条件</td><td>'+E(r.store)+'</td><td class="k">检验器具</td><td>卷尺</td></tr>'+
+    '<tr><td class="k">检验要求</td><td colspan="3">产品整体结构测量</td></tr>'+
     '</tbody></table><p class="np">备注：'+E(CR_NOTE)+'</p>';
   h+='<h3>三、尺寸恢复（cm）</h3><table class="rb">'+W(15,8,8,...Array(8).fill(7.6),12)+'<tbody>'+
     '<tr><th rowspan="2">阶段</th><th colspan="2">产品</th><th colspan="8">高度</th><th rowspan="2">平均恢复率 %</th></tr>'+
@@ -15309,7 +15303,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="02b24e55a04761ac", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="a61b6498961d7b06", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -16693,10 +16687,9 @@ const I18N_ID={
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
   "没有可选的留样（做过阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah uji api tidak bisa dipilih lagi)",
-  "解压日期": "Tanggal buka kemasan",
-  "卷包日期": "Tanggal roll-pack",
   "常温 180 天": "Suhu ruang 180 hari",
   "常温 90 天": "Suhu ruang 90 hari",
+  "常温 60 天": "Suhu ruang 60 hari",
   "常温 30 天": "Suhu ruang 30 hari",
   "常温 7 天": "Suhu ruang 7 hari",
   "压缩恢复测试": "Uji Pemulihan Kompresi",
@@ -16707,7 +16700,6 @@ const I18N_ID={
   "卷包时间": "Waktu roll-pack",
   "解压时间": "Waktu buka kemasan",
   "流程编码": "Kode proses",
-  "送测部门": "Departemen pengirim",
   "检验要求": "Persyaratan inspeksi",
   "产品整体结构测量": "Pengukuran struktur produk secara keseluruhan",
   "检验器具": "Alat inspeksi",
