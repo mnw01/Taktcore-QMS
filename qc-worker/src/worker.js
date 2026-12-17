@@ -886,7 +886,9 @@ function loginArtBytes(name) {
    上得去、下不来。test.mjs 里有一条针对这个的回归。 */
 const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
                             "labstd", "iqcmat", "ipqcmat", "notice", "struct",
-                            "structjob", "structagent", "ask", "kdoc"]);
+                            "structjob", "structagent", "ask", "kdoc",
+                            /* 测试 · 美标 / 欧标滚压测试（2026-12-17） */
+                            "rollus", "rolleu", "comprec"]);
 
 /* ── 数据问答（ask）──────────────────────────────────────────────────────
    管理员在侧边栏「数据问答」里提问 → 一条 ask 记录（问题排在 payload.ask.turns 末尾，
@@ -1584,7 +1586,7 @@ const actorIsOwner = (env, auth) => !!(auth && auth.user) && isOwnerName(env, au
    近 30 天检验份数（jobs30）现算：按 created_by = 用户名数六个检验板块里没删的记录，只做参考。 */
 /* 新注册（用户名密码 / Google）的账号默认能力评分 100（用户 2026-12-17「新注册的进去默认是100分」） */
 const NEW_SKILL = 100;
-const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633"];
+const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633", "rollus", "rolleu", "comprec"];
 const JOBS_WINDOW_MS = 30 * 24 * 3600 * 1000;
 async function apiListUsers(env, auth) {
   const rows = (await env.DB.prepare(

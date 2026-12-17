@@ -109,6 +109,16 @@ const MODULES = [
     htmlFrom: '<section id="cfr1633" hidden>',
     htmlTo: '<!-- ══ 实验室',
     jsFrom: 'let FT = null',
+    jsTo: '/* ── 滚压测试：数据与界面',
+  },
+  {
+    /* 测试 · 美标 / 欧标滚压测试（2026-12-17）：两个 type 共用 #roll，类名一律 rl 开头 */
+    id: 'roll',
+    root: '#roll',
+    cssSections: ['/* ── 滚压测试（屏幕）', '/* ── 滚压测试记录：A4'],
+    htmlFrom: '<section id="roll" hidden>',
+    htmlTo: '<!-- /滚压测试 -->',
+    jsFrom: '/* ── 滚压测试：数据与界面',
     jsTo: '/* ── 工艺：结构示意图：数据与界面',
   },
   {

@@ -278,7 +278,7 @@ console.log("\n— /api/index?types= 按板块过滤 —");
   /* 判据：没登记的类型会被 parseTypes 丢掉 → 回退全量 → 结果里混着别的类型；
      登记过的只会回该类型（可能 0 行）。上面的固定数据是混合的，所以这个判据
      不会假阳性。 */
-  for(const t of ["fqc","lab","ipqc","oqc","cfr1633"]){
+  for(const t of ["fqc","lab","ipqc","oqc","cfr1633","rollus","rolleu","comprec"]){
     const rows = await idx("?types=" + t);
     ok("SYNC_TYPES 认得 " + t + "（漏登记会让该板块永远同步不到）",
        rows.every((r) => r.type === t));

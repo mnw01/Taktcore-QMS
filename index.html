@@ -87,7 +87,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 }
 }
 
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -101,7 +101,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -113,7 +113,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -124,7 +124,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -1221,7 +1221,7 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 .wrap.locked .padd,.wrap.locked .pcam,.wrap.locked .pdel,
 .wrap.locked .pflag,.wrap.locked .pfit{pointer-events:none}
 .wrap.locked input,.wrap.locked textarea,.wrap.locked select{cursor:default}
-:is(#iqcv,#ipqcv,#oqcv,#labv,#ftentryv).locked :is(input,textarea,select,button):not([data-lockok]){
+:is(#iqcv,#ipqcv,#oqcv,#labv,#ftentryv,#rlentryv).locked :is(input,textarea,select,button):not([data-lockok]){
   pointer-events:none;cursor:default;
 }
 .wrap.locked .pdel,
@@ -1243,7 +1243,8 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 #iqcv.locked .iqpdel,
 #iqcv.locked .iqpbox-add,
 #labv.locked .lphdel,
-#labv.locked .lphbox-add{
+#labv.locked .lphbox-add,
+#rlentryv.locked .rlpdel{
   display:none!important;
 }
 #ftentryv.locked .ftpbox{cursor:default}
@@ -1253,7 +1254,7 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 #iqcv.locked .iqpbox.has img{cursor:zoom-in}
 #labv.locked .lphbox{cursor:default}
 #labv.locked .lphbox.has img{cursor:zoom-in}
-#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar{
+#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#rllockbar{
   align-self:center;max-width:100%;text-align:center;
   margin:0 0 8px;padding:9px 13px;border-radius:6px;font-size:12.5px;
   background:color-mix(in srgb,var(--accent) 13%,transparent);
@@ -2608,6 +2609,145 @@ table.frec-table tbody tr.draft .lockdot,
   .logoutbtn,.ntcbtn{border-radius:var(--r-ctl);border-color:var(--field-line);background:var(--card);color:var(--ink-2)}
 }
 
+#roll .rlwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+#roll .rlcards{display:flex;flex-direction:column;gap:14px}
+#roll .rlcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+  padding:18px 20px;box-shadow:var(--sh-1)}
+#roll .rlcard>h2{font-size:15px;font-weight:600;letter-spacing:-.005em;color:var(--ink);margin:0 0 12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
+#roll .rlcard>h2 .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+#roll .rlcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#roll .rlcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#roll .rlcard>h2 .rlprt{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;
+  font:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;
+  border:1px solid var(--accent-fill);border-radius:var(--r-ctl);background:var(--accent-fill);color:var(--accent-on)}
+#roll .rlcard>h2 .rlprt:hover{filter:brightness(1.14)}
+#roll .rlhead{display:flex;flex-wrap:wrap;gap:10px 14px}
+#roll .rlfield{display:flex;flex-direction:column;gap:4px;flex:1 1 170px}
+#roll .rlfield.wide{flex-basis:100%}
+#roll .rlhead.rlfixrow{margin-top:12px}
+#roll .rlfield.rlenv{flex:0 1 340px}
+#roll .rlfixrow > .rlfield{flex:1 1 140px} 
+#roll .rlfield.w2{flex:2 1 340px}
+#roll .rlfield > span:first-child{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+#roll .rlfield input,#roll .rlfield select,#roll .rltbl input,#roll .rltbl select{font:inherit;font-size:13.5px;padding:8px 11px;
+  border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);min-width:0;width:100%;box-sizing:border-box}
+#roll .rlfield > input,#roll .rlfield > select{margin-top:auto}
+#roll .rlfield input:focus,#roll .rlfield select:focus,#roll .rltbl input:focus,#roll .rltbl select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
+#roll .rlstd{margin-top:auto;font-size:13px;line-height:1.4;padding:8px 11px;border-radius:var(--r-ctl);
+  background:var(--seg-bg);color:var(--ink-2);min-height:36px;box-sizing:border-box}
+#roll .rlstd.txt{min-height:0;font-size:12.5px}
+#roll .rlstd{white-space:nowrap}
+#roll .rlunit{margin-top:auto;display:flex;align-items:center;gap:6px;min-width:0}
+#roll .rlunit input,#roll .rlunit select{flex:1 1 64px;min-width:64px}
+#roll .rlunit i{font-style:normal;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+#roll .rlunit b{font-weight:500;font-size:13px;color:var(--ink-2);white-space:nowrap}
+#roll .rltw{overflow-x:auto;margin-top:2px}
+#roll .rltbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+#roll .rltbl th{font-size:12px;font-weight:500;color:var(--ink-3);text-align:left;padding:0 6px 6px;white-space:nowrap}
+#roll .rltbl td{padding:4px 6px;vertical-align:middle;border-top:1px solid var(--hairline)}
+#roll .rltbl td.st{font-size:13px;color:var(--ink-2);white-space:nowrap;min-width:110px}
+#roll .rltbl td input,#roll .rltbl td select{padding:7px 9px}
+#roll .rltbl td.cv{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;white-space:nowrap;min-width:72px;text-align:center}
+#roll .rltbl.rljd td.cv{text-align:left}
+#roll .rltbl.rlproc td.ap{min-width:180px}
+#roll .rltbl.rlproc td.ph{padding:6px}
+#roll .rltbl.rlproc .rlphotos{gap:6px;flex-wrap:nowrap}
+#roll .rltbl.rlproc .rlpbox{width:96px;height:72px}
+#roll .rltbl th.c{text-align:center}
+#roll .rltbl.crrec td.num{padding:4px 3px}
+#roll .rltbl.crrec td.num input{min-width:54px;padding:7px 4px}
+#roll .rltbl.crrec td.h0 input{max-width:140px;display:block;margin:0 auto}
+#roll .rltbl.crrec tr.phr td{border-top:0;padding-top:0}
+#roll .rltbl.crrec tr.phr td.st{font-size:12px;color:var(--ink-3)}
+#roll .rltbl.crrec .rlphotos{flex-wrap:wrap}
+#roll .rltbl tr.calc td{background:color-mix(in srgb,var(--seg-bg) 60%,transparent)}
+#roll .rltbl tr.calc td.st{color:var(--ink-3)}
+#roll .rltbl td.num input{text-align:center;font-variant-numeric:tabular-nums;min-width:64px}
+#roll .rltbl td.fix{font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+#roll .rltbl .rlok{color:var(--ok)}
+#roll .rltbl .rlng{color:var(--no)}
+#roll .rlallow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+#roll .rlallow input{width:76px!important;flex:none;text-align:center}
+#roll .rltbl.rljd td.cv{font-weight:500}
+#roll .rlverd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline)}
+#roll .rlverd b{font-size:15px;font-weight:700}
+#roll .rlverd b.ok{color:var(--ok)}
+#roll .rlverd b.ng{color:var(--no)}
+#roll .rlverd b.na{color:var(--ink-3);font-weight:500}
+#roll .rlverd select{width:auto}
+#roll h3.rlsub{font-size:13px;font-weight:600;color:var(--ink-2);margin:16px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#roll h3.rlsub .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+#roll .rlnote{font-size:12.5px;line-height:1.55;color:var(--ink-3);margin:10px 0 0}
+#roll .rlnote b{color:var(--ink-2);font-weight:600}
+#roll .rlpgrp{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr);gap:8px 14px;align-items:start;
+  padding:10px 0;border-top:1px solid var(--hairline)}
+#roll .rlpgrp:first-of-type{border-top:0}
+#roll .rlpgrp > .rlpg-h{font-size:13px;color:var(--ink-2);padding-top:6px;display:flex;flex-direction:column;gap:6px}
+#roll .rlpgrp > .rlpg-h input{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--field-line);border-radius:var(--r-ctl);
+  background:var(--field);color:var(--ink);width:100%;box-sizing:border-box}
+#roll .rlphotos{display:flex;gap:10px;flex-wrap:wrap}
+#roll .rlpbox{width:132px;height:100px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
+  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:var(--field);transition:border-color .15s}
+#roll .rlpbox:hover{border-color:var(--accent)}
+#roll .rlpbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#roll .rlpbox.has{border-style:solid;cursor:zoom-in}
+#roll .rlpbox img{width:100%;height:100%;object-fit:cover;display:none}
+#roll .rlpbox.has img{display:block}
+#roll .rlpbox .rlplabel{font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#roll .rlpbox .rlplabel svg{width:22px;height:22px}
+#roll .rlpbox.has .rlplabel{display:none}
+#roll .rlpbox .rlpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
+  align-items:center;justify-content:center;line-height:1;padding:0}
+#roll .rlpbox.has .rlpdel{display:flex}
+#roll .rlpbox.ploading .rlpdel,#roll .rlpbox.pmissing .rlpdel{display:flex;z-index:1}
+#roll .rlpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;color:var(--ink-3);background:var(--field)}
+#roll .rlpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#roll .rlpbox.ploading .rlplabel,#roll .rlpbox.pmissing .rlplabel{display:none}
+@media (prefers-reduced-motion:reduce){ #roll .rlpbox.ploading .pwait{animation:none} }
+@media (max-width:560px){
+  #roll .rlpgrp{grid-template-columns:1fr}
+  #roll .rlpbox{width:104px;height:80px}
+  #roll .rlfield.w2{flex-basis:100%}
+}
+#roll .rlsheet{display:none}
+
+@media print{
+  #roll > :not(.rlsheet){display:none!important}
+  #roll .rlsheet{display:block}
+}
+  #roll .rlsheet{width:auto;background:#fff;color:#000;font-family:var(--rpt);font-size:10pt;padding:6mm 10mm}
+  #roll .rlsheet .rlhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;border-bottom:.5mm solid #000}
+  #roll .rlsheet .rlhdr .lg{width:22mm;flex:none}
+  #roll .rlsheet .rlhdr .lg img{width:100%;display:block}
+  #roll .rlsheet .rlhdr .tx{flex:1 1 auto;min-width:0;font-family:Arial,"Helvetica Neue",sans-serif}
+  #roll .rlsheet .rlhdr .tx h1{font-size:16pt;font-weight:700;line-height:1.1;margin:0}
+  #roll .rlsheet .rlhdr .tx p{font-size:9pt;margin:.6mm 0 0;line-height:1.25}
+  #roll .rlsheet .rlhdr .fbar{width:3.2mm;height:17mm;background:#949971;flex:none}
+  #roll .rlsheet h2.ttl{text-align:center;font-size:16pt;font-weight:700;margin:4mm 0 1mm;letter-spacing:.04em}
+  #roll .rlsheet .ver{text-align:right;font-size:9pt;margin:0 0 2mm}
+  #roll .rlsheet h3{font-size:10.5pt;font-weight:700;margin:3mm 0 1.2mm;break-after:avoid;page-break-after:avoid}
+  #roll .rlsheet table.rb{width:100%;border-collapse:collapse;table-layout:fixed;break-inside:avoid;page-break-inside:avoid}
+  #roll .rlsheet table.rb th,#roll .rlsheet table.rb td{border:.3mm solid #000;padding:.8mm 1.4mm;font-size:9.5pt;
+    line-height:1.25;vertical-align:middle;word-break:break-word}
+  #roll .rlsheet table.rb th,#roll .rlsheet table.rb td.k{background:#f2f2f2;font-weight:700;text-align:center}
+  #roll .rlsheet table.rb td.c{text-align:center}
+  #roll .rlsheet table.rb td.c,#roll .rlsheet table.rb th,#roll .rlsheet table.rb td.k{padding-left:.6mm;padding-right:.6mm}
+  #roll .rlsheet .ck{white-space:nowrap;display:inline-block;margin-right:3mm}
+  #roll .rlsheet .cbx{font-family:"Segoe UI Symbol","Microsoft YaHei",sans-serif}
+  #roll .rlsheet p.np{font-size:9.5pt;line-height:1.45;margin:1.2mm 0 0}
+  #roll .rlsheet .blk{break-inside:avoid;page-break-inside:avoid}
+  #roll .rlsheet h3{break-after:avoid;page-break-after:avoid}
+  #roll .rlsheet .pim{display:flex;flex-wrap:wrap;gap:1.2mm;justify-content:center;margin:.6mm 0}
+  #roll .rlsheet .pim img{width:28mm;height:21mm;object-fit:cover;border:.3mm solid #999}
+  #roll .rlsheet .sig{display:flex;justify-content:space-between;gap:6mm;margin-top:9mm;font-size:10.5pt}
+  #roll .rlsheet .sig span{display:flex;align-items:flex-end}
+  #roll .rlsheet .sig u{display:block;min-width:34mm;height:5.2mm;line-height:5.2mm;padding:0 1mm;border-bottom:.3mm solid #000;text-decoration:none;text-align:center}
+
 #struct .stwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
 #struct .stcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
   padding:16px 18px;box-shadow:var(--sh-1)}
@@ -2756,7 +2896,7 @@ table.frec-table tbody tr.draft .lockdot,
   :root[data-theme="light"]{ color-scheme:light }
   body{letter-spacing:-.01em}
 
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -2766,7 +2906,7 @@ table.frec-table tbody tr.draft .lockdot,
     --sh-1:0 1px 2px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -2775,7 +2915,7 @@ table.frec-table tbody tr.draft .lockdot,
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -2830,22 +2970,22 @@ table.frec-table tbody tr.draft .lockdot,
   :is(#iqc,#ipqc) > .bar.qbar .iqtabn{font-size:11px;font-weight:500;color:var(--ink-3);background:var(--sunk);border-radius:99px;padding:0 7px;line-height:18px}
   :is(#iqc,#ipqc) > .bar.qbar .iqtabn:empty{display:none}
 
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts{display:inline-flex;align-items:center;gap:8px;margin-left:auto;letter-spacing:0}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{font:inherit;font-size:13px;font-weight:500;min-height:32px;height:auto;padding:0 13px;border-radius:var(--r-ctl);cursor:pointer;
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts{display:inline-flex;align-items:center;gap:8px;margin-left:auto;letter-spacing:0}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{font:inherit;font-size:13px;font-weight:500;min-height:32px;height:auto;padding:0 13px;border-radius:var(--r-ctl);cursor:pointer;
     border:1px solid var(--field-line);background:var(--card);color:var(--ink-2)}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button[hidden]{display:none}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"]:has(> [data-qlock][hidden]),
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts:not(:has(> button:not([hidden]))){display:none}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts-sel{display:none}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button.danger:not([data-qlock]){color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--no);border-color:var(--no);color:#fff}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]:hover{filter:brightness(1.1)}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button[hidden]{display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="rec"]:has(> [data-qlock][hidden]),
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not(:has(> button:not([hidden]))){display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts-sel{display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]){color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--no);border-color:var(--no);color:#fff}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:hover{filter:brightness(1.1)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
-  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px;position:relative;top:-7px} }
+  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px;position:relative;top:-7px} }
   .qpanel{display:flex;flex-direction:column;gap:14px}
   .qph{display:flex;align-items:flex-start;gap:12px}
   .qph-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--card-line);border-radius:9px;color:var(--ink-2)}
@@ -2963,7 +3103,7 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqrow-s{font-size:12px;color:var(--ink-3)}
 
   @media (max-width:760px){
-    #mod .frec-card,#cfr1633 .frec-card,#struct .frec-card,
+    #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
     #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
     .bar.qbar .segnav button{padding:0 9px;gap:5px}
@@ -2972,14 +3112,14 @@ table.frec-table tbody tr.draft .lockdot,
     .bar .qmark{margin-right:2px}
     .bar.qbar .segnav button{white-space:nowrap}
     #iqc .iqbox{padding:10px}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
       padding:8px 23px max(8px, calc(env(safe-area-inset-bottom) - 20px));background:var(--card);
       border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
       overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#lab) .qacts.qacts > button{min-height:38px;font-size:14px;flex:none;padding-left:18px;padding-right:18px}
-    :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftentryv,#lsheetv){padding-bottom:84px}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{min-height:38px;font-size:14px;flex:none;padding-left:18px;padding-right:18px}
+    :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftentryv,#rlrec,#rlentryv,#lsheetv){padding-bottom:84px}
     #lab > .lwrap{padding-bottom:84px}
     #iqc .iqgrid-21,#iqc .iqgrid-3{grid-template-columns:minmax(0,1fr)}
     #iqc .iqpanel{padding:12px}
@@ -3103,16 +3243,16 @@ table.frec-table tbody tr.draft .lockdot,
 #home .hmenu svg,.bar [data-snmenu] svg{width:17px;height:17px}
 
 @media screen and (min-width:1280px){
-  body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,body.sn-on #struct .frec-card,
+  body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,body.sn-on #roll .frec-card,body.sn-on #struct .frec-card,
   body.sn-on #iqc .irec-card,body.sn-on #ipqc .iprec-card,body.sn-on #oqc .orec-card{max-width:none;margin-left:8px;margin-right:8px}
-  body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #struct .stwrap,
+  body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
   body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
 }
 @media screen and (min-width:761px){
-  #mod .frec-card,#cfr1633 .frec-card,#struct .frec-card,
+  #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
   #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
-  #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
+  #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#roll .rlwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
 }
 @media screen{
   body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
@@ -3134,8 +3274,8 @@ table.frec-table tbody tr.draft .lockdot,
   #sidenav.mini .sn-tog svg{transform:scaleX(-1)}
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#mod){padding:0 24px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#struct,#mod) > .bar{margin:0 -24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod){padding:0 24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod) > .bar{margin:0 -24px}
 }
 @media screen and (max-width:1279.98px){
   #sidenav{width:280px;max-width:86vw;transform:translateX(-102%);transition:transform .18s ease}
@@ -4656,6 +4796,70 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <input type="file" id="lbpick" accept="image/*" hidden>
 </section>
 
+<section id="roll" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" data-snmenu title="菜单" aria-label="菜单"></button>
+    <span class="qmark"><span id="rlmark"></span><span class="brand" id="rlbrand">滚压测试</span></span>
+    <span class="segnav">
+      <button type="button" id="rlrecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="rlsync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="rlwrap" id="rlentryv" hidden>
+  <div id="rllockbar" hidden></div>
+  <div class="rlcards" id="rlcards"></div>
+</div>
+
+<div id="rlrec" hidden>
+<section class="frec-card">
+  <div class="frec-head">
+    <h2 id="rlrec-h2">滚压测试 <span id="rlrec-scope"></span></h2>
+    <button type="button" class="recnew" id="rlnew">+ 新记录</button>
+    <span class="qacts" id="rlacts"><span class="qacts-sel" id="rlacts-sel"></span><button type="button" data-lockok data-qlock id="rllockbtn">提交并锁定</button><button type="button" data-lockok id="rldel" class="danger">删除</button></span>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>品号 / SKU</span><input type="text" id="rlrec-sku" placeholder="全部"></label>
+    <label class="frec-field"><span>测试目的</span>
+      <select id="rlrec-purpose">
+        <option value="">全部</option>
+        <option value="PVT">PVT</option>
+        <option value="留样">留样</option>
+        <option value="客诉">客诉</option>
+        <option value="研发">研发</option>
+      </select></label>
+    <label class="frec-field"><span>范围</span>
+      <select id="rlrec-range">
+        <option value="day">当天</option>
+        <option value="month" selected>当月</option>
+        <option value="1">上个月</option>
+        <option value="3">近 3 个月</option>
+        <option value="6">近 6 个月</option>
+        <option value="12">近 12 个月</option>
+        <option value="all">全部（最近 200 条）</option>
+      </select></label>
+    <label class="frec-field"><span>测试日期</span><input type="date" id="rlrec-date"></label>
+    <label class="frec-field"><span>综合结论</span>
+      <select id="rlrec-verdict">
+        <option value="">全部</option>
+        <option value="合格">合格</option>
+        <option value="不合格">不合格</option>
+        <option value="仅记录">仅记录</option>
+      </select></label>
+    <button type="button" class="recbtn" id="rlrec-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="rlrec-table"></table></div>
+</section>
+</div>
+
+<input type="file" id="rlpick" accept="image/*" hidden>
+<div class="rlsheet" id="rlsheet"></div>
+</section>
+
 <section id="struct" hidden>
 <div class="bar qbar">
   <span class="grp">
@@ -4942,7 +5146,7 @@ const tr = zh => {
   return I18N.get(k) || zh;
 };
 const I18N_SKIP_TAG={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
-const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.iqsheet,.ak-q,.ak-a,.ipsip";
+const I18N_SKIP_SEL=".sheet,.oqsheet,.lsheet,.labsheet,.lrsheet,.ftsheet,.rlsheet,.iqsheet,.ak-q,.ak-a,.ipsip";
 const i18nSkip = el => !!(el && el.closest &&
   el.closest(I18N_SKIP_SEL) && !el.closest(".prtfoot,.fe-x"));
 const I18N_ATTRS=["placeholder","title","aria-label"];
@@ -5021,10 +5225,10 @@ const WHO=(()=>{
   return {username:v.slice(0,i), name:v.slice(i+1)};
 })();
 const isViewer = () => ROLE==="viewer";
-const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel",
+const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
                   "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
                   "#onew"];
-const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew"];
+const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew","#rlnew"];
 function applyRole(){
   if(isViewer()) VIEWER_HIDE.forEach(sel=>{ const n=$(sel); if(n) n.hidden=true; });
   if(isAdmin()) return;
@@ -5123,6 +5327,7 @@ function metaOf(r){
     m.inspector=(f.inspector||"").trim();
     m.ftVerdict=ftVerdict(r);
   }
+  if(ROLL_SPEC[type]) rlMeta(m, r);
   return m;
 }
 const dbPut = r => tx([STORE,META],"readwrite", t=>{
@@ -5288,7 +5493,7 @@ function paintPhotoWait(box, rec, slot){
 }
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
-  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : box.closest("#lab") ? LR : null;
+  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : box.closest("#lab") ? LR : box.closest("#roll") ? RL : null;
   if(rec && rec.id) hydratePhotos(rec.id);
 });
 function photoRepaint(id, slot){
@@ -5297,6 +5502,7 @@ function photoRepaint(id, slot){
   if(FT && FT.id===id) ftPaintSlot(slot);
   if(IR && IR.id===id) iqPaintSlot(slot);
   if(LR && LR.id===id) lphPaintSlot(slot);
+  if(RL && RL.id===id) rlPaintSlot(slot);
 }
 
 function paintSlot(key){
@@ -9933,6 +10139,9 @@ function isBlankReport(rec){
     ipqc: ["date","itemNo","po"],
     oqc:  ["date"],
     cfr1633: ["testDate","itemNo","po"],
+    rollus: ["testDate","itemNo","po","purpose"], 
+    rolleu: ["testDate","itemNo","po","purpose"],
+    comprec: ["testDate","itemNo","po","purpose"],
   };
   const auto = AUTO_FIELDS[rec.type] || [];
   for(const k of Object.keys(f)){
@@ -9945,6 +10154,7 @@ function isBlankReport(rec){
   }
   const lf=(rec.lab||{}).fat||{};
   if(String(lf.h||"").trim()||String(lf.i||"").trim()) return false;
+  if(rlHasData(rec)) return false;
   if(((rec.iqc||{}).override||"").trim() || ((rec.oqc||{}).override||"").trim()) return false;
   if(String((rec.iqc||{}).fb||"").trim()) return false;
   const pq=(rec.ipqc||{});
@@ -9989,6 +10199,7 @@ async function cleanupBlanks(){
     if(OR && m.id===OR.id) continue;
     if(PR && m.id===PR.id) continue;
     if(FT && m.id===FT.id) continue;
+    if(RL && m.id===RL.id) continue;
     if(CFG_TYPES.indexOf(m.type)>=0) continue;
     if((m.updatedAt||0)>cutoff) continue; 
     if(m.type!=="lab" && m.type!=="iqc" && m.type!=="oqc" && m.type!=="ipqc" &&
@@ -10820,6 +11031,755 @@ $("#fte-close").addEventListener("click",()=>ftShow("rec"));
 
 lockGate("#ftentryv", ()=>!!(FT && FT.locked));
 
+const ROLL_TYPES=["rollus","rolleu","comprec"];
+const ROLL_SPEC={
+  rollus:{ zh:"美标滚压测试", std:"ASTM F1566", title:"床垫滚压耐久测试记录（ASTM F1566）",
+    stages:[["b","测试前","预压后 6 min"],["30k","中间30,000次","1小时"],["70k","中间70,000次","1小时"],["100k","100,000 次","24小时"]],
+    pts:["测点 A","测点 B","测点 C"],
+    basis:["客户规格 / 测试协议","内控","无依据，仅记录"],
+    pg:[["pb","测试前"],["p30k","中间30,000次"],["p70k","中间70,000次"],["p100k","100,000 次"]]
+  },
+  rolleu:{ zh:"欧标滚压测试", std:"EN 1957", title:"床垫滚压耐久测试记录（EN 1957）",
+    stages:[["h0","100 次后（基准 h₀）"],["h1","30,000 次后（h₁）"]],
+    pts:["测点 1","测点 2","测点 3","测点 4","测点 5"],
+    basis:["客户规格","UNI 10707","内控","无依据，仅记录"],
+    pg:[["ab","测试前"],["a100","预滚 100 次后"],["a30k","30,000 次后"],["s0","软硬度 · 100 次后（基准）"],["s1","软硬度 · 30,000 次后"]],
+    apItems:["面料 / 缝线 / 拉链","绗缝 / 填充物移位","弹簧 / 芯材（可触及时）","围边 / 边缘 / 异响"]
+  },
+  comprec:{ zh:"压缩恢复测试", std:"", title:"压缩床垫恢复测试记录", ver:"A/2",
+    basis:["客户规格","内控","无依据，仅记录"],
+    pg:[["r1h","拆包 1 小时"],["r24h","拆包 24 小时"],["r48h","拆包 48 小时"],["r72h","拆包 72 小时"],
+        ["hc1","软硬度 · 测试曲线"],["hr1","软硬度 · 测试报告"],["ic1","压陷力值 · 测试报告"]]
+  }
+};
+const CR_ST=[["0","压缩前"],["1h","拆包 1 小时"],["24h","拆包 24 小时"],["48h","拆包 48 小时"],["72h","拆包 72 小时"]];
+const CR_STORE=["高温 70 ℃ / 72 h","常温 7 天","常温 30 天","常温 90 天","常温 180 天"];
+const RL_MTYPE=["海绵床垫","弹簧床垫"];
+const CR_NOTE="1. 高温箱取出后，拆包前产品需降温至室温；2. 测量方法需前后一致；3. 每个测量时段均需拍照。";
+const ROLL_PURPOSE=["PVT","留样","客诉","研发"];
+const ROLL_COND="25 ℃ / 65 %RH", ROLL_EQUIP="HD-F764-S", ROLL_SPEED="15 次/min";
+const ROLL_DEF_PURPOSE="留样", ROLL_DEF_BASIS="无依据，仅记录";
+const ROLL_ICON={
+  rollus:'<ellipse cx="5.5" cy="8" rx="1.8" ry="3.6"/><path d="M5.5 4.4h13M5.5 11.6h13M18.5 4.4a1.8 3.6 0 0 1 0 7.2M7 6.2h11.6M7 9.8h11.6"/><rect x="2.5" y="14.6" width="19" height="5.4" rx="1.4"/>',
+  rolleu:'<ellipse cx="5.5" cy="8" rx="1.8" ry="3.6"/><path d="M5.5 4.4h13M5.5 11.6h13M18.5 4.4a1.8 3.6 0 0 1 0 7.2"/><rect x="2.5" y="14.6" width="19" height="5.4" rx="1.4"/>',
+  comprec:'<rect x="2.5" y="14.6" width="19" height="5.4" rx="1.4"/><path d="M8 11.5V4M5.5 6.5 8 4l2.5 2.5M16 11.5V4M13.5 6.5 16 4l2.5 2.5"/>'
+};
+const rlSvg=(k,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.5)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ROLL_ICON[k]+'</svg>';
+let RL=null, RL_KIND="rollus";
+const RL_URLS={};
+function rlSetURL(k,url){ if(RL_URLS[k]) URL.revokeObjectURL(RL_URLS[k]); if(url) RL_URLS[k]=url; else delete RL_URLS[k]; }
+function rlClearURLs(){ Object.keys(RL_URLS).forEach(k=>rlSetURL(k,null)); }
+
+function rlBlank(kind){
+  return {
+    id:uid(), type:kind||RL_KIND, updatedAt:Date.now(), syncedAt:0,
+    fields:{ sku:"", mtype:"", size:"", prodDate:"", sampleNo:"",
+             purpose:ROLL_DEF_PURPOSE, testDate:today(), inspector:"", itemNo:"", po:"" },
+    roll: (kind||RL_KIND)==="comprec" ? { basis:ROLL_DEF_BASIS, store:CR_STORE[0] } : { basis:ROLL_DEF_BASIS },
+    locked:0,
+    caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, photosChecked:false
+  };
+}
+function rlNorm(rec){ rec.fields=rec.fields||{}; if(!rec.roll) rec.roll={}; rec.photos=rec.photos||{}; rec.photoOps=rec.photoOps||{}; rec.serverPhotos=rec.serverPhotos||{}; return rec; }
+
+const rlNum=(rec,k)=>lnum(((rec&&rec.roll)||{})[k]);
+const rlAvg=a=>{ const v=a.filter(x=>x!=null); return v.length ? v.reduce((x,y)=>x+y,0)/v.length : null; };
+const rlR2=n=>n==null||!isFinite(n) ? null : Math.round(n*100)/100;
+function rlTxt(n,sign){
+  if(n==null || !isFinite(n)) return "";
+  const v=Math.round(n*100)/100, s=String(Math.abs(v));
+  return sign ? (v>0?"+":v<0?"−":"")+s : (v<0?"−":"")+s;
+}
+function rlGrid(rec, pre){
+  const sp=ROLL_SPEC[rec.type]; if(!sp) return null;
+  const st=sp.stages.map(s=>s[0]), n=sp.pts.length;
+  const val={}, avg={};
+  st.forEach(s=>{ val[s]=[]; for(let i=0;i<n;i++) val[s].push(rlNum(rec,pre+"_"+s+"_"+i)); avg[s]=rlAvg(val[s]); });
+  const a=st[0], z=st[st.length-1];
+  const eu=rec.type==="rolleu";
+  const dif=(x,y)=>x==null||y==null ? null : (eu ? x-y : y-x);
+  const chg=[], pct=[];
+  for(let i=0;i<n;i++){ const d=dif(val[a][i],val[z][i]); chg.push(d); pct.push(d==null||!val[a][i] ? null : d/val[a][i]*100); }
+  const dA=dif(avg[a],avg[z]);
+  return { st, val, avg, chg, pct, chgAvg:dA, pctAvg: dA==null||!avg[a] ? null : dA/avg[a]*100 };
+}
+function rlHard(rec){
+  const H0=rlNum(rec,"H_0"), H1=rlNum(rec,"H_1"), S0=rlNum(rec,"Hs_0"), S1=rlNum(rec,"Hs_1");
+  const dH=H0!=null&&H1!=null ? H1-H0 : null, dS=S0!=null&&S1!=null ? S1-S0 : null;
+  return { H0,H1,S0,S1, dH, pH: dH==null||!H0 ? null : dH/H0*100, dS, pS: dS==null||!S0 ? null : dS/S0*100 };
+}
+function crCalc(rec){
+  const H0=rlNum(rec,"H_0"), avg={}, rate={}, sf={};
+  CR_ST.slice(1).forEach(([s])=>{
+    const a=rlAvg(Array.from({length:8},(_,i)=>rlNum(rec,"H_"+s+"_"+i)));
+    avg[s]=a; rate[s]= a==null||!H0 ? null : a/H0*100;
+  });
+  [1].forEach(i=>{ const a=rlNum(rec,"f25_"+i), b=rlNum(rec,"f65_"+i); sf[i]= a && b!=null ? b/a : null; });
+  return { H0, avg, rate, sf };
+}
+const crPct=n=>n==null||!isFinite(n) ? "" : (Math.round(n*10)/10).toFixed(1);
+function rlItems(rec){
+  const r=rec.roll||{}, eu=rec.type==="rolleu", out=[];
+  const lim=k=>lnum(r[k]);
+  const fin=(k,auto)=>r[k]==="OK"||r[k]==="NG" ? r[k] : auto;
+  if(rec.type==="comprec"){
+    const v=crCalc(rec).rate["72h"], l=lim("lim_rec");
+    const a = l!=null && v!=null ? (v<l?"NG":"OK") : "";
+    return [{ k:"j_r", name:"72 小时恢复率", allow:"≥ "+(r.lim_rec||"____")+" %", act: v==null ? "" : crPct(v)+" %", auto:a, fin:fin("j_r",a) }];
+  }
+  const h=rlGrid(rec,"h");
+  const lossMm = h && h.chgAvg!=null ? (eu ? h.chgAvg : -h.chgAvg) : null;
+  const lossPct= h && h.pctAvg!=null ? (eu ? h.pctAvg : -h.pctAvg) : null;
+  let aH="";
+  const lm=lim("lim_hmm"), lp=lim("lim_hpct");
+  if((lm!=null||lp!=null) && lossMm!=null){
+    aH = (lm!=null && lossMm>lm) || (lp!=null && lossPct!=null && lossPct>lp) ? "NG" : "OK";
+  }
+  out.push({ k:"j_h", name:"高度损失",
+    allow:"≤ "+(r.lim_hmm||"____")+" mm 或 ≤ "+(r.lim_hpct||"____")+" %",
+    act: lossMm==null ? "" : rlTxt(lossMm)+" mm / "+rlTxt(lossPct)+" %", auto:aH, fin:fin("j_h",aH) });
+  if(!eu){
+    const s=rlGrid(rec,"s"), v=s && s.pctAvg!=null ? Math.abs(s.pctAvg) : null, l=lim("lim_s");
+    const a = l!=null && v!=null ? (v>l?"NG":"OK") : "";
+    out.push({ k:"j_s", name:"压入量变化", allow:"≤ "+(r.lim_s||"____")+" %",
+      act: v==null ? "" : rlTxt(v)+" %", auto:a, fin:fin("j_s",a) });
+  }else{
+    const hd=rlHard(rec);
+    const v=hd.pH!=null ? Math.abs(hd.pH) : null, l=lim("lim_s");
+    const a = l!=null && v!=null ? (v>l?"NG":"OK") : "";
+    out.push({ k:"j_s", name:"硬度值变化", allow:"≤ "+(r.lim_s||"____")+" %",
+      act: v==null ? "" : rlTxt(v)+" %", auto:a, fin:fin("j_s",a) });
+    const w=hd.dS!=null ? Math.abs(hd.dS) : null, l2=lim("lim_hs");
+    const a2 = l2!=null && w!=null ? (w>l2?"NG":"OK") : "";
+    out.push({ k:"j_hs", name:"软硬等级变化", allow:"≤ "+(r.lim_hs||"____")+" 级",
+      act: w==null ? "" : rlTxt(w)+" 级", auto:a2, fin:fin("j_hs",a2) });
+  }
+  out.push({ k:"j_ap", name:"外观", allow:"无破损、无开线、无弹簧外露",
+    act: String(r.ap||"").trim(), auto:"", fin:fin("j_ap","") });
+  return out;
+}
+function rlVerdictAuto(rec){
+  const r=rec.roll||{};
+  if(r.basis==="无依据，仅记录") return "仅记录";
+  const it=rlItems(rec);
+  if(it.some(x=>x.fin==="NG")) return "不合格";
+  if(it.every(x=>x.fin==="OK")) return "合格";
+  return "";
+}
+function rlVerdict(rec){
+  const c=((rec&&rec.roll)||{}).concl;
+  return c==="合格"||c==="不合格"||c==="仅记录" ? c : rlVerdictAuto(rec||{});
+}
+
+const rlE=s=>esc(s==null?"":String(s));
+function rlIn(attr,key,o){
+  o=o||{};
+  return '<input '+attr+'="'+key+'"'+(o.type?' type="'+o.type+'"':'')+(o.num?' inputmode="decimal"':'')+
+    (o.ph?' placeholder="'+rlE(tr(o.ph))+'"':'')+(o.pm?' data-pm="model" autocomplete="off"':'')+
+    (o.aria?' aria-label="'+rlE(o.aria)+'"':'')+(o.date?' data-rdate':'')+'>';
+}
+const rlK =(k,o)=>rlIn("data-rk",k,o);
+const rlFd=(k,o)=>rlIn("data-rf",k,o);
+function rlSel(attr,key,opts,blank){
+  return '<select '+attr+'="'+key+'">'+(blank!=null?'<option value="">'+rlE(tr(blank))+'</option>':'')+
+    opts.map(v=>'<option value="'+rlE(v)+'">'+rlE(tr(v))+'</option>').join("")+'</select>';
+}
+const rlF  =(lbl,ctl,cls)=>'<label class="rlfield'+(cls?" "+cls:"")+'"><span>'+rlE(tr(lbl))+'</span>'+ctl+'</label>';
+const rlFix=(lbl,txt,cls)=>'<div class="rlfield'+(cls?" "+cls:"")+'"><span>'+rlE(tr(lbl))+'</span><div class="rlstd">'+rlE(tr(txt))+'</div></div>';
+const rlUnit=(...a)=>'<div class="rlunit">'+a.join("")+'</div>';
+const rlI=t=>'<i>'+rlE(tr(t))+'</i>';
+const rlB=t=>'<b>'+rlE(t)+'</b>';
+const rlCard=(h,body,extra)=>'<section class="rlcard"><h2>'+rlE(tr(h))+(extra||"")+'</h2>'+body+'</section>';
+
+function rlCardSample(){
+  return rlCard("一、样品信息",
+    '<div class="rlhead">'+
+      rlF("品号 / SKU", rlFd("sku",{pm:1}))+
+      rlF("床垫类型", rlSel("data-rf","mtype",RL_MTYPE,"—"))+
+      rlF("规格（mm）", rlFd("size"))+
+      rlF("生产日期", rlFd("prodDate",{type:"date",date:1}))+
+      rlF("样品编号", rlFd("sampleNo"))+
+      rlF("测试员", rlFd("inspector"))+ 
+      rlF("测试目的", rlSel("data-rf","purpose",ROLL_PURPOSE,"—"))+
+      rlF("测试日期", rlFd("testDate",{type:"date",date:1}))+
+    '</div>',
+    '<button type="button" class="plx" id="rle-close" title="关闭" data-lockok>✕</button>');
+}
+function rlGridTable(pre, rowsCalc){
+  const sp=ROLL_SPEC[RL_KIND];
+  return '<div class="rltw"><table class="rltbl rlgrid" data-rlgrid="'+pre+'"><thead><tr><th>'+rlE(tr("阶段"))+'</th>'+
+    sp.pts.map(p=>'<th>'+rlE(tr(p))+'</th>').join("")+'<th>'+rlE(tr("平均"))+'</th></tr></thead><tbody>'+
+    sp.stages.map(s=>'<tr><td class="st">'+rlE(tr(s[1]))+'</td>'+
+      sp.pts.map((p,i)=>'<td class="num">'+rlK(pre+"_"+s[0]+"_"+i,{num:1,aria:tr(s[1])+" · "+tr(p)})+'</td>').join("")+
+      '<td class="cv" data-rc="'+pre+'_avg_'+s[0]+'"></td></tr>').join("")+
+    rowsCalc.map(([k,lbl])=>'<tr class="calc"><td class="st">'+rlE(tr(lbl))+'</td>'+
+      sp.pts.map((p,i)=>'<td class="cv" data-rc="'+pre+'_'+k+'_'+i+'"></td>').join("")+
+      '<td class="cv" data-rc="'+pre+'_'+k+'_avg"></td></tr>').join("")+
+    '</tbody></table></div>';
+}
+function rlCardJudge(){
+  const sp=ROLL_SPEC[RL_KIND], eu=RL_KIND==="rolleu", cr=RL_KIND==="comprec";
+  const lim=(k,u)=>'<span class="rlallow">≤ '+rlK(k,{num:1})+' '+rlE(u)+'</span>';
+  const allowH='<span class="rlallow">≤ '+rlK("lim_hmm",{num:1})+' mm '+(LANG==="id"?"atau":"或")+' ≤ '+rlK("lim_hpct",{num:1})+' %</span>';
+  const jsel=k=>'<select data-rk="'+k+'"><option value="">'+rlE(tr("自动"))+'</option><option value="OK">OK</option><option value="NG">NG</option></select>';
+  const row=(name,allow,act,k)=>'<tr><td class="st">'+rlE(tr(name))+'</td><td>'+allow+'</td><td class="cv" data-rc="act_'+k+'">'+act+'</td><td>'+jsel(k)+'</td></tr>';
+  return rlCard("六、判定",
+    '<div class="rlhead">'+
+      rlF("判定依据", rlSel("data-rk","basis",sp.basis,"—"))+
+    '</div>'+
+    '<div class="rltw" style="margin-top:12px"><table class="rltbl rljd"><thead><tr><th>'+rlE(tr("项目"))+'</th><th>'+rlE(tr("允许值"))+
+      '</th><th>'+rlE(tr("实测"))+'</th><th>'+rlE(tr("结论"))+'</th></tr></thead><tbody>'+
+      (cr ? row("72 小时恢复率",'<span class="rlallow">≥ '+rlK("lim_rec",{num:1})+' %</span>',"","j_r") :
+      row("高度损失",allowH,"","j_h")+
+      (eu ? row("硬度值变化",lim("lim_s","%"),"","j_s")+row("软硬等级变化",lim("lim_hs",LANG==="id"?"tingkat":"级"),"","j_hs")
+          : row("压入量变化",lim("lim_s","%"),"","j_s"))+
+      '<tr><td class="st">'+rlE(tr("外观"))+'</td><td class="fix">'+rlE(tr("无破损、无开线、无弹簧外露"))+'</td><td>'+
+        rlK("ap",{ph:"实测外观，如：无异常"})+'</td><td><select data-rk="j_ap"><option value="">—</option><option value="OK">OK</option><option value="NG">NG</option></select></td></tr>')+
+    '</tbody></table></div>'+
+    '<div class="rlverd"><span>'+rlE(tr("综合结论"))+'</span><b id="rl-verdict" class="na">—</b>'+
+      '<select data-rk="concl" aria-label="'+rlE(tr("综合结论"))+'"><option value="">'+rlE(tr("自动判定"))+'</option>'+
+      ["合格","不合格","仅记录"].map(v=>'<option value="'+v+'">'+rlE(tr(v))+'</option>').join("")+'</select></div>'+
+    '<div class="rlhead" style="margin-top:12px">'+rlF("备注", rlK("remark"), "wide")+'</div>'+
+    '<p class="rlnote">'+rlE(tr(cr ? "允许值填了才自动判 OK / NG；结论列选了 OK / NG 以选的为准。"
+                                 : "允许值填了才自动判 OK / NG；高度损失两个都填时两个都要满足。结论列选了 OK / NG 以选的为准。"))+'</p>',
+    '<button type="button" class="rlprt" id="rlprint" data-lockok>'+rlE(tr("打印报告 / 存 PDF"))+'</button>');
+}
+function rlCardsUS(){
+  const sp=ROLL_SPEC.rollus;
+  return rlCardSample()+
+  rlCard("二、测试条件",
+    '<div class="rlhead">'+
+      '<div class="rlfield rlenv"><span>'+rlE(tr("测试环境"))+'</span>'+rlUnit(rlK("envT",{num:1}),rlI("℃"),rlK("envRH",{num:1}),rlI("%RH"))+'</div>'+
+    '</div>'+
+    '<div class="rlhead rlfixrow">'+
+      rlFix("设备 / 编号",ROLL_EQUIP)+
+      rlFix("滚压速度",ROLL_SPEED)+
+      rlFix("滚筒","六角形 36 in / 240 lb")+
+      rlFix("循环次数","100,000")+
+      rlFix("状态调节",ROLL_COND)+
+      rlFix("压盘","Ø344 ± 5 mm")+
+    '</div>'+
+    '<p class="rlnote"><b>'+rlE(tr("测量程序"))+'：</b>'+rlE(tr("预压 2 次至 778 N（250 mm/min），静置 6 min；以 4.4 N 定高度基准，50 mm/min 压至 778 N，每 12.5 mm 记录载荷。"))+'</p>'+
+    '<p class="rlnote"><b>'+rlE(tr("测点位置"))+'：</b>'+rlE(tr("按标准第 6.7.2 条，King / Queen 在 1/4 宽、1/2 长处；其他尺寸按原文。"))+'</p>')+
+  rlCard("三、测试过程",
+    '<div class="rltw"><table class="rltbl rlproc"><thead><tr><th>'+rlE(tr("阶段"))+'</th><th>'+rlE(tr("静置"))+'</th><th>'+rlE(tr("外观异常"))+'</th><th>'+rlE(tr("照片"))+'</th></tr></thead><tbody>'+
+      sp.stages.map((s,i)=>'<tr><td class="st">'+rlE(tr(s[1]))+'</td><td class="fix">'+rlE(tr(s[2]))+'</td><td class="ap">'+rlK("ap_"+s[0],{ph:"无异常可留空"})+'</td>'+
+        '<td class="ph"><div class="rlphotos" data-rlg="'+sp.pg[i][0]+'"></div></td></tr>').join("")+
+    '</tbody></table></div>')+
+  rlCard("四、高度测量", rlGridTable("h",[["chg","变化量"],["pct","变化率 %"]]), ' <span class="rlhint">'+rlE(tr("单位 mm；变化量 = 100,000 次后 − 测试前"))+'</span>')+
+  rlCard("五、软硬度测量", rlGridTable("s",[["chg","变化量"],["pct","变化率 %"]]), ' <span class="rlhint">'+rlE(tr("变化量 = 100,000 次后 − 测试前"))+'</span>')+
+  rlCardJudge();
+}
+function rlCardsEU(){
+  const sp=ROLL_SPEC.rolleu;
+  return rlCardSample()+
+  rlCard("二、测试条件",
+    '<div class="rlhead">'+
+      '<div class="rlfield rlenv"><span>'+rlE(tr("测试环境"))+'</span>'+rlUnit(rlK("envT",{num:1}),rlI("℃"),rlK("envRH",{num:1}),rlI("%RH"))+'</div>'+
+    '</div>'+
+    '<div class="rlhead rlfixrow">'+
+      rlFix("设备 / 编号",ROLL_EQUIP)+
+      rlFix("滚压速度",ROLL_SPEED)+
+      rlFix("滚筒","140 kg（1400 ± 7 N），长 1000 mm")+
+      rlFix("循环次数","100 + 29,900 = 30,000 次")+
+      rlFix("状态调节",ROLL_COND)+
+    '</div>')+
+  rlCard("三、外观检查",
+    '<p class="rlnote" style="margin:0 0 6px"><b>'+rlE(tr("检查项目"))+'：</b>'+sp.apItems.map(x=>rlE(tr(x))).join("；")+'</p>'+
+    [["ab","测试前"],["a100","预滚 100 次后"],["a30k","30,000 次后"]].map(([g,lbl])=>
+      '<div class="rlpgrp"><div class="rlpg-h">'+rlE(tr(lbl))+rlK("apn_"+g,{ph:"异常说明（无则留空）"})+'</div><div class="rlphotos" data-rlg="'+g+'"></div></div>').join(""))+
+  rlCard("四、高度测量", rlGridTable("h",[["chg","高度损失 h₀ − h₁"],["pct","损失率 %"]]), ' <span class="rlhint">'+rlE(tr("单位 mm"))+'</span>')+
+  rlCard("五、软硬度测量",
+    '<div class="rltw"><table class="rltbl rlproc"><thead><tr><th>'+rlE(tr("阶段"))+'</th><th>'+rlE(tr("硬度值 H（N/mm）"))+'</th><th>'+rlE(tr("软硬等级 Hs"))+'</th><th>'+rlE(tr("备注"))+'</th><th>'+rlE(tr("照片"))+'</th></tr></thead><tbody>'+
+      '<tr><td class="st">'+rlE(tr("100 次后（基准）"))+'</td><td class="num">'+rlK("H_0",{num:1})+'</td><td class="num">'+rlK("Hs_0",{num:1})+'</td><td class="ap">'+rlK("sn_0")+'</td><td class="ph"><div class="rlphotos" data-rlg="s0"></div></td></tr>'+
+      '<tr><td class="st">'+rlE(tr("30,000 次后"))+'</td><td class="num">'+rlK("H_1",{num:1})+'</td><td class="num">'+rlK("Hs_1",{num:1})+'</td><td class="ap">'+rlK("sn_1")+'</td><td class="ph"><div class="rlphotos" data-rlg="s1"></div></td></tr>'+
+      '<tr class="calc"><td class="st">'+rlE(tr("变化量"))+'</td><td class="cv" data-rc="dH"></td><td class="cv" data-rc="dS"></td><td></td><td></td></tr>'+
+      '<tr class="calc"><td class="st">'+rlE(tr("变化率 %"))+'</td><td class="cv" data-rc="pH"></td><td class="cv" data-rc="pS"></td><td></td><td></td></tr>'+
+    '</tbody></table></div>')+
+  rlCardJudge();
+}
+function rlCardsCR(){
+  const pt=[0,1,2,3,4,5,6,7];
+  const thc=t=>'<th class="c">'+rlE(tr(t))+'</th>';
+  const rows=CR_ST.map(([s,lbl])=>{
+    const a=tr(lbl)+" · ";
+    const LW='<td class="num">'+rlK("L_"+s,{num:1,aria:a+tr("长")})+'</td><td class="num">'+rlK("W_"+s,{num:1,aria:a+tr("宽")})+'</td>';
+    if(s==="0") return '<tr><td class="st">'+rlE(tr(lbl))+'</td>'+LW+'<td class="num h0" colspan="8">'+rlK("H_0",{num:1,aria:a+tr("高")})+'</td><td class="cv">/</td></tr>';
+    return '<tr><td class="st">'+rlE(tr(lbl))+'</td>'+LW+
+      pt.map(i=>'<td class="num">'+rlK("H_"+s+"_"+i,{num:1,aria:a+tr("点位")+" "+(i+1)})+'</td>').join("")+
+      '<td class="cv" data-rc="rate_'+s+'"></td></tr>'+
+      '<tr class="phr"><td class="st">'+rlE(tr("照片"))+'</td><td class="ph" colspan="11"><div class="rlphotos" data-rlg="r'+s+'"></div></td></tr>';
+  }).join("");
+  const ph=g=>'<td class="ph"><div class="rlphotos" data-rlg="'+g+'"></div></td>';
+  return rlCardSample()+
+  rlCard("二、压缩与存放",
+    '<div class="rlhead">'+
+      rlF("存放条件", rlSel("data-rk","store",CR_STORE,"—"))+
+      rlF("卷包日期", rlK("packT",{type:"date",date:1}))+
+      rlF("解压日期", rlK("unpackT",{type:"date",date:1}))+
+      rlF("送测部门", rlK("dept"))+
+    '</div>'+
+    '<div class="rlhead rlfixrow">'+rlFix("检验要求","产品整体结构测量")+rlFix("检验器具","卷尺")+'</div>'+
+    '<p class="rlnote"><b>'+rlE(tr("备注"))+'：</b>'+rlE(tr(CR_NOTE))+'</p>')+
+  rlCard("三、尺寸恢复",
+    '<div class="rltw"><table class="rltbl rlproc crrec"><thead>'+
+      '<tr><th rowspan="2">'+rlE(tr("阶段"))+'</th><th class="c" colspan="2">'+rlE(tr("产品（cm）"))+'</th><th class="c" colspan="8">'+rlE(tr("高度（cm）"))+
+      '</th><th class="c" rowspan="2">'+rlE(tr("平均恢复率 %"))+'</th></tr>'+
+      '<tr>'+thc("长")+thc("宽")+pt.map(i=>'<th class="c">'+rlE(tr("点位"))+' '+(i+1)+'</th>').join("")+'</tr>'+
+    '</thead><tbody>'+rows+'</tbody></table></div>',
+    ' <span class="rlhint">'+rlE(tr("平均恢复率 = 8 个点位平均高度 ÷ 压缩前高度"))+'</span>')+
+  rlCard("四、软硬度（欧标）",
+    '<div class="rltw"><table class="rltbl rlproc"><thead><tr><th>'+rlE(tr("测试曲线"))+'</th><th>'+rlE(tr("测试报告"))+'</th>'+thc("软硬度等级")+'</tr></thead><tbody>'+
+      '<tr>'+ph("hc1")+ph("hr1")+'<td class="num">'+rlK("hs_1",{num:1,aria:tr("软硬度等级")})+'</td></tr>'+
+    '</tbody></table></div>')+
+  rlCard("五、压陷力值",
+    '<div class="rltw"><table class="rltbl rlproc"><thead><tr><th>'+rlE(tr("测试报告"))+'</th>'+
+      thc("压陷 25% 力值（N）")+thc("压陷 40% 力值（N）")+thc("压陷 65% 力值（N）")+thc("压陷比（65% ÷ 25%）")+'</tr></thead><tbody>'+
+      '<tr>'+ph("ic1")+["25","40","65"].map(p=>'<td class="num">'+rlK("f"+p+"_1",{num:1,aria:p+"%"})+'</td>').join("")+
+        '<td class="cv" data-rc="sf_1"></td></tr>'+
+    '</tbody></table></div>')+
+  rlCardJudge();
+}
+let RL_BUILT="";
+function rlBuildCards(){
+  if(RL_BUILT===RL_KIND) return;
+  const acts=$("#rlacts"); if(acts && $("#rlcards").contains(acts)) $("#rlnew").parentNode.appendChild(acts);
+  $("#rlcards").innerHTML = RL_KIND==="rolleu" ? rlCardsEU() : RL_KIND==="comprec" ? rlCardsCR() : rlCardsUS();
+  RL_BUILT=RL_KIND;
+  $("#rle-close").addEventListener("click",()=>rlShow("rec"));
+  $("#rlprint").addEventListener("click",rlPrint);
+}
+
+function rlPaintAll(){
+  if(!RL) return;
+  rlBuildCards();
+  const f=RL.fields, r=RL.roll;
+  $("#rlcards").querySelectorAll("[data-rf],[data-rk]").forEach(el=>{
+    const isF="rf" in el.dataset, k=isF?el.dataset.rf:el.dataset.rk, v=(isF?f:r)[k];
+    el.value = "rdate" in el.dataset ? toDateInput(v||"") : (v==null?"":v);
+  });
+  rlPaintCalc();
+  rlPaintPhotos();
+  rlPaintLock();
+  rlRelabel();
+}
+function rlPaintCalc(){
+  if(!RL) return;
+  const put=(k,t,cls)=>{ const n=$('#rlcards [data-rc="'+k+'"]'); if(n){ n.textContent=t; n.className="cv"+(cls?" "+cls:""); } };
+  if(RL.type==="comprec"){
+    const c=crCalc(RL);
+    CR_ST.slice(1).forEach(([s])=>put("rate_"+s, crPct(c.rate[s])));
+    put("sf_1", c.sf[1]==null||!isFinite(c.sf[1]) ? "" : c.sf[1].toFixed(2));
+  }
+  else ["h","s"].forEach(pre=>{
+    if(RL.type==="rolleu" && pre==="s") return;
+    const g=rlGrid(RL,pre); if(!g) return;
+    g.st.forEach(s=>put(pre+"_avg_"+s, rlTxt(g.avg[s])));
+    const sg = !(RL.type==="rolleu" && pre==="h");
+    g.chg.forEach((v,i)=>put(pre+"_chg_"+i, rlTxt(v,sg)));
+    g.pct.forEach((v,i)=>put(pre+"_pct_"+i, rlTxt(v,sg)));
+    put(pre+"_chg_avg", rlTxt(g.chgAvg,sg)); put(pre+"_pct_avg", rlTxt(g.pctAvg,sg));
+  });
+  if(RL.type==="rolleu"){
+    const hd=rlHard(RL);
+    put("dH",rlTxt(hd.dH,true)); put("pH",rlTxt(hd.pH,true)); put("dS",rlTxt(hd.dS,true)); put("pS",rlTxt(hd.pS,true));
+  }
+  rlItems(RL).forEach(it=>{
+    if(it.k!=="j_ap") put("act_"+it.k, (LANG==="id" ? (it.act||"").replace(" 级"," tingkat") : it.act)||"—", it.auto==="NG"?"rlng":it.auto==="OK"?"rlok":"");
+    const sel=$('#rlcards select[data-rk="'+it.k+'"]');
+    if(sel && it.k!=="j_ap") sel.options[0].textContent = tr("自动")+(it.auto?" · "+it.auto:"");
+  });
+  const auto=rlVerdictAuto(RL), v=rlVerdict(RL), b=$("#rl-verdict");
+  if(b){ b.textContent = v ? tr(v) : tr("未判定"); b.className = v==="合格"?"ok":v==="不合格"?"ng":"na"; }
+  const cs=$('#rlcards select[data-rk="concl"]');
+  if(cs) cs.options[0].textContent = tr("自动判定")+(auto?" · "+tr(auto):"");
+}
+let rlSaveTimer;
+function rlSave(){
+  if(!RL) return;
+  RL.fields.itemNo=RL.fields.sku||"";
+  RL.fields.po=RL.fields.sampleNo||"";
+  RL.updatedAt=Date.now();
+  clearTimeout(rlSaveTimer);
+  rlSaveTimer=setTimeout(async()=>{
+    try{
+      await dbPut(RL);
+      rlRelabel(); scheduleSync();
+      if(!$("#rlrec").hidden) await rlrecRender();
+    }catch(e){ toast(tr("保存失败")); }
+  },400);
+}
+function rlPickLabel(r){
+  const f=r.fields||r;
+  const a=(f.sku||f.itemNo||"").trim()||tr("未命名");
+  const b=(f.sampleNo||f.po||"").trim();
+  return a+(b?" · "+b:"");
+}
+function rlRelabel(){ if(!RL) return; const lb=$("#rlacts-sel"); if(lb) lb.textContent=rlPickLabel(RL); }
+function rlPaintLock(){ if(RL) paintLockUI(RL, "#rlentryv", "#rllockbtn", "#rllockbar"); }
+
+function rlOnEdit(e){
+  const el=e.target; if(!RL || !el.matches) return;
+  if(!el.matches("[data-rf],[data-rk]")) return;
+  const isF="rf" in el.dataset, k=isF?el.dataset.rf:el.dataset.rk;
+  const v = "rdate" in el.dataset ? fromDateInput(el.value) : el.value;
+  const bag = isF ? RL.fields : RL.roll;
+  if((bag[k]==null?"":bag[k])===v) return;
+  bag[k]=v;
+  rlPaintCalc(); rlSave();
+}
+$("#rlentryv").addEventListener("input",rlOnEdit);
+$("#rlentryv").addEventListener("change",rlOnEdit);
+
+const rlSlotGroup = sk => { const m=/^rl_([a-z0-9]+)-/.exec(sk); return m ? m[1] : ""; };
+function rlGroupSlots(g){
+  if(!RL) return [];
+  const all=new Set(Object.keys(RL.photos||{}).concat(Object.keys(RL.serverPhotos||{})));
+  return [...all].filter(sk=>rlSlotGroup(sk)===g && (RL.photos[sk] || (RL.serverPhotos||{})[sk]) && RL.photoOps[sk]!=="del").sort();
+}
+function rlMakeBox(g, sk){
+  const box=document.createElement("div");
+  box.className="rlpbox"; box.dataset.rlslot=sk||""; box.dataset.rlg=g;
+  box.title = sk ? tr("点击查看") : tr("点击上传或拖入照片");
+  box.innerHTML='<img alt=""><span class="rlplabel">'+UI_ICO.cam+'<span>'+esc(tr(sk?"照片":"添加照片"))+'</span></span>'+
+    (sk?'<button type="button" class="rlpdel" title="'+esc(tr("删除照片"))+'">✕</button>':'');
+  return box;
+}
+function rlPaintBox(box){
+  const sk=box.dataset.rlslot; if(!sk) return;
+  const blob=RL.photos[sk];
+  paintPhotoWait(box, RL, sk);
+  if(blob){
+    const url=RL_URLS[sk]||(RL_URLS[sk]=URL.createObjectURL(blob));
+    $("img",box).src=url; box.classList.add("has");
+  }else{ $("img",box).removeAttribute("src"); box.classList.remove("has"); }
+}
+function rlPaintPhotos(){
+  if(!RL) return;
+  $("#rlcards").querySelectorAll(".rlphotos[data-rlg]").forEach(wrap=>{
+    const g=wrap.dataset.rlg;
+    wrap.innerHTML="";
+    rlGroupSlots(g).forEach(sk=>{ const b=rlMakeBox(g,sk); wrap.appendChild(b); rlPaintBox(b); });
+    if(!RL.locked && !isViewer()) wrap.appendChild(rlMakeBox(g,""));
+  });
+}
+function rlPaintSlot(slot){
+  if(!RL) return;
+  const box=$('#rlcards .rlpbox[data-rlslot="'+CSS.escape(slot)+'"]');
+  if(!box) return rlPaintPhotos();
+  rlPaintBox(box);
+}
+function rlLbOpen(sk){
+  const cells=[...document.querySelectorAll("#rlcards .rlpbox.has")];
+  const sp=ROLL_SPEC[RL.type]||{pg:[]};
+  lbShow(cells.map(b=>{ const p=sp.pg.find(x=>x[0]===b.dataset.rlg); return { src:$("img",b).getAttribute("src"), cap:tr(p?p[1]:"照片") }; }),
+         cells.findIndex(b=>b.dataset.rlslot===sk));
+}
+let rlPendingGroup=null;
+async function rlTakeFile(g, f){
+  if(!RL || RL.locked || !f || !f.type.startsWith("image/")) return;
+  try{
+    const blob=await shrink(f);
+    if(blob.size>MAX_UPLOAD) throw new Error("too_big:"+blob.size);
+    const sk="rl_"+g+"-"+Date.now().toString(36);
+    RL.photos[sk]=blob; RL.photoOps[sk]="put";
+    rlPaintPhotos(); rlSave();
+  }catch(err){ toast(ftFileErr(err), 7000); }
+}
+$("#rlcards").addEventListener("click",e=>{
+  const box=e.target.closest(".rlpbox"); if(!box || !RL) return;
+  const sk=box.dataset.rlslot;
+  if(e.target.closest(".rlpdel")){
+    e.stopPropagation();
+    if(RL.locked || !sk) return;
+    delete RL.photos[sk]; RL.photoOps[sk]="del"; delete RL.serverPhotos[sk];
+    rlSetURL(sk,null); rlPaintPhotos(); rlSave();
+    return;
+  }
+  if(box.classList.contains("has")) return rlLbOpen(sk);
+  if(sk || RL.locked) return; 
+  rlPendingGroup=box.dataset.rlg;
+  $("#rlpick").value=""; $("#rlpick").click();
+});
+$("#rlpick").addEventListener("change",async e=>{
+  const fs=[...(e.target.files||[])], g=rlPendingGroup; rlPendingGroup=null;
+  for(const f of fs) await rlTakeFile(g,f);
+});
+$("#rlpick").multiple=true;
+$("#rlcards").addEventListener("dragover",e=>{ const b=e.target.closest(".rlpbox"); if(!b||!RL||RL.locked) return; e.preventDefault(); b.classList.add("dragover"); });
+$("#rlcards").addEventListener("dragleave",e=>{ const b=e.target.closest(".rlpbox"); if(b) b.classList.remove("dragover"); });
+$("#rlcards").addEventListener("drop",async e=>{
+  const b=e.target.closest(".rlpbox"); if(!b) return;
+  e.preventDefault(); b.classList.remove("dragover");
+  if(!RL||RL.locked||DRAG_INSIDE) return;
+  for(const f of [...e.dataTransfer.files]) await rlTakeFile(b.dataset.rlg,f);
+});
+
+let RL_TOK=0; 
+async function rlLoad(id, skipPhotos){
+  const rec=await dbGet(id);
+  if(rec && rec.type && rec.type!==RL_KIND) return;
+  rlClearURLs();
+  RL=rlNorm(rec||rlBlank(RL_KIND));
+  rlPaintAll();
+  if(!skipPhotos && SYNC.enabled) hydratePhotos(RL.id);
+}
+function rlNone(){ RL=ghost(rlBlank(RL_KIND)); rlPaintAll(); rlShow("rec"); }
+function rlShow(view){
+  if(view==="entry" && isGhost(RL)) return;
+  if(view==="entry") REC_SEEN[RL_KIND]=true;
+  $("#rlentryv").hidden = view!=="entry";
+  $("#rlrec").hidden = view!=="rec";
+  $("#rlrecbtn").classList.toggle("cur", view==="rec");
+  $("#rllockbtn").hidden = view!=="entry" || isViewer();
+  qActsPlace("#rlacts", view==="rec", view==="entry", "#rlnew", "#rle-close");
+  if(view==="rec"){ rlrecDefaultRange(); rlrecRender(); }
+  if(view==="entry" && RL && RL.id && SYNC.enabled) hydratePhotos(RL.id);
+}
+function rlPaintHead(){
+  const sp=ROLL_SPEC[RL_KIND];
+  $("#rlbrand").textContent=tr(sp.zh);
+  $("#rlmark").innerHTML=rlSvg(RL_KIND,1.6).replace("<svg ",'<svg class="q-bic" ');
+  $("#rlmark").parentNode.title=tr(sp.zh)+(sp.std?" · "+sp.std:"");
+  const h=$("#rlrec-h2"); if(h && h.firstChild) h.firstChild.textContent=tr(sp.zh)+" ";
+}
+async function enterRoll(kind, back){
+  const sp=ROLL_SPEC[kind]; if(!sp) return showHome();
+  CURRENT=kind; RL_KIND=kind;
+  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct"].forEach(s=>{ $(s).hidden=true; });
+  $("#roll").hidden=false;
+  markModUsed(kind); sideSync(kind);
+  REC_SEEN[kind]=false;
+  rlPaintHead();
+  document.title=tr("荣升家居 · "+sp.zh);
+  const rid = back && back.view==="entry" ? back.id : null;
+  const tok=++RL_TOK;
+  if(!RL || RL.type!==kind) RL=ghost(rlBlank(kind));
+  rlPaintAll();
+  rlShow("rec");
+  pmLoad().catch(()=>{});
+  try{
+    if(rid){ await rlLoad(rid); if(tok!==RL_TOK) return; if(RL && RL.id===rid) rlShow("entry"); }
+    else{
+      const mine=(await metaAll()).filter(m=>m.type===kind).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+      if(tok!==RL_TOK) return;
+      if(mine.length) await rlLoad(mine[0].id, true); else rlNone();
+    }
+  }catch(e){ if(tok===RL_TOK) rlNone(); }
+  if(tok!==RL_TOK) return;
+  if(!$("#rlrec").hidden) await rlrecRender();
+  if(rid) viewRestoreScroll(back);
+  paintSync(); scheduleSync(300);
+}
+
+$("#rlsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#rlrecbtn").addEventListener("click",()=>rlShow("rec"));
+$("#rlnew").addEventListener("click",async()=>{
+  RL=rlBlank(RL_KIND);
+  rlClearURLs(); rlPaintAll(); await dbPut(RL);
+  rlShow("entry");
+  toast(tr("新记录已建"));
+});
+$("#rldel").addEventListener("click",async()=>{
+  if(!RL) return;
+  if(!(await uiConfirm(tr(RL_KIND==="comprec" ? "确定删除该压缩恢复测试记录？此操作不可撤销。" : "确定删除该滚压测试记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
+  await deleteEverywhere(RL);
+  const mine=(await metaAll()).filter(m=>m.type===RL_KIND).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  if(mine.length) await rlLoad(mine[0].id, true); else rlNone();
+  if(!$("#rlrec").hidden) await rlrecRender();
+  toast(tr("已删除"));
+});
+$("#rllockbtn").addEventListener("click",async()=>{
+  if(!(await lockAsk(RL, "", ()=>RL))) return;
+  rlSave(); rlPaintLock(); rlPaintPhotos();
+});
+lockGate("#rlentryv", ()=>!!(RL && RL.locked));
+
+function rlrecDefaultRange(){ const s=$("#rlrec-range"); if(!s.value) s.value="month"; rangeToday("#rlrec-date"); }
+async function rlrecRender(){
+  let rows=[];
+  try{ rows=(await metaAll()).filter(m=>m.type===RL_KIND); }catch(e){}
+  rows=rangeFilter("#rlrec-range","#rlrec-date",rows,r=>r.testDate);
+  const pu=$("#rlrec-purpose").value; if(pu) rows=rows.filter(r=>(r.purpose||"")===pu);
+  const vf=$("#rlrec-verdict").value; if(vf) rows=rows.filter(r=>(r.rlVerdict||"")===vf);
+  const q=$("#rlrec-sku").value.trim().toLowerCase();
+  if(q) rows=rows.filter(r=>String(r.sku||"").toLowerCase().includes(q));
+  recSort(rows, r=>r.testDate);
+  const total=rows.length;
+  rows=rangeCap(rows,"#rlrec-range");
+  rangeNote("#rlrec-scope","#rlrec-range","#rlrec-date",rows.length,total);
+  const eu=RL_KIND==="rolleu", cr=RL_KIND==="comprec";
+  const tbl=$("#rlrec-table");
+  tbl.innerHTML='<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("品号 / SKU"))+'</th><th>'+esc(tr("床垫类型"))+'</th><th>'+
+    esc(tr("规格（mm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
+    esc(tr(cr?"72 小时恢复率 %":eu?"损失率 %":"高度变化率 %"))+'</th><th class="num">'+esc(tr(cr?"软硬度等级":eu?"硬度值变化率 %":"软硬度变化率 %"))+'</th><th>'+
+    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/操作"))+'</th></tr></thead>';
+  const body=document.createElement("tbody");
+  rows.forEach((r,i)=>{
+    const row=document.createElement("tr");
+    row.dataset.row=r.id;
+    if(!r.locked) row.classList.add("draft");
+    if(REC_SEEN[RL_KIND] && RL && r.id===RL.id) row.classList.add("cur");
+    const v=r.rlVerdict||"";
+    const badge=v ? '<span class="frec-badge '+(v==="合格"?"ok":v==="不合格"?"no":"na")+'">'+esc(tr(v))+'</span>' : "—";
+    row.innerHTML='<td class="seq">'+(i+1)+'</td><td>'+esc(r.sku||"")+'</td><td>'+esc(r.mtype?tr(r.mtype):"")+'</td><td>'+esc(r.size||"")+'</td><td>'+
+      esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td><td class="num">'+
+      esc(r.hPct||"")+'</td><td class="num">'+esc(r.sPct||"")+'</td><td>'+badge+'</td>'+
+      '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open">'+esc(tr("查看"))+'</button></td>';
+    $("button",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
+    body.appendChild(row);
+  });
+  tbl.appendChild(body);
+}
+["rlrec-purpose","rlrec-verdict"].forEach(id=>$("#"+id).addEventListener("change",rlrecRender));
+rangeWire("#rlrec-range","#rlrec-date",rlrecRender);
+$("#rlrec-sku").addEventListener("input",rlrecRender);
+$("#rlrec-clear").addEventListener("click",()=>{
+  $("#rlrec-range").value="month"; $("#rlrec-purpose").value=""; $("#rlrec-verdict").value=""; $("#rlrec-sku").value="";
+  rangeToday("#rlrec-date", true); rlrecRender();
+});
+wireRowMark("#rlrec-table", id=>rlLoad(id, true), "#rllockbtn");
+
+function rlMeta(m, r){
+  const f=r.fields||{};
+  ["sku","mtype","size","sampleNo","purpose","testDate","inspector"].forEach(k=>{ m[k]=String(f[k]||"").trim(); });
+  if(r.type==="comprec"){
+    m.hPct=crPct(crCalc(r).rate["72h"]);
+    m.sPct=String(((r.roll||{}).hs_1)||"").trim();
+    m.rlVerdict=rlVerdict(r);
+    return;
+  }
+  const h=rlGrid(r,"h"), eu=r.type==="rolleu";
+  const hp = h && h.pctAvg!=null ? h.pctAvg : null;
+  m.hPct = hp==null ? "" : rlTxt(hp, !eu);
+  let sp=null;
+  if(eu){ sp=rlHard(r).pH; } else { const s=rlGrid(r,"s"); sp = s && s.pctAvg!=null ? s.pctAvg : null; }
+  m.sPct = sp==null ? "" : rlTxt(sp, true);
+  m.rlVerdict=rlVerdict(r);
+}
+const rlHasData = rec => Object.entries((rec&&rec.roll)||{}).some(([k,v])=>
+  !(k==="basis" && v===ROLL_DEF_BASIS) && !(k==="store" && v===CR_STORE[0]) && String(v==null?"":v).trim()); 
+
+function rlBuildSheet(){
+  const rec=RL, sp=ROLL_SPEC[rec.type], f=rec.fields, r=rec.roll, eu=rec.type==="rolleu", cr=rec.type==="comprec";
+  const E=x=>esc(x==null||x===""?"":String(x));
+  const W=(...a)=>{ const t=a.reduce((x,y)=>x+y,0); return '<colgroup>'+a.map(x=>'<col style="width:'+(x/t*100).toFixed(2)+'%">').join('')+'</colgroup>'; };
+  const ck=(on,t)=>'<span class="ck"><span class="cbx">'+(on?"☑":"☐")+'</span>'+t+'</span>';
+  const bl=(v,n)=>v!==""&&v!=null ? E(v) : "_".repeat(n||4);
+  const d=s=>E(slashDate(s||""));
+  const pimg=g=>{ const u=rlGroupSlots(g).filter(sk=>rec.photos[sk]).map(sk=>RL_URLS[sk]||(RL_URLS[sk]=URL.createObjectURL(rec.photos[sk])));
+    return u.length ? '<div class="pim">'+u.map(x=>'<img alt="" src="'+x+'">').join("")+'</div>' : ""; };
+  let h='<div class="rlhdr"><div class="lg"><img alt="" src="'+LAB_LOGO+'"></div>'+
+    '<div class="tx"><h1>PT. Prestova Home Living Indonesia</h1>'+
+    '<p>Jl. Sei Binti Komp. Latrade Industrial Park Blok E6-E8 Tanjung Uncang, Batam 29422</p><p><b>Tel :</b> 0778 4099975</p></div>'+
+    '<div class="fbar"></div></div>'+
+    '<h2 class="ttl">'+E(sp.title)+'</h2><p class="ver">版本：'+E(sp.ver||"A/0（新编）")+'　测试日期：'+d(f.testDate)+'</p>';
+  h+='<h3>一、样品信息</h3><table class="rb">'+W(18,32,18,32)+'<tbody>'+
+    '<tr><td class="k">品号 / SKU</td><td>'+E(f.sku)+'</td><td class="k">床垫类型</td><td>'+E(f.mtype)+'</td></tr>'+
+    '<tr><td class="k">规格（mm）</td><td>'+E(f.size)+'</td><td class="k">生产日期</td><td>'+d(f.prodDate)+'</td></tr>'+
+    '<tr><td class="k">样品编号</td><td>'+E(f.sampleNo)+'</td><td class="k">测试员</td><td>'+E(f.inspector)+'</td></tr>'+
+    '<tr><td class="k">测试目的</td><td colspan="3">'+ROLL_PURPOSE.map(p=>ck(f.purpose===p,p)).join("")+'</td></tr>'+
+    '</tbody></table>';
+  if(cr) h+=crSheetBody(rec,E,W,pimg);
+  else if(!eu){
+    h+='<h3>二、测试条件</h3><table class="rb">'+W(16,34,16,34)+'<tbody>'+
+      '<tr><td class="k">设备 / 编号</td><td>'+ROLL_EQUIP+'</td><td class="k">滚压速度</td><td>'+ROLL_SPEED+'</td></tr>'+
+      '<tr><td class="k">测试环境</td><td>'+bl(r.envT)+' ℃ / '+bl(r.envRH)+' %RH</td><td class="k">状态调节</td><td>'+ROLL_COND+'</td></tr>'+
+      '<tr><td class="k">滚筒</td><td>六角形 36 in / 240 lb</td><td class="k">压盘</td><td>Ø344 ± 5 mm</td></tr>'+
+      '<tr><td class="k">循环次数</td><td colspan="3">100,000</td></tr>'+
+      '</tbody></table>'+
+      '<p class="np">测量程序：预压 2 次至 778 N（250 mm/min），静置 6 min；以 4.4 N 定高度基准，50 mm/min 压至 778 N，每 12.5 mm 记录载荷。</p>'+
+      '<p class="np">测点位置：按标准第 6.7.2 条，King / Queen 在 1/4 宽、1/2 长处；其他尺寸按原文。</p>';
+    h+='<h3>三、测试过程</h3><table class="rb">'+W(17,15,24,44)+'<tbody><tr><th>阶段</th><th>静置</th><th>外观异常</th><th>照片</th></tr>'+
+      sp.stages.map((s,i)=>'<tr><td class="c">'+E(s[1])+'</td><td class="c">'+E(s[2])+'</td><td>'+E(r["ap_"+s[0]])+'</td><td class="c">'+pimg(sp.pg[i][0])+'</td></tr>').join("")+
+      '</tbody></table>';
+  }else{
+    h+='<h3>二、测试条件</h3><table class="rb">'+W(16,34,16,34)+'<tbody>'+
+      '<tr><td class="k">设备 / 编号</td><td>'+ROLL_EQUIP+'</td><td class="k">滚压速度</td><td>'+ROLL_SPEED+'</td></tr>'+
+      '<tr><td class="k">测试环境</td><td>'+bl(r.envT)+' ℃ / '+bl(r.envRH)+' %RH</td><td class="k">状态调节</td><td>'+ROLL_COND+'</td></tr>'+
+      '<tr><td class="k">滚筒</td><td colspan="3">140 kg（1400 ± 7 N），长 1000 mm</td></tr>'+
+      '<tr><td class="k">循环次数</td><td colspan="3">100 + 29,900 = 30,000 次</td></tr>'+
+      '</tbody></table>';
+    const ap=[["ab","测试前"],["a100","预滚 100 次后"],["a30k","30,000 次后"]];
+    h+='<h3>三、外观检查</h3><table class="rb">'+W(28,24,24,24)+'<tbody><tr><th>检查项目</th>'+ap.map(a=>'<th>'+a[1]+'</th>').join("")+'</tr>'+
+      sp.apItems.map((it,i)=>'<tr><td>'+E(it)+'</td>'+(i===0 ? ap.map(a=>'<td class="c" rowspan="'+sp.apItems.length+'">'+
+        E(r["apn_"+a[0]])+pimg(a[0])+'</td>').join("") : "")+'</tr>').join("")+
+      '</tbody></table>';
+  }
+  const grid=(pre,title,rowsCalc)=>{
+    const g=rlGrid(rec,pre), n=sp.pts.length, sg=!(eu && pre==="h");
+    return '<h3>'+title+'</h3><table class="rb">'+W(24,...Array(n+1).fill(76/(n+1)))+'<tbody><tr><th>阶段</th>'+sp.pts.map(p=>'<th>'+E(p)+'</th>').join("")+'<th>平均</th></tr>'+
+      sp.stages.map(s=>'<tr><td class="c">'+E(s[1])+'</td>'+g.val[s[0]].map(v=>'<td class="c">'+E(v==null?"":rlR2(v))+'</td>').join("")+
+        '<td class="c">'+E(rlTxt(g.avg[s[0]]))+'</td></tr>').join("")+
+      rowsCalc.map(([k,lbl])=>'<tr><td class="c">'+E(lbl)+'</td>'+g[k].map(v=>'<td class="c">'+E(rlTxt(v,sg))+'</td>').join("")+
+        '<td class="c">'+E(rlTxt(k==="chg"?g.chgAvg:g.pctAvg,sg))+'</td></tr>').join("")+
+      '</tbody></table>';
+  };
+  if(cr){  }
+  else if(!eu){
+    h+=grid("h","四、高度测量（mm）",[["chg","变化量"],["pct","变化率 %"]]);
+    h+=grid("s","五、软硬度测量",[["chg","变化量"],["pct","变化率 %"]]);
+  }else{
+    h+=grid("h","四、高度测量（mm）",[["chg","高度损失 h₀ − h₁"],["pct","损失率 %"]]);
+    const hd=rlHard(rec);
+    h+='<h3>五、软硬度测量</h3><table class="rb">'+W(18,17,15,18,32)+'<tbody><tr><th>阶段</th><th>硬度值 H（N/mm）</th><th>软硬等级 Hs</th><th>备注</th><th>照片</th></tr>'+
+      '<tr><td class="c">100 次后（基准）</td><td class="c">'+E(r.H_0)+'</td><td class="c">'+E(r.Hs_0)+'</td><td>'+E(r.sn_0)+'</td><td class="c">'+pimg("s0")+'</td></tr>'+
+      '<tr><td class="c">30,000 次后</td><td class="c">'+E(r.H_1)+'</td><td class="c">'+E(r.Hs_1)+'</td><td>'+E(r.sn_1)+'</td><td class="c">'+pimg("s1")+'</td></tr>'+
+      '<tr><td class="c">变化量</td><td class="c">'+E(rlTxt(hd.dH,true))+'</td><td class="c">'+E(rlTxt(hd.dS,true))+'</td><td></td><td></td></tr>'+
+      '<tr><td class="c">变化率 %</td><td class="c">'+E(rlTxt(hd.pH,true))+'</td><td class="c">'+E(rlTxt(hd.pS,true))+'</td><td></td><td></td></tr>'+
+      '</tbody></table>';
+  }
+  const basisOpts = sp.basis.map(k=>[k,E(k)]);
+  const v=rlVerdict(rec);
+  h+='<div class="blk"><h3>六、判定</h3><p class="np" style="margin:0 0 1.2mm">判定依据：'+basisOpts.map(([k,t])=>ck(r.basis===k,t)).join("")+'</p>'+
+    '<table class="rb">'+W(18,34,24,24)+'<tbody><tr><th>项目</th><th>允许值</th><th>实测</th><th>结论</th></tr>'+
+    rlItems(rec).map(it=>'<tr><td class="c">'+E(it.name)+'</td><td class="c">'+E(it.allow)+'</td><td class="c">'+E(it.act)+'</td><td class="c">'+
+      ck(it.fin==="OK","OK")+ck(it.fin==="NG","NG")+'</td></tr>').join("")+
+    '<tr><td class="c"><b>综合结论</b></td><td colspan="3">'+ck(v==="合格","合格")+ck(v==="不合格","不合格")+ck(v==="仅记录","仅记录")+'</td></tr>'+
+    '<tr><td class="c"><b>备注</b></td><td colspan="3">'+E(r.remark)+'</td></tr>'+
+    '</tbody></table>'+
+    '<div class="sig"><span>测试：<u>'+E(f.inspector)+'</u></span><span>审核：<u></u></span><span>批准：<u></u></span></div></div>';
+  $("#rlsheet").innerHTML=h;
+}
+function crSheetBody(rec,E,W,pimg){
+  const r=rec.roll, c=crCalc(rec), pt=[0,1,2,3,4,5,6,7];
+  const dt=s=>E(slashDate(s||""));
+  let h='<h3>二、压缩与存放</h3><table class="rb">'+W(16,34,16,34)+'<tbody>'+
+    '<tr><td class="k">存放条件</td><td>'+E(r.store)+'</td><td class="k">送测部门</td><td>'+E(r.dept)+'</td></tr>'+
+    '<tr><td class="k">卷包日期</td><td>'+dt(r.packT)+'</td><td class="k">解压日期</td><td>'+dt(r.unpackT)+'</td></tr>'+
+    '<tr><td class="k">检验器具</td><td>卷尺</td><td class="k">检验要求</td><td>产品整体结构测量</td></tr>'+
+    '</tbody></table><p class="np">备注：'+E(CR_NOTE)+'</p>';
+  h+='<h3>三、尺寸恢复（cm）</h3><table class="rb">'+W(15,8,8,...Array(8).fill(7.6),12)+'<tbody>'+
+    '<tr><th rowspan="2">阶段</th><th colspan="2">产品</th><th colspan="8">高度</th><th rowspan="2">平均恢复率 %</th></tr>'+
+    '<tr><th>长</th><th>宽</th>'+pt.map(i=>'<th>点位 '+(i+1)+'</th>').join("")+'</tr>'+
+    CR_ST.map(([s,lbl])=>{
+      const LW='<td class="c">'+E(r["L_"+s])+'</td><td class="c">'+E(r["W_"+s])+'</td>';
+      if(s==="0") return '<tr><td class="c">'+lbl+'</td>'+LW+'<td class="c" colspan="8">'+E(r.H_0)+'</td><td class="c">/</td></tr>';
+      const ph=pimg("r"+s);
+      return '<tr><td class="c">'+lbl+'</td>'+LW+pt.map(i=>'<td class="c">'+E(r["H_"+s+"_"+i])+'</td>').join("")+
+        '<td class="c">'+E(crPct(c.rate[s]))+'</td></tr>'+
+        (ph ? '<tr><td class="c">照片</td><td class="c" colspan="11">'+ph+'</td></tr>' : '');
+    }).join("")+'</tbody></table>';
+  h+='<h3>四、软硬度（欧标）</h3><table class="rb">'+W(38,38,24)+'<tbody><tr><th>测试曲线</th><th>测试报告</th><th>软硬度等级</th></tr>'+
+    '<tr><td class="c">'+pimg("hc1")+'</td><td class="c">'+pimg("hr1")+'</td><td class="c">'+E(r.hs_1)+'</td></tr>'+
+    '</tbody></table>';
+  h+='<h3>五、压陷力值</h3><table class="rb">'+W(32,17,17,17,17)+'<tbody><tr><th>测试报告</th><th>压陷 25% 力值（N）</th><th>压陷 40% 力值（N）</th><th>压陷 65% 力值（N）</th><th>压陷比（65% ÷ 25%）</th></tr>'+
+    '<tr><td class="c">'+pimg("ic1")+'</td>'+["25","40","65"].map(p=>'<td class="c">'+E(r["f"+p+"_1"])+'</td>').join("")+
+      '<td class="c">'+E(c.sf[1]==null||!isFinite(c.sf[1]) ? "" : c.sf[1].toFixed(2))+'</td></tr>'+
+    '</tbody></table>';
+  return h;
+}
+let RL_TITLE_BEFORE_PRINT="";
+function rlPrint(){
+  if(!RL) return;
+  rlBuildSheet();
+  RL_TITLE_BEFORE_PRINT=document.title;
+  document.title=ROLL_SPEC[RL.type].zh+"记录-"+(RL.fields.sku||"")+(RL.fields.sampleNo?"-"+RL.fields.sampleNo:"");
+  printWhenImgsReady($("#rlsheet"));
+}
+window.addEventListener("beforeprint",()=>{ if(RL && !$("#roll").hidden && !$("#rlentryv").hidden) rlBuildSheet(); });
+window.addEventListener("afterprint",()=>{ if(RL_TITLE_BEFORE_PRINT){ document.title=RL_TITLE_BEFORE_PRINT; RL_TITLE_BEFORE_PRINT=""; } });
+
 const ST_LANGS=["zh","id","en","ar"];
 const ST_LANG_ZH={zh:"中文", id:"印尼语", en:"英文", ar:"阿拉伯语"};
 const ST_LANG_ID={zh:"Mandarin", id:"Indonesia", en:"Inggris", ar:"Arab"};
@@ -11622,7 +12582,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
 async function enterStruct(back){
   setTimeout(hubEnsure, 0); 
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
+  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#roll").hidden=true;
   $("#struct").hidden=false;
   document.title=tr("荣升家居 · 结构示意图");
   sideSync("struct");
@@ -11930,7 +12890,7 @@ async function sideNgRefresh(rows){
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const byDay=new Map(), worked=new Set(), st=statTypes();
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0) return;
+    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0) return; 
     if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d>=today) return;
     const k=key(d); worked.add(k);
@@ -11971,7 +12931,7 @@ async function renderHeat(rows, opt){
 
   const inWin=[], st=statTypes();
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || !m.locked) return;
+    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
     if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     inWin.push({m,d});
@@ -12092,15 +13052,16 @@ function renderRecent(rows){
   if(!list.length){ host.innerHTML='<div class="rempty">暂无报告，请选择板块开始。</div>'; return; }
   const p=n=>String(n).padStart(2,"0");
   list.forEach(r=>{
-    const m=moduleById(r.type||"fqc")||{zh:"?"};
+    const m=moduleById(r.type||"fqc")||ROLL_SPEC[r.type]||{zh:"?"};
     const d=new Date(r.updatedAt||Date.now());
     const b=el("button","rrow"); b.type="button";
-    b.innerHTML='<span class="tag">'+micon(r.type||"fqc")+esc(m.zh)+'</span>'+
+    b.innerHTML='<span class="tag">'+(ROLL_SPEC[r.type] ? rlSvg(r.type,1.6) : micon(r.type||"fqc"))+esc(m.zh)+'</span>'+
       '<span class="nm">'+esc(pickLabel(r))+'</span>'+
       '<span class="dt">'+(d.getMonth()+1)+"/"+d.getDate()+" "+p(d.getHours())+":"+p(d.getMinutes())+'</span>';
     b.addEventListener("click",async()=>{
       const t=r.type||"fqc";
       history.replaceState(null,"","#/"+t);
+      if(ROLL_SPEC[t]) return enterRoll(t,{ view:"entry", id:r.id });
       await enterModule(t,r.id);
     });
     host.appendChild(b);
@@ -12518,7 +13479,7 @@ function hubOn(m){
     askLiveUpdate(); return;
   }
   if(m.kind==="photo"){
-    if([R,OR,FT,IR,LR].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    if([R,OR,FT,IR,LR,RL].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
     return;
   }
   if(m.kind!=="changed") return;
@@ -13215,7 +14176,7 @@ async function showHome(){
   { const hh=$("#hheat"); if(hh){ hh.classList.remove("hh-anim"); hh.classList.add("hh-wait"); } }
   $("#home").classList.add("hd-wait");
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
-  $("#struct").hidden=true;
+  $("#struct").hidden=true; $("#roll").hidden=true;
   $("#home").hidden=false;
   if(UPD_NEW) setTimeout(updOffer, 0); 
   paintLangSw();
@@ -13239,7 +14200,7 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  $("#struct").hidden=true; 
+  $("#struct").hidden=true; $("#roll").hidden=true; 
   markModUsed(id);
   sideSync(id);
   REC_SEEN[id]=false;
@@ -13276,6 +14237,7 @@ function snapView(){
   else if(!$("#ipqc").hidden)    put("ipqc",    !$("#ipqcv").hidden && PR ? { view:"entry", id:PR.id } : null);
   else if(!$("#oqc").hidden)     put("oqc",     !$("#oqcv").hidden && OR ? { view:"entry", id:OR.id } : null);
   else if(!$("#cfr1633").hidden) put("cfr1633", !$("#ftentryv").hidden && FT ? { view:"entry", id:FT.id } : null);
+  else if(!$("#roll").hidden)    put(RL_KIND,   !$("#rlentryv").hidden && RL ? { view:"entry", id:RL.id } : null);
   else if(!$("#mod").hidden && CURRENT) put(CURRENT, !$(".wrap").hidden && R ? { view:"entry", id:R.id } : null);
 }
 function viewRestoreScroll(back){
@@ -13289,6 +14251,9 @@ const VIEW_BOX={
   ipqc:    { box:"#ipqc",    view:"#ipqcv",     cur:()=>PR },
   oqc:     { box:"#oqc",     view:"#oqcv",      cur:()=>OR },
   cfr1633: { box:"#cfr1633", view:"#ftentryv",  cur:()=>FT },
+  rollus:  { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="rollus" ? RL : null },
+  rolleu:  { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="rolleu" ? RL : null },
+  comprec: { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="comprec" ? RL : null },
 };
 let MOD_SHOWN=null; 
 function viewResume(key, back, row){
@@ -13299,7 +14264,7 @@ function viewResume(key, back, row){
     if(!c || c.id!==back.id || !row || (row.updatedAt||0)!==(c.updatedAt||0)) return false;
   }
   if($(back.id ? v.view : "#stjobv").hidden) return false;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct"].forEach(s=>{ $(s).hidden = s!==v.box; });
+  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct"].forEach(s=>{ $(s).hidden = s!==v.box; });
   if(key!=="struct"){ CURRENT=key; markModUsed(key); }
   sideSync(key);
   if(back.title) document.title=back.title;
@@ -13319,6 +14284,7 @@ async function route(){
     else if(viewResume(h, back, r)) return;
   }
   if(h==="struct") return enterStruct(back); 
+  if(ROLL_SPEC[h]) return enterRoll(h, back); 
   const m=moduleById(h);
   if(!(m && m.ready)) return showHome();
   const rid = back && back.view==="entry" ? back.id : null;
@@ -13414,6 +14380,8 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
+    '<div class="sn-sec">'+esc(tr("测试"))+'</div>'+
+    ROLL_TYPES.map(k=>sideItem(k, rlSvg(k), ROLL_SPEC[k].zh)).join("")+
     '<div class="sn-sec">'+esc(tr("工艺"))+'</div>'+
     sideItem("struct", sideSvg("struct"), "结构示意图")+
     '<div class="sn-sys">'+
@@ -13773,7 +14741,7 @@ async function renderDash(rows){
                                          : tr("本机尚未同步任何板块，进入板块后开始统计");
   }
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || !m.locked) return;
+    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
     if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     pick.push({m,d});
@@ -14033,7 +15001,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="faba90b53a147757", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="cd775d10a9c1b856", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -14095,14 +15063,14 @@ function usedMods(){
   const o=modsMap(), now=Date.now(), out=[];
   let changed=false;
   for(const id of Object.keys(o)){
-    if(!moduleById(id) || now-(o[id]||0) >= MOD_TTL){ delete o[id]; changed=true; continue; }
+    if((!moduleById(id) && !ROLL_SPEC[id]) || now-(o[id]||0) >= MOD_TTL){ delete o[id]; changed=true; continue; }
     out.push(id);
   }
   if(changed){ try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){} }
   return out;
 }
 function markModUsed(id){
-  if(!moduleById(id)) return;
+  if(!moduleById(id) && !ROLL_SPEC[id]) return;
   const o=modsMap(); o[id]=Date.now(); 
   try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){}
 }
@@ -14187,7 +15155,7 @@ const SYNC_CONCURRENCY = 10;
 const SYNC_BATCH = 50, SYNC_BATCH_CONC = 3;
 let SYNC_BATCH_OFF = false; 
 
-const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","notice","structjob","structagent"];
+const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent"];
 
 function payloadOf(r){
   const p={ fields:r.fields||{}, checks:r.checks||{}, caps:r.caps||{},
@@ -14285,7 +15253,7 @@ async function pushOne(rec){
           adoptApplied=true;
         }
       });
-  if(fresh) [R,OR,FT,IR,LR].forEach(o=>{
+  if(fresh) [R,OR,FT,IR,LR,RL].forEach(o=>{
     if(!o || o===fresh || o.id!==rec.id || !o.photoOps) return;
     Object.keys(snapOps).forEach(s=>{
       if(s in rec.photoOps || o.photoOps[s]!==snapOps[s]) return;
@@ -14298,7 +15266,7 @@ async function pushOne(rec){
   if(adoptApplied) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
-  if(photoStale && fresh && [R,OR,FT,IR,LR].some(x=>x && x.id===rec.id)){
+  if(photoStale && fresh && [R,OR,FT,IR,LR,RL].some(x=>x && x.id===rec.id)){
     PHOTO_LIST_AT.delete(rec.id); hydratePhotos(rec.id).catch(()=>{});
   }
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
@@ -14309,6 +15277,7 @@ async function pushOne(rec){
     if(!$("#ipqc").hidden && PR && PR.id===fresh.id) await ipqcLoad(fresh.id);
     if(!$("#oqc").hidden  && OR && OR.id===fresh.id) await oqcLoad(fresh.id);
     if(!$("#cfr1633").hidden && FT && FT.id===fresh.id) await ftLoad(fresh.id);
+    if(!$("#roll").hidden && RL && RL.id===fresh.id) await rlLoad(fresh.id);
   }
 }
 
@@ -14352,7 +15321,7 @@ async function pullAll(override){
   }
 
   const noteFail = rs => { if((rs||[]).some(x=>!x || !x.ok)) pullFailed=true; };
-  let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false;
+  let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false, rlChanged=false;
   let stChanged=false, stOpenChanged=false;
   const shown = async (rec, rowId)=>{
     if(R && R.id===rowId){ R=rec; relabel(); paintAll(); }
@@ -14379,6 +15348,10 @@ async function pullAll(override){
     if(!$("#cfr1633").hidden){
       if(FT && FT.id===rowId){ await ftLoad(rowId); }
       else if(rec.type==="cfr1633"){ ftChanged=true; }
+    }
+    if(!$("#roll").hidden){
+      if(RL && RL.id===rowId){ await rlLoad(rowId); }
+      else if(rec.type===RL_KIND){ rlChanged=true; }
     }
     if(rec.type==="struct" || rec.type==="structjob" || rec.type==="structagent"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
   };
@@ -14438,6 +15411,7 @@ async function pullAll(override){
   if(ipqcChanged && !$("#iprec").hidden) await iprecRender();
   if(fqcChanged && !$("#mod").hidden && !$("#frec").hidden) await frecRender();
   if(ftChanged && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
+  if(rlChanged && !$("#roll").hidden && !$("#rlrec").hidden) await rlrecRender();
   if(stChanged && !$("#struct").hidden){
     await stRender();
     if(stOpenChanged && ST && !$("#stview").hidden){
@@ -14465,7 +15439,7 @@ async function hydratePhotos(id){
       rec.serverPhotos = sp;
       rec.photosChecked = true;
       if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
-      [R,OR,FT,IR,LR].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
+      [R,OR,FT,IR,LR,RL].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
       if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
     }catch(e){  }
   }
@@ -14494,6 +15468,7 @@ async function hydratePhotos(id){
       if(FT && FT.id===id && !FT.photoOps[slot]){ FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
       if(IR && IR.id===id && !(IR.photoOps||{})[slot]){ IR.photos[slot]=got[slot]; iqPaintSlot(slot); }
       if(LR && LR.id===id && !(LR.photoOps||{})[slot]){ LR.photos[slot]=got[slot]; lphPaintSlot(slot); }
+      if(RL && RL.id===id && !(RL.photoOps||{})[slot]){ RL.photos[slot]=got[slot]; rlPaintSlot(slot); }
     }catch(e){ PHOTO_FAILED.add(id+"|"+slot);  }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
@@ -14518,7 +15493,7 @@ async function patchRec(id, fn){
 const PHOTO_KEEP_MS   = 7*24*60*60*1000;
 const PHOTO_CLEAN_KEY = "qc-photo-clean-at";
 const PHOTO_OPEN_KEY  = "qc-photo-opened"; 
-const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc","lab"];
+const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc","lab","rollus","rolleu","comprec"];
 function photoOpenedAll(){
   try{ return JSON.parse(localStorage.getItem(PHOTO_OPEN_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
@@ -14539,7 +15514,7 @@ function photoCleanable(rec, now, opened){
   if((rec.updatedAt||0)!==(rec.syncedAt||0) || !(rec.syncedAt>0)) return false;
   if(Object.keys(rec.photoOps||{}).length) return false;
   if(now-(opened[rec.id]||0) < PHOTO_KEEP_MS) return false;
-  if([R,OR,FT,IR,LR].some(x=>x && x.id===rec.id)) return false;
+  if([R,OR,FT,IR,LR,RL].some(x=>x && x.id===rec.id)) return false;
   return Object.keys(rec.photos||{}).some(s=>rec.photos[s] && photoOnServer(rec, s));
 }
 async function cleanupOldPhotos(force){
@@ -14689,7 +15664,7 @@ async function refreshPending(){
 }
 
 function paintSync(){
-  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#stsync")].forEach(n=>n&&paintSyncInto(n));
+  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#rlsync"),$("#stsync")].forEach(n=>n&&paintSyncInto(n));
   paintHomeSync();
 }
 const syncLive = () => HUB.open;
@@ -15374,6 +16349,186 @@ const I18N_ID={
   "{n} 分": "Skor {n}",
   "搜索姓名 / 用户名 / 邮箱": "Cari nama / username / email",
   "没有符合条件的用户。": "Tidak ada pengguna yang cocok.",
+  "解压日期": "Tanggal buka kemasan",
+  "卷包日期": "Tanggal roll-pack",
+  "常温 180 天": "Suhu ruang 180 hari",
+  "常温 90 天": "Suhu ruang 90 hari",
+  "常温 30 天": "Suhu ruang 30 hari",
+  "常温 7 天": "Suhu ruang 7 hari",
+  "压缩恢复测试": "Uji Pemulihan Kompresi",
+  "二、压缩与存放": "II. Kompresi & Penyimpanan",
+  "存放条件": "Kondisi penyimpanan",
+  "高温 70 ℃ / 72 h": "Suhu tinggi 70 ℃ / 72 jam",
+  "常温": "Suhu ruang",
+  "卷包时间": "Waktu roll-pack",
+  "解压时间": "Waktu buka kemasan",
+  "流程编码": "Kode proses",
+  "送测部门": "Departemen pengirim",
+  "检验要求": "Persyaratan inspeksi",
+  "产品整体结构测量": "Pengukuran struktur produk secara keseluruhan",
+  "检验器具": "Alat inspeksi",
+  "卷尺": "Meteran",
+  "1. 高温箱取出后，拆包前产品需降温至室温；2. 测量方法需前后一致；3. 每个测量时段均需拍照。": "1. Setelah keluar dari oven suhu tinggi, produk harus didinginkan ke suhu ruang sebelum dibuka; 2. Metode pengukuran harus konsisten; 3. Setiap tahap pengukuran wajib difoto.",
+  "三、尺寸恢复": "III. Pemulihan Dimensi",
+  "压缩前": "Sebelum kompresi",
+  "拆包 1 小时": "1 jam setelah dibuka",
+  "拆包 24 小时": "24 jam setelah dibuka",
+  "拆包 48 小时": "48 jam setelah dibuka",
+  "拆包 72 小时": "72 jam setelah dibuka",
+  "产品（cm）": "Produk (cm)",
+  "高度（cm）": "Tinggi (cm)",
+  "平均恢复率 %": "Rata-rata pemulihan %",
+  "点位": "Titik",
+  "平均恢复率 = 8 个点位平均高度 ÷ 压缩前高度": "Rata-rata pemulihan = rata-rata tinggi 8 titik ÷ tinggi sebelum kompresi",
+  "四、软硬度（欧标）": "IV. Kekerasan (Standar EU)",
+  "测试曲线": "Kurva uji",
+  "软硬度等级": "Tingkat kekerasan",
+  "五、压陷力值": "V. Nilai Gaya Indentasi",
+  "压陷 25% 力值（N）": "Gaya indentasi 25% (N)",
+  "压陷 40% 力值（N）": "Gaya indentasi 40% (N)",
+  "压陷 65% 力值（N）": "Gaya indentasi 65% (N)",
+  "压陷比（65% ÷ 25%）": "Rasio indentasi (65% ÷ 25%)",
+  "72 小时恢复率": "Pemulihan 72 jam",
+  "72 小时恢复率 %": "Pemulihan 72 jam %",
+  "测试人": "Penguji",
+  "监督人": "Pengawas",
+  "允许值填了才自动判 OK / NG；结论列选了 OK / NG 以选的为准。": "OK / NG otomatis hanya jika batas diisi; pilihan OK / NG di kolom kesimpulan yang berlaku.",
+  "确定删除该压缩恢复测试记录？此操作不可撤销。": "Hapus catatan uji pemulihan kompresi ini? Tindakan ini tidak dapat dibatalkan.",
+  "软硬度 · 测试曲线": "Kekerasan · Kurva uji",
+  "软硬度 · 测试报告": "Kekerasan · Laporan uji",
+  "压陷力值 · 测试报告": "Gaya indentasi · Laporan uji",
+  "测试": "Pengujian",
+  "美标滚压测试": "Uji Gulung Standar AS",
+  "欧标滚压测试": "Uji Gulung Standar EU",
+  "荣升家居 · 美标滚压测试": "Prestova · Uji Gulung Standar AS",
+  "荣升家居 · 欧标滚压测试": "Prestova · Uji Gulung Standar EU",
+  "100 + 29,900 = 30,000 次": "100 + 29.900 = 30.000 kali",
+  "100 次后（基准 h₀）": "Setelah 100 kali (acuan h₀)",
+  "100 次后（基准）": "Setelah 100 kali (acuan)",
+  "100,000 次": "100.000 kali",
+  "140 kg（1400 ± 7 N），长 1000 mm": "140 kg (1400 ± 7 N), panjang 1000 mm",
+  "1小时": "1 jam",
+  "24小时": "24 jam",
+  "30,000 次后": "Setelah 30.000 kali",
+  "30,000 次后（h₁）": "Setelah 30.000 kali (h₁)",
+  "一、样品信息": "1. Informasi Sampel",
+  "七、判定": "7. Penilaian",
+  "三、外观检查": "3. Pemeriksaan Tampilan",
+  "三、测试过程": "3. Proses Pengujian",
+  "中间30,000次": "Tengah 30.000 kali",
+  "中间70,000次": "Tengah 70.000 kali",
+  "二、测试条件": "2. Kondisi Pengujian",
+  "五、软硬度测量": "5. Pengukuran Kekerasan",
+  "五、高度测量": "5. Pengukuran Tinggi",
+  "仅记录": "Hanya dicatat",
+  "依据说明": "Keterangan dasar",
+  "允许值": "Batas",
+  "允许值填了才自动判 OK / NG；高度损失两个都填时两个都要满足。结论列选了 OK / NG 以选的为准。": "OK / NG dinilai otomatis hanya jika batas diisi; jika kedua batas kehilangan tinggi diisi, keduanya harus terpenuhi. Jika kolom hasil dipilih OK / NG, pilihan itu yang dipakai.",
+  "六、判定": "6. Penilaian",
+  "六、软硬度测量": "6. Pengukuran Kekerasan",
+  "六角形 36 in / 240 lb": "Heksagonal 36 in / 240 lb",
+  "其他": "Lainnya",
+  "其他尺寸": "Ukuran lain",
+  "其他底座": "Alas lain",
+  "内控": "Standar internal",
+  "判定依据": "Dasar penilaian",
+  "加载力": "Gaya beban",
+  "加载次数": "Jumlah pembebanan",
+  "单位 mm": "Satuan mm",
+  "单位 mm；变化量 = 100,000 次后 − 测试前": "Satuan mm; perubahan = setelah 100.000 kali − sebelum uji",
+  "压入量变化": "Perubahan kedalaman tekan",
+  "压盘": "Pelat penekan",
+  "变化率 %": "Laju perubahan %",
+  "变化量": "Perubahan",
+  "变化量 = 100,000 次后 − 测试前": "Perubahan = setelah 100.000 kali − sebelum uji",
+  "品号 / SKU": "Kode Barang / SKU",
+  "四、床边耐久（选做，第 9 条）": "4. Ketahanan Tepi Kasur (opsional, pasal 9)",
+  "四、高度测量": "4. Pengukuran Tinggi",
+  "围边 / 边缘 / 异响": "Lis / tepi / bunyi aneh",
+  "外观异常": "Kelainan tampilan",
+  "外观照片": "Foto tampilan",
+  "外观结果": "Hasil tampilan",
+  "完成日期 / 时间": "Tanggal / jam selesai",
+  "实测": "Hasil ukur",
+  "实测外观，如：无异常": "Tampilan aktual, mis.: tidak ada kelainan",
+  "实际测点位置": "Posisi titik ukur aktual",
+  "审核": "Pemeriksa",
+  "客户": "Pelanggan",
+  "客户要求的循环次数": "Jumlah siklus permintaan pelanggan",
+  "客户规格": "Spesifikasi pelanggan",
+  "客户规格 / 协议编号、内控文件编号": "No. spesifikasi / protokol pelanggan, no. dokumen internal",
+  "客户规格 / 测试协议": "Spesifikasi pelanggan / protokol uji",
+  "客诉": "Komplain pelanggan",
+  "工艺单号 / ECN": "No. Lembar Proses / ECN",
+  "床垫宽 − 滚筒一个平面宽": "Lebar kasur − lebar satu sisi rol",
+  "床垫尺寸": "Ukuran kasur",
+  "底座": "Alas",
+  "异常说明（无则留空）": "Keterangan kelainan (kosongkan jika tidak ada)",
+  "弹簧 / 芯材（可触及时）": "Pegas / inti (jika dapat dijangkau)",
+  "循环次数": "Jumlah siklus",
+  "按标准第 6.7.2 条，King / Queen 在 1/4 宽、1/2 长处；其他尺寸按原文。": "Sesuai pasal 6.7.2 standar: King / Queen di 1/4 lebar, 1/2 panjang; ukuran lain sesuai naskah asli.",
+  "损坏情况": "Kondisi kerusakan",
+  "损失率 %": "Laju kehilangan %",
+  "无依据，仅记录": "Tanpa dasar, hanya dicatat",
+  "无损坏": "Tidak rusak",
+  "无破损、无开线、无弹簧外露": "Tidak robek, jahitan tidak lepas, pegas tidak keluar",
+  "有损坏": "Rusak",
+  "校准有效期至": "Kalibrasi berlaku s/d",
+  "样品编号": "No. Sampel",
+  "检查项目": "Item pemeriksaan",
+  "次/min": "kali/menit",
+  "次/min，实测": "kali/menit, aktual",
+  "每个阶段可放多张，点空格子添加": "Tiap tahap bisa beberapa foto, klik kotak kosong untuk menambah",
+  "测点 1": "Titik 1",
+  "测点 2": "Titik 2",
+  "测点 3": "Titik 3",
+  "测点 4": "Titik 4",
+  "测点 5": "Titik 5",
+  "测点 A": "Titik A",
+  "测点 B": "Titik B",
+  "测点 C": "Titik C",
+  "测点位置": "Posisi titik ukur",
+  "测试前": "Sebelum uji",
+  "测试后边缘下陷（mm）": "Penurunan tepi setelah uji (mm)",
+  "测试员": "Penguji",
+  "测试环境": "Lingkungan uji",
+  "测试目的": "Tujuan uji",
+  "测量程序": "Prosedur pengukuran",
+  "添加照片": "Tambah foto",
+  "滚压行程": "Langkah gulung",
+  "滚压速度": "Kecepatan gulung",
+  "滚筒": "Rol",
+  "状态调节": "Pengkondisian",
+  "留样": "Sampel simpan",
+  "研发": "R&D",
+  "硬度值 H（N/mm）": "Nilai kekerasan H (N/mm)",
+  "硬度值变化": "Perubahan nilai kekerasan",
+  "硬度值变化率 %": "Laju perubahan kekerasan %",
+  "确定删除该滚压测试记录？此操作不可撤销。": "Hapus catatan uji gulung ini? Tindakan ini tidak dapat dibatalkan.",
+  "第 5.3 条标准底座": "Alas standar pasal 5.3",
+  "绗缝 / 填充物移位": "Quilting / pergeseran isian",
+  "综合结论": "Kesimpulan akhir",
+  "自动": "Otomatis",
+  "规格（mm）": "Ukuran (mm)",
+  "设备 / 编号": "Alat / nomor",
+  "软硬度 · 100 次后（基准）": "Kekerasan · setelah 100 kali (acuan)",
+  "软硬度 · 30,000 次后": "Kekerasan · setelah 30.000 kali",
+  "软硬度变化率 %": "Laju perubahan kekerasan %",
+  "软硬等级 Hs": "Tingkat kekerasan Hs",
+  "软硬等级变化": "Perubahan tingkat kekerasan",
+  "送样人": "Pengirim sampel",
+  "送样日期": "Tanggal kirim sampel",
+  "阶段": "Tahap",
+  "静置": "Istirahat",
+  "面料 / 缝线 / 拉链": "Kain / jahitan / ritsleting",
+  "项目": "Item",
+  "预压 2 次至 778 N（250 mm/min），静置 6 min；以 4.4 N 定高度基准，50 mm/min 压至 778 N，每 12.5 mm 记录载荷。": "Pratekan 2 kali hingga 778 N (250 mm/menit), diamkan 6 menit; acuan tinggi pada 4,4 N, tekan 50 mm/menit hingga 778 N, catat beban tiap 12,5 mm.",
+  "预压后 6 min": "6 menit setelah pratekan",
+  "预滚 100 次后": "Setelah pra-gulung 100 kali",
+  "高度变化率 %": "Laju perubahan tinggi %",
+  "高度损失": "Kehilangan tinggi",
+  "高度损失 h₀ − h₁": "Kehilangan tinggi h₀ − h₁",
+  "无异常可留空": "Kosongkan jika normal",
   "未评分": "Belum dinilai",
   "点击评分": "Klik untuk menilai",
   "近 30 天检验 {n} 份": "{n} pemeriksaan dalam 30 hari",
