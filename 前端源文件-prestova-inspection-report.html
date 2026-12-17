@@ -16903,8 +16903,8 @@ function mySkill(){
 }
 function sideMySkill(){
   const v=mySkill(); if(v==null) return "";
-  /* 中文「88分」（数字 + 单位，不加「评分」二字，用户 2026-12-17）；印尼语 Skor 88 */
-  return ' · <span class="sn-sk">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
+  /* 中文「88 分」（数字 + 单位，不加「评分」二字；数字和「分」之间空一格，用户 2026-12-17）；印尼语 Skor 88 */
+  return ' · <span class="sn-sk">'+esc(tr("{n} 分").replace("{n}",v))+'</span>';
 }
 async function mySkillRefresh(){
   if(ROLE!=="qc" || !WHO) return;
@@ -19748,7 +19748,7 @@ const I18N_ID={
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
   "能力评分": "Skor Kemampuan",
-  "{n}分": "Skor {n}",
+  "{n} 分": "Skor {n}",
   "搜索姓名 / 用户名 / 邮箱": "Cari nama / username / email",
   "没有符合条件的用户。": "Tidak ada pengguna yang cocok.",
   "未评分": "Belum dinilai",

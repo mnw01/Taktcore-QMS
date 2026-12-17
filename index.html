@@ -13386,7 +13386,7 @@ function mySkill(){
 }
 function sideMySkill(){
   const v=mySkill(); if(v==null) return "";
-  return ' · <span class="sn-sk">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
+  return ' · <span class="sn-sk">'+esc(tr("{n} 分").replace("{n}",v))+'</span>';
 }
 async function mySkillRefresh(){
   if(ROLE!=="qc" || !WHO) return;
@@ -14032,7 +14032,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e3b90cc7c8efee9b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="ba0966f9cf03fdb9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15370,7 +15370,7 @@ const I18N_ID={
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
   "能力评分": "Skor Kemampuan",
-  "{n}分": "Skor {n}",
+  "{n} 分": "Skor {n}",
   "搜索姓名 / 用户名 / 邮箱": "Cari nama / username / email",
   "没有符合条件的用户。": "Tidak ada pengguna yang cocok.",
   "未评分": "Belum dinilai",
