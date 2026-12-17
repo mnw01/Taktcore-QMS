@@ -579,15 +579,16 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
 #acctwrap .ac-lede{margin:0 0 14px;font-size:13px;color:var(--ink-2);line-height:1.55}
 #acctwrap .ac-tw{overflow-x:auto;margin:0 -22px;padding:0 22px}
 #acctwrap table{border-collapse:collapse;width:100%;min-width:880px;font-size:13px}
-#acctwrap td.sk{white-space:nowrap;width:180px}
-#acctwrap .ac-sk{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:3px 0;
-  cursor:pointer;font:inherit;color:inherit;text-align:left;border-radius:4px}
+#acctwrap td.sk{white-space:nowrap;width:180px;min-width:170px}
+#acctwrap .ac-sk{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;padding:3px 0;margin:0;
+  cursor:pointer;font:inherit;color:inherit;text-align:left;border-radius:4px;-webkit-appearance:none;appearance:none}
+#acctwrap .ac-skin{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
 #acctwrap .ac-sk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#acctwrap .ac-skbar{flex:1 1 auto;min-width:90px;height:8px;border-radius:4px;background:var(--rule-2);overflow:hidden}
+#acctwrap .ac-skbar{display:block;min-width:0;height:8px;border-radius:4px;background:var(--rule-2);overflow:hidden}
 #acctwrap .ac-skbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
 #acctwrap .ac-skbar i.lv-ok{background:var(--ok)}
 #acctwrap .ac-skbar i.lv-low{background:var(--no)}
-#acctwrap .ac-sk b{flex:0 0 44px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#acctwrap .ac-sk b{display:block;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 #acctwrap .ac-sk b.na{font-weight:400;font-size:12px;color:var(--ink-3)}
 #acctwrap .ac-sk:hover b.na{color:var(--accent)}
 #acctwrap td.sk small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:1px;font-variant-numeric:tabular-nums}
@@ -12276,10 +12277,10 @@ function acctSkillCell(u){
   if(u.role!=="qc") return '<span class="na-role">—</span>';
   const v=u.skill==null ? null : Number(u.skill);
   const lv=v==null ? "" : v>=80 ? "lv-ok" : v<60 ? "lv-low" : "";
-  return '<button type="button" class="ac-sk" data-acskill title="'+esc(tr("点击评分"))+'">'+
+  return '<button type="button" class="ac-sk" data-acskill title="'+esc(tr("点击评分"))+'"><span class="ac-skin">'+
       '<span class="ac-skbar"><i class="'+lv+'" style="width:'+(v==null?0:v)+'%"></i></span>'+
       (v==null ? '<b class="na">'+esc(tr("未评分"))+'</b>' : '<b>'+v+'</b>')+
-    '</button>'+
+    '</span></button>'+
     '<small>'+esc(tr("近 30 天检验 {n} 份").replace("{n}",ipn(u.jobs30||0)))+'</small>';
 }
 function acctRoleFilter(){
@@ -14032,7 +14033,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d9e5e513d0e8b87f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="faba90b53a147757", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
