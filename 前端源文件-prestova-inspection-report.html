@@ -4436,9 +4436,8 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
 #sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sidenav .sn-me .sn-who small{font-size:11.5px}
-#sidenav .sn-me .sn-sk{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
-#sidenav .sn-me .sn-sk.lv-ok{color:var(--ok)}
-#sidenav .sn-me .sn-sk.lv-low{color:var(--no)}
+/* 分数跟「检验员 QC」同字号同颜色、不加粗不上色（用户 2026-12-17「字体颜色大小要和检验员QC一样」） */
+#sidenav .sn-me .sn-sk{font-variant-numeric:tabular-nums}
 /* 矮屏（笔记本 + 浏览器工具栏）：菜单行和小标题收紧一点，整条侧边栏一屏放下不用滚 */
 @media (max-height:760px){
   #sidenav .sn-item{height:30px}
@@ -16905,7 +16904,7 @@ function mySkill(){
 function sideMySkill(){
   const v=mySkill(); if(v==null) return "";
   /* 中文「88分」（数字 + 单位，不加「评分」二字，用户 2026-12-17）；印尼语 Skor 88 */
-  return ' · <span class="sn-sk'+(v>=80?" lv-ok":v<60?" lv-low":"")+'">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
+  return ' · <span class="sn-sk">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
 }
 async function mySkillRefresh(){
   if(ROLE!=="qc" || !WHO) return;

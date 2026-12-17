@@ -3087,9 +3087,7 @@ table.frec-table tbody tr.draft .lockdot,
 #sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
 #sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sidenav .sn-me .sn-who small{font-size:11.5px}
-#sidenav .sn-me .sn-sk{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
-#sidenav .sn-me .sn-sk.lv-ok{color:var(--ok)}
-#sidenav .sn-me .sn-sk.lv-low{color:var(--no)}
+#sidenav .sn-me .sn-sk{font-variant-numeric:tabular-nums}
 @media (max-height:760px){
   #sidenav .sn-item{height:30px}
   #sidenav .sn-sec{padding:8px 12px 3px}
@@ -13388,7 +13386,7 @@ function mySkill(){
 }
 function sideMySkill(){
   const v=mySkill(); if(v==null) return "";
-  return ' · <span class="sn-sk'+(v>=80?" lv-ok":v<60?" lv-low":"")+'">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
+  return ' · <span class="sn-sk">'+esc(tr("{n}分").replace("{n}",v))+'</span>';
 }
 async function mySkillRefresh(){
   if(ROLE!=="qc" || !WHO) return;
@@ -14034,7 +14032,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="37fcb8e80bc87540", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e3b90cc7c8efee9b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
