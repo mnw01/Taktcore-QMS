@@ -6573,11 +6573,10 @@ async function iqcPrintRun(){
   iqcBuildSheet();
   const left=miss();
   if(left) toast(tr("部分照片未能下载，报告中暂不包含"), 7000);
-  await Promise.all([...$("#isheet").querySelectorAll("img")].map(im=>im.decode ? im.decode().catch(()=>{}) : null));
   IQ_TITLE_BEFORE_PRINT=document.title;
   const f=IR.fields||{};
   document.title=["来料检验报告",IR.iqc.no,f.code,f.name].filter(Boolean).join(" ");
-  window.print();
+  await printWhenImgsReady($("#isheet"));
 }
 window.addEventListener("afterprint",()=>{ if(IQ_TITLE_BEFORE_PRINT){ document.title=IQ_TITLE_BEFORE_PRINT; IQ_TITLE_BEFORE_PRINT=""; } });
 window.addEventListener("beforeprint",()=>{ if(IR && !$("#iqc").hidden && !$("#iqcv").hidden) iqcBuildSheet(); });
@@ -13960,7 +13959,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="16f1b4502d0fd425", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="73cdf3cdf56f82d6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
