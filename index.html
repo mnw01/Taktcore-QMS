@@ -571,7 +571,20 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
 #acctwrap .ac-lnk.danger:hover{border-color:var(--fail);color:var(--fail)}
 #acctwrap .ac-lede{margin:0 0 14px;font-size:13px;color:var(--ink-2);line-height:1.55}
 #acctwrap .ac-tw{overflow-x:auto;margin:0 -22px;padding:0 22px}
-#acctwrap table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+#acctwrap table{border-collapse:collapse;width:100%;min-width:880px;font-size:13px}
+#acctwrap td.sk{white-space:nowrap;width:180px}
+#acctwrap .ac-sk{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:3px 0;
+  cursor:pointer;font:inherit;color:inherit;text-align:left;border-radius:4px}
+#acctwrap .ac-sk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#acctwrap .ac-skbar{flex:1 1 auto;min-width:90px;height:8px;border-radius:4px;background:var(--rule-2);overflow:hidden}
+#acctwrap .ac-skbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+#acctwrap .ac-skbar i.lv-ok{background:var(--ok)}
+#acctwrap .ac-skbar i.lv-low{background:var(--no)}
+#acctwrap .ac-sk b{flex:0 0 44px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#acctwrap .ac-sk b.na{font-weight:400;font-size:12px;color:var(--ink-3)}
+#acctwrap .ac-sk:hover b.na{color:var(--accent)}
+#acctwrap td.sk small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:1px;font-variant-numeric:tabular-nums}
+#acctwrap td.sk .na-role{color:var(--ink-3)}
 #acctwrap th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;
   padding:8px 10px;white-space:nowrap;
   position:sticky;top:0;z-index:1;background:var(--paper);box-shadow:inset 0 -1px 0 var(--hairline)}
@@ -12215,6 +12228,7 @@ function acctPaintUsers(){
         '<small>'+esc(u.username)+(u.email?' · '+esc(u.email):'')+'</small></td>'+
       '<td><select data-acrole aria-label="'+esc(tr("角色"))+'"'+(locked?' disabled title="'+esc(lockTip)+'"':'')+'>'+opts+'</select>'+
         '<span class="ac-saved" hidden>'+esc(tr("已保存"))+'</span></td>'+
+      '<td class="sk">'+acctSkillCell(u)+'</td>'+
       '<td class="tm">'+acctFmt(u.last_seen)+'</td>'+
       '<td class="tm">'+acctFmt(u.created_at)+'</td>'+
       '<td class="ops">'+(locked ? '' :
@@ -12224,12 +12238,12 @@ function acctPaintUsers(){
   };
   const rows=live.map((u,i)=>rowOf(u,i,false)).join("")+
     (offs.length
-      ? '<tr class="ac-offhd"><td colspan="6"><button type="button" class="ac-offtog" data-acofftog aria-expanded="'+ACCT_SHOW_OFF+'">'+
+      ? '<tr class="ac-offhd"><td colspan="7"><button type="button" class="ac-offtog" data-acofftog aria-expanded="'+ACCT_SHOW_OFF+'">'+
           '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
           esc(tr("已停用（{n}）").replace("{n}",offs.length))+'</button></td></tr>'+
         offs.map((u,i)=>rowOf(u,live.length+i,!ACCT_SHOW_OFF)).join("")
       : '')+
-    (pick.length ? '' : '<tr class="ac-none"><td colspan="6">'+esc(tr("没有该角色的用户。"))+'</td></tr>');
+    (pick.length ? '' : '<tr class="ac-none"><td colspan="7">'+esc(tr("没有该角色的用户。"))+'</td></tr>');
   const temp=ACCT_TEMP ? '<div class="ac-temp">'+esc(tr("临时密码"))+' · '+esc(ACCT_TEMP.name)+'：<code>'+esc(ACCT_TEMP.temp)+'</code><br>'+
     esc(tr("请将临时密码告知本人。使用临时密码登录后须设置新密码。该密码仅显示一次。"))+'</div>' : '';
   const body=$("#acbody"), old=body.querySelector(".ac-tw");
@@ -12237,11 +12251,21 @@ function acctPaintUsers(){
   body.classList.toggle("ac-ulist", ACCT_USERS.length>0);
   body.innerHTML=temp+
     (ACCT_USERS.length
-      ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th class="rl">'+esc(tr("角色"))+acctRoleFilter()+'</th><th>'+
+      ? '<div class="ac-tw"><table><thead><tr><th class="sq">'+esc(tr("序号"))+'</th><th>'+esc(tr("姓名 / 用户名 · 邮箱"))+'</th><th class="rl">'+esc(tr("角色"))+acctRoleFilter()+'</th><th>'+esc(tr("能力评分"))+'</th><th>'+
           esc(tr("最近使用"))+'</th><th>'+esc(tr("注册时间"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       : '<p class="ac-lede">'+esc(tr("暂无注册用户。"))+'</p>');
   const tw=body.querySelector(".ac-tw");
   if(tw && keep){ tw.scrollTop=keep[0]; tw.scrollLeft=keep[1]; } 
+}
+function acctSkillCell(u){
+  if(u.role!=="qc") return '<span class="na-role">—</span>';
+  const v=u.skill==null ? null : Number(u.skill);
+  const lv=v==null ? "" : v>=80 ? "lv-ok" : v<60 ? "lv-low" : "";
+  return '<button type="button" class="ac-sk" data-acskill title="'+esc(tr("点击评分"))+'">'+
+      '<span class="ac-skbar"><i class="'+lv+'" style="width:'+(v==null?0:v)+'%"></i></span>'+
+      (v==null ? '<b class="na">'+esc(tr("未评分"))+'</b>' : '<b>'+v+'</b>')+
+    '</button>'+
+    '<small>'+esc(tr("近 30 天检验 {n} 份").replace("{n}",ipn(u.jobs30||0)))+'</small>';
 }
 function acctRoleFilter(){
   return '<select data-acrolef aria-label="'+esc(tr("按角色筛选"))+'">'+
@@ -12263,6 +12287,21 @@ $("#acbody").addEventListener("change",async e=>{
 });
 $("#acbody").addEventListener("click",async e=>{
   if(e.target.closest("[data-acofftog]")){ ACCT_SHOW_OFF=!ACCT_SHOW_OFF; acctPaintUsers(); return; }
+  const sk=e.target.closest("[data-acskill]");
+  if(sk){
+    const u=ACCT_USERS.find(x=>x.id===sk.closest("tr").dataset.uid); if(!u) return;
+    const val=await uiDialog({kind:"prompt", msg:tr("为「{n}」评分（0–100 的整数）。留空表示清除评分。").replace("{n}",u.name||u.username),
+      value:u.skill==null?"":String(u.skill), placeholder:"0–100", ok:tr("保存")});
+    if(val==null) return;
+    const t=String(val).trim(), n=t==="" ? null : Number(t);
+    if(n!==null && !(Number.isInteger(n) && n>=0 && n<=100)){ uiAlert(tr("评分须为 0–100 的整数。")); return; }
+    if(n===(u.skill==null?null:Number(u.skill))) return;
+    sk.disabled=true;
+    let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{skill:n}); }catch(x){}
+    if(!res || !res.r.ok){ sk.disabled=false; uiAlert(acctErr(res)); return; }
+    u.skill=n; acctPaintUsers();
+    return;
+  }
   const rb=e.target.closest("[data-acreset]"), ob=e.target.closest("[data-acoff]");
   if(!rb && !ob) return;
   const u=ACCT_USERS.find(x=>x.id===e.target.closest("tr").dataset.uid); if(!u) return;
@@ -13959,7 +13998,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="73cdf3cdf56f82d6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="af704a735d111601", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15296,6 +15335,12 @@ const I18N_ID={
   "姓名 / 用户名": "Nama / Username",
   "姓名 / 用户名 · 邮箱": "Nama / Username · Email",
   "最近使用": "Terakhir dipakai",
+  "能力评分": "Skor Kemampuan",
+  "未评分": "Belum dinilai",
+  "点击评分": "Klik untuk menilai",
+  "近 30 天检验 {n} 份": "{n} pemeriksaan dalam 30 hari",
+  "为「{n}」评分（0–100 的整数）。留空表示清除评分。": "Beri skor untuk \u201c{n}\u201d (bilangan bulat 0–100). Kosongkan untuk menghapus skor.",
+  "评分须为 0–100 的整数。": "Skor harus berupa bilangan bulat 0–100.",
   "注册时间": "Tanggal daftar",
   "暂无注册用户。": "Belum ada yang mendaftar.",
   "按角色筛选": "Saring menurut peran",

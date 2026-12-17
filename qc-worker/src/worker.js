@@ -1577,14 +1577,25 @@ const actorIsOwner = (env, auth) => !!(auth && auth.user) && isOwnerName(env, au
 
 /* GET /api/users —— 用户列表（不含密码），新注册的排前面。
    顺带告诉前端谁是主管理员、当前操作的人是不是主管理员（只决定按钮摆不摆，规则在服务端） */
+/* 能力评分（skill，管理员手动打 0–100，NULL = 没评过）只在这里和 apiUpdateUser 读写，
+   不进 USER_COLS —— 登录、鉴权那条路径不依赖这一列。
+   近 30 天检验份数（jobs30）现算：按 created_by = 用户名数六个检验板块里没删的记录，只做参考。 */
+const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633"];
+const JOBS_WINDOW_MS = 30 * 24 * 3600 * 1000;
 async function apiListUsers(env, auth) {
   const rows = (await env.DB.prepare(
-    `SELECT ${USER_COLS} FROM users ORDER BY created_at DESC`
+    `SELECT ${USER_COLS},skill FROM users ORDER BY created_at DESC`
   ).all()).results || [];
+  const jobs = new Map(((await env.DB.prepare(
+    `SELECT created_by AS who, COUNT(*) AS n FROM reports
+      WHERE deleted=0 AND created_at>=? AND type IN (${SKILL_TYPES.map(() => "?").join(",")})
+      GROUP BY created_by`
+  ).bind(Date.now() - JOBS_WINDOW_MS, ...SKILL_TYPES).all()).results || []).map((r) => [r.who, r.n]));
   /* google_sub 不往外给，只给「是不是 Google 账号」 */
   return json({
     users: rows.map(({ ver, google_sub, ...r }) =>
-      ({ ...r, google: !!google_sub, disabled: !!r.disabled, must_change: !!r.must_change, owner: isOwnerName(env, r.username) })),
+      ({ ...r, google: !!google_sub, disabled: !!r.disabled, must_change: !!r.must_change, owner: isOwnerName(env, r.username),
+         jobs30: jobs.get(r.username) || 0 })),
     ownerSet: !!ownerKey(env), meOwner: actorIsOwner(env, auth),
   });
 }
@@ -1605,6 +1616,13 @@ async function apiUpdateUser(request, env, id, auth) {
     name = String(body.name).trim();
     if (!name || name.length > NAME_MAX) return json({ error: "bad_name" }, 400);
   }
+  /* skill：0–100 的整数；传 null 表示清掉（回到「未评分」）。不传就不动 */
+  const hasSkill = Object.prototype.hasOwnProperty.call(body, "skill");
+  let skill = null;
+  if (hasSkill && body.skill !== null) {
+    skill = Number(body.skill);
+    if (!Number.isInteger(skill) || skill < 0 || skill > 100) return json({ error: "bad_skill" }, 400);
+  }
   if (self && ((role != null && role !== "admin") || disabled === 1)) return json({ error: "self" }, 400);
   if (ownerKey(env) && !actorIsOwner(env, auth)) {
     /* ① 主管理员只有自己能动（改姓名也不行） */
@@ -1616,6 +1634,7 @@ async function apiUpdateUser(request, env, id, auth) {
   await env.DB.prepare(
     "UPDATE users SET role=COALESCE(?,role), disabled=COALESCE(?,disabled), name=COALESCE(?,name) WHERE id=?"
   ).bind(role, disabled, name, id).run();
+  if (hasSkill) await env.DB.prepare("UPDATE users SET skill=? WHERE id=?").bind(skill, id).run();
   forgetUser(id);
   return json({ status: "ok" });
 }

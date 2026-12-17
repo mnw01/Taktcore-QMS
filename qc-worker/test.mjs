@@ -1227,6 +1227,24 @@ console.log("\n— 个人账号：注册 / 登录 / 权限 / 谁建谁改 —");
     body: JSON.stringify({ type: "fqc", updatedAt: 4000, payload: {} }) });
   ok("默认会话（管理员账号）写的记录 created_by=它的用户名", row("acc-2").created_by === "acct-base");
 
+  /* 能力评分（2026-12-17）：管理员手动打 0–100；列表附近 30 天检验份数（按 created_by 数，删掉的不算） */
+  const uOf = async (name) => (await (await call("/api/users", { headers: { cookie: bossCk } })).json()).users.find((u) => u.username === name);
+  let ua = await uOf("Agus"), ub = await uOf("budi");
+  ok("能力评分：没评过 = null", ua.skill === null && ub.skill === null);
+  ok("  近 30 天检验份数：agus 建了 1 份 fqc；budi 那份删了不算", ua.jobs30 === 1 && ub.jobs30 === 0);
+  r = await post("/api/users/" + agus.id, { skill: 85 }, bossCk);
+  ok("  管理员打 85 分 → 200", r.status === 200 && (await uOf("Agus")).skill === 85);
+  r = await post("/api/users/" + agus.id, { skill: 101 }, bossCk);
+  ok("  超过 100 → 400 bad_skill", r.status === 400 && (await r.json()).error === "bad_skill");
+  r = await post("/api/users/" + agus.id, { skill: 7.5 }, bossCk);
+  ok("  小数 → 400", r.status === 400);
+  r = await post("/api/users/" + agus.id, { role: "qc" }, bossCk);
+  ok("  只改角色不传 skill，分数不动", r.status === 200 && (await uOf("Agus")).skill === 85);
+  r = await post("/api/users/" + budi.id, { skill: 90 }, agusCk);
+  ok("  检验员改不了别人的分 → 403", r.status === 403);
+  r = await post("/api/users/" + agus.id, { skill: null }, bossCk);
+  ok("  传 null 清掉评分", r.status === 200 && (await uOf("Agus")).skill === null);
+
   /* 重置密码 → 必须先改 */
   r = await post("/api/users/" + budi.id + "/reset", {}, bossCk);
   const temp = (await r.json()).temp;
