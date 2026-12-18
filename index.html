@@ -2895,7 +2895,7 @@ table.frec-table tbody tr.draft .lockdot,
   }
 }
 @media screen{
-  #frec .frec-card,#ftrec .frec-card,#ftret .frec-card,
+  #frec .frec-card,#ftrec .frec-card,#ftret .frec-card,#rlrec .frec-card,
   #irec .irec-card,#iprec .iprec-card,#orec .orec-card{max-width:1380px}
   #strec .frec-card,#struct .stjobs{max-width:1380px}
   #home{max-width:1080px}
@@ -3396,9 +3396,6 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-title h1 > .ic{display:inline-flex;vertical-align:-.15em;margin-right:.4em;color:var(--ink-2)}
 #home .hd-title h1 > .ic svg{width:1em;height:1em;stroke-width:1.6}
 #home .hd-title h1{font-family:var(--sans);font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.25}
-#home .hd-scope{align-self:center;font-size:12px;font-weight:500;color:var(--ink-3);background:var(--sunk);
-  border-radius:999px;padding:3px 10px;line-height:1.4}
-#home .hd-scope[hidden]{display:none}
 #home .hd-lede{margin:0;font-size:14px;color:var(--ink-3)}
 #home .hd-back{align-self:center;font:inherit;font-size:12.5px;font-weight:500;color:var(--accent);cursor:pointer;
   background:transparent;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:999px;padding:2px 10px}
@@ -3570,7 +3567,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <span class="hd-wxpop" id="hdwxpop" role="tooltip"></span>
     </span>
   </div>
-  <div class="hd-title"><h1><span class="ic" id="hdtic" aria-hidden="true"></span>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button><span class="hd-scope" id="hdscope" hidden></span></div>
+  <div class="hd-title"><h1><span class="ic" id="hdtic" aria-hidden="true"></span>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button></div>
   <div class="hgrid" id="modcards" hidden></div>
   <div class="hd-kpis" id="hdkpis"></div>
   <section class="recent">
@@ -6149,7 +6146,7 @@ async function lockAsk(rec, missing, cur){
 function lockGate(rootSel, isLocked){
   const root=$(rootSel); if(!root) return;
   const shut = () => isViewer() || isLocked();
-  ["input","change","click","drop","paste"].forEach(t=>root.addEventListener(t,e=>{
+  ["input","change","click","drop","paste","pmpick"].forEach(t=>root.addEventListener(t,e=>{
     if(!shut()) return;
     if(e.target.closest && e.target.closest("img,[data-lockok]")) return;
     e.stopImmediatePropagation(); e.preventDefault();
@@ -7120,6 +7117,7 @@ function iqPaintSlot(slot){
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   iqSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=IQ_URLS[k]; box.classList.add("has");
+  $("#iq-photo-add").hidden = iqPhotoKeys().some(x=>!iqSlotFilled(x));
 }
 function iqHydrate(){
   if(!SYNC.enabled || !IR || !IR.id || isGhost(IR)) return;
@@ -7532,7 +7530,7 @@ function qMixDraw(host, items, unit){
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
 const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
 addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>{ if(h._q && h.offsetWidth) qTrendDraw(h,h._q.ms,h._q.mode,h._q.unit,true); }); });
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
+const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
                  "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap"];
 const REC_GAP=4; 
 function recFit(){
@@ -10694,6 +10692,7 @@ function ftPaintRptBox(k){
   }
   const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
   box.classList.add("has");
+  $("#ft-rpt-add").hidden = ftRptKeys().some(x=>!ftSlotFilled(x)); 
   if(ftIsPdf(blob)){
     $("img",box).src=""; box.classList.add("pdf");
     lab.innerHTML=UI_ICO.doc+'<span>PDF · '+esc(tr("点击查看"))+'</span>';
@@ -10736,6 +10735,7 @@ function ftPaintSlot(slot){
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   ftSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=FT_URLS[k]; box.classList.add("has");
+  $("#ft-photo-add").hidden = ftPhotoKeys().some(x=>!ftSlotFilled(x)); 
 }
 
 function ftPaintLock(){
@@ -10997,7 +10997,7 @@ $("#ftlockbtn").addEventListener("click",async()=>{
 });
 
 const FT_FIELDS=[
-  ["ft-retain","retainId"],["ft-prodtype","productType"],["ft-sku","sku"],
+  ["ft-prodtype","productType"],["ft-sku","sku"],
   ["ft-videono","videoNo"],["ft-inspector","inspector"],["ft-craft","craft"],
   ["ft-phrr","phrr"],["ft-thr","thr"],["ft-result","result"],["ft-remark","remark"]
 ];
@@ -11006,6 +11006,14 @@ FT_FIELDS.forEach(([id,k])=>{
   $("#"+id).addEventListener(ev,e=>{ FT.fields[k]=e.target.value; if(k==="phrr"||k==="thr") ftPaintVerdict();
     if(k==="sku"||k==="productType"||k==="craft") ftPaintRpt(); ftSave(); });
 });
+const ftRetainOk = v => !!(v && rtFind(v) && !rtFireUses(v, FT && FT.id).length);
+$("#ft-retain").addEventListener("input",e=>{
+  if(!FT) return;
+  const v=e.target.value.trim(), id=ftRetainOk(v) ? v : "";
+  if((FT.fields.retainId||"")===id) return;
+  FT.fields.retainId=id; ftSave();
+});
+$("#ft-retain").addEventListener("change",e=>{ if(FT) e.target.value=FT.fields.retainId||""; });
 $("#ft-testdate").addEventListener("change",e=>{ FT.fields.testDate=fromDateInput(e.target.value); ftPaintRpt(); ftSave(); });
 $("#ft-proddate").addEventListener("change",e=>{ FT.fields.prodDate=fromDateInput(e.target.value); ftSave(); });
 $("#ft-sku").addEventListener("pmpick",e=>{
@@ -11059,9 +11067,11 @@ $("#ft-rpt-add").addEventListener("drop",async e=>{
   }catch(err){ toast(ftFileErr(err), 7000); }
 });
 $("#ftpick").addEventListener("change",async e=>{
-  const f=e.target.files[0]; if(!f||!ftPendingSlot) return;
+  const f=e.target.files[0]; if(!f||!ftPendingSlot||!FT||FT.locked||isViewer()) return;
+  const id=FT.id;
   try{
     const blob=await ftPrepFile(f); 
+    if(!FT || FT.id!==id || FT.locked){ ftPendingSlot=null; return; }
     const sk="ft_"+ftPendingSlot;
     FT.photos[sk]=blob; FT.photoOps[sk]="put";
     ftSetURL(ftPendingSlot, URL.createObjectURL(blob));
@@ -11264,12 +11274,12 @@ async function rtSave(items){
 
 let RT_TOK=0;
 let RT_BURN_OPEN=false;
-async function rtRender(){
+async function rtRender(wantYm){
   const tok=++RT_TOK;
   await rtLoad(); await rtRefreshUse();
   if(tok!==RT_TOK) return; 
   $("#ftret-import").hidden=!isAdmin();
-  const ymSel=$("#ftret-ym"), curYm=ymSel.value;
+  const ymSel=$("#ftret-ym"), curYm=typeof wantYm==="string" ? wantYm : ymSel.value;
   const yms=[...new Set(RT.map(it=>it.ym))].sort().reverse();
   ymSel.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+yms.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("");
   if(yms.indexOf(curYm)>=0) ymSel.value=curYm;
@@ -11356,6 +11366,11 @@ $("#ftretpick").addEventListener("change",async e=>{
     const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
     if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
     await rtLoad(); await rtRefreshUse();
+    let srv;
+    try{ srv=await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json(); }
+    catch(e){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    const have=new Set(RT.map(it=>it.id));
+    (((((srv.reports||[])[0]||{}).payload||{}).retain||{}).items||[]).forEach(it=>{ if(it && it.id && !have.has(it.id)){ RT.push(it); have.add(it.id); } });
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
     if(!m.added){ toast(tr("表里的留样都已在清单中，没有新增")); return; }
     const msg=tr("留样月份")+"："+r.ym+"；SKU "+r.groups.length+"；"+tr("件数")+" "+pcs+"；"+tr("新增")+" "+m.added+"。"+
@@ -11363,8 +11378,7 @@ $("#ftretpick").addEventListener("change",async e=>{
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
     await rtSave(m.items);
     toast(tr("留样清单已导入")+"："+r.ym+" · "+tr("新增")+" "+m.added+" "+tr("件"));
-    $("#ftret-ym").value=r.ym;
-    rtRender();
+    rtRender(r.ym);
   }catch(err){ toast(tr("读取失败：")+(err && err.message || err)); }
 });
 $("#ft-retain").addEventListener("pmpick",e=>{
@@ -11829,9 +11843,11 @@ function rlLbOpen(sk){
 }
 let rlPendingGroup=null;
 async function rlTakeFile(g, f){
-  if(!RL || RL.locked || !f || !f.type.startsWith("image/")) return;
+  if(!RL || RL.locked || isViewer() || !f || !f.type.startsWith("image/")) return;
+  const id=RL.id;
   try{
     const blob=await shrink(f);
+    if(!RL || RL.id!==id || RL.locked) return;
     if(blob.size>MAX_UPLOAD) throw new Error("too_big:"+blob.size);
     const sk="rl_"+g+"-"+Date.now().toString(36);
     RL.photos[sk]=blob; RL.photoOps[sk]="put";
@@ -11843,7 +11859,7 @@ $("#rlcards").addEventListener("click",e=>{
   const sk=box.dataset.rlslot;
   if(e.target.closest(".rlpdel")){
     e.stopPropagation();
-    if(RL.locked || !sk) return;
+    if(RL.locked || isViewer() || !sk) return;
     delete RL.photos[sk]; RL.photoOps[sk]="del"; delete RL.serverPhotos[sk];
     rlSetURL(sk,null); rlPaintPhotos(); rlSave();
     return;
@@ -11854,17 +11870,18 @@ $("#rlcards").addEventListener("click",e=>{
   $("#rlpick").value=""; $("#rlpick").click();
 });
 $("#rlpick").addEventListener("change",async e=>{
-  const fs=[...(e.target.files||[])], g=rlPendingGroup; rlPendingGroup=null;
-  for(const f of fs) await rlTakeFile(g,f);
+  const fs=[...(e.target.files||[])], g=rlPendingGroup, id=RL&&RL.id; rlPendingGroup=null;
+  for(const f of fs){ if(!RL || RL.id!==id) break; await rlTakeFile(g,f); }
 });
 $("#rlpick").multiple=true;
-$("#rlcards").addEventListener("dragover",e=>{ const b=e.target.closest(".rlpbox"); if(!b||!RL||RL.locked) return; e.preventDefault(); b.classList.add("dragover"); });
+$("#rlcards").addEventListener("dragover",e=>{ const b=e.target.closest(".rlpbox"); if(!b||!RL||RL.locked||isViewer()) return; e.preventDefault(); b.classList.add("dragover"); });
 $("#rlcards").addEventListener("dragleave",e=>{ const b=e.target.closest(".rlpbox"); if(b) b.classList.remove("dragover"); });
 $("#rlcards").addEventListener("drop",async e=>{
   const b=e.target.closest(".rlpbox"); if(!b) return;
   e.preventDefault(); b.classList.remove("dragover");
-  if(!RL||RL.locked||DRAG_INSIDE) return;
-  for(const f of [...e.dataTransfer.files]) await rlTakeFile(b.dataset.rlg,f);
+  if(!RL||RL.locked||isViewer()||DRAG_INSIDE) return;
+  const id=RL.id;
+  for(const f of [...e.dataTransfer.files]){ if(!RL || RL.id!==id) break; await rlTakeFile(b.dataset.rlg,f); }
 });
 
 let RL_TOK=0; 
@@ -12121,8 +12138,20 @@ function crSheetBody(rec,E,W,pimg){
   return h;
 }
 let RL_TITLE_BEFORE_PRINT="";
-function rlPrint(){
-  if(!RL) return;
+let RL_PRINTING=false;
+async function rlPrint(){
+  if(!RL || RL_PRINTING) return;
+  const id=RL.id;
+  const miss=()=>Object.keys(RL.serverPhotos||{}).filter(sk=>sk.startsWith("rl_") && !RL.photos[sk] && RL.photoOps[sk]!=="del").length;
+  RL_PRINTING=true;
+  try{
+    if(miss() && SYNC.enabled && !isGhost(RL)){
+      toast(tr("正在下载照片…"));
+      await Promise.race([hydratePhotos(RL.id).catch(()=>{}), new Promise(r=>setTimeout(r,20000))]);
+      if(!RL || RL.id!==id || $("#roll").hidden || $("#rlentryv").hidden) return;
+    }
+  }finally{ RL_PRINTING=false; }
+  if(miss()) toast(tr("部分照片未能下载，报告中暂不包含"), 7000);
   rlBuildSheet();
   RL_TITLE_BEFORE_PRINT=document.title;
   document.title=ROLL_SPEC[RL.type].zh+"记录-"+(RL.fields.sku||"")+(RL.fields.sampleNo?"-"+RL.fields.sampleNo:"");
@@ -14347,6 +14376,7 @@ async function askOpenRec(id){
   if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
   const t=m.type||"fqc";
   if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
+  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
   if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
   history.replaceState(null,"","#/"+t);
@@ -15333,7 +15363,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="b18787855a3c3887", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="92306527ac891218", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -16495,6 +16525,7 @@ function lphPaintSlot(slot){
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   lphSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=LPH_URLS[k]; box.classList.add("has");
+  $("#lb-photo-add").hidden = lphPhotoKeys().some(x=>!lphSlotFilled(x)); 
 }
 function lphHydrate(){
   if(!SYNC.enabled || !LR || !LR.id || isGhost(LR)) return;
@@ -16734,6 +16765,7 @@ const I18N_ID={
   "美标滚压测试": "Uji Gulung Standar AS",
   "欧标滚压测试": "Uji Gulung Standar EU",
   "荣升家居 · 美标滚压测试": "Prestova · Uji Gulung Standar AS",
+  "荣升家居 · 压缩恢复测试": "Prestova · Uji Pemulihan Kompresi",
   "荣升家居 · 欧标滚压测试": "Prestova · Uji Gulung Standar EU",
   "100 + 29,900 = 30,000 次": "100 + 29.900 = 30.000 kali",
   "100 次后（基准 h₀）": "Setelah 100 kali (acuan h₀)",
@@ -16810,6 +16842,8 @@ const I18N_ID={
   "样品编号": "No. Sampel",
   "检查项目": "Item pemeriksaan",
   "次/min": "kali/menit",
+  "15 次/min": "15 kali/menit",
+  "导入留样清单需要联网，请联网后再试": "Impor daftar sampel memerlukan koneksi internet, silakan coba lagi setelah terhubung",
   "次/min，实测": "kali/menit, aktual",
   "每个阶段可放多张，点空格子添加": "Tiap tahap bisa beberapa foto, klik kotak kosong untuk menambah",
   "测点 1": "Titik 1",

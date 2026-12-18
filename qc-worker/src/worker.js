@@ -1586,7 +1586,7 @@ const actorIsOwner = (env, auth) => !!(auth && auth.user) && isOwnerName(env, au
    顺带告诉前端谁是主管理员、当前操作的人是不是主管理员（只决定按钮摆不摆，规则在服务端） */
 /* 能力评分（skill，管理员手动打 0–100，NULL = 没评过）只在这里和 apiUpdateUser 读写，
    不进 USER_COLS —— 登录、鉴权那条路径不依赖这一列。
-   近 30 天检验份数（jobs30）现算：按 created_by = 用户名数六个检验板块里没删的记录，只做参考。 */
+   近 30 天检验份数（jobs30）现算：按 created_by = 用户名数六个检验板块和三个测试板块（SKILL_TYPES）里没删的记录，只做参考。 */
 /* 新注册（用户名密码 / Google）的账号默认能力评分 100（用户 2026-12-17「新注册的进去默认是100分」） */
 const NEW_SKILL = 100;
 const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633", "rollus", "rolleu", "comprec"];

@@ -4105,7 +4105,7 @@ table.frec-table tbody tr.draft .lockdot,
    .frec-card 这个类成品记录表、成品数据分析、防火记录表三处共用，所以按
    外层屏的 id 区分，只放宽记录表那两处。 */
 @media screen{
-  #frec .frec-card,#ftrec .frec-card,#ftret .frec-card,
+  #frec .frec-card,#ftrec .frec-card,#ftret .frec-card,#rlrec .frec-card,
   #irec .irec-card,#iprec .iprec-card,#orec .orec-card{max-width:1380px}
   /* 结构示意图的记录表 / 生成任务两张表原来漏在这条外面，停在 .frec-card 默认的 1180：
      1440 的屏上收起侧边栏，别的板块撑到 1328，它不动、两边空着（用户 2026-11-14）。
@@ -4843,9 +4843,6 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-title h1 > .ic{display:inline-flex;vertical-align:-.15em;margin-right:.4em;color:var(--ink-2)}
 #home .hd-title h1 > .ic svg{width:1em;height:1em;stroke-width:1.6}
 #home .hd-title h1{font-family:var(--sans);font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.25}
-#home .hd-scope{align-self:center;font-size:12px;font-weight:500;color:var(--ink-3);background:var(--sunk);
-  border-radius:999px;padding:3px 10px;line-height:1.4}
-#home .hd-scope[hidden]{display:none}
 /* 说明跟在标题后面同一行（用户 2026-10-07：不用另起一行），放不下才折行 */
 #home .hd-lede{margin:0;font-size:14px;color:var(--ink-3)}
 /* 看的不是本月时，标题后面的「回到本月」 */
@@ -5065,7 +5062,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <span class="hd-wxpop" id="hdwxpop" role="tooltip"></span>
     </span>
   </div>
-  <div class="hd-title"><h1><span class="ic" id="hdtic" aria-hidden="true"></span>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button><span class="hd-scope" id="hdscope" hidden></span></div>
+  <div class="hd-title"><h1><span class="ic" id="hdtic" aria-hidden="true"></span>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button></div>
   <!-- 进入卡片撤掉了（进板块走侧边栏 / 手机抽屉），renderCards 还往这里写，留着不显示 -->
   <div class="hgrid" id="modcards" hidden></div>
   <!-- 数据看板：本月概况 / 各板块本月 / 近 6 个月走势（renderDash） -->
@@ -8149,7 +8146,9 @@ async function lockAsk(rec, missing, cur){
 function lockGate(rootSel, isLocked){
   const root=$(rootSel); if(!root) return;
   const shut = () => isViewer() || isLocked();
-  ["input","change","click","drop","paste"].forEach(t=>root.addEventListener(t,e=>{
+  /* pmpick：基础资料 / 留样下拉选中一项时发的事件 —— 浮层挂在 body 上、不归 pointer-events 管，
+     Tab 进输入框就能弹出来选，选中会直接改记录（2026-12-18 审查发现），一并拦住 */
+  ["input","change","click","drop","paste","pmpick"].forEach(t=>root.addEventListener(t,e=>{
     if(!shut()) return;
     if(e.target.closest && e.target.closest("img,[data-lockok]")) return;
     e.stopImmediatePropagation(); e.preventDefault();
@@ -9370,6 +9369,8 @@ function iqPaintSlot(slot){
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   iqSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=IQ_URLS[k]; box.classList.add("has");
+  /* 补下载填满了最后一个空格：末尾那格要露出来（原来只在整格重建时算，2026-12-18 审查） */
+  $("#iq-photo-add").hidden = iqPhotoKeys().some(x=>!iqSlotFilled(x));
 }
 function iqHydrate(){
   if(!SYNC.enabled || !IR || !IR.id || isGhost(IR)) return;
@@ -9869,7 +9870,7 @@ addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>
    顶满时卡片底都离屏幕底约 5px（实验室原来就是这样）；记录表、物料 / 产品资料、标准表都算（用户：「标准表物料成品资料也要」）。最少 300px，跟 CSS 的 min-height 一样。
    手机上照旧用 CSS（底部还有提交条，整页本来就要滚）。卡片尺寸变了（切页面、行数变、筛选栏折行）
    和窗口缩放时重算；算出来一样就不写，免得 ResizeObserver 来回触发。 */
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
+const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
                  "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap"];
 const REC_GAP=4;   /* 上面取整会多出约 1px，实际留空 5px，跟实验室原来一样 */
 function recFit(){
@@ -13641,6 +13642,7 @@ function ftPaintRptBox(k){
   }
   const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
   box.classList.add("has");
+  $("#ft-rpt-add").hidden = ftRptKeys().some(x=>!ftSlotFilled(x));   /* 同来料 iqPaintSlot */
   if(ftIsPdf(blob)){
     /* PDF 没法塞进 <img>，画成一张文件卡片：图标 + 「PDF · 点击查看」。
        .pdf 这个 class 让 CSS 把 img 收起来、把 label 重新显示出来
@@ -13709,6 +13711,7 @@ function ftPaintSlot(slot){
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   ftSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=FT_URLS[k]; box.classList.add("has");
+  $("#ft-photo-add").hidden = ftPhotoKeys().some(x=>!ftSlotFilled(x));   /* 同来料 iqPaintSlot */
 }
 
 /* 走共用的 paintLockUI，不自己写一套：原来这里手写按钮文案（锁了固定显示
@@ -14024,7 +14027,7 @@ $("#ftlockbtn").addEventListener("click",async()=>{
 
 /* head fields */
 const FT_FIELDS=[
-  ["ft-retain","retainId"],["ft-prodtype","productType"],["ft-sku","sku"],
+  ["ft-prodtype","productType"],["ft-sku","sku"],
   ["ft-videono","videoNo"],["ft-inspector","inspector"],["ft-craft","craft"],
   ["ft-phrr","phrr"],["ft-thr","thr"],["ft-result","result"],["ft-remark","remark"]
 ];
@@ -14033,6 +14036,17 @@ FT_FIELDS.forEach(([id,k])=>{
   $("#"+id).addEventListener(ev,e=>{ FT.fields[k]=e.target.value; if(k==="phrr"||k==="thr") ftPaintVerdict();
     if(k==="sku"||k==="productType"||k==="craft") ftPaintRpt(); ftSave(); });
 });
+/* 样品编号（= 留样编号）：输入框兼作搜索框，打的字不直接存 —— 跟清单里某件的编号一致、且没被别的
+   阻燃记录烧掉，才算选了那件；否则不占任何一件（跟测试板块 rlOnEdit 同一规矩）。离开输入框时
+   框里留着的搜索字清掉，显示回已选的那件（2026-12-18 审查：原来打的字原样存成 retainId） */
+const ftRetainOk = v => !!(v && rtFind(v) && !rtFireUses(v, FT && FT.id).length);
+$("#ft-retain").addEventListener("input",e=>{
+  if(!FT) return;
+  const v=e.target.value.trim(), id=ftRetainOk(v) ? v : "";
+  if((FT.fields.retainId||"")===id) return;
+  FT.fields.retainId=id; ftSave();
+});
+$("#ft-retain").addEventListener("change",e=>{ if(FT) e.target.value=FT.fields.retainId||""; });
 $("#ft-testdate").addEventListener("change",e=>{ FT.fields.testDate=fromDateInput(e.target.value); ftPaintRpt(); ftSave(); });
 $("#ft-proddate").addEventListener("change",e=>{ FT.fields.prodDate=fromDateInput(e.target.value); ftSave(); });
 /* 选中 SKU 之后把产品类型带出来 —— 跟装柜检验一个规矩：基础资料没填类型就不管，
@@ -14096,9 +14110,11 @@ $("#ft-rpt-add").addEventListener("drop",async e=>{
   }catch(err){ toast(ftFileErr(err), 7000); }
 });
 $("#ftpick").addEventListener("change",async e=>{
-  const f=e.target.files[0]; if(!f||!ftPendingSlot) return;
+  const f=e.target.files[0]; if(!f||!ftPendingSlot||!FT||FT.locked||isViewer()) return;
+  const id=FT.id;
   try{
     const blob=await ftPrepFile(f);   /* PDF 原样存，图片压到 1400px */
+    if(!FT || FT.id!==id || FT.locked){ ftPendingSlot=null; return; }
     const sk="ft_"+ftPendingSlot;
     FT.photos[sk]=blob; FT.photoOps[sk]="put";
     ftSetURL(ftPendingSlot, URL.createObjectURL(blob));
@@ -14353,12 +14369,13 @@ let RT_TOK=0;
 /* 做过阻燃（划掉）的那几件：排在最下面、默认收起，点「显示更多」才列出来（用户 2026-12-18）。
    状态筛选选了「已做阻燃」时照常全部列出，不收 */
 let RT_BURN_OPEN=false;
-async function rtRender(){
+/* wantYm：导入完要跳到的月份。下拉的选项要在下面重建后才有这个月，先赋 value 会落空（2026-12-18 审查） */
+async function rtRender(wantYm){
   const tok=++RT_TOK;
   await rtLoad(); await rtRefreshUse();
   if(tok!==RT_TOK) return;   /* 打字筛选时连着触发，只画最后一次 */
   $("#ftret-import").hidden=!isAdmin();
-  const ymSel=$("#ftret-ym"), curYm=ymSel.value;
+  const ymSel=$("#ftret-ym"), curYm=typeof wantYm==="string" ? wantYm : ymSel.value;
   const yms=[...new Set(RT.map(it=>it.ym))].sort().reverse();
   ymSel.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+yms.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("");
   if(yms.indexOf(curYm)>=0) ymSel.value=curYm;
@@ -14448,6 +14465,13 @@ $("#ftretpick").addEventListener("change",async e=>{
     const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
     if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
     await rtLoad(); await rtRefreshUse();
+    /* 本机这份可能不是最新的（另一台电脑导过别的月、这台还没同步到）。清单是整条记录覆盖式同步，
+       拿旧的并完推上去会把别的月整批冲掉 —— 先把服务器那份按编号并进来，联不上就不导（2026-12-18 审查） */
+    let srv;
+    try{ srv=await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json(); }
+    catch(e){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    const have=new Set(RT.map(it=>it.id));
+    (((((srv.reports||[])[0]||{}).payload||{}).retain||{}).items||[]).forEach(it=>{ if(it && it.id && !have.has(it.id)){ RT.push(it); have.add(it.id); } });
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
     if(!m.added){ toast(tr("表里的留样都已在清单中，没有新增")); return; }
     const msg=tr("留样月份")+"："+r.ym+"；SKU "+r.groups.length+"；"+tr("件数")+" "+pcs+"；"+tr("新增")+" "+m.added+"。"+
@@ -14455,8 +14479,7 @@ $("#ftretpick").addEventListener("change",async e=>{
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
     await rtSave(m.items);
     toast(tr("留样清单已导入")+"："+r.ym+" · "+tr("新增")+" "+m.added+" "+tr("件"));
-    $("#ftret-ym").value=r.ym;
-    rtRender();
+    rtRender(r.ym);
   }catch(err){ toast(tr("读取失败：")+(err && err.message || err)); }
 });
 /* 阻燃录入：选了一件留样 → 型号、产品类型跟着它（明确挑了一件，覆盖式填） */
@@ -14984,9 +15007,12 @@ function rlLbOpen(sk){
 }
 let rlPendingGroup=null;
 async function rlTakeFile(g, f){
-  if(!RL || RL.locked || !f || !f.type.startsWith("image/")) return;
+  if(!RL || RL.locked || isViewer() || !f || !f.type.startsWith("image/")) return;
+  const id=RL.id;
   try{
     const blob=await shrink(f);
+    /* 压缩要一会儿：这期间换了记录 / 锁上了，就不往当前这条里塞（原来会存进另一条） */
+    if(!RL || RL.id!==id || RL.locked) return;
     if(blob.size>MAX_UPLOAD) throw new Error("too_big:"+blob.size);
     const sk="rl_"+g+"-"+Date.now().toString(36);
     RL.photos[sk]=blob; RL.photoOps[sk]="put";
@@ -14998,7 +15024,7 @@ $("#rlcards").addEventListener("click",e=>{
   const sk=box.dataset.rlslot;
   if(e.target.closest(".rlpdel")){
     e.stopPropagation();
-    if(RL.locked || !sk) return;
+    if(RL.locked || isViewer() || !sk) return;
     delete RL.photos[sk]; RL.photoOps[sk]="del"; delete RL.serverPhotos[sk];
     rlSetURL(sk,null); rlPaintPhotos(); rlSave();
     return;
@@ -15009,17 +15035,18 @@ $("#rlcards").addEventListener("click",e=>{
   $("#rlpick").value=""; $("#rlpick").click();
 });
 $("#rlpick").addEventListener("change",async e=>{
-  const fs=[...(e.target.files||[])], g=rlPendingGroup; rlPendingGroup=null;
-  for(const f of fs) await rlTakeFile(g,f);
+  const fs=[...(e.target.files||[])], g=rlPendingGroup, id=RL&&RL.id; rlPendingGroup=null;
+  for(const f of fs){ if(!RL || RL.id!==id) break; await rlTakeFile(g,f); }
 });
 $("#rlpick").multiple=true;
-$("#rlcards").addEventListener("dragover",e=>{ const b=e.target.closest(".rlpbox"); if(!b||!RL||RL.locked) return; e.preventDefault(); b.classList.add("dragover"); });
+$("#rlcards").addEventListener("dragover",e=>{ const b=e.target.closest(".rlpbox"); if(!b||!RL||RL.locked||isViewer()) return; e.preventDefault(); b.classList.add("dragover"); });
 $("#rlcards").addEventListener("dragleave",e=>{ const b=e.target.closest(".rlpbox"); if(b) b.classList.remove("dragover"); });
 $("#rlcards").addEventListener("drop",async e=>{
   const b=e.target.closest(".rlpbox"); if(!b) return;
   e.preventDefault(); b.classList.remove("dragover");
-  if(!RL||RL.locked||DRAG_INSIDE) return;
-  for(const f of [...e.dataTransfer.files]) await rlTakeFile(b.dataset.rlg,f);
+  if(!RL||RL.locked||isViewer()||DRAG_INSIDE) return;
+  const id=RL.id;
+  for(const f of [...e.dataTransfer.files]){ if(!RL || RL.id!==id) break; await rlTakeFile(b.dataset.rlg,f); }
 });
 
 /* ── 载入 / 切屏 ─────────────────────────────────────────────────────── */
@@ -15294,8 +15321,21 @@ function crSheetBody(rec,E,W,pimg){
   return h;
 }
 let RL_TITLE_BEFORE_PRINT="";
-function rlPrint(){
-  if(!RL) return;
+let RL_PRINTING=false;
+async function rlPrint(){
+  if(!RL || RL_PRINTING) return;
+  /* 服务器上有、本机还没下下来的照片先下（最多等 20 秒），不然报告里会少几张（同来料 iqcPrintRun；2026-12-18 审查） */
+  const id=RL.id;
+  const miss=()=>Object.keys(RL.serverPhotos||{}).filter(sk=>sk.startsWith("rl_") && !RL.photos[sk] && RL.photoOps[sk]!=="del").length;
+  RL_PRINTING=true;
+  try{
+    if(miss() && SYNC.enabled && !isGhost(RL)){
+      toast(tr("正在下载照片…"));
+      await Promise.race([hydratePhotos(RL.id).catch(()=>{}), new Promise(r=>setTimeout(r,20000))]);
+      if(!RL || RL.id!==id || $("#roll").hidden || $("#rlentryv").hidden) return;
+    }
+  }finally{ RL_PRINTING=false; }
+  if(miss()) toast(tr("部分照片未能下载，报告中暂不包含"), 7000);
   rlBuildSheet();
   RL_TITLE_BEFORE_PRINT=document.title;
   document.title=ROLL_SPEC[RL.type].zh+"记录-"+(RL.fields.sku||"")+(RL.fields.sampleNo?"-"+RL.fields.sampleNo:"");
@@ -17968,6 +18008,8 @@ async function askOpenRec(id){
   if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
   const t=m.type||"fqc";
   if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
+  /* 测试三个板块不在 MODULES 里，走 enterRoll（跟留样清单里的链接同一条路） */
+  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
   if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
   history.replaceState(null,"","#/"+t);
@@ -18185,8 +18227,6 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  /* 记在分发之前：下面几个 enterXxx 会直接 return。它们末尾各自有一次
-     scheduleSync(300)，所以第一次进某板块时那一次同步就会把它带上。 */
   $("#struct").hidden=true; $("#roll").hidden=true;   /* 各 enterXxx 只认得检验板块，结构图、滚压测试这两页在这里统一收起 */
   sideSync(id);
   REC_SEEN[id]=false;
@@ -19333,7 +19373,7 @@ try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
    大件给足时间：8MB 的 PDF 在仓库那种网速下 30 秒根本传不完（180 秒对应约
    370 kbit/s 上行，对争抢中的车间 Wi-Fi 是个保守的地板），一刀切会把本来能成的
    上传掐死。小件 30 秒够：最大的那件是管理员那份未过滤索引 461KB，30 秒只需要
-   约 126 kbit/s，而现场 QC 带 types= 过滤后一次才 1.4KB。
+   约 126 kbit/s（2026-12-18 起 QC 也拉这份不过滤的索引，见 fetchIndex）。
    「大件」按字节数认，不按 body 的类型 —— 见下面 BIG_BODY。
    signal 放在 ...opts 后面：调用方万一自带一个，也不能把超时顶掉。 */
 const API_TIMEOUT = 30000, API_TIMEOUT_UPLOAD = 180000;
@@ -21004,6 +21044,7 @@ function lphPaintSlot(slot){
   if(!blob){ $("img",box).src=""; box.classList.remove("has"); return; }
   lphSetURL(k, URL.createObjectURL(blob));
   $("img",box).src=LPH_URLS[k]; box.classList.add("has");
+  $("#lb-photo-add").hidden = lphPhotoKeys().some(x=>!lphSlotFilled(x));   /* 同来料 iqPaintSlot */
 }
 function lphHydrate(){
   if(!SYNC.enabled || !LR || !LR.id || isGhost(LR)) return;
@@ -21266,6 +21307,7 @@ const I18N_ID={
   "美标滚压测试": "Uji Gulung Standar AS",
   "欧标滚压测试": "Uji Gulung Standar EU",
   "荣升家居 · 美标滚压测试": "Prestova · Uji Gulung Standar AS",
+  "荣升家居 · 压缩恢复测试": "Prestova · Uji Pemulihan Kompresi",
   "荣升家居 · 欧标滚压测试": "Prestova · Uji Gulung Standar EU",
   "100 + 29,900 = 30,000 次": "100 + 29.900 = 30.000 kali",
   "100 次后（基准 h₀）": "Setelah 100 kali (acuan h₀)",
@@ -21342,6 +21384,8 @@ const I18N_ID={
   "样品编号": "No. Sampel",
   "检查项目": "Item pemeriksaan",
   "次/min": "kali/menit",
+  "15 次/min": "15 kali/menit",
+  "导入留样清单需要联网，请联网后再试": "Impor daftar sampel memerlukan koneksi internet, silakan coba lagi setelah terhubung",
   "次/min，实测": "kali/menit, aktual",
   "每个阶段可放多张，点空格子添加": "Tiap tahap bisa beberapa foto, klik kotak kosong untuk menambah",
   "测点 1": "Titik 1",
