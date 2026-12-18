@@ -71,14 +71,120 @@ const DEFAULT_MODELS = [
     rules: "8. 回答要简短：先用一两句话给出结论；明细只列回答问题必需的，表格最多 10 行，记录链接最多 5 条；" +
            "统计口径用一句话说明，不另外展开解释，也不要把查询用的 SQL、表名、字段名写进回答。" },
 ];
-const SCHEMA = 2;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26） */
+const SCHEMA = 3;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26；
+                       3：测试三个板块算 day / verdict / payload._calc、加留样清单表 retain，2026-12-18） */
 
 /* ── 判定（照抄前端，改了那边要一起改）────────────────────────────── */
 const lnum = (v) => { if (v === "" || v == null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 const r2 = (n) => Math.round(n * 100) / 100;
 const dmy = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || "").trim());
   return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null; };
-const DATE_F = { fqc: "inspDate", iqc: "date", ipqc: "date", oqc: "date", lab: "testDate", cfr1633: "testDate" };
+const DATE_F = { fqc: "inspDate", iqc: "date", ipqc: "date", oqc: "date", lab: "testDate", cfr1633: "testDate",
+                 rollus: "testDate", rolleu: "testDate", comprec: "testDate" };
+
+/* ── 测试三个板块（美标滚压 rollus / 欧标滚压 rolleu / 压缩恢复 comprec，2026-12-17 上线）──────────
+   照抄前端 rlGrid / rlHard / crCalc / rlItems / rlVerdict（改了那边要一起改）。
+   用户 2026-12-18 问「这些新增的板块数据有进问答吗」—— 原来记录进了副本，但没算日期、判定，
+   说明里也没写，问不出来。算好的放进副本 payload._calc（只在副本里，不回写服务器）。 */
+const RL_ST = {
+  rollus: { st: [["b", "测试前"], ["30k", "一段30,000次"], ["70k", "二段70,000次"], ["100k", "三段100,000次"]], n: 3 },
+  rolleu: { st: [["h0", "100 次后（基准 h₀）"], ["h1", "30,000 次后（h₁）"]], n: 5 },
+};
+const CR_ST = [["0", "压缩前"], ["1h", "拆包 1 小时"], ["24h", "拆包 24 小时"], ["48h", "拆包 48 小时"], ["72h", "拆包 72 小时"]];
+const rlAvg = (a) => { const v = a.filter((x) => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+const rr = (n) => (n == null || !isFinite(n) ? null : Math.round(n * 100) / 100);
+function rlGrid(type, r, pre) {
+  const sp = RL_ST[type]; if (!sp) return null;
+  const st = sp.st.map((s) => s[0]), n = sp.n, eu = type === "rolleu";
+  const val = {}, avg = {};
+  st.forEach((s) => { val[s] = []; for (let i = 0; i < n; i++) val[s].push(lnum(r[pre + "_" + s + "_" + i])); avg[s] = rlAvg(val[s]); });
+  const a = st[0], z = st[st.length - 1];
+  /* 美标：变化量 = 三段后 − 测试前（下降为负）；欧标：高度损失 = h₀ − h₁（下降为正） */
+  const dif = (x, y) => (x == null || y == null ? null : eu ? x - y : y - x);
+  const dA = dif(avg[a], avg[z]);
+  return { avg, chgAvg: dA, pctAvg: dA == null || !avg[a] ? null : (dA / avg[a]) * 100 };
+}
+function rlHard(r) {
+  const H0 = lnum(r.H_0), H1 = lnum(r.H_1), S0 = lnum(r.Hs_0), S1 = lnum(r.Hs_1);
+  const dH = H0 != null && H1 != null ? H1 - H0 : null, dS = S0 != null && S1 != null ? S1 - S0 : null;
+  return { H0, H1, S0, S1, dH, pH: dH == null || !H0 ? null : (dH / H0) * 100, dS };
+}
+function crCalc(r) {
+  const H0 = lnum(r.H_0), avg = {}, rate = {};
+  CR_ST.slice(1).forEach(([s]) => {
+    const a = rlAvg(Array.from({ length: 8 }, (_, i) => lnum(r["H_" + s + "_" + i])));
+    avg[s] = a; rate[s] = a == null || !H0 ? null : (a / H0) * 100;
+  });
+  const f25 = lnum(r.f25_1), f65 = lnum(r.f65_1);
+  return { H0, avg, rate, sf: f25 && f65 != null ? f65 / f25 : null };
+}
+function rlItems(type, r) {
+  const lim = (k) => lnum(r[k]), out = [], eu = type === "rolleu";
+  const fin = (k, auto) => (r[k] === "OK" || r[k] === "NG" ? r[k] : auto);
+  if (type === "comprec") {
+    const v = crCalc(r).rate["72h"], l = lim("lim_rec");
+    const a = l != null && v != null ? (v < l ? "NG" : "OK") : "";
+    return [{ k: "j_r", name: "72 小时恢复率", allow: "≥ " + (r.lim_rec || "") + " %", act: v == null ? null : rr(v), unit: "%", fin: fin("j_r", a) }];
+  }
+  const h = rlGrid(type, r, "h");
+  const loss = h && h.chgAvg != null ? (eu ? h.chgAvg : -h.chgAvg) : null;
+  const lossPct = h && h.pctAvg != null ? (eu ? h.pctAvg : -h.pctAvg) : null;
+  const lm = lim("lim_hmm"), lp = lim("lim_hpct");
+  let aH = "";
+  if ((lm != null || lp != null) && loss != null) aH = (lm != null && loss > lm) || (lp != null && lossPct != null && lossPct > lp) ? "NG" : "OK";
+  out.push({ k: "j_h", name: "高度损失", allow: "≤ " + (r.lim_hmm || "") + " cm 或 ≤ " + (r.lim_hpct || "") + " %",
+    act: loss == null ? null : rr(loss), act_pct: rr(lossPct), unit: "cm", fin: fin("j_h", aH) });
+  if (!eu) {
+    const s = rlGrid(type, r, "s"), v = s && s.pctAvg != null ? Math.abs(s.pctAvg) : null, l = lim("lim_s");
+    out.push({ k: "j_s", name: "压入量变化", allow: "≤ " + (r.lim_s || "") + " %", act: rr(v), unit: "%",
+      fin: fin("j_s", l != null && v != null ? (v > l ? "NG" : "OK") : "") });
+  } else {
+    const hd = rlHard(r), v = hd.pH != null ? Math.abs(hd.pH) : null, l = lim("lim_s");
+    out.push({ k: "j_s", name: "硬度值变化", allow: "≤ " + (r.lim_s || "") + " %", act: rr(v), unit: "%",
+      fin: fin("j_s", l != null && v != null ? (v > l ? "NG" : "OK") : "") });
+    const w = hd.dS != null ? Math.abs(hd.dS) : null, l2 = lim("lim_hs");
+    out.push({ k: "j_hs", name: "软硬等级变化", allow: "≤ " + (r.lim_hs || "") + " 级", act: rr(w), unit: "级",
+      fin: fin("j_hs", l2 != null && w != null ? (w > l2 ? "NG" : "OK") : "") });
+  }
+  out.push({ k: "j_ap", name: "外观", allow: "无破损、无开线、无弹簧外露", act: String(r.ap || "").trim() || null, unit: "", fin: fin("j_ap", "") });
+  return out;
+}
+/* 综合结论：人选了以人为准；判定依据「无依据，仅记录」→ 仅记录；有一项 NG → 不合格；全 OK → 合格；没判完 → 待判定 */
+function rlVerdict(type, r) {
+  if (r.concl === "合格" || r.concl === "不合格" || r.concl === "仅记录") return r.concl;
+  if (r.basis === "无依据，仅记录") return "仅记录";
+  const it = rlItems(type, r);
+  if (it.some((x) => x.fin === "NG")) return "不合格";
+  if (it.every((x) => x.fin === "OK")) return "合格";
+  return "待判定";
+}
+/* 问答用的汇总：各阶段平均、变化，各判定项（实测 / 允许值 / 结论），综合结论 */
+function rlCalc(type, r) {
+  const items = rlItems(type, r).map((x) => ({ name: x.name, allow: x.allow, act: x.act, ...(x.act_pct != null ? { act_pct: x.act_pct } : {}), unit: x.unit, result: x.fin || "" }));
+  const o = { verdict: rlVerdict(type, r), items };
+  if (type === "comprec") {
+    const c = crCalc(r);
+    o.h0_cm = c.H0;
+    o.stages = CR_ST.slice(1).map(([s, name]) => ({ stage: name, avg_h_cm: rr(c.avg[s]), recovery_pct: rr(c.rate[s]),
+      L_cm: lnum(r["L_" + s]), W_cm: lnum(r["W_" + s]) }));
+    o.L0_cm = lnum(r.L_0); o.W0_cm = lnum(r.W_0);
+    o.hs_level = lnum(r.hs_1); o.f25_N = lnum(r.f25_1); o.f40_N = lnum(r.f40_1); o.f65_N = lnum(r.f65_1); o.sag_factor = rr(c.sf);
+    return o;
+  }
+  const sp = RL_ST[type], h = rlGrid(type, r, "h");
+  o.height_cm = sp.st.map(([s, name]) => ({ stage: name, avg: rr(h.avg[s]) }));
+  o.height_change_cm = rr(h.chgAvg); o.height_change_pct = rr(h.pctAvg);
+  if (type === "rollus") {
+    const g = rlGrid(type, r, "s");
+    o.soft = sp.st.map(([s, name]) => ({ stage: name, avg: rr(g.avg[s]) }));
+    o.soft_change = rr(g.chgAvg); o.soft_change_pct = rr(g.pctAvg);
+  } else {
+    const hd = rlHard(r);
+    o.hardness_N_per_mm = { base: hd.H0, after: hd.H1, change: rr(hd.dH), change_pct: rr(hd.pH) };
+    o.hs_level = { base: hd.S0, after: hd.S1, change: rr(hd.dS) };
+  }
+  return o;
+}
 const AR = { accept: "合格", reject: "不合格", "合格": "合格", "不合格": "不合格" };
 const OQC_KEYS = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10"];
 
@@ -138,6 +244,11 @@ function derive(type, p, std) {
   } else if (type === "cfr1633") v = AR[(p.cfr1633 || {}).override] || ftVerdict(f) || "待判定";
   else if (type === "lab") { const j = (p.lab || {}).override || labJudge(p.lab || {}, std); v = j === "-" ? "" : (AR[j] || "待判定"); }
   else if (type === "ipqc") ng = ((p.ipqc || {}).defects || []).reduce((s, d) => s + (lnum(d.n) || 0), 0);
+  else if (type === "rollus" || type === "rolleu" || type === "comprec") {
+    /* 算好的放进 payload._calc（调用方随后才 JSON.stringify(p) 存副本） */
+    const c = rlCalc(type, p.roll || {});
+    p._calc = c; v = c.verdict;
+  }
   return { day: DATE_F[type] ? dmy(f[DATE_F[type]]) : null, inspector: String(f.inspector || "").trim(), verdict: v, ng_qty: ng };
 }
 const WIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -175,6 +286,8 @@ export function makeQa(ctx) {
       CREATE TABLE IF NOT EXISTS materials(code TEXT, cat TEXT, name TEXT, spec TEXT, unit TEXT);
       CREATE TABLE IF NOT EXISTS products(model TEXT, size TEXT, kind TEXT);
       CREATE TABLE IF NOT EXISTS lab_std(model TEXT, den REAL, hard REAL, reb REAL, ifd REAL, cs REAL, fat_h REAL, fat_ifd REAL);
+      CREATE TABLE IF NOT EXISTS retain(id TEXT PRIMARY KEY, ym TEXT, sku TEXT, kind TEXT, size TEXT, reason TEXT, remark TEXT,
+        piece INTEGER, of_n INTEGER, plan TEXT, due TEXT);
       CREATE TABLE IF NOT EXISTS bom_header(model TEXT, name TEXT, size TEXT, version TEXT, style TEXT, channel TEXT, requirements TEXT, job_id TEXT);
       CREATE TABLE IF NOT EXISTS bom_items(model TEXT, cat TEXT, sub TEXT, kind TEXT, mat_code TEXT, content TEXT, qty TEXT, job_id TEXT);
       CREATE TABLE IF NOT EXISTS kb_docs(id TEXT PRIMARY KEY, name TEXT, uploaded TEXT, parts INTEGER, chars INTEGER, stamp TEXT);
@@ -384,7 +497,7 @@ export function makeQa(ctx) {
   }
   function cfgPayload(d, id) { try { return JSON.parse((d.prepare("SELECT payload FROM reports WHERE id=?").get(id) || {}).payload || "{}"); } catch (_) { return {}; } }
   function rebuildMasters(d) {
-    d.exec("DELETE FROM materials; DELETE FROM products; DELETE FROM lab_std;");
+    d.exec("DELETE FROM materials; DELETE FROM products; DELETE FROM lab_std; DELETE FROM retain;");
     const im = d.prepare("INSERT INTO materials VALUES(?,?,?,?,?)");
     for (const a of cfgPayload(d, "__iqcmat").mat || []) if (Array.isArray(a)) im.run(...[0, 1, 2, 3, 4].map((i) => String(a[i] ?? "")));
     const ip = d.prepare("INSERT INTO products VALUES(?,?,?)");
@@ -392,6 +505,16 @@ export function makeQa(ctx) {
     const is = d.prepare("INSERT INTO lab_std VALUES(?,?,?,?,?,?,?,?)");
     const std = cfgPayload(d, "__labstd").std || [];
     for (const s of std) if (s && s.m) is.run(s.m, s.d ?? null, s.h ?? null, s.rb ?? null, s.p ?? null, s.cs ?? null, s.fh ?? null, s.fi ?? null);
+    /* 留样清单（阻燃检验顶栏，配置记录 __retain）：一件一行。尺寸导入时没补上的，跟网页一样再按产品资料查一次 */
+    const sizeQ = d.prepare("SELECT size FROM products WHERE model=? OR model=? LIMIT 1");
+    const irt = d.prepare("INSERT OR REPLACE INTO retain VALUES(?,?,?,?,?,?,?,?,?,?,?)");
+    for (const it of (cfgPayload(d, "__retain").retain || {}).items || []) {
+      if (!it || !it.id) continue;
+      const sku = String(it.sku || "");
+      const size = String(it.size || "") || String((sizeQ.get(sku, sku + "-GJ") || {}).size || "");
+      irt.run(String(it.id), String(it.ym || ""), sku, String(it.type || ""), size, String(it.reason || ""), String(it.remark || ""),
+              Number(it.n) || 1, Number(it.of) || 1, String(it.plan || ""), String(it.due || ""));
+    }
     /* 实验室判定按现行标准整体重算（用户 2026-12-07）。判定是记录拉进副本那一刻按当时的标准算的，
        标准表改了而实验室记录本身没改，增量和 6 小时全量核对都不会再拉它们，判定就一直是旧标准的
        —— 网页上是每次显示现算的，问答跟记录表就对不上。这里每次全量核对（含启动时那次）和

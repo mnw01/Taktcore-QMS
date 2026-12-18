@@ -12,7 +12,7 @@
 | type | 板块，见下表 |
 | day | 检验日期 'YYYY-MM-DD'（从各板块自己的日期字段换算；没填为 NULL） |
 | inspector | 检验员（填的名字，不一定是登录账号） |
-| verdict | 统一后的判定：'合格' / '不合格' / '待判定'（还没判）/ ''（这个板块没有判定，或没有标准） |
+| verdict | 统一后的判定：'合格' / '不合格' / '待判定'（还没判）/ ''（这个板块没有判定，或没有标准）；测试三个板块另有 '仅记录'（判定依据选了「无依据，仅记录」，只记数不判合格与否） |
 | ng_qty | 不良数量：制程检验 = 各不良项数量之和；装柜 = 计划与实装数量不符的行数；其他板块 NULL |
 | item_no, po | 服务器抽出的两个检索字段（各板块含义不同，见下表） |
 | updated | 最后修改时间（雅加达时间 'YYYY-MM-DD HH:MM'） |
@@ -30,11 +30,44 @@
 | oqc | 装柜检验 | fields.date | itemNo = 柜号，po = 订单（PO-…） | fields: container 柜号、seal 封号、podi、carrier；oqc.goods[] = 装柜明细 {po, inv 发票, sku 型号, plan 计划数, actual 实装数, dept}；oqc.checks.c1…c10 = {r: 'ok'/'ng', note}；oqc.pn = 各组照片格数；oqc.override 人工改判 |
 | lab | 实验室（海绵物性） | fields.testDate | itemNo = 海绵型号，po = 批号 | lab.model 海绵型号；lab.v.{den 密度, hard 硬度, reb 回弹率, ifd 40% 抗压硬度, cs 永久压缩变形} 各是 [上,中,下] 三支样的读数（字符串）；lab.fat 8 万次疲劳 {on, at 第几支, h 厚度减少%, i 抗压硬度减少 N}；lab.override 人工改判 |
 | cfr1633 | 16 CFR 1633 阻燃 | fields.testDate | itemNo = SKU，po = 视频编号 | fields: productType 产品类型、sku、prodDate 生产日期、craft 工艺、phrr 峰值热释放率(kW)、thr 总热释放量(MJ)、result 燃烧结果描述、remark；判定：phrr ≤ 200 且 thr ≤ 15 为合格 |
+| rollus | 美标滚压测试（ASTM F1566） | fields.testDate | itemNo = SKU，po = 样品编号 | 见下面「测试三个板块」 |
+| rolleu | 欧标滚压测试（EN 1957） | fields.testDate | itemNo = SKU，po = 样品编号 | 同上 |
+| comprec | 压缩恢复测试 | fields.testDate | itemNo = SKU，po = 样品编号 | 同上 |
 | struct | 结构示意图（已发布的型号） | — | itemNo = 完整型号 | fields.model 型号、fields.name 品名 |
 | structjob | 结构图生成任务 | — | — | structjob.{status, sheet 型号, name 品名} |
 
 数字在 JSON 里多半是**字符串**，印尼人习惯用逗号作小数点（"10,55" = 10.55）。比较大小前：
 `CAST(REPLACE(json_extract(payload,'$.fields.phrr'), ',', '.') AS REAL)`。
+
+### 测试三个板块（rollus / rolleu / comprec，2026-12-17 上线）
+- 侧边栏「测试」组，顺序：压缩恢复测试、美标滚压测试、欧标滚压测试。不算「检验」，首页统计不含它们。
+- fields：retainId 留样清单里的样品编号（空 = 不是从留样清单选的）、sampleNo 样品编号、sku 品号、mtype 床垫类型（海绵床垫 / 弹簧床垫）、
+  size 规格（长×宽×高，cm）、prodDate 生产日期、purpose 测试目的（PVT / 留样 / 客诉 / 研发）、testDate 测试日期、inspector 测试员。
+- **单位：要填的尺寸、高度都是 cm**（2026-12-18 起；之前没有填过高度数据）。标准里的 mm（压盘 Ø344 mm、滚筒长 1000 mm）是设备说明，不是测量值。
+- **优先用 payload._calc**（问答服务按记录表的算法算好的，跟网页显示一致；人填的原始数在 payload.roll）：
+  - 共有：_calc.verdict 综合结论（同 verdict 列）；_calc.items[] 各判定项 {name 项目, allow 允许值, act 实测, unit, result OK/NG/空}。
+    允许值没填就不自动判（result 空）；人在结论列选了 OK / NG 以人为准；roll.concl 是人选的综合结论（空 = 自动）。
+  - 美标 rollus：阶段 测试前 / 一段30,000次 / 二段70,000次 / 三段100,000次，3 个测点。
+    _calc.height_cm[] 各阶段平均高度、height_change_cm / height_change_pct = 三段后 − 测试前（下降为负）；
+    _calc.soft[] 各阶段软硬度（压入量）平均、soft_change / soft_change_pct。判定项：高度损失（cm 与 %）、压入量变化 %、外观。
+  - 欧标 rolleu：阶段 100 次后（基准 h₀）/ 30,000 次后（h₁），5 个测点。height_change_cm = h₀ − h₁（损失为正）；
+    _calc.hardness_N_per_mm 硬度值 H 基准 / 之后 / 变化 / 变化率，_calc.hs_level 软硬等级。判定项：高度损失、硬度值变化 %、软硬等级变化（级）、外观。
+  - 压缩恢复 comprec：_calc.h0_cm 压缩前高度、L0_cm / W0_cm 压缩前长宽；_calc.stages[] 拆包 1 / 24 / 48 / 72 小时的 avg_h_cm 8 点平均高度、
+    recovery_pct 恢复率（= 平均高度 ÷ 压缩前高度）、L_cm / W_cm；hs_level 软硬度等级（欧标）、f25_N / f40_N / f65_N 压陷 25 / 40 / 65% 力值、
+    sag_factor 压陷比（65% ÷ 25%）。判定项只有「72 小时恢复率」（≥ 允许值）。roll.store 存放条件（高温 70 ℃ / 72 h、常温 7 / 30 / 60 / 90 / 180 天）。
+- 原始键（payload.roll）：美标 / 欧标高度 h_<阶段>_<测点序号>，美标软硬度 s_<阶段>_<序号>（阶段键 b / 30k / 70k / 100k，欧标 h0 / h1）；
+  欧标 H_0 / H_1 硬度值、Hs_0 / Hs_1 软硬等级；压缩恢复 H_0 压缩前高度、H_<1h|24h|48h|72h>_<0-7> 各点高度、L_ / W_ 长宽；
+  basis 判定依据、lim_* 允许值（lim_hmm 是允许高度损失，单位 cm，键名历史原因带 mm）、j_* 各项人选的 OK / NG、ap 外观、remark 备注；
+  envT / envRH 测试环境温湿度。
+
+### retain —— 留样清单（阻燃检验顶栏「留样清单」，每月导入《留样筛选结果》）
+一件实物一行：id 样品编号（如 2612-05，= 年月 + 序号；同一 SKU 留多件时带 -1、-2 后缀）、ym 留样月份 'YYYY-MM'、sku、
+kind 产品类型（海绵床垫 / 弹簧床垫）、size 尺寸（产品资料里的「宽*长*高 cm」）、reason 留样原因、remark 备注、piece / of_n 第几件 / 共几件、
+plan 测试时间（立即 / 2个月 / 6个月）、due 到期月份 'YYYY-MM'（= 留样月 + 0 / 2 / 6）。
+- 做了什么测试：各板块记录的 `json_extract(payload,'$.fields.retainId')` 等于样品编号。四个板块都可能有：cfr1633 阻燃、rollus、rolleu、comprec。
+  例：`SELECT r.type, r.day, r.verdict, r.id FROM reports r WHERE json_extract(r.payload,'$.fields.retainId')='2612-04'`。
+- **做过阻燃（cfr1633）= 样品已烧掉**，清单上划掉、不能再选；其他测试可以在同一件上叠着做。
+- 「未测试」= 没有任何记录引用它；「到期未测」= 未测试且 due ≤ 本月；「已逾期」= 未测试且 due < 本月。
 
 ### 检查项的名字
 - 成品 checks：pk1 唛头/标签不正确、pk2 条码扫不出、pk3 包装方式与工艺单不符、pk4 包装材料与工艺单不符、pk5 箱内漏放/错放标签说明书、pk6 标签/说明书/防火布内容错误、fa1 严重异味、fa2 脏污/异物、fa3 漏放/错放标签、fa4 湿度不达标、fa5 线头/跳线、fa6 拉链不顺、fa7 布套起皱/撕裂、fa8 内外布套太松太大、fa9 回弹不良。值为 'reject' 的就是不合格项。
@@ -88,6 +121,7 @@ created_by / created_at 原来谁建的。删除时内容已清空，**删之前
 
 ## 查询提示
 - 先用 `SELECT type, COUNT(*) FROM reports GROUP BY type` 之类的小查询确认数据在不在，再写大查询。
+- reports 里 id 以 __ 开头的是配置记录（标准表、物料主档、留样清单等），统计记录数时排除；留样清单查 retain 表，不要去拆 __retain。
 - 按月统计用 `substr(day,1,7)`。
 - 展开数组：`SELECT r.id, g.value->>'$.sku' FROM reports r, json_each(r.payload,'$.oqc.goods') g WHERE r.type='oqc'`。
 - 一次最多返回 300 行；要看全貌先 GROUP BY。
