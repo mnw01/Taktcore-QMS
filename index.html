@@ -1802,6 +1802,11 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret td.rtsku,#cfr1633 #ftret td.rtdue{white-space:nowrap}
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
 #cfr1633 #ftret tr.rtburn>td:not(.rtnc){text-decoration:line-through;color:var(--ink-3)}
+#cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
+#cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
+  color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
+#cfr1633 #ftret tr.rtmore button:hover{background:var(--accent-soft)}
+#cfr1633 #ftret tr.rtmore button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #cfr1633 #ftret .rtnote{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 #cfr1633 #ftret .rtlink{font:inherit;font-size:12px;line-height:1.4;padding:2px 9px;border:1px solid var(--hairline);
   border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -3394,9 +3399,6 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-scope{align-self:center;font-size:12px;font-weight:500;color:var(--ink-3);background:var(--sunk);
   border-radius:999px;padding:3px 10px;line-height:1.4}
 #home .hd-scope[hidden]{display:none}
-#home .hd-mod.off{opacity:.6}
-#home .hd-mod.off .cnt{color:var(--ink-3)}
-#home .hhcard .hh-mod.off{opacity:.5}
 #home .hd-lede{margin:0;font-size:14px;color:var(--ink-3)}
 #home .hd-back{align-self:center;font:inherit;font-size:12.5px;font-weight:500;color:var(--accent);cursor:pointer;
   background:transparent;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:999px;padding:2px 10px}
@@ -4421,8 +4423,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <section class="ftcard">
     <h2>测试报告 <span class="fthint">PDF 或图片，单个不超过 8 MB</span></h2>
     <div class="ftphotos" id="ft-rpt-wrap">
-      <div class="ftpbox ftpbox-add" id="ft-rpt-add" title="增加报告">
-        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加报告</span></span>
+      <div class="ftpbox ftpbox-add" id="ft-rpt-add" title="点击上传或拖入测试报告（图片或 PDF）">
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/></svg><span>添加报告</span></span>
       </div>
     </div>
   </section>
@@ -7044,7 +7046,7 @@ function iqMakePhotoBox(k){
   const extra=!IQ_PHOTO_FIXED.includes(k); 
   box.className="iqpbox"+(extra?" xslot":""); box.title=iqCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.iqslot=k;
-  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   iqBindPhotoBox(box,k);
   return box;
 }
@@ -10570,7 +10572,7 @@ function ftMakePhotoBox(k){
   const extra=ftSlotExtra(k); 
   box.className="ftpbox"+(extra?" xslot":""); box.title=FT&&FT.locked?tr("点击查看"):tr("点击上传或拖入照片");
   box.dataset.ftslot=k; 
-  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
 }
@@ -10658,7 +10660,7 @@ function ftMakeRptBox(k){
   box.dataset.ftslot=k;
   box.setAttribute("data-lockok","");
   box.title=FT&&FT.locked?tr("点击查看"):tr("点击或拖入上传测试报告（图片或 PDF）");
-  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.doc+'<span>'+esc(tr("测试报告"))+'</span></span>'+
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.doc+'<span>'+esc(tr("添加报告"))+'</span></span>'+
     '<button type="button" class="ftpdel" title="'+esc(tr(k!=="report" && !ftSlotFilled(k)?"移除这一格":"删除"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
@@ -10669,6 +10671,7 @@ function ftBuildRptGrid(){
   wrap.querySelectorAll(".ftpbox:not(.ftpbox-add)").forEach(el=>el.remove());
   const rk=ftRptKeys();
   rk.forEach(k=>{ wrap.insertBefore(ftMakeRptBox(k),addBtn); ftPaintRptBox(k); });
+  addBtn.hidden = rk.some(k=>!ftSlotFilled(k)); 
 }
 function ftPaintRptBox(k){
   const box=$('#ft-rpt-wrap .ftpbox[data-ftslot="'+CSS.escape(k)+'"]');
@@ -10679,7 +10682,7 @@ function ftPaintRptBox(k){
   if(!blob){
     ftSetURL(k,null);
     $("img",box).src=""; box.classList.remove("has","pdf");
-    lab.innerHTML=UI_ICO.doc+'<span>'+esc(tr("测试报告"))+'</span>';
+    lab.innerHTML=UI_ICO.doc+'<span>'+esc(tr("添加报告"))+'</span>';
     return;
   }
   const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
@@ -11030,12 +11033,23 @@ $("#ft-photo-add").addEventListener("drop",async e=>{
 });
 $("#ft-rpt-add").addEventListener("click",()=>{
   if(!FT||FT.locked) return;
-  const k="rpt"+(++ftRptCounter)+"_"+Date.now();
-  FT.photos["ft_"+k]=null; 
-  ftBuildPhotoGrid(); 
-  ftPendingSlot=k;
+  ftPendingSlot="rpt"+(++ftRptCounter)+"_"+Date.now();
   $("#ftpick").accept="image/*,application/pdf,.pdf";
   $("#ftpick").value=""; $("#ftpick").click();
+});
+$("#ft-rpt-add").addEventListener("dragover",e=>{ e.preventDefault(); if(FT&&!FT.locked) e.currentTarget.classList.add("dragover"); });
+$("#ft-rpt-add").addEventListener("dragleave",e=>{ e.currentTarget.classList.remove("dragover"); });
+$("#ft-rpt-add").addEventListener("drop",async e=>{
+  e.preventDefault(); e.currentTarget.classList.remove("dragover");
+  if(!FT||FT.locked||DRAG_INSIDE) return;
+  const f=e.dataTransfer.files[0]; if(!f || !(f.type.startsWith("image/") || ftIsPdf(f))) return;
+  const k="rpt"+(++ftRptCounter)+"_"+Date.now();
+  try{
+    const blob=await ftPrepFile(f);
+    FT.photos["ft_"+k]=blob; FT.photoOps["ft_"+k]="put";
+    ftSetURL(k, URL.createObjectURL(blob));
+    ftBuildPhotoGrid(); ftSave();
+  }catch(err){ toast(ftFileErr(err), 7000); }
 });
 $("#ftpick").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f||!ftPendingSlot) return;
@@ -11242,6 +11256,7 @@ async function rtSave(items){
 }
 
 let RT_TOK=0;
+let RT_BURN_OPEN=false;
 async function rtRender(){
   const tok=++RT_TOK;
   await rtLoad(); await rtRefreshUse();
@@ -11282,10 +11297,13 @@ async function rtRender(){
     tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("没有符合条件的留样。"))+'</td></tr></tbody>';
     return;
   }
+  const live=rows.filter(it=>!stat(it).fire.length), burnt=rows.filter(it=>stat(it).fire.length),
+        fold=st!=="fire" && burnt.length>0 && live.length>0;
+  const shown=fold && !RT_BURN_OPEN ? live : live.concat(burnt);
   const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
   tbl.innerHTML='<thead><tr>'+th("序号","seq")+th("样品编号")+th("SKU")+th("产品类型")+th("尺寸")+th("留样原因")+
     th("留样数量","num")+th("测试时间")+th("备注")+'</tr></thead><tbody>'+
-    rows.map((it,i)=>{
+    shown.map((it,i)=>{
       const s=stat(it);
       const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
       const note=(it.remark ? '<span class="rtrm">'+esc(it.remark)+'</span>' : "")+
@@ -11303,7 +11321,9 @@ async function rtRender(){
         '<td class="num">'+(it.of>1 ? it.n+" / "+it.of : "1")+'</td>'+
         '<td class="rtdue'+(s.late ? " warn" : "")+'">'+due+'</td>'+
         '<td class="rtnc"><div class="rtnote">'+(note||"—")+'</div></td></tr>';
-    }).join("")+'</tbody>';
+    }).join("")+
+    (fold ? '<tr class="rtmore"><td colspan="9"><button type="button" id="ftret-more">'+esc(tr(RT_BURN_OPEN?"收起":"显示更多"))+'</button></td></tr>' : '')+
+    '</tbody>';
 }
 ["ftret-ym","ftret-type","ftret-plan","ftret-st"].forEach(id=>$("#"+id).addEventListener("change",rtRender));
 $("#ftret-q").addEventListener("input",rtRender);
@@ -11312,6 +11332,7 @@ $("#ftret-clear").addEventListener("click",()=>{
   rtRender();
 });
 $("#ftret-table").addEventListener("click",async e=>{
+  if(e.target.closest("#ftret-more")){ RT_BURN_OPEN=!RT_BURN_OPEN; rtRender(); return; }
   const b=e.target.closest(".rtlink"); if(!b) return;
   const t=b.dataset.rtt, id=b.dataset.rti;
   history.replaceState(null,"","#/"+t);
@@ -11872,7 +11893,7 @@ async function enterRoll(kind, back){
   CURRENT=kind; RL_KIND=kind;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct"].forEach(s=>{ $(s).hidden=true; });
   $("#roll").hidden=false;
-  markModUsed(kind); sideSync(kind);
+  sideSync(kind);
   REC_SEEN[kind]=false;
   rlPaintHead();
   document.title=tr("荣升家居 · "+sp.zh);
@@ -13100,10 +13121,8 @@ function fqcNone(){
 }
 function renderCards(rows){
   const host=$("#modcards"); host.innerHTML="";
-  const only = (isAdmin() || isViewer()) ? null : usedMods();
   MODULES.forEach(m=>{
     const n=ofModule(rows,m.id).length;
-    const unseen = only && !only.includes(m.id);
     const b=el("button","mcard"+(m.ready?"":" off"));
     b.type="button";
     b.innerHTML='<span class="mtx">'+
@@ -13111,7 +13130,7 @@ function renderCards(rows){
       '<span class="en">'+esc(m.en)+'</span>'+
       '<span class="desc" title="'+esc(m.desc)+'">'+esc(m.desc)+'</span>'+
       '<span class="foot"><span class="cnt">'+
-        (!m.ready ? tr("尚未配置") : unseen ? "—" : n+" "+tr("份记录"))+'</span>'+
+        (!m.ready ? tr("尚未配置") : n+" "+tr("份记录"))+'</span>'+
       '<span class="go">'+(m.ready?tr("进入 →"):tr("待添加"))+'</span></span></span>'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>';
     b.addEventListener("click",()=>{
@@ -13204,17 +13223,15 @@ async function labNgOf(metas){
   if(added) labNgPersist();
   return out;
 }
-function statTypes(){ return (isAdmin() || isViewer()) ? null : new Set(usedMods()); }
 let SIDE_NG_SEQ=0;
 async function sideNgRefresh(rows){
   const seq=++SIDE_NG_SEQ;
   if(!rows){ try{ rows=await metaAll(); }catch(e){ return; } }
   const key=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const byDay=new Map(), worked=new Set(), st=statTypes();
+  const byDay=new Map(), worked=new Set();
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0) return; 
-    if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d>=today) return;
     const k=key(d); worked.add(k);
     if(!m.locked) return;
@@ -13252,10 +13269,9 @@ async function renderHeat(rows, opt){
   const selDay = sel.split("-").length===3;
   const mark = HEAT_SEL && sel===HEAT_SEL ? sel : "";
 
-  const inWin=[], st=statTypes();
+  const inWin=[];
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
-    if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     inWin.push({m,d});
   });
@@ -13327,9 +13343,6 @@ async function renderHeat(rows, opt){
                  : monName(selMo)+"分布";
   const maxM=Math.max(1,...MODULES.map(m=>gSel.get(m.id)||0));
   const mods='<div class="hh-mods">'+MODULES.map((m,mi)=>{
-    if(st && !st.has(m.id))
-      return '<div class="hh-mod off" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
-        '<span class="tk"></span><span class="n">'+esc(tr("未同步"))+'</span></div>';
     const ng=gSel.get(m.id)||0, all=aSel.get(m.id)||0;
     return '<div class="hh-mod"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
       '<span class="tk"><i style="width:'+(ng/maxM*100).toFixed(1)+'%;--d:'+(250+mi*60)+'ms"></i></span>'+
@@ -13740,7 +13753,7 @@ const ASK={ cur:null, view:"chat", list:null, listing:false, poll:0, tick:0, bea
 const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
 const HUB_POLL_MS = 10*60*1000;
 const hubWanted = () => !document.hidden;
-const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
+const hubInScope = t => t!=="ask" && t!=="kdoc";
 let HUB_SYNC_T=0, HUB_FULL=false;
 const HUB_ROWS=new Map();
 function hubSyncSoon(row){
@@ -14524,7 +14537,6 @@ async function showHome(){
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
   $("#struct").hidden=true; $("#roll").hidden=true; 
-  markModUsed(id);
   sideSync(id);
   REC_SEEN[id]=false;
   if(id==="lab") return enterLab(reportId);
@@ -14588,7 +14600,7 @@ function viewResume(key, back, row){
   }
   if($(back.id ? v.view : "#stjobv").hidden) return false;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct"].forEach(s=>{ $(s).hidden = s!==v.box; });
-  if(key!=="struct"){ CURRENT=key; markModUsed(key); }
+  if(key!=="struct") CURRENT=key;
   sideSync(key);
   if(back.title) document.title=back.title;
   window.scrollTo(0, back.y||0);
@@ -15055,17 +15067,9 @@ async function renderDash(rows){
   if(back) back.hidden = isNow;
   const modh=$("#hdmodsh");
   if(modh) modh.textContent = isNow ? tr("各板块本月") : LANG==="id" ? "Per modul "+monName(selD) : "各板块"+(selD.getMonth()+1)+"月";
-  const pick=[], st=statTypes();
-  const scope=$("#hdscope");
-  if(scope){
-    const on=st ? MODULES.filter(m=>m.ready && st.has(m.id)) : null;
-    scope.hidden=!st;
-    if(st) scope.textContent = on.length ? tr("仅统计本机在同步的板块")+"："+on.map(m=>tr(m.zh)).join(LANG==="id"?", ":"、")
-                                         : tr("本机尚未同步任何板块，进入板块后开始统计");
-  }
+  const pick=[];
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
-    if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     pick.push({m,d});
   });
@@ -15144,14 +15148,6 @@ async function renderDash(rows){
   };
   const spark=t=>sparkOf(daily[t]||{}, t);
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
-    if(st && !st.has(m.id))
-      return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
-        '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
-        '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
-        '<span class="ds">'+esc(tr(m.desc))+'</span>'+
-        '<span class="rate na">—</span>'+
-        '<span class="cnt">'+esc(tr("近 7 天未进入"))+'</span>'+
-      '</button>';
     const b=cur.by[m.id], r=modRate(m.id,b);
     return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+"："+tr(m.desc))+'">'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
@@ -15324,7 +15320,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="cff37c6ccb5769ee", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="c04a8eeac5e59a96", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15373,30 +15369,7 @@ $("#updgo").addEventListener("click", updReload);
 $("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
 
-const MODS_KEY="qc-mods";
-const MOD_TTL=7*24*60*60*1000;
 const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain"];
-function modsMap(){
-  try{
-    const o=JSON.parse(localStorage.getItem(MODS_KEY)||"{}");
-    return (o && typeof o==="object" && !Array.isArray(o)) ? o : {};
-  }catch(e){ return {}; }
-}
-function usedMods(){
-  const o=modsMap(), now=Date.now(), out=[];
-  let changed=false;
-  for(const id of Object.keys(o)){
-    if((!moduleById(id) && !ROLL_SPEC[id]) || now-(o[id]||0) >= MOD_TTL){ delete o[id]; changed=true; continue; }
-    out.push(id);
-  }
-  if(changed){ try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){} }
-  return out;
-}
-function markModUsed(id){
-  if(!moduleById(id) && !ROLL_SPEC[id]) return;
-  const o=modsMap(); o[id]=Date.now(); 
-  try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){}
-}
 const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
 let SYNC_LAST_FULL=0;
 function wmLoad(){
@@ -15410,21 +15383,9 @@ function wmSave(w){
 async function fetchIndex(localEmpty){
   const W=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
-  if(isAdmin() || isViewer()){
-    const since = full ? 0 : (W["*"]||0);
-    const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-    return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
-  }
-  const types=usedMods().concat(CFG_TYPES);
-  const inc = full ? [] : types.filter(t=>W[t]), fresh = types.filter(t=>inc.indexOf(t)<0);
-  const parts=[];
-  if(fresh.length) parts.push(get("/api/index?types="+fresh.join(",")+"&v=2", true));
-  if(inc.length) parts.push(get("/api/index?types="+inc.join(",")+"&v=2&since="+Math.min.apply(null, inc.map(t=>W[t])), false));
-  const res = await Promise.all(parts);
-  const now = res.every(r=>r && r.now) ? Math.min.apply(null, res.map(r=>r.now)) : 0;
-  return { idx:{ reports:[].concat.apply([], res.map(r=>(r && r.reports)||[])) },
-           commit(){ if(!now) return; const w=wmLoad(); types.forEach(t=>{ w[t]=now-WM_OVERLAP; }); wmSave(w);
-                     if(full) SYNC_LAST_FULL=Date.now(); } };
+  const since = full ? 0 : (W["*"]||0);
+  const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+  return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){} 
 
@@ -16453,7 +16414,7 @@ function lphMakePhotoBox(k){
   const extra=!LPH_FIXED.includes(k);
   box.className="lphbox"+(extra?" xslot":""); box.title=lphCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.lbslot=k;
-  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   lphBindPhotoBox(box,k);
   return box;
 }
@@ -17328,11 +17289,6 @@ const I18N_ID={
   "与上月持平": "Sama dengan bulan lalu",
   "回到本月": "Kembali ke bulan ini",
   "次日起与上月对比": "Perbandingan mulai besok",
-  "仅统计本机在同步的板块": "Hanya modul yang disinkronkan di perangkat ini",
-  "本机尚未同步任何板块，进入板块后开始统计": "Belum ada modul yang disinkronkan di perangkat ini; buka modul untuk mulai",
-  "近 7 天未进入": "Tidak dibuka 7 hari terakhir",
-  "近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。": "Modul ini tidak dibuka dalam 7 hari terakhir, datanya tidak disinkronkan di perangkat ini. Buka untuk mulai sinkron.",
-  "未同步": "Belum sinkron",
   "已提交": "Terkirim",
   "本月暂无已提交": "Belum ada yang terkirim",
   "近一年暂无已提交的报告": "Belum ada laporan terkirim dalam setahun",
@@ -17568,7 +17524,10 @@ const I18N_ID={
   "测试报告": "Laporan Pengujian",
   "点击或拖入上传测试报告（图片或 PDF）": "Klik atau tarik untuk upload laporan pengujian (gambar atau PDF)",
   "点击查看": "Klik untuk lihat",
-  "增加报告": "Tambah Laporan",
+  "添加报告": "Tambah laporan",
+  "显示更多": "Tampilkan lainnya",
+  "收起": "Sembunyikan",
+  "点击上传或拖入测试报告（图片或 PDF）": "Klik atau tarik untuk upload laporan pengujian (gambar atau PDF)",
   "基准日期": "Tanggal Acuan",
   "减少照片": "Kurangi Foto",
   "减少报告": "Kurangi Laporan",

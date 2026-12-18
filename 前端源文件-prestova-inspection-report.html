@@ -2428,6 +2428,11 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
 /* 做过阻燃 = 实物烧掉了：整行划掉，只留「备注」那格看得清是哪条记录 */
 #cfr1633 #ftret tr.rtburn>td:not(.rtnc){text-decoration:line-through;color:var(--ink-3)}
+#cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
+#cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
+  color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
+#cfr1633 #ftret tr.rtmore button:hover{background:var(--accent-soft)}
+#cfr1633 #ftret tr.rtmore button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #cfr1633 #ftret .rtnote{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 #cfr1633 #ftret .rtlink{font:inherit;font-size:12px;line-height:1.4;padding:2px 9px;border:1px solid var(--hairline);
   border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -4841,9 +4846,6 @@ body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 #home .hd-scope{align-self:center;font-size:12px;font-weight:500;color:var(--ink-3);background:var(--sunk);
   border-radius:999px;padding:3px 10px;line-height:1.4}
 #home .hd-scope[hidden]{display:none}
-#home .hd-mod.off{opacity:.6}
-#home .hd-mod.off .cnt{color:var(--ink-3)}
-#home .hhcard .hh-mod.off{opacity:.5}
 /* 说明跟在标题后面同一行（用户 2026-10-07：不用另起一行），放不下才折行 */
 #home .hd-lede{margin:0;font-size:14px;color:var(--ink-3)}
 /* 看的不是本月时，标题后面的「回到本月」 */
@@ -5981,11 +5983,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
   <section class="ftcard">
     <h2>测试报告 <span class="fthint">PDF 或图片，单个不超过 8 MB</span></h2>
-    <!-- 跟测试照片一样是动态网格：格子由 ftBuildRptGrid 生成，末尾一个「＋」
-         可以再加一份（一次测试可能有燃烧报告 + 材料报告等好几份）。 -->
+    <!-- 跟测试照片一样是动态网格：格子由 ftBuildRptGrid 生成（一次测试可能有燃烧报告 + 材料报告等好几份）。
+         末尾一格「添加报告」长得跟空报告格一样，点它或拖入文件才多出一格（2026-12-18 前是「增加报告」按钮，
+         点了先建空格）；还有空着的报告格时不显示。 -->
     <div class="ftphotos" id="ft-rpt-wrap">
-      <div class="ftpbox ftpbox-add" id="ft-rpt-add" title="增加报告">
-        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加报告</span></span>
+      <div class="ftpbox ftpbox-add" id="ft-rpt-add" title="点击上传或拖入测试报告（图片或 PDF）">
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/></svg><span>添加报告</span></span>
       </div>
     </div>
   </section>
@@ -9285,7 +9288,7 @@ function iqMakePhotoBox(k){
   const extra=!IQ_PHOTO_FIXED.includes(k);    /* 加出来的格子：空着也有 ✕，空格再点 ✕ 连格子去掉 */
   box.className="iqpbox"+(extra?" xslot":""); box.title=iqCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.iqslot=k;
-  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   iqBindPhotoBox(box,k);
   return box;
 }
@@ -13481,7 +13484,7 @@ function ftMakePhotoBox(k){
   const extra=ftSlotExtra(k);               /* 加出来的格子：空着也有 ✕，空格再点 ✕ 连格子去掉 */
   box.className="ftpbox"+(extra?" xslot":""); box.title=FT&&FT.locked?tr("点击查看"):tr("点击上传或拖入照片");
   box.dataset.ftslot=k;                     /* ftPaintSlot 靠它认格子 */
-  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
 }
@@ -13597,7 +13600,7 @@ function ftMakeRptBox(k){
      删不掉、也传不上）。 */
   box.setAttribute("data-lockok","");
   box.title=FT&&FT.locked?tr("点击查看"):tr("点击或拖入上传测试报告（图片或 PDF）");
-  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.doc+'<span>'+esc(tr("测试报告"))+'</span></span>'+
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.doc+'<span>'+esc(tr("添加报告"))+'</span></span>'+
     '<button type="button" class="ftpdel" title="'+esc(tr(k!=="report" && !ftSlotFilled(k)?"移除这一格":"删除"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
@@ -13608,7 +13611,7 @@ function ftBuildRptGrid(){
   wrap.querySelectorAll(".ftpbox:not(.ftpbox-add)").forEach(el=>el.remove());
   const rk=ftRptKeys();
   rk.forEach(k=>{ wrap.insertBefore(ftMakeRptBox(k),addBtn); ftPaintRptBox(k); });
-  /* 同上：显隐交给 CSS，别在这儿再写一次 hidden */
+  addBtn.hidden = rk.some(k=>!ftSlotFilled(k));   /* 同照片：还有空报告格就不再多给一格；锁定时的显隐仍交给 CSS */
 }
 function ftPaintRptBox(k){
   const box=$('#ft-rpt-wrap .ftpbox[data-ftslot="'+CSS.escape(k)+'"]');
@@ -13619,7 +13622,7 @@ function ftPaintRptBox(k){
   if(!blob){
     ftSetURL(k,null);
     $("img",box).src=""; box.classList.remove("has","pdf");
-    lab.innerHTML=UI_ICO.doc+'<span>'+esc(tr("测试报告"))+'</span>';
+    lab.innerHTML=UI_ICO.doc+'<span>'+esc(tr("添加报告"))+'</span>';
     return;
   }
   const url=FT_URLS[k]||(FT_URLS[k]=URL.createObjectURL(blob));
@@ -14057,14 +14060,26 @@ $("#ft-photo-add").addEventListener("drop",async e=>{
   }catch(err){ toast(ftFileErr(err), 7000); }
 });
 /* 报告格由 ftBuildRptGrid 动态生成并逐个绑定，这里不用再静态绑一次 */
+/* 「添加报告」：跟「添加照片」一样**选了文件才建格**（2026-12-18 前先建一个空格占位），取消不留空格子 */
 $("#ft-rpt-add").addEventListener("click",()=>{
   if(!FT||FT.locked) return;
-  const k="rpt"+(++ftRptCounter)+"_"+Date.now();
-  FT.photos["ft_"+k]=null;                 /* 占位，ftRptKeys 才认得出这一格 */
-  ftBuildPhotoGrid();                      /* 同上：先画出来，取消选文件也能点 ✕ 去掉 */
-  ftPendingSlot=k;
+  ftPendingSlot="rpt"+(++ftRptCounter)+"_"+Date.now();
   $("#ftpick").accept="image/*,application/pdf,.pdf";
   $("#ftpick").value=""; $("#ftpick").click();
+});
+$("#ft-rpt-add").addEventListener("dragover",e=>{ e.preventDefault(); if(FT&&!FT.locked) e.currentTarget.classList.add("dragover"); });
+$("#ft-rpt-add").addEventListener("dragleave",e=>{ e.currentTarget.classList.remove("dragover"); });
+$("#ft-rpt-add").addEventListener("drop",async e=>{
+  e.preventDefault(); e.currentTarget.classList.remove("dragover");
+  if(!FT||FT.locked||DRAG_INSIDE) return;
+  const f=e.dataTransfer.files[0]; if(!f || !(f.type.startsWith("image/") || ftIsPdf(f))) return;
+  const k="rpt"+(++ftRptCounter)+"_"+Date.now();
+  try{
+    const blob=await ftPrepFile(f);
+    FT.photos["ft_"+k]=blob; FT.photoOps["ft_"+k]="put";
+    ftSetURL(k, URL.createObjectURL(blob));
+    ftBuildPhotoGrid(); ftSave();
+  }catch(err){ toast(ftFileErr(err), 7000); }
 });
 $("#ftpick").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f||!ftPendingSlot) return;
@@ -14321,6 +14336,9 @@ async function rtSave(items){
 }
 
 let RT_TOK=0;
+/* 做过阻燃（划掉）的那几件：排在最下面、默认收起，点「显示更多」才列出来（用户 2026-12-18）。
+   状态筛选选了「已做阻燃」时照常全部列出，不收 */
+let RT_BURN_OPEN=false;
 async function rtRender(){
   const tok=++RT_TOK;
   await rtLoad(); await rtRefreshUse();
@@ -14363,10 +14381,13 @@ async function rtRender(){
     tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("没有符合条件的留样。"))+'</td></tr></tbody>';
     return;
   }
+  const live=rows.filter(it=>!stat(it).fire.length), burnt=rows.filter(it=>stat(it).fire.length),
+        fold=st!=="fire" && burnt.length>0 && live.length>0;
+  const shown=fold && !RT_BURN_OPEN ? live : live.concat(burnt);
   const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
   tbl.innerHTML='<thead><tr>'+th("序号","seq")+th("样品编号")+th("SKU")+th("产品类型")+th("尺寸")+th("留样原因")+
     th("留样数量","num")+th("测试时间")+th("备注")+'</tr></thead><tbody>'+
-    rows.map((it,i)=>{
+    shown.map((it,i)=>{
       const s=stat(it);
       /* 备注：表里原有的备注 + 做过的测试（阻燃排最前），点一下打开那条记录 */
       const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
@@ -14385,7 +14406,9 @@ async function rtRender(){
         '<td class="num">'+(it.of>1 ? it.n+" / "+it.of : "1")+'</td>'+
         '<td class="rtdue'+(s.late ? " warn" : "")+'">'+due+'</td>'+
         '<td class="rtnc"><div class="rtnote">'+(note||"—")+'</div></td></tr>';
-    }).join("")+'</tbody>';
+    }).join("")+
+    (fold ? '<tr class="rtmore"><td colspan="9"><button type="button" id="ftret-more">'+esc(tr(RT_BURN_OPEN?"收起":"显示更多"))+'</button></td></tr>' : '')+
+    '</tbody>';
 }
 ["ftret-ym","ftret-type","ftret-plan","ftret-st"].forEach(id=>$("#"+id).addEventListener("change",rtRender));
 $("#ftret-q").addEventListener("input",rtRender);
@@ -14394,6 +14417,7 @@ $("#ftret-clear").addEventListener("click",()=>{
   rtRender();
 });
 $("#ftret-table").addEventListener("click",async e=>{
+  if(e.target.closest("#ftret-more")){ RT_BURN_OPEN=!RT_BURN_OPEN; rtRender(); return; }
   const b=e.target.closest(".rtlink"); if(!b) return;
   const t=b.dataset.rtt, id=b.dataset.rti;
   history.replaceState(null,"","#/"+t);
@@ -15019,7 +15043,7 @@ async function enterRoll(kind, back){
   CURRENT=kind; RL_KIND=kind;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct"].forEach(s=>{ $(s).hidden=true; });
   $("#roll").hidden=false;
-  markModUsed(kind); sideSync(kind);
+  sideSync(kind);
   REC_SEEN[kind]=false;
   rlPaintHead();
   document.title=tr("荣升家居 · "+sp.zh);
@@ -16460,14 +16484,8 @@ function fqcNone(){
 }
 function renderCards(rows){
   const host=$("#modcards"); host.innerHTML="";
-  /* QC 只同步进过的板块，没进过的本地压根没数据。这时候显示「0 份记录」
-     是在撒谎（看着像数据丢了），显示「—」才对：还没看过，点进去就有。
-     观察者跟管理员一样拉全量（见 fetchIndex），本地每个板块都有数，照实显示。
-     原来这里只认管理员，观察者没进过的板块全是「—」。 */
-  const only = (isAdmin() || isViewer()) ? null : usedMods();
   MODULES.forEach(m=>{
     const n=ofModule(rows,m.id).length;
-    const unseen = only && !only.includes(m.id);
     const b=el("button","mcard"+(m.ready?"":" off"));
     b.type="button";
     /* 文字包一层 .mtx —— 它要 z-index 才能压在水印上面（见样式表里那段注释） */
@@ -16477,7 +16495,7 @@ function renderCards(rows){
       /* 说明只占一行，放不下的显示「…」，完整内容放在悬停提示里 */
       '<span class="desc" title="'+esc(m.desc)+'">'+esc(m.desc)+'</span>'+
       '<span class="foot"><span class="cnt">'+
-        (!m.ready ? tr("尚未配置") : unseen ? "—" : n+" "+tr("份记录"))+'</span>'+
+        (!m.ready ? tr("尚未配置") : n+" "+tr("份记录"))+'</span>'+
       '<span class="go">'+(m.ready?tr("进入 →"):tr("待添加"))+'</span></span></span>'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>';
     b.addEventListener("click",()=>{
@@ -16509,8 +16527,7 @@ function renderCards(rows){
      「未判定」，不合格就漏了。所以这里只取窗口内、已锁的实验室记录，先确保
      标准表加载，再用 labVerdict 现判；结果按 id+updatedAt 缓存，60 秒一次的
      刷新不会每次都重读。
-   · QC 只同步自己点进去过的板块（见 usedMods），所以 QC 手机上看到的是本机有的
-     那部分；管理员 / 观察者拉全量，看到的是全厂。 */
+   · 2026-12-18 起所有角色都同步全部板块，看到的都是全厂。 */
 /* 显示多少周：按卡片宽度算，让每格的间距稳定在 ~17px（格子 ~14px）。
    日历是整行的，电脑上宽到能放满一年（52 周），越窄周数越少，最少一个季度。
    写死周数的话，整行宽度下格子会被撑到 30 多 px，手机上又挤成 5px。
@@ -16633,12 +16650,6 @@ async function labNgOf(metas){
    **单独成一个函数**：原来是日历（renderHeat）顺带算的，刷新时停在记录表 / 数据分析，
    首页那段根本不跑，角标要点一下首页才出来（用户报的）。现在开机算一次、每次同步完
    算一次、首页画日历时也走这里。只看那一天，实验室记录也只读那天的几条，很轻。 */
-/* 首页统计算哪些板块（2026-10-08）。检验员的设备只同步近 7 天进过的板块（见 fetchIndex），
-   本机里其它板块要么没有数据、要么是停止同步前留下的旧数据 —— 旧数据还在本机，
-   原来照样被算进总数，而没同步的板块显示「本月暂无已提交」，像是那个板块没人检验。
-   现在看板、不合格日历、侧边栏角标都只算正在同步的板块，其余的标出来。
-   管理员、观察者同步全部板块，返回 null = 不过滤。 */
-function statTypes(){ return (isAdmin() || isViewer()) ? null : new Set(usedMods()); }
 let SIDE_NG_SEQ=0;
 async function sideNgRefresh(rows){
   const seq=++SIDE_NG_SEQ;
@@ -16649,10 +16660,9 @@ async function sideNgRefresh(rows){
      2026-10-08 改：原来上没上班也按已提交的看 —— 可当天的记录要第二天才审核提交，
      8 号早上 7 号一份都还没交，就被当成休息日、退回去显示 6 号（用户报的）。
      现在 8 号一打开就是 7 号，7 号的报告交一份算一份；周日连草稿都没有，照样跳到周六。 */
-  const byDay=new Map(), worked=new Set(), st=statTypes();
+  const byDay=new Map(), worked=new Set();
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0) return;   /* 滚压测试不进检验统计 */
-    if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d>=today) return;
     const k=key(d); worked.add(k);
     if(!m.locked) return;
@@ -16695,10 +16705,9 @@ async function renderHeat(rows, opt){
   const mark = HEAT_SEL && sel===HEAT_SEL ? sel : "";
 
   /* 窗口内、已锁的报告，各带上落格日期 */
-  const inWin=[], st=statTypes();
+  const inWin=[];
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
-    if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     inWin.push({m,d});
   });
@@ -16784,9 +16793,6 @@ async function renderHeat(rows, opt){
                  : monName(selMo)+"分布";
   const maxM=Math.max(1,...MODULES.map(m=>gSel.get(m.id)||0));
   const mods='<div class="hh-mods">'+MODULES.map((m,mi)=>{
-    if(st && !st.has(m.id))
-      return '<div class="hh-mod off" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
-        '<span class="tk"></span><span class="n">'+esc(tr("未同步"))+'</span></div>';
     const ng=gSel.get(m.id)||0, all=aSel.get(m.id)||0;
     return '<div class="hh-mod"><span class="nm">'+micon(m.id)+esc(tr(m.zh))+'</span>'+
       '<span class="tk"><i style="width:'+(ng/maxM*100).toFixed(1)+'%;--d:'+(250+mi*60)+'ms"></i></span>'+
@@ -17279,8 +17285,8 @@ const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
    2026-12-02 由 5 分钟改 10 分钟（用户 11-27 定「跑几天没问题兜底改成 10 分钟」，跑了 5 天后确认）。 */
 const HUB_POLL_MS = 10*60*1000;
 const hubWanted = () => !document.hidden;
-/* 这台设备同步哪些类型（跟 fetchIndex 一致）：管理员 / 观察者全部，QC 是近 7 天进过的板块 + 配置记录 */
-const hubInScope = t => (isAdmin() || isViewer()) ? (t!=="ask" && t!=="kdoc") : usedMods().concat(CFG_TYPES).indexOf(t)>=0;
+/* 这台设备同步哪些类型（跟 fetchIndex 一致）：除问答记录外全部（2026-12-18 起不分角色） */
+const hubInScope = t => t!=="ask" && t!=="kdoc";
 /* 收到通知后 1.5 秒内的攒成一批处理：连着存好几条、批量导入一百条，都只拉一两次。
    通知里带着记录编号和这一版的 updatedAt（row），所以**只按编号拉那几条**，不读索引；
    拉的时候走的是 pullAll 同一套判断（本机有没推上去的修改就不覆盖）。
@@ -18158,7 +18164,6 @@ async function enterModule(id,reportId){
   /* 记在分发之前：下面几个 enterXxx 会直接 return。它们末尾各自有一次
      scheduleSync(300)，所以第一次进某板块时那一次同步就会把它带上。 */
   $("#struct").hidden=true; $("#roll").hidden=true;   /* 各 enterXxx 只认得检验板块，结构图、滚压测试这两页在这里统一收起 */
-  markModUsed(id);
   sideSync(id);
   REC_SEEN[id]=false;
   /* the lab and iqc keep their own screens: neither is a photo sheet */
@@ -18250,7 +18255,7 @@ function viewResume(key, back, row){
   }
   if($(back.id ? v.view : "#stjobv").hidden) return false;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct"].forEach(s=>{ $(s).hidden = s!==v.box; });
-  if(key!=="struct"){ CURRENT=key; markModUsed(key); }
+  if(key!=="struct") CURRENT=key;
   sideSync(key);
   if(back.title) document.title=back.title;
   window.scrollTo(0, back.y||0);
@@ -18820,17 +18825,9 @@ async function renderDash(rows){
   if(back) back.hidden = isNow;
   const modh=$("#hdmodsh");
   if(modh) modh.textContent = isNow ? tr("各板块本月") : LANG==="id" ? "Per modul "+monName(selD) : "各板块"+(selD.getMonth()+1)+"月";
-  const pick=[], st=statTypes();
-  const scope=$("#hdscope");
-  if(scope){
-    const on=st ? MODULES.filter(m=>m.ready && st.has(m.id)) : null;
-    scope.hidden=!st;
-    if(st) scope.textContent = on.length ? tr("仅统计本机在同步的板块")+"："+on.map(m=>tr(m.zh)).join(LANG==="id"?", ":"、")
-                                         : tr("本机尚未同步任何板块，进入板块后开始统计");
-  }
+  const pick=[];
   rows.forEach(m=>{
     if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
-    if(st && !st.has(m.type||"fqc")) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     pick.push({m,d});
   });
@@ -18943,14 +18940,6 @@ async function renderDash(rows){
   };
   const spark=t=>sparkOf(daily[t]||{}, t);
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
-    if(st && !st.has(m.id))
-      return '<button type="button" class="hd-mod off" data-mod="'+m.id+'" title="'+esc(tr("近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。"))+'">'+
-        '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
-        '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
-        '<span class="ds">'+esc(tr(m.desc))+'</span>'+
-        '<span class="rate na">—</span>'+
-        '<span class="cnt">'+esc(tr("近 7 天未进入"))+'</span>'+
-      '</button>';
     const b=cur.by[m.id], r=modRate(m.id,b);
     return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+"："+tr(m.desc))+'">'+
       '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
@@ -18964,7 +18953,7 @@ async function renderDash(rows){
 
   /* 「本月合格率」卡片的每日折线：各板块当天合计（2026-10-08 用户要的；另两张卡不加 ——
      每天提交份数受排班和次日审核影响是锯齿，不合格份数多是 0~5，画出来没信息量）。
-     daily 已经按 statTypes 筛过，检验员只含在同步的板块，跟卡片上的大数字同一个范围。 */
+     跟卡片上的大数字同一个范围。 */
   const allDaily={};
   Object.entries(daily).forEach(([t,dd])=>Object.entries(dd).forEach(([d,a])=>{
     const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng;
@@ -19271,61 +19260,15 @@ $("#updgo").addEventListener("click", updReload);
 $("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
 
-/* ── 按板块同步：QC 只拉自己点进去过的板块 ─────────────────────────
-   现场手机原来每 60 秒下载全库（1,547 行 / 122 KB）去用其中十几行。
-   板块分布很不均：实验室 1,371、来料 101、成品 41、制程 16、装柜 16 ——
-   只用制程的 QC 过滤后每次 17 行 ≈ 1.4 KB。
-
-   **这不是增量同步。** 拉回来的仍然是「所属板块的完整快照」，所以逐行比对、
-   每分钟自愈、对客户端时钟免疫全都保留，只是把"全量"的范围缩小到这台设备
-   关心的那部分。最坏情况是"没进过的板块看不到数据"——看得见、可预期，
-   不是静默丢数据。
-
-   管理员和观察者不过滤，走的还是原来那条 /api/index，因为首页「最近报告」是
-   跨板块总览，而这两类人都是坐办公室看全局的，这点流量无所谓。省流量和看全局
-   这两个需求正好互斥，角色系统已经把这两类人分开了。
-
-   ⚠ 观察者这一档要留意成本：不过滤那条是全表扫描（管理员那份索引 461KB）。
-   管理员就一两个所以无所谓；观察者要是发给很多人（比如客户），每人每 60 秒
-   一次全表读，D1 的账会明显不一样。真到那一步，先把观察者的轮询放慢
-   （只读的人不需要 60 秒的新鲜度），别去动过滤 —— 一过滤他就看不到全局了。 */
-const MODS_KEY="qc-mods";
-/* 7 天没进过就不再同步它。手滑点进过一次实验室不该让这台手机永远背着
-   那 1,371 行。每次进板块都会刷新时间戳，所以是滑动窗口，不是首次进入起算。
-
-   过期只是**停止同步**，本地已有的记录不删 —— 删要先甄别有没有没推上去的
-   修改，风险不值得。重新进这个板块时会立刻重新拉一次该 type 的完整快照，
-   期间别人做的新增/修改/删除（墓碑）都会在那一次补齐，不会留下错数据。 */
-const MOD_TTL=7*24*60*60*1000;
-/* 三条配置记录永远同步：一共才 3 行，而 ipqcmat（产品基础资料）是制程 /
-   装柜 / 成品三个板块共用的品名建议来源 —— 漏了会变成"下拉是空的"这种
-   很难往同步上想的问题。 */
+/* ── 同步范围：所有角色都同步全部板块（用户 2026-12-18 定：「开放全部同步，不分角色，QC 不再只同步
+   进过的，取消 7 天时间限制」）。
+   原来（2026-08 起）QC 只拉近 7 天点进去过的板块，为的是省现场手机的流量；现在有了增量同步
+   （见下面 since=）和通知通道，平常每轮只拉改动过的那几条，全量只在打开页面 / 每 6 小时 / 本机没数据时跑，
+   成本已经不是问题。新设备第一次全量约 1.1 万条、12 MB 左右（2026-12-18 实测）。
+   不带 types= 的全量索引本来就不含问答记录（ask / kdoc），见 worker.js apiIndex。 */
+/* 配置记录：一直随全量同步，这里只是列出来给首页统计等处排除用 */
 const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain"];
-/* {板块id: 上次进入的毫秒时间戳} */
-function modsMap(){
-  try{
-    const o=JSON.parse(localStorage.getItem(MODS_KEY)||"{}");
-    return (o && typeof o==="object" && !Array.isArray(o)) ? o : {};
-  }catch(e){ return {}; }
-}
-function usedMods(){
-  const o=modsMap(), now=Date.now(), out=[];
-  let changed=false;
-  for(const id of Object.keys(o)){
-    /* 板块 id 不认识（改过名 / 存坏了）也一起清掉 */
-    if((!moduleById(id) && !ROLL_SPEC[id]) || now-(o[id]||0) >= MOD_TTL){ delete o[id]; changed=true; continue; }
-    out.push(id);
-  }
-  if(changed){ try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){} }
-  return out;
-}
-function markModUsed(id){
-  if(!moduleById(id) && !ROLL_SPEC[id]) return;
-  const o=modsMap(); o[id]=Date.now();          /* 每次进都续期 */
-  try{ localStorage.setItem(MODS_KEY,JSON.stringify(o)); }catch(e){}
-}
 /* 索引请求的几个参数（拼在下面 fetchIndex 里）：
-     types= —— 只同步这台设备近 7 天进过的板块（管理员 / 观察者不带，要跨板块看全局）
      v=2    —— 「照片索引不用发了」。每条记录的照片行由 /api/report/:id 自带
      since= —— 增量，见下 */
 /* ── 增量同步（用户 2026-11-27）────────────────────────────────────────
@@ -19356,21 +19299,9 @@ function wmSave(w){
 async function fetchIndex(localEmpty){
   const W=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
-  if(isAdmin() || isViewer()){
-    const since = full ? 0 : (W["*"]||0);
-    const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-    return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
-  }
-  const types=usedMods().concat(CFG_TYPES);
-  const inc = full ? [] : types.filter(t=>W[t]), fresh = types.filter(t=>inc.indexOf(t)<0);
-  const parts=[];
-  if(fresh.length) parts.push(get("/api/index?types="+fresh.join(",")+"&v=2", true));
-  if(inc.length) parts.push(get("/api/index?types="+inc.join(",")+"&v=2&since="+Math.min.apply(null, inc.map(t=>W[t])), false));
-  const res = await Promise.all(parts);
-  const now = res.every(r=>r && r.now) ? Math.min.apply(null, res.map(r=>r.now)) : 0;
-  return { idx:{ reports:[].concat.apply([], res.map(r=>(r && r.reports)||[])) },
-           commit(){ if(!now) return; const w=wmLoad(); types.forEach(t=>{ w[t]=now-WM_OVERLAP; }); wmSave(w);
-                     if(full) SYNC_LAST_FULL=Date.now(); } };
+  const since = full ? 0 : (W["*"]||0);
+  const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+  return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
 
@@ -20977,7 +20908,7 @@ function lphMakePhotoBox(k){
   const extra=!LPH_FIXED.includes(k);
   box.className="lphbox"+(extra?" xslot":""); box.title=lphCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.lbslot=k;
-  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
   lphBindPhotoBox(box,k);
   return box;
 }
@@ -21891,11 +21822,6 @@ const I18N_ID={
   "与上月持平": "Sama dengan bulan lalu",
   "回到本月": "Kembali ke bulan ini",
   "次日起与上月对比": "Perbandingan mulai besok",
-  "仅统计本机在同步的板块": "Hanya modul yang disinkronkan di perangkat ini",
-  "本机尚未同步任何板块，进入板块后开始统计": "Belum ada modul yang disinkronkan di perangkat ini; buka modul untuk mulai",
-  "近 7 天未进入": "Tidak dibuka 7 hari terakhir",
-  "近 7 天未进入该板块，本设备未同步其数据，进入后开始同步。": "Modul ini tidak dibuka dalam 7 hari terakhir, datanya tidak disinkronkan di perangkat ini. Buka untuk mulai sinkron.",
-  "未同步": "Belum sinkron",
   "已提交": "Terkirim",
   "本月暂无已提交": "Belum ada yang terkirim",
   "近一年暂无已提交的报告": "Belum ada laporan terkirim dalam setahun",
@@ -22132,7 +22058,10 @@ const I18N_ID={
   "测试报告": "Laporan Pengujian",
   "点击或拖入上传测试报告（图片或 PDF）": "Klik atau tarik untuk upload laporan pengujian (gambar atau PDF)",
   "点击查看": "Klik untuk lihat",
-  "增加报告": "Tambah Laporan",
+  "添加报告": "Tambah laporan",
+  "显示更多": "Tampilkan lainnya",
+  "收起": "Sembunyikan",
+  "点击上传或拖入测试报告（图片或 PDF）": "Klik atau tarik untuk upload laporan pengujian (gambar atau PDF)",
   "基准日期": "Tanggal Acuan",
   "减少照片": "Kurangi Foto",
   "减少报告": "Kurangi Laporan",
