@@ -1919,7 +1919,7 @@ table.frec-table tbody tr.draft .lockdot,
    空格子上用浅底深字，有图时照旧是压在照片上的深色圆 */
 #iqc .iqpbox.xslot .iqpdel{display:flex}
 #iqc .iqpbox.xslot:not(.has) .iqpdel{background:var(--seg-bg);color:var(--ink-2)}
-#iqc .iqpbox-add{border-style:dashed;cursor:pointer;width:104px}
+#iqc .iqpbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
 #iqc .iqpbox-add .iqplabel{color:var(--ink-3);pointer-events:none}
 #iqc .iqpbox-add:hover .iqplabel{color:var(--accent)}
 #iqc .iqcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
@@ -2412,7 +2412,7 @@ table.frec-table tbody tr.draft .lockdot,
    `#ftentryv.locked .ftpdel` 一起罩住 */
 #cfr1633 .ftpbox.xslot .ftpdel{display:flex}
 #cfr1633 .ftpbox.xslot:not(.has) .ftpdel{background:var(--seg-bg);color:var(--ink-2)}
-#cfr1633 .ftpbox-add{border-style:dashed;cursor:pointer;width:104px}
+#cfr1633 .ftpbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
 #cfr1633 .ftpbox-add .ftplabel{color:var(--ink-3);pointer-events:none}
 #cfr1633 .ftpbox-add:hover .ftplabel{color:var(--accent)}
 #cfr1633 .ftsum{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px}
@@ -2900,7 +2900,7 @@ table.frec-table tbody tr.draft .lockdot,
 #lab .lphbox.has .lphdel{display:flex}
 #lab .lphbox.xslot .lphdel{display:flex}
 #lab .lphbox.xslot:not(.has) .lphdel{background:var(--seg-bg);color:var(--ink-2)}
-#lab .lphbox-add{border-style:dashed;cursor:pointer;width:104px}
+#lab .lphbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
 #lab .lphbox-add .lphlabel{color:var(--ink-3);pointer-events:none}
 #lab .lphbox-add:hover .lphlabel{color:var(--accent)}
 
@@ -5481,12 +5481,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2>检查项 <span class="iqhint">请勾选已检测的项目，标准按送货单填写</span></h2>
     <div class="iqitems" id="iqitems"></div>
     <!-- 检验照片（用户 2026-12-03）：放在检查项和批次判定之间（用户选的 B）。格子跟阻燃「测试照片」一样 ——
-         默认两格，末尾「增加照片」加格，加出来的格子右上角 ✕ 连格一起去掉；2026-12-07 起有照片就印进来料检验报告「四、检验照片」 -->
+         默认两格，末尾一格空照片格点了就多一格（2026-12-18 前是「增加照片」按钮），加出来的格子右上角 ✕ 连格一起去掉；2026-12-07 起有照片就印进来料检验报告「四、检验照片」 -->
     <div class="iqpsec">
       <h3 class="iqpsec-t">检验照片</h3>
       <div class="iqphotos" id="iq-photo-wrap">
-        <div class="iqpbox iqpbox-add" id="iq-photo-add" title="增加照片">
-          <span class="iqplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加照片</span></span>
+        <div class="iqpbox iqpbox-add" id="iq-photo-add" title="点击上传或拖入照片">
+          <span class="iqplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg><span>添加照片</span></span>
         </div>
       </div>
     </div>
@@ -5973,8 +5973,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <section class="ftcard">
     <h2>测试照片</h2>
     <div class="ftphotos" id="ft-photo-wrap">
-      <div class="ftpbox ftpbox-add" id="ft-photo-add" title="增加照片">
-        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加照片</span></span>
+      <div class="ftpbox ftpbox-add" id="ft-photo-add" title="点击上传或拖入照片">
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg><span>添加照片</span></span>
       </div>
     </div>
   </section>
@@ -6278,13 +6278,13 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       </div>
     </div>
 
-    <!-- 测试照片（用户 2026-12-07）：物性测试卡片里、批次判定上方；默认 1 格，「增加照片」加格，
+    <!-- 测试照片（用户 2026-12-07）：物性测试卡片里、批次判定上方；默认 1 格，末尾一格空照片格点了就多一格（2026-12-18 前是「增加照片」按钮），
          加出来的格子右上角 ✕ 连格一起去掉；只在系统里看，不印进实验室检验报告 -->
     <div class="lphsec">
       <h3 class="lphsec-t">测试照片</h3>
       <div class="lphotos" id="lb-photo-wrap">
-        <div class="lphbox lphbox-add" id="lb-photo-add" title="增加照片">
-          <span class="lphlabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg><span>增加照片</span></span>
+        <div class="lphbox lphbox-add" id="lb-photo-add" title="点击上传或拖入照片">
+          <span class="lphlabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg><span>添加照片</span></span>
         </div>
       </div>
     </div>
@@ -9346,6 +9346,7 @@ function iqBuildPhotoGrid(){
     }
     wrap.insertBefore(box,addBtn);
   });
+  addBtn.hidden = keys.some(k=>!iqSlotFilled(k));   /* 还有空格子就不再多给一格 */
 }
 /* hydratePhotos 一张到就补一格（同 ftPaintSlot）；格子还不存在（别的设备加的）就整块重建 */
 function iqPaintSlot(slot){
@@ -9363,12 +9364,22 @@ function iqHydrate(){
   if(!SYNC.enabled || !IR || !IR.id || isGhost(IR)) return;
   hydratePhotos(IR.id);       /* 逐张回来时 hydratePhotos 自己调 iqPaintSlot */
 }
+/* 末尾这一格（用户 2026-12-18：「最后一张照片能不能都按测试这种这样做，这样就不需要单独做一个增加按钮了」）：
+   长得跟空照片格一样，点它或往里拖照片，就多出一格放这张；**选了文件才建格**，取消不留空格子。
+   还有空着的格子（固定格没拍、或删了照片的加出来的格）时不显示，免得一排两个空格。
+   锁定时仍由 CSS（.locked .xxx-add）藏起来。 */
 $("#iq-photo-add").addEventListener("click",()=>{
   if(!iqCanEdit()) return;
-  const k="x"+(++iqPhotoCounter)+"_"+Date.now();
-  IR.photos["iq_"+k]=null;               /* 占位，先画出来：取消选文件也能点这一格的 ✕ 去掉（同防火） */
-  iqBuildPhotoGrid();
-  iqPendingSlot=k; $("#iqpick").value=""; $("#iqpick").click();
+  iqPendingSlot="x"+(++iqPhotoCounter)+"_"+Date.now();
+  $("#iqpick").value=""; $("#iqpick").click();
+});
+$("#iq-photo-add").addEventListener("dragover",e=>{ e.preventDefault(); if(iqCanEdit()) e.currentTarget.classList.add("dragover"); });
+$("#iq-photo-add").addEventListener("dragleave",e=>{ e.currentTarget.classList.remove("dragover"); });
+$("#iq-photo-add").addEventListener("drop",e=>{
+  e.preventDefault(); e.currentTarget.classList.remove("dragover");
+  if(!iqCanEdit()||DRAG_INSIDE) return;
+  const f=e.dataTransfer.files[0];
+  if(f && f.type.startsWith("image/")) iqPutFile("x"+(++iqPhotoCounter)+"_"+Date.now(), f);
 });
 $("#iqpick").addEventListener("change",e=>{
   const f=e.target.files[0], k=iqPendingSlot; iqPendingSlot=null;
@@ -13561,7 +13572,8 @@ function ftBuildPhotoGrid(){
     }
     wrap.insertBefore(box,addBtn);
   });
-  /* 「＋」的显隐**只交给 CSS**（#ftentryv.locked .ftpbox-add）。原来这里还
+  addBtn.hidden = keys.some(k=>!ftSlotFilled(k));   /* 还有空格子就不再多给一格（跟锁定无关，解锁不重建也不影响） */
+  /* 锁定时的显隐**只交给 CSS**（#ftentryv.locked .ftpbox-add）。原来这里还
      写了一句 addBtn.hidden=FT.locked —— 两套机制管同一件事，而解锁并不重建
      网格，于是解锁之后「＋」再也回不来（实测抓到的）。 */
   ftBuildRptGrid();
@@ -14020,15 +14032,29 @@ $("#ft-sku").addEventListener("pmpick",e=>{
 
 /* photos */
 let ftPendingSlot=null;
+/* 末尾这一格（用户 2026-12-18：「最后一张照片能不能都按测试这种这样做，这样就不需要单独做一个增加按钮了」）：
+   长得跟空照片格一样，点它或往里拖照片，就多出一格放这张；**选了文件才建格**，取消不留空格子。
+   还有空着的格子（固定格没拍、或删了照片的加出来的格）时不显示，免得一排两个空格。
+   锁定时仍由 CSS（.locked .xxx-add）藏起来。 */
 $("#ft-photo-add").addEventListener("click",()=>{
   if(!FT||FT.locked) return;
+  ftPendingSlot="x"+(++ftPhotoCounter)+"_"+Date.now();
+  $("#ftpick").accept="image/*";
+  $("#ftpick").value=""; $("#ftpick").click();
+});
+$("#ft-photo-add").addEventListener("dragover",e=>{ e.preventDefault(); if(FT&&!FT.locked) e.currentTarget.classList.add("dragover"); });
+$("#ft-photo-add").addEventListener("dragleave",e=>{ e.currentTarget.classList.remove("dragover"); });
+$("#ft-photo-add").addEventListener("drop",async e=>{
+  e.preventDefault(); e.currentTarget.classList.remove("dragover");
+  if(!FT||FT.locked||DRAG_INSIDE) return;
+  const f=e.dataTransfer.files[0]; if(!f || !f.type.startsWith("image/")) return;
   const k="x"+(++ftPhotoCounter)+"_"+Date.now();
-  FT.photos["ft_"+k]=null;
-  /* 先把空格子画出来。原来不画：选文件那一步一取消，这一格就只活在内存里，等下次
-     重画才冒出来 —— 而且是个空格子，删不掉。现在画出来，这一格右上角的 ✕ 能把它去掉
-     （加出来的格子空着也显示 ✕，见 .ftpbox.xslot）。 */
-  ftBuildPhotoGrid();
-  ftPendingSlot=k; $("#ftpick").value=""; $("#ftpick").click();
+  try{
+    const blob=await ftPrepFile(f);
+    FT.photos["ft_"+k]=blob; FT.photoOps["ft_"+k]="put";
+    ftSetURL(k, URL.createObjectURL(blob));
+    ftBuildPhotoGrid(); ftSave();
+  }catch(err){ toast(ftFileErr(err), 7000); }
 });
 /* 报告格由 ftBuildRptGrid 动态生成并逐个绑定，这里不用再静态绑一次 */
 $("#ft-rpt-add").addEventListener("click",()=>{
@@ -14199,12 +14225,13 @@ function rtSpec(it){
   const m=PMAT_BY_M[it.sku] || PMAT_BY_M[it.sku+"-GJ"];
   return m ? String(m[1]||"") : "";
 }
-/* 测试板块的「规格（mm）」：产品资料是「宽*长*高 cm」，那边要「长×宽×高」毫米（pmSize3 返回 [宽,长,高]） */
-function rtSizeMm(it){
+/* 测试板块的「规格（cm）」：产品资料是「宽*长*高 cm」，那边要「长×宽×高」cm（pmSize3 返回 [宽,长,高]）。
+   原来换算成 mm，2026-12-18 用户要求测试里填的尺寸高度都用 cm，这里就不再乘 10 */
+function rtSizeCm(it){
   const z=pmSize3(String(rtSpec(it)).replace(/cm/ig,""));
   if(!z) return "";
-  const mm=x=>String(Math.round(x*10));
-  return mm(z[1])+"×"+mm(z[0])+"×"+mm(z[2]);
+  const cm=x=>String(Math.round(x*100)/100);
+  return cm(z[1])+"×"+cm(z[0])+"×"+cm(z[2]);
 }
 /* 留样编号下拉的候选：去掉已被别的阻燃记录烧掉的，按到期月、编号排 */
 function rtPickRows(inp){
@@ -14418,10 +14445,12 @@ const ROLL_TYPES=["comprec","rollus","rolleu"];
 const ROLL_SPEC={
   rollus:{ zh:"美标滚压测试", std:"ASTM F1566", title:"床垫滚压耐久测试记录（ASTM F1566）",
     /* 测试过程 / 高度 / 软硬度的阶段：k 进存储键，不能改 */
-    stages:[["b","测试前","预压后 6 min"],["30k","中间30,000次","1小时"],["70k","中间70,000次","1小时"],["100k","100,000 次","24小时"]],
+    /* 阶段名（用户 2026-12-18）：中间30,000次 / 中间70,000次 / 100,000 次 → 一段 / 二段 / 三段；
+       第一项是存储键，不动 */
+    stages:[["b","测试前","预压后 6 min"],["30k","一段30,000次","1小时"],["70k","二段70,000次","1小时"],["100k","三段100,000次","24小时"]],
     pts:["测点 A","测点 B","测点 C"],
     basis:["客户规格 / 测试协议","内控","无依据，仅记录"],
-    pg:[["pb","测试前"],["p30k","中间30,000次"],["p70k","中间70,000次"],["p100k","100,000 次"]]
+    pg:[["pb","测试前"],["p30k","一段30,000次"],["p70k","二段70,000次"],["p100k","三段100,000次"]]
   },
   rolleu:{ zh:"欧标滚压测试", std:"EN 1957", title:"床垫滚压耐久测试记录（EN 1957）",
     stages:[["h0","100 次后（基准 h₀）"],["h1","30,000 次后（h₁）"]],
@@ -14538,16 +14567,16 @@ function rlItems(rec){
   }
   /* 高度损失：美标是 −变化量（变化量是 100,000 次后减测试前），欧标本来就是 h₀ − h₁ */
   const h=rlGrid(rec,"h");
-  const lossMm = h && h.chgAvg!=null ? (eu ? h.chgAvg : -h.chgAvg) : null;
+  const lossCm = h && h.chgAvg!=null ? (eu ? h.chgAvg : -h.chgAvg) : null;   /* 单位 cm（2026-12-18 起） */
   const lossPct= h && h.pctAvg!=null ? (eu ? h.pctAvg : -h.pctAvg) : null;
   let aH="";
   const lm=lim("lim_hmm"), lp=lim("lim_hpct");
-  if((lm!=null||lp!=null) && lossMm!=null){
-    aH = (lm!=null && lossMm>lm) || (lp!=null && lossPct!=null && lossPct>lp) ? "NG" : "OK";
+  if((lm!=null||lp!=null) && lossCm!=null){
+    aH = (lm!=null && lossCm>lm) || (lp!=null && lossPct!=null && lossPct>lp) ? "NG" : "OK";
   }
   out.push({ k:"j_h", name:"高度损失",
-    allow:"≤ "+(r.lim_hmm||"____")+" mm 或 ≤ "+(r.lim_hpct||"____")+" %",
-    act: lossMm==null ? "" : rlTxt(lossMm)+" mm / "+rlTxt(lossPct)+" %", auto:aH, fin:fin("j_h",aH) });
+    allow:"≤ "+(r.lim_hmm||"____")+" cm 或 ≤ "+(r.lim_hpct||"____")+" %",
+    act: lossCm==null ? "" : rlTxt(lossCm)+" cm / "+rlTxt(lossPct)+" %", auto:aH, fin:fin("j_h",aH) });
   if(!eu){
     const s=rlGrid(rec,"s"), v=s && s.pctAvg!=null ? Math.abs(s.pctAvg) : null, l=lim("lim_s");
     const a = l!=null && v!=null ? (v>l?"NG":"OK") : "";
@@ -14612,7 +14641,7 @@ function rlCardSample(){
       rlF("样品编号", rlFd("sampleNo",{rt:1,ph:"输入 SKU 选择"}))+
       rlF("品号 / SKU", rlFd("sku",{pm:1}))+
       rlF("床垫类型", rlSel("data-rf","mtype",RL_MTYPE,"—"))+
-      rlF("规格（mm）", rlFd("size"))+
+      rlF("规格（cm）", rlFd("size"))+
       rlF("生产日期", rlFd("prodDate",{type:"date",date:1}))+
       rlF("测试员", rlFd("inspector"))+   /* 原「送样人」，用户 2026-12-17 改：三个板块都叫测试员，判定卡片底下的签名格去掉 */
       rlF("测试目的", rlSel("data-rf","purpose",ROLL_PURPOSE,"—"))+
@@ -14636,7 +14665,9 @@ function rlGridTable(pre, rowsCalc){
 function rlCardJudge(){
   const sp=ROLL_SPEC[RL_KIND], eu=RL_KIND==="rolleu", cr=RL_KIND==="comprec";
   const lim=(k,u)=>'<span class="rlallow">≤ '+rlK(k,{num:1})+' '+rlE(u)+'</span>';
-  const allowH='<span class="rlallow">≤ '+rlK("lim_hmm",{num:1})+' mm '+(LANG==="id"?"atau":"或")+' ≤ '+rlK("lim_hpct",{num:1})+' %</span>';
+  /* 允许高度损失跟测出来的高度同一个单位，cm（用户 2026-12-18：测试要填的尺寸高度都改 cm；
+     存储键仍叫 lim_hmm，改名要迁数据，不改） */
+  const allowH='<span class="rlallow">≤ '+rlK("lim_hmm",{num:1})+' cm '+(LANG==="id"?"atau":"或")+' ≤ '+rlK("lim_hpct",{num:1})+' %</span>';
   const jsel=k=>'<select data-rk="'+k+'"><option value="">'+rlE(tr("自动"))+'</option><option value="OK">OK</option><option value="NG">NG</option></select>';
   const row=(name,allow,act,k)=>'<tr><td class="st">'+rlE(tr(name))+'</td><td>'+allow+'</td><td class="cv" data-rc="act_'+k+'">'+act+'</td><td>'+jsel(k)+'</td></tr>';
   return rlCard("六、判定",
@@ -14685,7 +14716,7 @@ function rlCardsUS(){
       sp.stages.map((s,i)=>'<tr><td class="st">'+rlE(tr(s[1]))+'</td><td class="fix">'+rlE(tr(s[2]))+'</td><td class="ap">'+rlK("ap_"+s[0],{ph:"无异常可留空"})+'</td>'+
         '<td class="ph"><div class="rlphotos" data-rlg="'+sp.pg[i][0]+'"></div></td></tr>').join("")+
     '</tbody></table></div>')+
-  rlCard("四、高度测量", rlGridTable("h",[["chg","变化量"],["pct","变化率 %"]]), ' <span class="rlhint">'+rlE(tr("单位 mm；变化量 = 100,000 次后 − 测试前"))+'</span>')+
+  rlCard("四、高度测量", rlGridTable("h",[["chg","变化量"],["pct","变化率 %"]]), ' <span class="rlhint">'+rlE(tr("单位 cm；变化量 = 100,000 次后 − 测试前"))+'</span>')+
   rlCard("五、软硬度测量", rlGridTable("s",[["chg","变化量"],["pct","变化率 %"]]), ' <span class="rlhint">'+rlE(tr("变化量 = 100,000 次后 − 测试前"))+'</span>')+
   rlCardJudge();
 }
@@ -14707,7 +14738,7 @@ function rlCardsEU(){
     '<p class="rlnote" style="margin:0 0 6px"><b>'+rlE(tr("检查项目"))+'：</b>'+sp.apItems.map(x=>rlE(tr(x))).join("；")+'</p>'+
     [["ab","测试前"],["a100","预滚 100 次后"],["a30k","30,000 次后"]].map(([g,lbl])=>
       '<div class="rlpgrp"><div class="rlpg-h">'+rlE(tr(lbl))+rlK("apn_"+g,{ph:"异常说明（无则留空）"})+'</div><div class="rlphotos" data-rlg="'+g+'"></div></div>').join(""))+
-  rlCard("四、高度测量", rlGridTable("h",[["chg","高度损失 h₀ − h₁"],["pct","损失率 %"]]), ' <span class="rlhint">'+rlE(tr("单位 mm"))+'</span>')+
+  rlCard("四、高度测量", rlGridTable("h",[["chg","高度损失 h₀ − h₁"],["pct","损失率 %"]]), ' <span class="rlhint">'+rlE(tr("单位 cm"))+'</span>')+
   rlCard("五、软硬度测量",
     '<div class="rltw"><table class="rltbl rlproc"><thead><tr><th>'+rlE(tr("阶段"))+'</th><th>'+rlE(tr("硬度值 H（N/mm）"))+'</th><th>'+rlE(tr("软硬等级 Hs"))+'</th><th>'+rlE(tr("备注"))+'</th><th>'+rlE(tr("照片"))+'</th></tr></thead><tbody>'+
       '<tr><td class="st">'+rlE(tr("100 次后（基准）"))+'</td><td class="num">'+rlK("H_0",{num:1})+'</td><td class="num">'+rlK("Hs_0",{num:1})+'</td><td class="ap">'+rlK("sn_0")+'</td><td class="ph"><div class="rlphotos" data-rlg="s0"></div></td></tr>'+
@@ -14855,7 +14886,7 @@ function rlOnEdit(e){
 }
 $("#rlentryv").addEventListener("input",rlOnEdit);
 $("#rlentryv").addEventListener("change",rlOnEdit);
-/* 选了一件留样：品号、床垫类型、规格（换算成 mm）、样品编号（= 留样编号）一起带出来 */
+/* 选了一件留样：品号、床垫类型、规格（cm）、样品编号（= 留样编号）一起带出来 */
 $("#rlentryv").addEventListener("pmpick",e=>{
   const t=e.target;
   if(!RL || RL.locked || !t.matches || !t.matches('[data-rf="sampleNo"]')) return;
@@ -14863,7 +14894,7 @@ $("#rlentryv").addEventListener("pmpick",e=>{
   const f=RL.fields;
   f.retainId=it.id; f.sku=it.sku; f.sampleNo=it.id;
   if(RL_MTYPE.indexOf(it.type)>=0) f.mtype=it.type;
-  const mm=rtSizeMm(it); if(mm) f.size=mm;
+  const cm=rtSizeCm(it); if(cm) f.size=cm;
   ["sku","sampleNo","mtype","size"].forEach(k=>{ const n=$('#rlcards [data-rf="'+k+'"]'); if(n) n.value=f[k]||""; });
   rlSave();
 });
@@ -15057,7 +15088,7 @@ async function rlrecRender(){
   const eu=RL_KIND==="rolleu", cr=RL_KIND==="comprec";
   const tbl=$("#rlrec-table");
   tbl.innerHTML='<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("品号 / SKU"))+'</th><th>'+esc(tr("床垫类型"))+'</th><th>'+
-    esc(tr("规格（mm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
+    esc(tr("规格（cm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
     esc(tr(cr?"72 小时恢复率 %":eu?"损失率 %":"高度变化率 %"))+'</th><th class="num">'+esc(tr(cr?"软硬度等级":eu?"硬度值变化率 %":"软硬度变化率 %"))+'</th><th>'+
     esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/操作"))+'</th></tr></thead>';
   const body=document.createElement("tbody");
@@ -15127,7 +15158,7 @@ function rlBuildSheet(){
     '<h2 class="ttl">'+E(sp.title)+'</h2><p class="ver">版本：'+E(sp.ver||"A/0（新编）")+'　测试日期：'+d(f.testDate)+'</p>';
   h+='<h3>一、样品信息</h3><table class="rb">'+W(18,32,18,32)+'<tbody>'+
     '<tr><td class="k">品号 / SKU</td><td>'+E(f.sku)+'</td><td class="k">床垫类型</td><td>'+E(f.mtype)+'</td></tr>'+
-    '<tr><td class="k">规格（mm）</td><td>'+E(f.size)+'</td><td class="k">生产日期</td><td>'+d(f.prodDate)+'</td></tr>'+
+    '<tr><td class="k">规格（cm）</td><td>'+E(f.size)+'</td><td class="k">生产日期</td><td>'+d(f.prodDate)+'</td></tr>'+
     '<tr><td class="k">样品编号</td><td>'+E(f.sampleNo)+'</td><td class="k">测试员</td><td>'+E(f.inspector)+'</td></tr>'+
     '<tr><td class="k">测试目的</td><td colspan="3">'+ROLL_PURPOSE.map(p=>ck(f.purpose===p,p)).join("")+'</td></tr>'+
     '</tbody></table>';
@@ -15169,10 +15200,10 @@ function rlBuildSheet(){
   };
   if(cr){ /* 二～五已在 crSheetBody */ }
   else if(!eu){
-    h+=grid("h","四、高度测量（mm）",[["chg","变化量"],["pct","变化率 %"]]);
+    h+=grid("h","四、高度测量（cm）",[["chg","变化量"],["pct","变化率 %"]]);
     h+=grid("s","五、软硬度测量",[["chg","变化量"],["pct","变化率 %"]]);
   }else{
-    h+=grid("h","四、高度测量（mm）",[["chg","高度损失 h₀ − h₁"],["pct","损失率 %"]]);
+    h+=grid("h","四、高度测量（cm）",[["chg","高度损失 h₀ − h₁"],["pct","损失率 %"]]);
     const hd=rlHard(rec);
     h+='<h3>五、软硬度测量</h3><table class="rb">'+W(18,17,15,18,32)+'<tbody><tr><th>阶段</th><th>硬度值 H（N/mm）</th><th>软硬等级 Hs</th><th>备注</th><th>照片</th></tr>'+
       '<tr><td class="c">100 次后（基准）</td><td class="c">'+E(r.H_0)+'</td><td class="c">'+E(r.Hs_0)+'</td><td>'+E(r.sn_0)+'</td><td class="c">'+pimg("s0")+'</td></tr>'+
@@ -21001,7 +21032,8 @@ function lphBuildPhotoGrid(){
   if(!wrap || !LR) return;
   if(LPH_URLS_ID!==LR.id){ lphClearURLs(); LPH_URLS_ID=LR.id; }
   wrap.querySelectorAll(".lphbox:not(.lphbox-add)").forEach(el=>el.remove());
-  lphPhotoKeys().forEach(k=>{
+  const keys=lphPhotoKeys();
+  keys.forEach(k=>{
     const box=lphMakePhotoBox(k), blob=LR.photos["lb_"+k];
     paintPhotoWait(box, LR, "lb_"+k);
     if(blob){
@@ -21010,6 +21042,7 @@ function lphBuildPhotoGrid(){
     }
     wrap.insertBefore(box,addBtn);
   });
+  addBtn.hidden = keys.some(k=>!lphSlotFilled(k));   /* 还有空格子就不再多给一格 */
 }
 /* hydratePhotos 一张到就补一格；格子还不存在（别的设备加的）就整块重建 */
 function lphPaintSlot(slot){
@@ -21027,12 +21060,22 @@ function lphHydrate(){
   if(!SYNC.enabled || !LR || !LR.id || isGhost(LR)) return;
   hydratePhotos(LR.id);       /* 逐张回来时 hydratePhotos 自己调 lphPaintSlot */
 }
+/* 末尾这一格（用户 2026-12-18：「最后一张照片能不能都按测试这种这样做，这样就不需要单独做一个增加按钮了」）：
+   长得跟空照片格一样，点它或往里拖照片，就多出一格放这张；**选了文件才建格**，取消不留空格子。
+   还有空着的格子（固定格没拍、或删了照片的加出来的格）时不显示，免得一排两个空格。
+   锁定时仍由 CSS（.locked .xxx-add）藏起来。 */
 $("#lb-photo-add").addEventListener("click",()=>{
   if(!lphCanEdit()) return;
-  const k="x"+(++lphPhotoCounter)+"_"+Date.now();
-  LR.photos["lb_"+k]=null;               /* 占位，先画出来：取消选文件也能点这一格的 ✕ 去掉 */
-  lphBuildPhotoGrid();
-  lphPendingSlot=k; $("#lbpick").value=""; $("#lbpick").click();
+  lphPendingSlot="x"+(++lphPhotoCounter)+"_"+Date.now();
+  $("#lbpick").value=""; $("#lbpick").click();
+});
+$("#lb-photo-add").addEventListener("dragover",e=>{ e.preventDefault(); if(lphCanEdit()) e.currentTarget.classList.add("dragover"); });
+$("#lb-photo-add").addEventListener("dragleave",e=>{ e.currentTarget.classList.remove("dragover"); });
+$("#lb-photo-add").addEventListener("drop",e=>{
+  e.preventDefault(); e.currentTarget.classList.remove("dragover");
+  if(!lphCanEdit()||DRAG_INSIDE) return;
+  const f=e.dataTransfer.files[0];
+  if(f && f.type.startsWith("image/")) lphPutFile("x"+(++lphPhotoCounter)+"_"+Date.now(), f);
 });
 $("#lbpick").addEventListener("change",e=>{
   const f=e.target.files[0], k=lphPendingSlot; lphPendingSlot=null;
@@ -21278,7 +21321,6 @@ const I18N_ID={
   "100 + 29,900 = 30,000 次": "100 + 29.900 = 30.000 kali",
   "100 次后（基准 h₀）": "Setelah 100 kali (acuan h₀)",
   "100 次后（基准）": "Setelah 100 kali (acuan)",
-  "100,000 次": "100.000 kali",
   "140 kg（1400 ± 7 N），长 1000 mm": "140 kg (1400 ± 7 N), panjang 1000 mm",
   "1小时": "1 jam",
   "24小时": "24 jam",
@@ -21288,8 +21330,9 @@ const I18N_ID={
   "七、判定": "7. Penilaian",
   "三、外观检查": "3. Pemeriksaan Tampilan",
   "三、测试过程": "3. Proses Pengujian",
-  "中间30,000次": "Tengah 30.000 kali",
-  "中间70,000次": "Tengah 70.000 kali",
+  "一段30,000次": "Tahap 1 · 30.000 kali",
+  "二段70,000次": "Tahap 2 · 70.000 kali",
+  "三段100,000次": "Tahap 3 · 100.000 kali",
   "二、测试条件": "2. Kondisi Pengujian",
   "五、软硬度测量": "5. Pengukuran Kekerasan",
   "五、高度测量": "5. Pengukuran Tinggi",
@@ -21307,8 +21350,8 @@ const I18N_ID={
   "判定依据": "Dasar penilaian",
   "加载力": "Gaya beban",
   "加载次数": "Jumlah pembebanan",
-  "单位 mm": "Satuan mm",
-  "单位 mm；变化量 = 100,000 次后 − 测试前": "Satuan mm; perubahan = setelah 100.000 kali − sebelum uji",
+  "单位 cm": "Satuan cm",
+  "单位 cm；变化量 = 100,000 次后 − 测试前": "Satuan cm; perubahan = setelah 100.000 kali − sebelum uji",
   "压入量变化": "Perubahan kedalaman tekan",
   "压盘": "Pelat penekan",
   "变化率 %": "Laju perubahan %",
@@ -21382,7 +21425,7 @@ const I18N_ID={
   "绗缝 / 填充物移位": "Quilting / pergeseran isian",
   "综合结论": "Kesimpulan akhir",
   "自动": "Otomatis",
-  "规格（mm）": "Ukuran (mm)",
+  "规格（cm）": "Ukuran (cm)",
   "设备 / 编号": "Alat / nomor",
   "软硬度 · 100 次后（基准）": "Kekerasan · setelah 100 kali (acuan)",
   "软硬度 · 30,000 次后": "Kekerasan · setelah 30.000 kali",
@@ -22083,7 +22126,6 @@ const I18N_ID={
   "检验照片": "Foto Inspeksi",
   "正在下载照片…": "Mengunduh foto…",
   "部分照片未能下载，报告中暂不包含": "Sebagian foto gagal diunduh dan tidak dimasukkan ke laporan",
-  "增加照片": "Tambah Foto",
   "点击上传或拖入照片": "Klik untuk upload atau tarik foto ke sini",
   "删除照片": "Hapus Foto",
   "移除这一格": "Hapus kotak ini",
