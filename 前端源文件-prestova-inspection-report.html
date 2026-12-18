@@ -19277,31 +19277,25 @@ const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","stru
    判据是服务器收到的时间（srv_at，见迁移 0006），**不是**记录自己的 updatedAt —— 那是设备的钟，
    离线录的记录有网才推上来、带的是当初的旧时间，按它筛会被永远漏掉。
 
-   水位（每个板块上次同步到服务器的哪个时刻）记在 localStorage，按角色分开存。只在**这一轮该拉的记录
+   水位（上次同步到服务器的哪个时刻）记在 localStorage，一个数（2026-12-18 前按角色 / 板块分开存，
+   所有角色同步全部板块以后不用再分；旧格式读出来不是数，当 0 处理 = 走一次全量）。只在**这一轮该拉的记录
    全部拉成功**之后才往前挪（pullAll 末尾 commit）—— 拉到一半断网的话水位不动，下一轮从原处再来，
    不会因为水位跑到前面而漏掉中间那几条。
 
    全量照旧保留，三种情况走全量：这个页面打开后的第一轮（等于原来每分钟一次的自愈，现在每次打开做一次）、
-   距上次全量超过 SYNC_FULL_EVERY、本机一条记录都没有（新设备 / 清过数据）；QC 新进一个板块，那个板块
-   还没有水位，也是全量拉它。服务端是老版本（回包里没有 now）就不记水位，等于跟原来一样每轮全量。
+   距上次全量超过 SYNC_FULL_EVERY、本机一条记录都没有（新设备 / 清过数据）。服务端是老版本（回包里没有 now）就不记水位，等于跟原来一样每轮全量。
    pullAll 不依赖「完整列表」（只处理回来的行，没有「本地有、列表里没有就删」），所以增量不改变任何语义。 */
 const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
 let SYNC_LAST_FULL=0;
-function wmLoad(){
-  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}"); const k=isAdmin()?"A":isViewer()?"V":"Q";
-       return (o && o[k] && typeof o[k]==="object") ? o[k] : {}; }catch(e){ return {}; }
-}
-function wmSave(w){
-  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}")||{}; o[isAdmin()?"A":isViewer()?"V":"Q"]=w;
-       localStorage.setItem(SYNC_WM_KEY, JSON.stringify(o)); }catch(e){}
-}
+function wmLoad(){ try{ return Number(localStorage.getItem(SYNC_WM_KEY))||0; }catch(e){ return 0; } }
+function wmSave(t){ try{ localStorage.setItem(SYNC_WM_KEY, String(t)); }catch(e){} }
 /* 返回 { idx:{reports}, commit() }：commit 在这一轮全部拉成功之后调，才把水位记下来 */
 async function fetchIndex(localEmpty){
-  const W=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
+  const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
-  const since = full ? 0 : (W["*"]||0);
+  const since = full ? 0 : wm;
   const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-  return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
+  return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
 

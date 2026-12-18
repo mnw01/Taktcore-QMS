@@ -15320,7 +15320,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="c04a8eeac5e59a96", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="cbe3b635613f3479", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -15372,20 +15372,14 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_
 const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain"];
 const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
 let SYNC_LAST_FULL=0;
-function wmLoad(){
-  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}"); const k=isAdmin()?"A":isViewer()?"V":"Q";
-       return (o && o[k] && typeof o[k]==="object") ? o[k] : {}; }catch(e){ return {}; }
-}
-function wmSave(w){
-  try{ const o=JSON.parse(localStorage.getItem(SYNC_WM_KEY)||"{}")||{}; o[isAdmin()?"A":isViewer()?"V":"Q"]=w;
-       localStorage.setItem(SYNC_WM_KEY, JSON.stringify(o)); }catch(e){}
-}
+function wmLoad(){ try{ return Number(localStorage.getItem(SYNC_WM_KEY))||0; }catch(e){ return 0; } }
+function wmSave(t){ try{ localStorage.setItem(SYNC_WM_KEY, String(t)); }catch(e){} }
 async function fetchIndex(localEmpty){
-  const W=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
+  const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
-  const since = full ? 0 : (W["*"]||0);
+  const since = full ? 0 : wm;
   const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-  return { idx, commit(){ if(idx.now){ wmSave({"*": idx.now-WM_OVERLAP}); if(!since) SYNC_LAST_FULL=Date.now(); } } };
+  return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){} 
 
