@@ -8172,7 +8172,8 @@ const IPQC_DEFECTS={
     ["纸箱盖错位","Penutup Kardus Salah Arah"],
     ["卷包里有昆虫","Plastik Gulungan Ada Serangga"],
     ["漏贴法律标","Tidak Tempel Stiker (Label Law)"],
-    ["一托里面混合不同品号","Satu Pallet Tercampur Beda Model (Packing)"]],
+    ["一托里面混合不同品号","Satu Pallet Tercampur Beda Model (Packing)"],
+    ["条码不能扫描","Barcode Tidak Bisa Di Scan"]],
   "海绵床垫车间|缝纫":[
     ["跳线","Benang Lompat"],
     ["侧边脏","Sarung Pinggir Kotor"],
@@ -8272,7 +8273,8 @@ const IPQC_DEFECTS={
     ["漏贴外箱标签","Tidak Tempel Barcode"],
     ["漏贴法律标","Tidak Tempel Stiker (Label Law)"],
     ["卷包里有昆虫","Plastik Gulungan Ada Serangga"],
-    ["贴错外箱标签","Salah Tempel Stiker Barcode"]],
+    ["贴错外箱标签","Salah Tempel Stiker Barcode"],
+    ["条码不能扫描","Barcode Tidak Bisa Di Scan"]],
   "海绵床垫车间|贴合":[
     ["海绵破裂","Busa Robek"],
     ["海绵尺寸不符","Ukuran Busa Tidak Sesuai (Panjang/Lebar)"],
@@ -15320,7 +15322,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="cbe3b635613f3479", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="995f4b25574663c1", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
