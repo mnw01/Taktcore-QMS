@@ -16,7 +16,7 @@
     npm install
     npm run migrate:list                             # 有无未应用的迁移
     npm run migrate                                  # 应用迁移到线上
-    npm test                                         # 后端单元测试（500 项，2026-12-08）
+    npm test                                         # 后端单元测试（515 项，2026-12-18）
     npx wrangler secret put QC_VIEWER_PASSCODE --name qc    # 改观察者口令（旧的观察者会话会自动失效）
     npx wrangler tail                                # 实时日志
     npx wrangler deploy                              # 手动部署（平时不用，走 CI）
@@ -47,7 +47,7 @@
 
 - `git diff --exit-code index.html` —— 仓库里那份 index.html 是构建产物。改了
   源文件却忘了重新构建就 push 的话，CI 构建出来的和提交的不一致，这里当场红。
-- `npm test` —— 服务端测试（2026-12-08 为 500 项：认证、账号、角色、路由、批量拉取、last-write-wins、锁定、照片版本闸等）。构建本身只检查
+- `npm test` —— 服务端测试（2026-12-18 为 515 项：认证、账号、角色、路由、批量拉取、last-write-wins、锁定、照片版本闸等）。构建本身只检查
   前端的板块隔离，完全不碰 worker.js；没有这一步，改坏鉴权也会照常上线。
 
 `node -v` 只在非生产分支跑，把 CI 的 Node 版本记进日志——测试用 node:sqlite，

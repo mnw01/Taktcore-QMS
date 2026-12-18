@@ -7023,7 +7023,9 @@ const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
                   /* 导出也按角色收（用户 2026-12-18）：实验室「导出数据」、结构图「下载」只给管理员。
                      这几样都是浏览器拿已同步到本机的数据现生成的，服务端没有对应接口可拦 ——
                      看记录、看图本来就要读这些数据，所以只能前端收按钮 + 处理函数里再判一次角色。 */
-                  "#lcsv","#st-dl"];
+                  "#lcsv","#st-dl",
+                  /* 结构图「新窗口打开」也只给管理员（用户 2026-12-18）。观察者 / QC 在手机上改看图片版，见 stPaint */
+                  "#st-open"];
 /* 制程「导出明细」只对观察者关（用户 2026-12-18），QC 和管理员照旧能导 */
 const canExportIpqc = () => !isViewer();
 /* 观察者还要再收掉「新建」——六个板块记录表卡片头上那颗 .recnew。
@@ -15627,6 +15629,9 @@ function stPaint(){
   const s=stSlots(ST), job=stIsJob(ST);
   if(!stHasLang(s, ST_LANG)) ST_LANG=ST_LANGS.find(l=>stHasLang(s,l)) || ST_LANG;
   if(!s.has(stSlot(ST_LANG, ST_FMT))) ST_FMT = ST_FMT==="img" ? "pdf" : "img";
+  /* 非管理员没有「新窗口打开」，手机又不在页面里画 PDF：手机上一律看图片版（2026-12-18 查过线上，
+     每个语言都是 PNG + PDF 成对的，图片版内容一样） */
+  if(stNoPdf() && s.has(stSlot(ST_LANG, "img"))) ST_FMT="img";
   /* 管理员看到的标题是个输入框：只传了 PNG、读不到完整型号的，在这里改（任务的型号由画图服务填，不在这改） */
   const editable=isAdmin() && !job;
   $("#st-model").textContent=job ? stJobTitle(ST) : stModel(ST);
@@ -15651,6 +15656,7 @@ function stPaint(){
   document.querySelectorAll("#st-fmt [data-stfmt]").forEach(b=>{
     const f=b.dataset.stfmt;
     if(f==="img") b.textContent=stImgWord();
+    b.hidden = f==="pdf" && stNoPdf() && s.has(stSlot(ST_LANG, "img"));
     b.disabled=!s.has(stSlot(ST_LANG, f));
     b.classList.toggle("cur", f===ST_FMT);
   });
@@ -15694,9 +15700,13 @@ async function stLoadFile(){
   $("#st-dl").disabled = $("#st-open").disabled = false;
   if(!pdf) stage.innerHTML='<img class="stimg" alt="" src="'+url+'">';
   /* 手机浏览器多半不在页面里画 PDF（安卓 Chrome 只给个空框），让人点「新窗口打开」 */
-  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+(isAdmin() ? "" : "#toolbar=0")+'"></iframe>';
-  else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器无法显示 PDF，请点击「新窗口打开」查看。"))+'</div>';
+  else if(stPdfInline()) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+(isAdmin() ? "" : "#toolbar=0")+'"></iframe>';
+  else stage.innerHTML='<div class="stmsg">'+esc(tr(isAdmin() ? "手机浏览器无法显示 PDF，请点击「新窗口打开」查看。" : "手机上无法显示 PDF，请在电脑上查看。"))+'</div>';
 }
+/* 能不能在页面里画 PDF：手机浏览器多半不行（安卓 Chrome 只给个空框） */
+function stPdfInline(){ return matchMedia("(hover:hover) and (pointer:fine)").matches; }
+/* 非管理员在手机上：没有「新窗口打开」，PDF 也画不出来，所以只给图片版 */
+function stNoPdf(){ return !isAdmin() && !stPdfInline(); }
 /* 下载用原来的文件名格式（中文语言名），跟 skill 出的、和别人发来的文件对得上 */
 function stFileName(){
   const ext = ST_FMT==="pdf" ? "pdf" : "png";
@@ -16398,6 +16408,7 @@ $("#st-dl").addEventListener("click",()=>{
   document.body.appendChild(a); a.click(); a.remove();
 });
 $("#st-open").addEventListener("click",()=>{
+  if(!isAdmin()) return;
   const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
   window.open(url,"_blank","noopener");
 });
@@ -22097,6 +22108,7 @@ const I18N_ID={
   "删除此型号": "Hapus Model Ini",
   "正在载入…": "Memuat…",
   "手机浏览器无法显示 PDF，请点击「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
+  "手机上无法显示 PDF，请在电脑上查看。": "PDF tidak dapat ditampilkan di ponsel. Silakan buka di komputer.",
   "暂无结构示意图。": "Belum ada gambar struktur.",
   "点击图片查看原图，再次点击还原。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
   "滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",

@@ -5291,7 +5291,8 @@ const isViewer = () => ROLE==="viewer";
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
                   "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
                   "#onew",
-                  "#lcsv","#st-dl"];
+                  "#lcsv","#st-dl",
+                  "#st-open"];
 const canExportIpqc = () => !isViewer();
 const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew","#rlnew","#iprec-csv"];
 function applyRole(){
@@ -12386,6 +12387,7 @@ function stPaint(){
   const s=stSlots(ST), job=stIsJob(ST);
   if(!stHasLang(s, ST_LANG)) ST_LANG=ST_LANGS.find(l=>stHasLang(s,l)) || ST_LANG;
   if(!s.has(stSlot(ST_LANG, ST_FMT))) ST_FMT = ST_FMT==="img" ? "pdf" : "img";
+  if(stNoPdf() && s.has(stSlot(ST_LANG, "img"))) ST_FMT="img";
   const editable=isAdmin() && !job;
   $("#st-model").textContent=job ? stJobTitle(ST) : stModel(ST);
   $("#st-model").hidden=editable;
@@ -12408,6 +12410,7 @@ function stPaint(){
   document.querySelectorAll("#st-fmt [data-stfmt]").forEach(b=>{
     const f=b.dataset.stfmt;
     if(f==="img") b.textContent=stImgWord();
+    b.hidden = f==="pdf" && stNoPdf() && s.has(stSlot(ST_LANG, "img"));
     b.disabled=!s.has(stSlot(ST_LANG, f));
     b.classList.toggle("cur", f===ST_FMT);
   });
@@ -12447,9 +12450,11 @@ async function stLoadFile(){
   if(seq!==ST_SEQ) return;
   $("#st-dl").disabled = $("#st-open").disabled = false;
   if(!pdf) stage.innerHTML='<img class="stimg" alt="" src="'+url+'">';
-  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+(isAdmin() ? "" : "#toolbar=0")+'"></iframe>';
-  else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器无法显示 PDF，请点击「新窗口打开」查看。"))+'</div>';
+  else if(stPdfInline()) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+(isAdmin() ? "" : "#toolbar=0")+'"></iframe>';
+  else stage.innerHTML='<div class="stmsg">'+esc(tr(isAdmin() ? "手机浏览器无法显示 PDF，请点击「新窗口打开」查看。" : "手机上无法显示 PDF，请在电脑上查看。"))+'</div>';
 }
+function stPdfInline(){ return matchMedia("(hover:hover) and (pointer:fine)").matches; }
+function stNoPdf(){ return !isAdmin() && !stPdfInline(); }
 function stFileName(){
   const ext = ST_FMT==="pdf" ? "pdf" : "png";
   return stModel(ST)+"结构图-"+(ST_LANG_ZH[ST_LANG]||ST_LANG)+"."+ext;
@@ -13038,6 +13043,7 @@ $("#st-dl").addEventListener("click",()=>{
   document.body.appendChild(a); a.click(); a.remove();
 });
 $("#st-open").addEventListener("click",()=>{
+  if(!isAdmin()) return;
   const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
   window.open(url,"_blank","noopener");
 });
@@ -15327,7 +15333,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="80d1a49bcec28347", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b18787855a3c3887", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -17557,6 +17563,7 @@ const I18N_ID={
   "删除此型号": "Hapus Model Ini",
   "正在载入…": "Memuat…",
   "手机浏览器无法显示 PDF，请点击「新窗口打开」查看。": "Browser ponsel tidak dapat menampilkan PDF di sini. Ketuk \"Buka di Jendela Baru\".",
+  "手机上无法显示 PDF，请在电脑上查看。": "PDF tidak dapat ditampilkan di ponsel. Silakan buka di komputer.",
   "暂无结构示意图。": "Belum ada gambar struktur.",
   "点击图片查看原图，再次点击还原。": "Ketuk gambar untuk melihat ukuran asli, ketuk lagi untuk memperkecil.",
   "滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。": "Scroll / cubit untuk zoom, seret saat diperbesar; ketuk untuk perbesar, ketuk lagi untuk kembali.",
