@@ -7019,10 +7019,16 @@ const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
                   /* 装柜「+ 新柜」也只给管理员（用户 2026-11-16）：柜都由管理员
                      「导入计划表」建好、同步到各台，QC 在记录表里点开导入的柜填就行；
                      小工老是乱按「新柜」，冒出一堆空柜。 */
-                  "#onew"];
+                  "#onew",
+                  /* 导出也按角色收（用户 2026-12-18）：实验室「导出数据」、结构图「下载」只给管理员。
+                     这几样都是浏览器拿已同步到本机的数据现生成的，服务端没有对应接口可拦 ——
+                     看记录、看图本来就要读这些数据，所以只能前端收按钮 + 处理函数里再判一次角色。 */
+                  "#lcsv","#st-dl"];
+/* 制程「导出明细」只对观察者关（用户 2026-12-18），QC 和管理员照旧能导 */
+const canExportIpqc = () => !isViewer();
 /* 观察者还要再收掉「新建」——六个板块记录表卡片头上那颗 .recnew。
    剩下的写操作由 .locked 那套 CSS + lockGate 兜住，见 paintLockUI。 */
-const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew","#rlnew"];
+const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew","#rlnew","#iprec-csv"];
 function applyRole(){
   if(isViewer()) VIEWER_HIDE.forEach(sel=>{ const n=$(sel); if(n) n.hidden=true; });
   if(isAdmin()) return;
@@ -11714,6 +11720,7 @@ $("#iprec-clear").addEventListener("click",()=>{
 const IPQC_CSV_HEAD=["日期","型号","规格","单位","检查数量","不良数量","车间","工序","不良描述","检验员","班次"];
 const ipqcCsvDate = d => toDateInput(d) || (d||"");
 async function ipqcCsv(metas){
+  if(!canExportIpqc()) return { text:"", lines:0, used:0 };
   const out=[IPQC_CSV_HEAD];
   let lines=0, used=0;
   const full=await dbGetMany(metas.map(m=>m.id)).catch(()=>[]);
@@ -11742,6 +11749,7 @@ async function ipqcCsv(metas){
   return { text:"\uFEFF"+csv, lines, used };      /* BOM，Excel 才认 UTF-8 */
 }
 $("#iprec-csv").addEventListener("click",async()=>{
+  if(!canExportIpqc()) return;
   const metas=await iprecRows(true);
   if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
   toast(tr("正在生成…"));
@@ -15686,7 +15694,7 @@ async function stLoadFile(){
   $("#st-dl").disabled = $("#st-open").disabled = false;
   if(!pdf) stage.innerHTML='<img class="stimg" alt="" src="'+url+'">';
   /* 手机浏览器多半不在页面里画 PDF（安卓 Chrome 只给个空框），让人点「新窗口打开」 */
-  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+'"></iframe>';
+  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+(isAdmin() ? "" : "#toolbar=0")+'"></iframe>';
   else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器无法显示 PDF，请点击「新窗口打开」查看。"))+'</div>';
 }
 /* 下载用原来的文件名格式（中文语言名），跟 skill 出的、和别人发来的文件对得上 */
@@ -16383,6 +16391,7 @@ $("#st-fmt").addEventListener("click",e=>{
    结构图 3368px 宽，框里显示时大约缩到 1/3，所以放大上限给到 8 倍 */
 const ST_PZ=panZoom($("#st-stage"), ()=>$("#st-stage .stimg"), {max:8});
 $("#st-dl").addEventListener("click",()=>{
+  if(!isAdmin()) return;
   const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
   const a=document.createElement("a");
   a.href=url; a.download=stFileName();
@@ -22623,6 +22632,7 @@ $("#lstdt").addEventListener("click",async e=>{
 
 /* ── 导出：当月记录表 CSV（列序照旧 Excel，Excel 可直接打开） ─────── */
 function labCSV(recs,month){
+  if(!isAdmin()) return "";
   const head1=["序号","品名","批号","测试备注"];
   LAB_ITEMS.forEach(it=>head1.push(it.zh+"执行标准",it.zh+"测试结果"));
   head1.push("40%抗压(kg/314cm2)执行标准","40%抗压(kg/314cm2)测试结果",
@@ -22658,6 +22668,7 @@ function labCSV(recs,month){
    模型 filter above the table are the export's options, so there is nothing extra
    to configure and no doubt about what lands in the file. */
 $("#lcsv").addEventListener("click",async()=>{
+  if(!isAdmin()) return;
   if(!LAB_SHEET) await labSheetLoad();
   const recs=labRecRecords(true);
   if(!recs.length){ toast(tr("当前筛选下没有记录")); return; }

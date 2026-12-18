@@ -5290,8 +5290,10 @@ const WHO=(()=>{
 const isViewer = () => ROLE==="viewer";
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
                   "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
-                  "#onew"];
-const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew","#rlnew"];
+                  "#onew",
+                  "#lcsv","#st-dl"];
+const canExportIpqc = () => !isViewer();
+const VIEWER_HIDE=["#new","#inew","#pnew","#onew","#ftnew","#lnew","#rlnew","#iprec-csv"];
 function applyRole(){
   if(isViewer()) VIEWER_HIDE.forEach(sel=>{ const n=$(sel); if(n) n.hidden=true; });
   if(isAdmin()) return;
@@ -9152,6 +9154,7 @@ $("#iprec-clear").addEventListener("click",()=>{
 const IPQC_CSV_HEAD=["日期","型号","规格","单位","检查数量","不良数量","车间","工序","不良描述","检验员","班次"];
 const ipqcCsvDate = d => toDateInput(d) || (d||"");
 async function ipqcCsv(metas){
+  if(!canExportIpqc()) return { text:"", lines:0, used:0 };
   const out=[IPQC_CSV_HEAD];
   let lines=0, used=0;
   const full=await dbGetMany(metas.map(m=>m.id)).catch(()=>[]);
@@ -9180,6 +9183,7 @@ async function ipqcCsv(metas){
   return { text:"\uFEFF"+csv, lines, used }; 
 }
 $("#iprec-csv").addEventListener("click",async()=>{
+  if(!canExportIpqc()) return;
   const metas=await iprecRows(true);
   if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
   toast(tr("正在生成…"));
@@ -12443,7 +12447,7 @@ async function stLoadFile(){
   if(seq!==ST_SEQ) return;
   $("#st-dl").disabled = $("#st-open").disabled = false;
   if(!pdf) stage.innerHTML='<img class="stimg" alt="" src="'+url+'">';
-  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+'"></iframe>';
+  else if(matchMedia("(hover:hover) and (pointer:fine)").matches) stage.innerHTML='<iframe class="stpdf" title="PDF" src="'+url+(isAdmin() ? "" : "#toolbar=0")+'"></iframe>';
   else stage.innerHTML='<div class="stmsg">'+esc(tr("手机浏览器无法显示 PDF，请点击「新窗口打开」查看。"))+'</div>';
 }
 function stFileName(){
@@ -13027,6 +13031,7 @@ $("#st-fmt").addEventListener("click",e=>{
 });
 const ST_PZ=panZoom($("#st-stage"), ()=>$("#st-stage .stimg"), {max:8});
 $("#st-dl").addEventListener("click",()=>{
+  if(!isAdmin()) return;
   const url=ST && ST_URLS[stSlot(ST_LANG, ST_FMT)]; if(!url) return;
   const a=document.createElement("a");
   a.href=url; a.download=stFileName();
@@ -15322,7 +15327,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="995f4b25574663c1", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="80d1a49bcec28347", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -18015,6 +18020,7 @@ $("#lstdt").addEventListener("click",async e=>{
 });
 
 function labCSV(recs,month){
+  if(!isAdmin()) return "";
   const head1=["序号","品名","批号","测试备注"];
   LAB_ITEMS.forEach(it=>head1.push(it.zh+"执行标准",it.zh+"测试结果"));
   head1.push("40%抗压(kg/314cm2)执行标准","40%抗压(kg/314cm2)测试结果",
@@ -18045,6 +18051,7 @@ function labCSV(recs,month){
   return "﻿"+csv; 
 }
 $("#lcsv").addEventListener("click",async()=>{
+  if(!isAdmin()) return;
   if(!LAB_SHEET) await labSheetLoad();
   const recs=labRecRecords(true);
   if(!recs.length){ toast(tr("当前筛选下没有记录")); return; }
