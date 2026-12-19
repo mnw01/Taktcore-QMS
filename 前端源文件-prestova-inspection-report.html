@@ -4375,6 +4375,8 @@ table.frec-table tbody tr.draft .lockdot,
   .qspc .qs-ln{fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
   .qspc .qs-dot{fill:var(--accent)}
   .qspc .qs-bad{fill:var(--no);stroke:var(--card);stroke-width:1.5}
+  .qspc .qs-oos{fill:none;stroke:var(--no);stroke-width:1.5}
+  .qspc .qs-out{fill:var(--no)}
   .qspc .qs-cx{stroke:var(--ink-3);stroke-width:1}
   .qspc .qs-hot{fill:none;stroke:var(--ink);stroke-width:1.5}
   .qspc .qs-tip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--card);
@@ -4388,6 +4390,8 @@ table.frec-table tbody tr.draft .lockdot,
   .qspc .qs-leg .qs-k-lim{border-top:1.5px dashed var(--no)}
   .qspc .qs-leg .qs-k-spec{border-top:2px dotted var(--lock-off)}
   .qspc .qs-leg .qs-k-bad{width:8px;height:8px;border-radius:50%;background:var(--no)}
+  .qspc .qs-leg .qs-k-oos{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--no);box-sizing:border-box}
+  .qspc .qs-leg .qs-k-out{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--no)}
   .qspc .qs-note{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
   .qspc .qs-empty{padding:32px 0;text-align:center;font-size:13px;color:var(--ink-3)}
   /* 数据分析分行：上面「月度 2 : 判定 1」，下面两列 / 三列；手机一律一列 */
@@ -6288,7 +6292,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 
 <section class="ftcard qpanel">
-  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR）：每张床垫取两面的平均值作为一个点，海绵床垫、弹簧床垫分别计算</p></div></div>
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR）：每条测试记录（一面）为一个点，各自按规格判，海绵床垫、弹簧床垫分别计算</p></div></div>
   <div class="qspc-bar"><span class="segnav qtm" id="ftd-spc-item"><button type="button" data-sv="phrr" class="cur">PHRR</button><button type="button" data-sv="thr">THR</button></span><span class="segnav qtm" id="ftd-spc-type"><button type="button" data-sv="海绵床垫" class="cur">海绵床垫</button><button type="button" data-sv="弹簧床垫">弹簧床垫</button></span></div>
   <div class="qbox"><div class="qspc" id="ftd-spc"></div></div>
 </section>
@@ -10203,6 +10207,10 @@ const spcCpkCls = c => c==null ? "" : c<1 ? "bad" : c>=1.33 ? "good" : "";
 const spcEmpty = (host,msg) => { if(!host) return; host._spc=null; host.innerHTML='<div class="qs-empty">'+esc(msg)+'</div>'; };
 /* 画图。c = { pts:[{v, d:Date, tip:已转义的 HTML}], cl, ucl, lcl（数或逐点数组）, usl, lsl,
    fmt(v), floor0, up, flags, mr:{v,bar,ucl}|null, mrFmt, stats:HTML, note }。
+   点上可选两个标记（2026-12-19 阻燃按单面判定加的）：
+   · oos：超规格 —— 点外面套一个红圈（规格判定跟控制限判异是两回事，单独画）；
+   · out：不参与控制限的点（阻燃烧穿）—— 不连线、不画在数值位置，在图顶画一个红色 ▲。
+     out 点的 v 可为 null；调用方算控制限、flags、mr 时要先把它们剔掉，再按下标对回来（flags 给 []、mr 给 null）。
    宽度变了（窗口、侧边栏、从隐藏变显示）由 SPC_RO 重画 */
 let SPC_RO=null;
 function spcDraw(host, c){
@@ -10224,7 +10232,8 @@ function spcDraw(host, c){
   /* 上图的纵轴：点、中心线、控制限都要放得下；规格线离得太远（防火 PHRR 读数 30 上下、上限 200）
      就不硬塞进来 —— 塞进来整张图会被压成一条线 —— 改在右边写「USL 200 ↑」 */
   const lims=[]; ["cl","ucl","lcl"].forEach(k=>{ const a=c[k]; if(a==null) return; (Array.isArray(a)?a:[a]).forEach(q=>lims.push(q)); });
-  let lo=Math.min(...P.map(p=>p.v),...lims), hi=Math.max(...P.map(p=>p.v),...lims);
+  const PV=P.filter(p=>!p.out).map(p=>p.v);
+  let lo=Math.min(...PV,...lims), hi=Math.max(...PV,...lims);
   const span0=(hi-lo)||Math.abs(hi)*0.1||1;
   const specs=[], off=[];
   [["USL",c.usl],["LSL",c.lsl]].forEach(([k,v])=>{
@@ -10266,9 +10275,14 @@ function spcDraw(host, c){
   specs.forEach(([k,v])=>lb.push([k+" "+fmt(v), y(v), "spec"]));
   off.forEach(([k,v])=>lb.push([k+" "+fmt(v)+(v>hi?" ↑":" ↓"), v>hi?T:T+HI, "spec"]));
   s+=labels(lb,T,T+HI);
-  s+='<path class="qs-ln" d="'+P.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(p.v).toFixed(1)).join("")+'"/>';
-  if(n<=150) P.forEach((p,i)=>{ if(!c.flags[i].length) s+='<circle class="qs-dot" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="2.2"/>'; });
-  P.forEach((p,i)=>{ if(c.flags[i].length) s+='<circle class="qs-bad" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="3.8"/>'; });
+  /* 折线跳过 out 点，前后两个点直接连上 */
+  let ld="", lf=true;
+  P.forEach((p,i)=>{ if(p.out) return; ld+=(lf?"M":"L")+x(i).toFixed(1)+","+y(p.v).toFixed(1); lf=false; });
+  s+='<path class="qs-ln" d="'+ld+'"/>';
+  if(n<=150) P.forEach((p,i)=>{ if(!p.out && !c.flags[i].length) s+='<circle class="qs-dot" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="2.2"/>'; });
+  P.forEach((p,i)=>{ if(!p.out && c.flags[i].length) s+='<circle class="qs-bad" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="3.8"/>'; });
+  P.forEach((p,i)=>{ if(!p.out && p.oos) s+='<circle class="qs-oos" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="6.5"/>'; });
+  P.forEach((p,i)=>{ if(p.out){ const X=x(i); s+='<path class="qs-out" d="M'+(X-5).toFixed(1)+','+(T+1)+'H'+(X+5).toFixed(1)+'L'+X.toFixed(1)+','+(T+9)+'Z"/>'; } });
   /* 下图：移动极差 */
   let ym=null;
   if(c.mr){
@@ -10278,7 +10292,9 @@ function spcDraw(host, c){
     s+='<line class="qs-gl" x1="'+x0+'" x2="'+x1+'" y1="'+ym(0).toFixed(1)+'" y2="'+ym(0).toFixed(1)+'"/>';
     s+=line(c.mr.ucl,"qs-lim",ym)+line(c.mr.bar,"qs-cl",ym);
     s+=labels([["UCL "+(c.mrFmt||fmt)(c.mr.ucl), ym(c.mr.ucl), "lim"], ["MR̄ "+(c.mrFmt||fmt)(c.mr.bar), ym(c.mr.bar), "cl"]], t2, t2+HM);
-    s+='<path class="qs-ln" d="'+c.mr.v.map((q,i)=>q==null?"":(i>1?"L":"M")+x(i).toFixed(1)+","+ym(q).toFixed(1)).join("")+'"/>';
+    let md="", mf=true;
+    c.mr.v.forEach((q,i)=>{ if(q==null) return; md+=(mf?"M":"L")+x(i).toFixed(1)+","+ym(q).toFixed(1); mf=false; });
+    s+='<path class="qs-ln" d="'+md+'"/>';
     c.mr.v.forEach((q,i)=>{ if(q!=null && q>c.mr.ucl+1e-12) s+='<circle class="qs-bad" cx="'+x(i).toFixed(1)+'" cy="'+ym(q).toFixed(1)+'" r="3.2"/>'; });
   }
   /* 横轴：最多 6 个日期 */
@@ -10292,7 +10308,9 @@ function spcDraw(host, c){
   s+='<line class="qs-cx" y1="'+T+'" y2="'+(T+HI+GAP+HM)+'" visibility="hidden"/><circle class="qs-hot" r="5" visibility="hidden"/></svg>';
   const leg='<div class="qs-leg"><span><i class="qs-k-cl"></i>'+esc(tr("中心线"))+'</span><span><i class="qs-k-lim"></i>'+esc(tr("控制限"))+'</span>'+
     ((c.usl!=null||c.lsl!=null)?'<span><i class="qs-k-spec"></i>'+esc(tr("规格限"))+'</span>':'')+
-    '<span><i class="qs-k-bad"></i>'+esc(tr("异常点"))+'</span></div>';
+    '<span><i class="qs-k-bad"></i>'+esc(tr("异常点"))+'</span>'+
+    (P.some(p=>p.oos)?'<span><i class="qs-k-oos"></i>'+esc(tr("超规格"))+'</span>':'')+
+    (P.some(p=>p.out)?'<span><i class="qs-k-out"></i>'+esc(tr("烧穿（不计入控制限）"))+'</span>':'')+'</div>';
   host.innerHTML=(c.stats||"")+'<div class="qs-plot">'+s+'<div class="qs-tip" hidden></div></div>'+leg+
     (c.note?'<p class="qs-note">'+esc(c.note)+'</p>':'');
   const plot=host.querySelector(".qs-plot"), cx=plot.querySelector(".qs-cx"), hot=plot.querySelector(".qs-hot"), tp=plot.querySelector(".qs-tip");
@@ -10300,7 +10318,7 @@ function spcDraw(host, c){
   const show=ev=>{
     const r=plot.getBoundingClientRect(), px=(ev.clientX-r.left)*W/(r.width||W);
     const i=n>1 ? Math.max(0,Math.min(n-1,Math.round((px-x0)/((x1-x0)/(n-1))))) : 0;
-    const X=x(i), Y=y(P[i].v);
+    const X=x(i), Y=P[i].out ? T+6 : y(P[i].v);
     cx.setAttribute("x1",X); cx.setAttribute("x2",X); cx.setAttribute("visibility","visible");
     hot.setAttribute("cx",X); hot.setAttribute("cy",Y); hot.setAttribute("visibility","visible");
     const fl=c.flags[i].map(q=>'<br><b>⚠ '+esc(tr(SPC_RULES[q]))+'</b>').join("")+
@@ -14645,13 +14663,20 @@ $("#ftd-clear").addEventListener("click",()=>{
 });
 
 /* ── 阻燃：SPC 控制图（2026-12-19）──────────────────────────────────
-   PHRR / THR 各一张，海绵床垫、弹簧床垫分开。一张床垫一个点 = 两面的平均值（只测了一面就取那一面）：
-   同一张床垫两面之间的差别远小于床垫与床垫之间的差别（海绵 PHRR 面内 σ≈0.8、床垫间≈2.1 kW），
-   两面当子组画 X̄-R 会把控制限算得过窄，大半的点都会出界。
-   两面靠「测试日期 + SKU + 备注去掉 sisi N」认成同一张床垫。研发样、试验样也全部计入（用户 2026-12-19 定：省得筛来筛去）。
-   只读 meta 索引。 */
-const ftSpcKey = m => (m.testDate||"")+"|"+(m.sku||"").trim()+"|"+String(m.remark||"").replace(/\s*sisi\s*\d+\s*$/i,"").trim().toLowerCase();
+   PHRR / THR 各一张，海绵床垫、弹簧床垫分开。一条测试记录（一面）一个点，各自按 16 CFR 1633 的
+   规格上限判（PHRR ≤ 200 kW、THR ≤ 15 MJ），跟检验报告 ftVerdict 同一个口径：一面不合格就是不合格。
+   原来是同一张床垫两面配对取平均 —— 平均会把单面超标藏掉（实测 9 张），而且配对靠备注文字，
+   空格、拼写不一样就配不上。用户 2026-12-19 定：「看记录就行了，一条记录一条数据去做」。
+   研发样、试验样也全部计入（用户 2026-12-19 定：省得筛来筛去）。只读 meta 索引。 */
 const ftSpcKasur = s => { const m=/kasur\s*(\d+)/i.exec(String(s||"")); return m ? +m[1] : 0; };
+/* 烧穿（用户 2026-12-19：阻燃按单面判，一边不合格就算不合格）。记录里没有烧穿这一栏，现场的写法是：
+   自熄时间一栏写「5min烧穿」，PHRR 填 201 当占位、THR 留空。两样认一样就算：
+   · 自熄时间或备注里有「烧穿」；
+   · PHRR 超 200 而 THR 是空的（填了 201 占位的「14min人为熄灭」就是这种）。
+   注意「人为熄灭」不能当烧穿认 —— 几乎每条记录都写「35min人为熄灭」，那是测满时间后人工灭火，属正常。
+   烧穿的记录算超规格，但读数是占位值、不是测量值，不进中心线和控制限，图顶单独画 ▲。 */
+const ftSpcBurn = m => /烧穿/.test(String(m.result||"")+" "+String(m.remark||"")) ||
+  (lnum(m.phrr)!=null && lnum(m.phrr)>FT_PHRR_LIMIT && lnum(m.thr)==null);
 let FT_SPC_PG="";
 async function ftSpcRender(){
   const host=$("#ftd-spc"); if(!host) return;
@@ -14667,42 +14692,50 @@ async function ftSpcRender(){
   const w=labRangeOf($("#ftd-range").value, dashAnchor("#ftd-date"));
   const toT=w.to ? w.to.getTime() : Infinity;
   const sku=String($("#ftd-sku").value||"").trim().toLowerCase();
-  const by=new Map();
+  /* 用户 2026-12-19 定：「看记录就行了，一条记录一条数据去做」—— 一条测试记录（一面）就是图上一个点，
+     不再把同一张床垫的两面配对取平均（原来的配对靠备注文字，空格、拼写一不一样就配不上）。
+     每个点各自跟规格上限比，超了就算超规格（oos，红圈）；烧穿的记录 out，不进控制限，图顶画 ▲。 */
+  const all=[];
   rows.forEach(m=>{
     if((m.productType||"").trim()!==type) return;
     if(sku && !String(m.sku||"").toLowerCase().includes(sku)) return;
     const d=parseDMY(m.testDate); if(!d || d.getTime()>=toT) return;
-    const x=lnum(m[it]); if(x==null) return;
-    const k=ftSpcKey(m);
-    let e=by.get(k);
-    if(!e) by.set(k, e={t:d.getTime(), d, sku:(m.sku||"").trim(), rk:String(m.remark||"").replace(/\s*sisi\s*\d+\s*$/i,"").trim(), craft:(m.craft||"").trim(), xs:[]});
-    e.xs.push(x);
+    const burn=ftSpcBurn(m), x=lnum(m[it]); if(x==null && !burn) return;
+    const rk=String(m.remark||"").trim();
+    all.push({t:d.getTime(), d, sku:(m.sku||"").trim(), rk, craft:(m.craft||"").trim(), x,
+      v:burn ? null : x, out:burn, oos:burn || x>usl});
   });
-  const all=[...by.values()].map(e=>Object.assign(e,{v:spcMean(e.xs)}))
-    .sort((a,b)=>a.t-b.t || ftSpcKasur(a.rk)-ftSpcKasur(b.rk) || a.rk.localeCompare(b.rk));
+  all.sort((a,b)=>a.t-b.t || ftSpcKasur(a.rk)-ftSpcKasur(b.rk) || a.rk.localeCompare(b.rk));
   const win=spcWindow(all, w.from), P=win.pts;
   const title=tr(type)+" · "+it.toUpperCase();
-  if(P.length<SPC_FLOOR) return spcEmpty(host, title+"："+spcFew());
-  const v=P.map(p=>p.v), s=spcIMR(v, true), flags=spcRules(v, s.cl, s.ucl, s.lcl, false);
+  const IN=P.map((p,i)=>i).filter(i=>!P[i].out);
+  if(IN.length<SPC_FLOOR) return spcEmpty(host, title+"："+spcFew());
+  const v=IN.map(i=>P[i].v), s=spcIMR(v, true), fIn=spcRules(v, s.cl, s.ucl, s.lcl, false);
+  /* 剔掉 out 点算完，再按下标对回整串点（spcDraw 要逐点对齐） */
+  const flags=P.map(()=>[]), mr=P.map(()=>null);
+  IN.forEach((i,j)=>{ flags[i]=fIn[j]; mr[i]=s.mr[j]; });
   const dec=spcDec(s.sigma), f=x=>x.toFixed(dec), cpk=spcCpk(s.cl, s.sigma, null, usl);
-  const nBad=flags.filter(x=>x.length).length+s.mr.filter(x=>x!=null && x>s.mrUcl+1e-12).length;
+  const nBad=fIn.filter(x=>x.length).length+s.mr.filter(x=>x!=null && x>s.mrUcl+1e-12).length;
+  const nOos=P.filter(p=>p.oos).length, nBurn=P.filter(p=>p.out).length;
   P.forEach(p=>{
     p.tip='<b>'+esc(spcTipDate(p.d))+'</b> · '+esc(p.sku||"—")+'<br>'+esc(p.rk||"")+(p.craft?'<br>'+esc(p.craft):'')+
-      '<br>'+(p.xs.length>1 ? esc(tr("两面"))+' '+p.xs.map(x=>esc(String(x))).join(" / ")+'，'+esc(tr("平均"))+' ' : esc(tr("单面"))+' ')+
-      '<b>'+esc(f(p.v))+'</b> '+un;
+      (p.out
+        ? (p.x!=null?'<br>'+esc(String(p.x))+' '+un:'')+'<br><b>⚠ '+esc(tr("烧穿，不计入控制限"))+'</b>'
+        : '<br><b>'+esc(f(p.v))+'</b> '+un+(p.oos ? '<br><b>⚠ '+esc(tr("超规格"))+'：&gt; '+usl+' '+un+'</b>' : ''));
   });
   spcDraw(host, {
     pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, usl, lsl:null, fmt:f, flags, floor0:true,
-    mr:{v:s.mr, bar:s.mrBar, ucl:s.mrUcl},
+    mr:{v:mr, bar:s.mrBar, ucl:s.mrUcl},
     stats:spcStats([
-      ["点数", P.length+" "+tr("张床垫")],
+      ["点数", P.length+" "+tr("条记录")],
       ["中心线", f(s.cl)+" "+un],
       ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
       ["规格上限", usl+" "+un],
+      ["超规格", nOos+" "+tr("条")+(nBurn?"（"+tr("含烧穿")+" "+nBurn+"）":""), nOos?"bad":"good"],
       ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
       ["异常点", String(nBad), nBad?"bad":"good"]
     ]),
-    note:spcExtNote(win, tr("张床垫"))+tr("每张床垫取两面的平均值为一个点。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
+    note:spcExtNote(win, tr("条记录"))+tr("每条测试记录（一面）为一个点，各自按规格判，超过规格上限即算超规格，红圈标出。烧穿的记录算超规格，读数是占位值，不计入中心线和控制限，在图顶以 ▲ 标出。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
   });
 }
 
@@ -23194,7 +23227,7 @@ const I18N_ID={
   "单值-移动极差图（I-MR）：每批取上 / 中 / 下三支的平均值作为一个点，按品号、测试项分别计算": "Peta Individu-Rentang Bergerak (I-MR): rata-rata sampel atas / tengah / bawah tiap batch menjadi satu titik, dihitung terpisah per kode barang dan item uji",
   "Laney p′ 图：每个班次的不良率作为一个点，按车间 · 工序分别计算": "Peta Laney p′: persen NG tiap shift menjadi satu titik, dihitung terpisah per dept · section",
   "每周拒收比例（p 图）、单件净重（I-MR）": "Proporsi ditolak per minggu (peta p), berat bersih per unit (I-MR)",
-  "单值-移动极差图（I-MR）：每张床垫取两面的平均值作为一个点，海绵床垫、弹簧床垫分别计算": "Peta Individu-Rentang Bergerak (I-MR): rata-rata kedua sisi tiap kasur menjadi satu titik, kasur busa dan kasur spring dihitung terpisah",
+  "单值-移动极差图（I-MR）：每条测试记录（一面）为一个点，各自按规格判，海绵床垫、弹簧床垫分别计算": "Peta Individu-Rentang Bergerak (I-MR): setiap catatan uji (satu sisi) menjadi satu titik dan dinilai sendiri terhadap spesifikasi; kasur busa dan kasur spring dihitung terpisah",
   "每周拒收比例": "Proporsi ditolak per minggu",
   "单件净重": "Berat bersih per unit",
   "点数": "Jumlah titik",
@@ -23214,6 +23247,11 @@ const I18N_ID={
   "张床垫": "kasur",
   "两面": "dua sisi",
   "单面": "satu sisi",
+  "超规格": "Melewati spesifikasi",
+  "含烧穿": "termasuk tembus terbakar",
+  "烧穿，不计入控制限": "Tembus terbakar, tidak dihitung dalam batas kendali",
+  "烧穿（不计入控制限）": "Tembus terbakar (tidak dihitung dalam batas kendali)",
+  "每条测试记录（一面）为一个点，各自按规格判，超过规格上限即算超规格，红圈标出。烧穿的记录算超规格，读数是占位值，不计入中心线和控制限，在图顶以 ▲ 标出。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Setiap catatan uji (satu sisi) menjadi satu titik dan dinilai sendiri terhadap spesifikasi; bila melewati batas atas spesifikasi dihitung melewati spesifikasi dan ditandai lingkaran merah. Catatan yang tembus terbakar dihitung melewati spesifikasi, nilainya hanya pengisi sehingga tidak dimasukkan ke garis tengah dan batas kendali, dan ditandai ▲ di bagian atas grafik. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya.",
   "拒收": "Ditolak",
   "拒收比例": "Proporsi ditolak",
   "平均拒收比例": "Rata-rata proporsi ditolak",
