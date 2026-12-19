@@ -8733,7 +8733,7 @@ async function fqSpcRender(){
       ["σ", f(s.sigma)],
       ["异常点", String(nBad), nBad?"bad":"good"]
     ]),
-    note:spcExtNote(win, tr("份"))+tr("净重没有规格要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。")
+    note:spcExtNote(win, tr("份"))+tr("净重没有标准要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。")
   });
 }
 
@@ -10295,9 +10295,9 @@ function spcDraw(host, c){
   }
   s+='<line class="qs-cx" y1="'+T+'" y2="'+(T+HI+GAP+HM)+'" visibility="hidden"/><circle class="qs-hot" r="5" visibility="hidden"/></svg>';
   const leg='<div class="qs-leg"><span><i class="qs-k-cl"></i>'+esc(tr("中心线"))+'</span><span><i class="qs-k-lim"></i>'+esc(tr("控制限"))+'</span>'+
-    ((c.usl!=null||c.lsl!=null)?'<span><i class="qs-k-spec"></i>'+esc(tr("规格限"))+'</span>':'')+
+    ((c.usl!=null||c.lsl!=null)?'<span><i class="qs-k-spec"></i>'+esc(tr(c.usl!=null&&c.lsl!=null?"标准上下限":c.usl!=null?"标准上限":"标准下限"))+'</span>':'')+
     '<span><i class="qs-k-bad"></i>'+esc(tr("异常点"))+'</span>'+
-    (P.some(p=>p.oos)?'<span><i class="qs-k-oos"></i>'+esc(tr("超规格"))+'</span>':'')+'</div>';
+    (P.some(p=>p.oos)?'<span><i class="qs-k-oos"></i>'+esc(tr("超标准"))+'</span>':'')+'</div>';
   host.innerHTML=(c.stats||"")+'<div class="qs-plot">'+s+'<div class="qs-tip" hidden></div></div>'+leg+
     (c.note?'<p class="qs-note">'+esc(c.note)+'</p>':'');
   const plot=host.querySelector(".qs-plot"), cx=plot.querySelector(".qs-cx"), hot=plot.querySelector(".qs-hot"), tp=plot.querySelector(".qs-tip");
@@ -10542,7 +10542,7 @@ async function iqSpcRender(){
       (p.vd==="reject" ? '<br>'+esc(tr("本批判定"))+'：'+esc(tr("不合格")) : '');
   });
   const st=[["点数", P.length+" "+tr("批")], ["中心线", f(s.cl)+sp+un], ["控制限", f(s.lcl)+" ~ "+f(s.ucl)]];
-  if(it.usl){ st.push(["规格上限", usl!=null ? String(usl)+sp+un : "—"]); st.push(["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)]); }
+  if(it.usl){ st.push(["标准上限", usl!=null ? String(usl)+sp+un : "—"]); st.push(["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)]); }
   else if(!it.dev) st.push(["标准", lastStd ? String(lastStd.sd)+sp+un : "—"]);
   st.push(["异常点", String(nBad), nBad?"bad":"good"]);
   spcDraw(host, {
@@ -10553,7 +10553,7 @@ async function iqSpcRender(){
     note:spcExtNote(win, tr("批"))+(it.dev
       ? tr("每批取各卷（包）实测值与标注值之差的百分比，再取平均为一个点；0% 表示与标注相符，负值表示实测少于标注。")
       : tr("每批取各次实测的平均值为一个点。")+(it.usl
-        ? tr("湿度标准为上限，按最近一批的标准画规格线、计算 Cpk。")
+        ? tr("湿度标准为上限，按最近一批的标准画标准线、计算 Cpk。")
         : tr("标准由检验员逐批填写，没有公差，统计栏显示最近一批的标准，仅供对照。")))+
       tr("同一物料有多家供应商时，可用上方「供应商」筛选分开查看。")
   });
@@ -14694,7 +14694,7 @@ async function ftSpcRender(){
   const nOos=P.filter(p=>p.oos).length;
   P.forEach(p=>{
     p.tip='<b>'+esc(spcTipDate(p.d))+'</b> · '+esc(p.sku||"—")+'<br>'+esc(p.rk||"")+(p.craft?'<br>'+esc(p.craft):'')+
-      '<br><b>'+esc(f(p.v))+'</b> '+un+(p.oos ? '<br><b>⚠ '+esc(tr("超规格"))+'：&gt; '+usl+' '+un+'</b>' : '');
+      '<br><b>'+esc(f(p.v))+'</b> '+un+(p.oos ? '<br><b>⚠ '+esc(tr("超标准"))+'：&gt; '+usl+' '+un+'</b>' : '');
   });
   spcDraw(host, {
     pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, usl, lsl:null, fmt:f, flags, floor0:true,
@@ -14703,12 +14703,12 @@ async function ftSpcRender(){
       ["点数", P.length+" "+tr("条记录")],
       ["中心线", f(s.cl)+" "+un],
       ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
-      ["规格上限", usl+" "+un],
-      ["超规格", nOos+" "+tr("条"), nOos?"bad":"good"],
+      ["标准上限", usl+" "+un],
+      ["超标准", nOos+" "+tr("条"), nOos?"bad":"good"],
       ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
       ["异常点", String(nBad), nBad?"bad":"good"]
     ]),
-    note:spcExtNote(win, tr("条记录"))+tr("各自按规格判，超过规格上限即算超规格，红圈标出；读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
+    note:spcExtNote(win, tr("条记录"))+tr("各自按标准判，超过标准上限即算超标准，红圈标出；读数离标准上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
   });
 }
 
@@ -23206,9 +23206,10 @@ const I18N_ID={
   "点数": "Jumlah titik",
   "中心线": "Garis tengah",
   "控制限": "Batas kendali",
-  "规格限": "Batas spesifikasi",
+  "标准上下限": "Batas atas dan bawah standar",
+  "标准下限": "Batas bawah standar",
   "异常点": "Titik abnormal",
-  "规格上限": "Batas atas spesifikasi",
+  "标准上限": "Batas atas standar",
   "控制上限": "Batas kendali atas",
   "移动极差 MR": "Rentang bergerak MR",
   "移动极差超出控制限": "Rentang bergerak melewati batas kendali",
@@ -23220,8 +23221,8 @@ const I18N_ID={
   "张床垫": "kasur",
   "两面": "dua sisi",
   "单面": "satu sisi",
-  "超规格": "Melewati spesifikasi",
-  "各自按规格判，超过规格上限即算超规格，红圈标出；读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Masing-masing dinilai terhadap spesifikasi; bila melewati batas atas spesifikasi dihitung melewati spesifikasi dan ditandai lingkaran merah. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya.",
+  "超标准": "Melewati standar",
+  "各自按标准判，超过标准上限即算超标准，红圈标出；读数离标准上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Masing-masing dinilai terhadap standar; bila melewati batas atas standar dihitung melewati standar dan ditandai lingkaran merah. Bila hasil jauh dari batas atas standar, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya.",
   "拒收": "Ditolak",
   "拒收比例": "Proporsi ditolak",
   "平均拒收比例": "Rata-rata proporsi ditolak",
@@ -23231,10 +23232,10 @@ const I18N_ID={
   "份即为异常": "laporan dianggap abnormal",
   "没有净重记录达到": "Tidak ada model dengan catatan berat bersih mencapai",
   "份的型号。": "laporan.",
-  "规格线按单支标准画出，仅供对照；Cpk 按批均值和移动极差估计的组内波动计算。": "Garis spesifikasi digambar menurut standar per sampel, hanya sebagai pembanding; Cpk dihitung dari rata-rata batch dan variasi dalam-kelompok yang diperkirakan dari rentang bergerak.",
+  "标准线按单支的标准画出，仅供对照；Cpk 按批均值和移动极差估计的组内波动计算。": "Garis standar digambar menurut standar per sampel, hanya sebagai pembanding; Cpk dihitung dari rata-rata batch dan variasi dalam-kelompok yang diperkirakan dari rentang bergerak.",
   "控制限随每班检查数量变化，并按班与班之间的实际波动修正（σz）；检查数量上千件时，普通 p 图的控制限过窄，几乎每班都会报警。只判不良率升高的方向。": "Batas kendali berubah mengikuti jumlah diperiksa tiap shift dan dikoreksi dengan variasi nyata antar-shift (σz); bila jumlah diperiksa mencapai ribuan, batas peta p biasa terlalu sempit sehingga hampir setiap shift memicu alarm. Hanya kenaikan persen NG yang dinilai.",
   "每周拒收份数较少，控制限按二项分布精确计算，不采用 ±3σ 近似；只判拒收比例升高的方向。拒收比例很低时控制下限为 0，图上只能看出变差。": "Jumlah laporan ditolak per minggu sedikit, sehingga batas kendali dihitung tepat dengan distribusi binomial, bukan pendekatan ±3σ; hanya kenaikan proporsi ditolak yang dinilai. Karena proporsi ditolak sangat rendah, batas kendali bawah adalah 0 dan peta hanya dapat menunjukkan perburukan.",
-  "净重没有规格要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。": "Berat bersih tidak memiliki persyaratan spesifikasi; peta ini hanya menilai kestabilan proses. Bila muncul titik abnormal, harap timbang ulang terlebih dahulu.",
+  "净重没有标准要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。": "Berat bersih tidak memiliki persyaratan standar; peta ini hanya menilai kestabilan proses. Bila muncul titik abnormal, harap timbang ulang terlebih dahulu.",
   "每周不合格比例（p 图）、量测项（I-MR），按物料编码分别计算": "Proporsi NG per minggu (peta p), item ukur (I-MR), dihitung terpisah per kode material",
   "每周不合格比例": "Proporsi NG per minggu",
   "量测项": "Item ukur",
@@ -23252,7 +23253,7 @@ const I18N_ID={
   "个": "kali",
   "每批取各卷（包）实测值与标注值之差的百分比，再取平均为一个点；0% 表示与标注相符，负值表示实测少于标注。": "Persentase selisih hasil ukur dengan nilai label tiap gulung (bal) dirata-ratakan menjadi satu titik per batch; 0% berarti sesuai label, nilai negatif berarti hasil ukur lebih kecil dari label. ",
   "每批取各次实测的平均值为一个点。": "Rata-rata semua hasil ukur dalam satu batch menjadi satu titik. ",
-  "湿度标准为上限，按最近一批的标准画规格线、计算 Cpk。": "Standar kelembapan adalah batas atas; garis spesifikasi dan Cpk memakai standar batch terakhir. ",
+  "湿度标准为上限，按最近一批的标准画标准线、计算 Cpk。": "Standar kelembapan adalah batas atas; garis standar dan Cpk memakai standar batch terakhir. ",
   "标准由检验员逐批填写，没有公差，统计栏显示最近一批的标准，仅供对照。": "Standar diisi pemeriksa per batch tanpa toleransi; ringkasan menampilkan standar batch terakhir sebagai pembanding saja. ",
   "同一物料有多家供应商时，可用上方「供应商」筛选分开查看。": "Jika satu material berasal dari beberapa supplier, gunakan filter «Supplier» di atas untuk melihatnya terpisah.",
   "每张床垫取两面的平均值为一个点。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Rata-rata kedua sisi tiap kasur menjadi satu titik. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya."
@@ -24169,11 +24170,11 @@ function labSpcRender(){
       ["点数", P.length+" "+tr("批")],
       ["中心线", f(s.cl)+" "+IT.un],
       ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
-      ["规格", spec],
+      ["标准", spec],
       ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
       ["异常点", String(nBad), nBad?"bad":"good"]
     ]),
-    note:spcExtNote(win, tr("批"))+tr("规格线按单支标准画出，仅供对照；Cpk 按批均值和移动极差估计的组内波动计算。")
+    note:spcExtNote(win, tr("批"))+tr("标准线按单支的标准画出，仅供对照；Cpk 按批均值和移动极差估计的组内波动计算。")
   });
 }
 
