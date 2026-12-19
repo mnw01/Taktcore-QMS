@@ -339,9 +339,9 @@ node build-standalone.js
 
 | 命令 | 覆盖范围 | 纳入 CI |
 |---|---|:-:|
-| `node qc-worker/test.mjs` | 真实 `worker.js` + 内存 SQLite：路由、鉴权、角色、账号、last-write-wins、锁定、配置记录保护、时钟校验、照片上传等（当前 515 项） | ✅ |
+| `node qc-worker/test.mjs` | 真实 `worker.js` + 内存 SQLite：路由、鉴权、角色、账号、last-write-wins、锁定、配置记录保护、时钟校验、照片上传、删除版本闸等（当前 526 项） | ✅ |
 | `cd qc-worker && npm test` | 上述测试，加上以 `wrangler deploy --dry-run` 打包后的产物再测一次 | ✅ |
-| `node test-client.mjs` | 客户端 `api()`：超时分档、截止时间戳、错误分类。截至 2026-12-18 运行即报 `ReferenceError: rlHasData is not defined`（测试桩未跟上测试板块），待修 | ❌ |
+| `node test-client.mjs` | 客户端：`api()` 超时分档与错误分类、空记录判定与清理（只在同步完全成功后、删除带版本）、`tx()` 事务中止、实验室标准表种子不落库、照片待办（当前 78 项） | ❌ |
 | `node tools/struct-agent/quota-test.mjs` | 画图服务对 Claude 额度提示的识别 | ❌ |
 | `node 参考资料/serve-test.mjs 8801 index.html <driver.js>` | 端到端：真实后端 + 浏览器内注入脚本 | ❌ |
 | `node 参考资料/dashtest.js` | 实验室看板计算与真实历史数据对拍（需本机历史数据文件） | ❌ |

@@ -172,7 +172,10 @@ console.log("\n— isBlankReport：配置记录不算空壳 —");
   if (cfgAt < 0 || fnAt2 < 0 || end2 < 0) {
     ok("切得出 isBlankReport", false, "源文件标记变了，先改切片逻辑");
   } else {
-    const ctx = vm.createContext({ lnum: v => Number(v) || 0 });
+    /* rlHasData 是滚压测试板块的函数，依赖 ROLL_DEF_BASIS / CR_STORE 一串常量；这里只验
+       isBlankReport 本身，给一个最简桩：rec.roll 里有任何值就算有数据 */
+    const ctx = vm.createContext({ lnum: v => Number(v) || 0,
+      rlHasData: rec => Object.values((rec && rec.roll) || {}).some(v => String(v == null ? "" : v).trim()) });
     vm.runInContext(src.slice(cfgAt, cfgEnd) + "\n" + src.slice(fnAt2, end2 + 2), ctx);
     const blank = (type, extra) => Object.assign(
       { type, fields: {}, photos: {}, photoOps: {}, caps: {}, flags: {}, fits: {} }, extra || {});
@@ -229,6 +232,16 @@ console.log("\n— isBlankReport：配置记录不算空壳 —");
     ok("有照片就保得住",
        ctx.isBlankReport(blank("fqc", { fields: { inspDate: "08/09/2026" },
                                         photos: { p1: {} } })) === false);
+    /* 2026-12-19：照片只在服务器上（本机没下载 / 7 天清理收掉了）也是有内容 */
+    ok("照片只在服务器上（serverPhotos）也保得住",
+       ctx.isBlankReport(blank("lab", { fields: { testDate: "08/09/2026" },
+                                        serverPhotos: { lph_1: { updatedAt: 5, size: 9 } } })) === false);
+    ok("阻燃只填了报告信息格（cfr1633.rpt）也保得住",
+       ctx.isBlankReport(blank("cfr1633", { fields: { testDate: "08/09/2026" },
+                                            cfr1633: { rpt: { client: "Walmart" } } })) === false);
+    ok("阻燃报告信息格全是空串 → 仍判空壳",
+       ctx.isBlankReport(blank("cfr1633", { fields: { testDate: "08/09/2026" },
+                                            cfr1633: { rpt: { client: "  " } } })) === true);
   }
 }
 
@@ -243,7 +256,7 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, fields: { ...r.fields } });
   const run = async (store, open, reply, during) => {
-    const ctx = vm.createContext({ SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, OR: open,
+    const ctx = vm.createContext({ SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, OR: open,
       payloadOf: () => ({}), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
       $: () => ({ hidden: true }), adoptServer: () => ({}),
       api: async (p, o) => { if (during) during(p, o); const r = reply(p, o); if (r.status) { const e = new Error("x"); e.status = r.status; throw e; } return { json: async () => r }; },
@@ -288,21 +301,94 @@ console.log("\n— pushOne 照片待办 —");
 console.log("\n— cleanupBlanks 权限 —");
 {
   const a = src.indexOf("async function cleanupBlanks(){"), b = src.indexOf("\n}\n", a);
-  const run = async (admin) => {
-    const sent = [], gone = [];
+  const run = async (admin, o = {}) => {
+    const sent = [], gone = [], hdrs = [];
     const rows = [{ id: "synced", type: "ipqc", updatedAt: 1 }, { id: "local", type: "ipqc", updatedAt: 1 }];
-    const ctx = vm.createContext({ R: null, LR: null, IR: null, OR: null, PR: null, FT: null, CFG_TYPES: [], BLANK_TTL: 1, Date, encodeURIComponent,
-      SYNC: { enabled: true }, navigator: { onLine: true }, isAdmin: () => admin, isBlankReport: () => true,
-      metaAll: async () => rows, dbGet: async (id) => ({ id, syncedAt: id === "synced" ? 1 : 0 }),
-      dbDelete: async (id) => { gone.push(id); }, api: async (p) => { sent.push(p); } });
+    const ctx = vm.createContext({ R: null, LR: null, IR: null, OR: null, PR: null, FT: null, RL: null, CFG_TYPES: [], BLANK_TTL: 1, Date, encodeURIComponent, String,
+      SYNC: Object.assign({ enabled: true, err: null, stuck: 0, at: 1 }, o.sync || {}),
+      navigator: { onLine: o.offline ? false : true }, isAdmin: () => admin, isBlankReport: () => true,
+      metaAll: async () => rows, dbGet: async (id) => ({ id, updatedAt: 5, syncedAt: id === "synced" ? 5 : 0 }),
+      dbDelete: async (id) => { gone.push(id); },
+      api: async (p, opt) => { sent.push(p); hdrs.push((opt && opt.headers) || {});
+        if (o.status) { const e = new Error("x"); e.status = o.status; throw e; } } });
     vm.runInContext(src.slice(a, b + 2), ctx);
     await vm.runInContext("cleanupBlanks", ctx)();
-    return { sent, gone };
+    return { sent, gone, hdrs };
   };
   let r = await run(false);
   ok("检验员：不发删除请求，本机独有的空记录照清", r.sent.length === 0 && r.gone.join() === "local", JSON.stringify(r));
   r = await run(true);
   ok("管理员：照旧连服务器一起清", r.sent.length === 1 && r.gone.join() === "synced,local", JSON.stringify(r));
+  /* 2026-12-19：判空用的是本机副本，只有同步完全成功时它才可信 */
+  ok("  删除请求带上判空时那一版（x-updated-at）", r.hdrs[0]["x-updated-at"] === "5", JSON.stringify(r.hdrs));
+  r = await run(true, { status: 409 });
+  ok("服务器那份更新（409）：本机也不删，下次同步拉回来", r.gone.join() === "local", JSON.stringify(r));
+  r = await run(true, { sync: { err: "net" } });
+  ok("这次同步失败：一条都不清", r.sent.length === 0 && r.gone.length === 0, JSON.stringify(r));
+  r = await run(true, { sync: { stuck: 2 } });
+  ok("有推不上去的记录：一条都不清", r.sent.length === 0 && r.gone.length === 0, JSON.stringify(r));
+  r = await run(true, { sync: { at: 0 } });
+  ok("这次打开还没成功同步过：一条都不清", r.sent.length === 0 && r.gone.length === 0, JSON.stringify(r));
+  r = await run(true, { offline: true });
+  ok("离线：服务器有的跳过（不只删本机那份），本机独有的照清", r.sent.length === 0 && r.gone.join() === "local", JSON.stringify(r));
+  r = await run(true, { sync: { enabled: false, at: 0 } });
+  ok("没有后端（单机副本）：本机独有的空壳照清，同步过的不只删本机那份", r.gone.join() === "local", JSON.stringify(r));
+}
+
+/* tx()：存储满时浏览器只中止事务，Promise 必须 reject，不能永远挂着（2026-12-19） */
+console.log("\n— tx() 事务中止 —");
+{
+  const a = src.indexOf("async function tx(stores,mode,fn){"), b = src.indexOf("\n}\n", a);
+  const qa = src.indexOf("let QUOTA_TOAST_AT=0;"), qb = src.indexOf("\n}\n", qa);
+  ok("能切出 tx 和 quotaToast", a > 0 && b > a && qa > b && qb > qa);
+  const toasts = [];
+  const mkDb = (how) => ({ transaction: () => { const t = { objectStore: () => ({}) };
+    setTimeout(() => { if (how === "abort") { t.error = { name: "QuotaExceededError" }; t.onabort && t.onabort(); }
+                       else if (how === "ok") t.oncomplete(); }, 5); return t; } });
+  const ctx = vm.createContext({ Date, setTimeout, Promise, toast: (m) => toasts.push(m), tr: (x) => x, db: null });
+  vm.runInContext(src.slice(a, b + 2) + "\n" + src.slice(qa, qb + 2), ctx);
+  ctx.db = async () => mkDb("abort");
+  const res = await Promise.race([
+    vm.runInContext("tx", ctx)("s", "readwrite", () => ({})).then(() => "resolved", (e) => "rejected:" + (e && e.name)),
+    new Promise((r) => setTimeout(() => r("hung"), 300)),
+  ]);
+  ok("配额满、只触发 onabort → reject（原来永远挂着）", res === "rejected:QuotaExceededError", res);
+  ok("  提示一次存储空间不足", toasts.length === 1, JSON.stringify(toasts));
+  await vm.runInContext("tx", ctx)("s", "readwrite", () => ({})).catch(() => {});
+  ok("  30 秒内再失败不重复弹", toasts.length === 1);
+  ctx.db = async () => mkDb("ok");
+  ok("正常完成照旧 resolve", (await vm.runInContext("tx", ctx)("s", "readonly", () => 42)) === 42);
+}
+
+/* 实验室标准表：本机没有时内置种子只放内存，不能以「现在」为版本落库盖服务器（2026-12-19） */
+console.log("\n— 实验室标准表种子 —");
+{
+  const a = src.indexOf("let LAB_STD_SEEDED=false"), b = src.indexOf("/* ── a batch", a);
+  ok("能切出 loadLabStd / saveLabStd", a > 0 && b > a);
+  const mk = (o = {}) => {
+    const puts = [], toasts = [];
+    const ctx = vm.createContext({ Date, Array, LAB_STD: [], LAB_STD_ID: "__labstd", LAB_SEED: [["M1", 25, 50, 40, 110, 7]],
+      SYNC: Object.assign({ enabled: true, at: 0 }, o.sync || {}), isAdmin: () => o.admin !== false,
+      dbGet: async () => o.local || null, dbPut: async (r) => { puts.push(r); }, scheduleSync: () => {},
+      toast: (m) => toasts.push(m), tr: (x) => x });
+    vm.runInContext(src.slice(a, b).replace(/^let /m, "var "), ctx);
+    return { ctx, puts, toasts };
+  };
+  let t = mk();
+  await t.ctx.loadLabStd();
+  ok("本机没有：用种子，但不写库", t.ctx.LAB_STD.length === 1 && t.puts.length === 0, JSON.stringify(t.puts));
+  ok("  没改过就离开标准表：不写库", (await t.ctx.saveLabStd()) === true && t.puts.length === 0);
+  t.ctx.LAB_STD_DIRTY = true;
+  ok("  改了种子、这次还没同步成功过：拒绝保存并提示", (await t.ctx.saveLabStd()) === false && t.puts.length === 0 && t.toasts.length === 1);
+  t = mk({ sync: { at: 123 } });
+  await t.ctx.loadLabStd(); t.ctx.LAB_STD_DIRTY = true;
+  ok("同步成功过（服务器确实没有标准表）：改了种子照常保存", (await t.ctx.saveLabStd()) === true && t.puts.length === 1);
+  ok("  保存后清掉改动标记", t.ctx.LAB_STD_DIRTY === false);
+  t = mk({ local: { std: [{ m: "X" }] } });
+  await t.ctx.loadLabStd(); t.ctx.LAB_STD_DIRTY = true;
+  ok("本机有标准表、改过：保存（不受同步状态限制）", (await t.ctx.saveLabStd()) === true && t.puts.length === 1 && t.ctx.LAB_STD[0].m === "X");
+  t = mk({ admin: false }); await t.ctx.loadLabStd(); t.ctx.LAB_STD_DIRTY = true;
+  ok("非管理员：从不写库", (await t.ctx.saveLabStd()) === true && t.puts.length === 0);
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed\n");

@@ -244,6 +244,36 @@ console.log("\n— report delete purges photo bytes —");
   ok("report tombstoned, not removed", idx.reports[0].deleted === 1);
 }
 
+console.log("\n— 删除带版本：服务器那份更新就不删（2026-12-19）—");
+{
+  /* 管理员设备拿本机的旧副本判「空记录」去删，别人已经在另一台设备上填好了。
+     x-updated-at 是客户端手里那一版：服务器的 updated_at 更大 → 409，记录和照片都不动。 */
+  const putV = (id, at) => hit("/api/report/" + id, {
+    method: "PUT", ...auth({ "content-type": "application/json" }),
+    body: JSON.stringify({ type: "fqc", updatedAt: at, payload: { fields: { po: "X" } } }),
+  });
+  const delV = (id, at) => hit("/api/report/" + id, {
+    method: "DELETE", ...auth(at == null ? {} : { "x-updated-at": String(at) }),
+  });
+  ok("建一条 v1", (await putV("del-v", 1786000000000)).status === 200);
+  ok("另一台设备改成 v2", (await putV("del-v", 1786000005000)).status === 200);
+  await hit("/api/photo/del-v/shot1", { method: "PUT", ...auth({ "content-type": "image/jpeg", "x-updated-at": "1786000005000" }), body: Buffer.from("xyz") });
+  const before = store.size;
+  const stale = await delV("del-v", 1786000000000);
+  ok("拿着 v1 去删 → 409", stale.status === 409);
+  ok("409 回的是服务器那一版", (await stale.json()).updatedAt === 1786000005000);
+  const still = await (await hit("/api/report/del-v", auth())).json();
+  ok("被拦下后记录没变成墓碑、内容还在", still.deleted === false && (still.payload.fields || {}).po === "X");
+  ok("被拦下后 R2 照片还在", store.size === before && before > 0);
+  ok("拿着 v2 去删 → 200", (await delV("del-v", 1786000005000)).status === 200);
+  ok("删成了：墓碑", (await (await hit("/api/report/del-v", auth())).json()).deleted === true);
+  ok("删成了：R2 照片清掉", store.size === before - 1);
+  ok("已经是墓碑再删一次（带旧版本）→ 200，不报冲突", (await delV("del-v", 1786000000000)).status === 200);
+  /* 老客户端不带头：照旧无条件删 */
+  await putV("del-old", 1786000009000);
+  ok("不带 x-updated-at 的老客户端照旧删得掉", (await delV("del-old")).status === 200);
+}
+
 console.log("\n— /api/index?types= 按板块过滤 —");
 {
   /* QC 的手机只同步自己进过的板块。不带参数必须跟这个功能出现之前完全一致，
