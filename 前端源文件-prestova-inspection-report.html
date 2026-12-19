@@ -4430,6 +4430,11 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqdash > .iqan-bar{margin-bottom:0}
   #iqc .iqdash > #id-scope{margin:-8px 0 0}
   #iqc .iqgrid{display:grid;gap:18px}
+  /* SPC 的物料下拉：编码 + 名称一行写完（用户 2026-12-19「加宽一点一行显示完」）。共用的 .qspc-sel select
+     限宽 300px，桌面端的 base-select 放不下就折成两行；这里放宽，窄屏上最多占满一行、超出打省略号 */
+  #iqc #id-spc-matw{max-width:100%;min-width:0}
+  #iqc #id-spc-matw > span{flex:none;white-space:nowrap}
+  #iqc #id-spc-mat{max-width:min(100%,640px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #iqc .iqgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   #iqc .iqgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
   #iqc .iqpanel{min-width:0;display:flex;flex-direction:column;gap:14px;padding:12px;background:var(--card);
@@ -10490,8 +10495,8 @@ async function iqSpcRender(){
   const it=IQC_SPC.find(x=>x.k===ik);
   const codes=[...cnt].filter(([key,n])=>n>=SPC_FLOOR && key.startsWith(ik+"|")).map(([key,n])=>[key.slice(ik.length+1),n])
     .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  /* 物料名称常写成「防火喷棉|幅宽2.15m|克重260g/㎡|…」：只取第一段，再截短，下拉框才放得下 */
-  const short=t=>{ t=String(t).split("|")[0].trim(); return t.length>16 ? t.slice(0,15)+"…" : t; };
+  /* 物料名称常写成「防火喷棉|幅宽2.15m|克重260g/㎡|…」：只取第一段（过长才截） */
+  const short=t=>{ t=String(t).split("|")[0].trim(); return t.length>40 ? t.slice(0,39)+"…" : t; };
   let code=matSel.value; if(!codes.some(c=>c[0]===code)) code=codes[0][0];
   matSel.innerHTML=codes.map(c=>'<option value="'+esc(c[0])+'">'+esc(c[0]+(nameOf.get(c[0])?" "+short(nameOf.get(c[0])):"")+"（"+c[1]+"）")+'</option>').join("");
   matSel.value=code;

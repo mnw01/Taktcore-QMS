@@ -3123,6 +3123,9 @@ table.frec-table tbody tr.draft .lockdot,
   #iqc .iqdash > .iqan-bar{margin-bottom:0}
   #iqc .iqdash > #id-scope{margin:-8px 0 0}
   #iqc .iqgrid{display:grid;gap:18px}
+  #iqc #id-spc-matw{max-width:100%;min-width:0}
+  #iqc #id-spc-matw > span{flex:none;white-space:nowrap}
+  #iqc #id-spc-mat{max-width:min(100%,640px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #iqc .iqgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   #iqc .iqgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
   #iqc .iqpanel{min-width:0;display:flex;flex-direction:column;gap:14px;padding:12px;background:var(--card);
@@ -8074,7 +8077,7 @@ async function iqSpcRender(){
   const it=IQC_SPC.find(x=>x.k===ik);
   const codes=[...cnt].filter(([key,n])=>n>=SPC_FLOOR && key.startsWith(ik+"|")).map(([key,n])=>[key.slice(ik.length+1),n])
     .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  const short=t=>{ t=String(t).split("|")[0].trim(); return t.length>16 ? t.slice(0,15)+"…" : t; };
+  const short=t=>{ t=String(t).split("|")[0].trim(); return t.length>40 ? t.slice(0,39)+"…" : t; };
   let code=matSel.value; if(!codes.some(c=>c[0]===code)) code=codes[0][0];
   matSel.innerHTML=codes.map(c=>'<option value="'+esc(c[0])+'">'+esc(c[0]+(nameOf.get(c[0])?" "+short(nameOf.get(c[0])):"")+"（"+c[1]+"）")+'</option>').join("");
   matSel.value=code;
@@ -15991,7 +15994,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="bc13bc4f71dc2f02", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="3f84c5a51ba81b53", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
