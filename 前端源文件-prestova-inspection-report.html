@@ -7147,7 +7147,22 @@ async function tx(stores,mode,fn){
        用 'result' in out 判断是不是 IDBRequest，比看 .result 有没有值可靠。 */
     t.oncomplete=()=>res(out && typeof out==="object" && "result" in out ? out.result : out);
     t.onerror=()=>rej(t.error);
+    /* onabort 必须挂（2026-12-19）。存储配额用满时浏览器只中止事务、**不一定**触发
+       onerror —— 原来这个 Promise 就永远不 resolve 也不 reject：照片看着在格子里，
+       其实没进库、刷新就没了；调用方的「保存失败」提示永远出不来；卡在里面的那轮
+       同步一直挂着，这次打开之后整个会话都不再同步。Promise 只认第一次，两个都触发也无妨。 */
+    t.onabort=()=>{
+      const e=t.error||new Error("aborted");
+      if(e && e.name==="QuotaExceededError") quotaToast();
+      rej(e);
+    };
   });
+}
+/* 配额满了一次会连着好几个事务失败，提示 30 秒内只弹一次 */
+let QUOTA_TOAST_AT=0;
+function quotaToast(){
+  const now=Date.now(); if(now-QUOTA_TOAST_AT<30000) return; QUOTA_TOAST_AT=now;
+  try{ toast(tr("存储空间不足，没有保存，请清理手机空间")); }catch(e){}
 }
 const dbGet   = id => tx(STORE,"readonly", t=>t.objectStore(STORE).get(id));
 /* 一批 id 在**一个事务里一次发完**、一起等。逐条 await dbGet 每条都单开一个
@@ -13670,9 +13685,15 @@ function isBlankReport(rec){
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
   /* 提交过的绝不能被自动清理 —— 哪怕它看起来"什么都没填" */
   if(rec.locked) return false;
-  for(const bag of ["photos","photoOps","caps","flags","fits"]){
+  /* serverPhotos 也算（2026-12-19）：服务器上有、本机还没下载（或 7 天清理收掉了本机那份）
+     的照片，rec.photos 里是空的。只看 photos 的话，只拍了照片的实验室 / 成品记录在
+     管理员设备上就是一个空壳，会被当空记录连服务器照片一起删掉。 */
+  for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }
+  /* 阻燃的报告信息格（cfr1633.rpt）是人填的，只填了这些也不是空记录 */
+  const frpt=(rec.cfr1633||{}).rpt||{};
+  if(Object.keys(frpt).some(k=>String(frpt[k]==null?"":frpt[k]).trim())) return false;
   const f=rec.fields||{};
   /* itemNo/po 在好几个板块里是**镜像**，不是人直接打进去的：实验室的
      itemNo=品号、po=批号（labSave），来料的 itemNo=品号、po=供应商（iqcSave），
@@ -13773,13 +13794,23 @@ function isBlankReport(rec){
    retry next launch rather than risk quietly resurrecting a report. */
 async function deleteEverywhere(rec){
   if((rec.syncedAt||0)>0 && SYNC.enabled && navigator.onLine){
-    try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE"}); }
-    catch(e){ /* offline/server hiccup — proceed with local delete anyway */ }
+    /* 带上手里这一版（2026-12-19）：服务器那份在这之后被别人改过就不删，回 409。
+       本机照删 —— 下次同步别人那版会回来，这比把别人刚填的内容删掉强。 */
+    try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
+           headers:{"x-updated-at":String(rec.updatedAt||0)}}); }
+    catch(e){
+      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，同步后会回来"));
+      /* 其它 offline/server hiccup — proceed with local delete anyway */
+    }
   }
   await dbDelete(rec.id);
 }
 
 async function cleanupBlanks(){
+  /* 只在本次打开的同步**完全成功**之后清（2026-12-19）。判空用的是本机副本：同步失败
+     或有推不上去的记录时，本机那份可能是旧的 —— 别人已经在另一台设备上填好了，这里还
+     看着是空壳。不确定就不清，下次打开再说。没有后端（单机副本）时不受这条限制。 */
+  if(SYNC.enabled && (SYNC.err || SYNC.stuck || !SYNC.at)) return 0;
   let rows=[];
   try{ rows=await metaAll(); }catch(e){ return 0; }
   const cutoff=Date.now()-BLANK_TTL;
@@ -13814,9 +13845,13 @@ async function cleanupBlanks(){
     /* 服务端只让管理员删记录：检验员 / 观察者的设备发这个请求必定 403，每次打开都白发一遍。
        服务器上有的空记录留给管理员的设备清；只在本机的照清（2026-11-24）。 */
     if((rec.syncedAt||0)>0 && !isAdmin()) continue;
-    if((rec.syncedAt||0)>0 && SYNC.enabled && navigator.onLine){
-      try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE"}); }
-      catch(e){ continue; }                                     /* retry next launch */
+    if((rec.syncedAt||0)>0){
+      /* 服务器有的：只在线时连服务器一起删；离线就跳过，不只删本机那份 */
+      if(!(SYNC.enabled && navigator.onLine)) continue;
+      /* 带上判空时依据的那一版：服务器那份更新（别人填过）→ 409，跳过，下次同步会拉下来 */
+      try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
+             headers:{"x-updated-at":String(rec.updatedAt||0)}}); }
+      catch(e){ continue; }                                     /* 409 / 网络问题都留着，下次再判 */
     }
     await dbDelete(rec.id);
     removed++;
@@ -17384,7 +17419,7 @@ async function labNgOf(metas){
      第一屏，标准表多半还没拉下来。所以这里只读：有就用，没有就只认人工改判，
      而且**不进缓存**，等同步把标准表带下来，下一轮刷新再判。 */
   if(!LAB_STD.length){
-    try{ const s=await dbGet(LAB_STD_ID); if(s && Array.isArray(s.std) && s.std.length) LAB_STD=s.std; }catch(e){}
+    try{ const s=await dbGet(LAB_STD_ID); if(s && Array.isArray(s.std) && s.std.length){ LAB_STD=s.std; LAB_STD_SEEDED=false; } }catch(e){}
   }
   labNgSync();
   const haveStd=LAB_STD.length>0, sig=LAB_NG_SIG;
@@ -20562,7 +20597,7 @@ async function pullAll(override){
     /* 成品原来没有这个标记，记录表（=落地屏）在同步后不会重画 */
     if((rec.type||"fqc")==="fqc") fqcChanged=true;
     if(!$("#lab").hidden){
-      if(rec.id===LAB_STD_ID && Array.isArray(rec.std)){ LAB_STD=rec.std; labPaintAll(); }
+      if(rec.id===LAB_STD_ID && Array.isArray(rec.std)){ LAB_STD=rec.std; LAB_STD_SEEDED=false; LAB_STD_DIRTY=false; labPaintAll(); }
       else if(LR && LR.id===rowId){ await labLoad(rowId); labChanged=true; }
       else if(rec.type==="lab"){ labChanged=true; }
     }
@@ -21358,17 +21393,30 @@ const labVerdict       = rec   => (rec.lab.override || labJudge(rec));
 const labSampleVerdict = (rec,i)=> (rec.lab.override || labJudgeSample(rec,i));
 
 /* ── standards: one synced record, seeded on first run ────────────── */
+/* LAB_STD_SEEDED：现在内存里这份是内置种子，不是从本机库 / 服务器来的。
+   LAB_STD_DIRTY：标准表这一屏真的改过（加行 / 改格 / 删行），才需要写库。 */
+let LAB_STD_SEEDED=false, LAB_STD_DIRTY=false;
 async function loadLabStd(){
   let rec=null;
   try{ rec=await dbGet(LAB_STD_ID); }catch(e){}
-  if(rec && Array.isArray(rec.std) && rec.std.length){ LAB_STD=rec.std; return; }
+  if(rec && Array.isArray(rec.std) && rec.std.length){ LAB_STD=rec.std; LAB_STD_SEEDED=false; return; }
+  /* 本机没有：种子**只放内存，不落库**（2026-12-19）。原来这里立刻 saveLabStd()，
+     以「现在」为版本存成待推 —— 管理员换新设备 / 清过缓存后一进实验室（boot 里
+     route() 先于第一次同步），这份种子比服务器上的正式标准表新，推上去就把它盖掉了，
+     而拉取又不覆盖本机待推的记录。现在等同步拉下来（pullAll 那边会换掉 LAB_STD）。 */
   LAB_STD=LAB_SEED.map(a=>({m:a[0],d:a[1],h:a[2],rb:a[3],p:a[4],cs:a[5]}));
-  await saveLabStd();
+  LAB_STD_SEEDED=true;
 }
 async function saveLabStd(){
   /* 只有管理员写得了标准表（服务端也只收管理员的）。QC / 观察者这边不写本机：写了推不上去，
      还会比服务器那份新，挡住同步下来的正式标准 */
   if(!isAdmin()) return true;
+  /* 没改过就不写：只是打开标准表看一眼再离开，不该产生一个「现在」版本去盖服务器 */
+  if(!LAB_STD_DIRTY) return true;
+  /* 改的是种子、而这次打开还没成功同步过：服务器上很可能有正式标准表，整份推上去会盖掉它 */
+  if(LAB_STD_SEEDED && SYNC.enabled && !SYNC.at){
+    toast(tr("还没从服务器取到标准表，请先同步再改")); return false;
+  }
   const rec={ id:LAB_STD_ID, type:"labstd", updatedAt:Date.now(),
               fields:{}, std:LAB_STD, syncedAt:0, photoOps:{}, serverPhotos:{},
               caps:{}, flags:{}, fits:{}, photos:{} };
@@ -21376,7 +21424,7 @@ async function saveLabStd(){
     const old=await dbGet(LAB_STD_ID);
     if(old) rec.syncedAt=old.syncedAt||0;
   }catch(e){}
-  try{ await dbPut(rec); scheduleSync(300); return true; }
+  try{ await dbPut(rec); LAB_STD_DIRTY=false; LAB_STD_SEEDED=false; scheduleSync(300); return true; }
   catch(e){ toast(tr("标准表保存失败")); return false; }
 }
 
@@ -22228,6 +22276,9 @@ const I18N_ID={
   "原表判定仅作对照保存，判定结果按当前标准表重新计算": "Penilaian dari tabel asli hanya disimpan sebagai pembanding; penilaian dihitung ulang dengan tabel standar saat ini",
   "条历史记录已修复编号，现在可以同步了": "catatan lama nomornya sudah diperbaiki, sekarang bisa disinkronkan",
   "标准表保存失败": "Gagal menyimpan tabel standar",
+  "还没从服务器取到标准表，请先同步再改": "Tabel standar belum diambil dari server, sinkronkan dulu sebelum mengubah",
+  "服务器上这条刚被别人改过，没有删，同步后会回来": "Catatan ini baru diubah orang lain di server, tidak dihapus; akan muncul lagi setelah sinkron",
+  "存储空间不足，没有保存，请清理手机空间": "Penyimpanan penuh, tidak tersimpan. Kosongkan ruang di ponsel",
   "请先选择品名": "Pilih nama produk dulu",
   "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
   "尚未开放": "belum tersedia",
@@ -23429,11 +23480,12 @@ $("#lstd-close").addEventListener("click",async()=>{
   await labOpenSheet();
 });
 $("#lstd-add").addEventListener("click",()=>{
-  LAB_STD.push({m:"新品号",d:25,h:50,rb:40,p:110,cs:7}); labRenderStd();
+  LAB_STD.push({m:"新品号",d:25,h:50,rb:40,p:110,cs:7}); LAB_STD_DIRTY=true; labRenderStd();
 });
 $("#lstdt").addEventListener("input",e=>{
   const inp=e.target; if(!inp.dataset.s) return;
   const i=+inp.closest("tr").dataset.i, k=inp.dataset.s;
+  LAB_STD_DIRTY=true;
   LAB_STD[i][k] = (k==="m") ? inp.value.trim()
                 : (inp.value.trim()==="" ? null : parseFloat(inp.value));
   /* rb: blank genuinely means "don't test this on this model". fh/fi: blank
@@ -23447,7 +23499,7 @@ $("#lstdt").addEventListener("change",()=>labRenderStd());
 $("#lstdt").addEventListener("click",async e=>{
   const b=e.target.closest("[data-del]"); if(!b) return;
   if(!(await uiConfirm(tr("删除品号")+" "+LAB_STD[+b.dataset.del].m+"？",{ok:tr("删除"),danger:true}))) return;
-  LAB_STD.splice(+b.dataset.del,1); labRenderStd();
+  LAB_STD.splice(+b.dataset.del,1); LAB_STD_DIRTY=true; labRenderStd();
 });
 
 /* ── 导出：当月记录表 CSV（列序照旧 Excel，Excel 可直接打开） ─────── */
@@ -24628,6 +24680,12 @@ applyRole();
 (async function boot(){
   /* 侧边栏 / 分段控件只是外观：它们出任何错都不能拖垮后面的读库、路由、同步 */
   try{ sideInit(); }catch(e){ console.error("sideInit", e); }
+  /* 申请持久化存储（2026-12-19）：不申请的话磁盘紧张时浏览器可以把整个站点的本机数据
+     清掉，包括还没同步上去的记录和照片。Chrome / Safari 按使用情况静默决定，不弹框；
+     不支持或被拒都不影响别的。 */
+  try{ if(navigator.storage && navigator.storage.persist){
+    navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{});
+  } }catch(e){}
   try{ segInit(); }catch(e){ console.error("segInit", e); }
   /* 公告角标先亮：只读本机一条记录，不用等下面的建索引 / 迁移 / 首页统计
      （原来排在那一串后面，慢电脑上要两三秒才出来） */

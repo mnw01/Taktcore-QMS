@@ -1133,12 +1133,25 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   return json({ status: "saved", updatedAt });
 }
 
-async function apiDeleteReport(env, id, who) {
+/* ifUpdatedAt（请求头 x-updated-at，2026-12-19）：客户端删的是它手里那一版。
+   服务器上这条在那之后又被人改过（updated_at 更大），就**不删**、回 409，
+   跟写入那道版本闸同一个规则。不带这个头的老客户端照旧无条件删（兼容还没刷新的设备）。
+   起因：管理员设备启动时清空记录用的是本机副本，同步没成功时那份是旧的 ——
+   别人已经在另一台设备上填好了，这边还看着是空壳，一删连照片一起没了，R2 找不回。 */
+async function apiDeleteReport(env, id, who, ifUpdatedAt) {
   const now = Date.now();
+  const guard = Number.isFinite(ifUpdatedAt) && ifUpdatedAt > 0;
   /* 删除也记一笔是谁删的（updated_by），created_by 留着 */
-  await env.DB.prepare(
-    "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=?, srv_at=? WHERE id=?"
-  ).bind(now, String(who || ""), now, id).run();
+  const res = await env.DB.prepare(
+    "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=?, srv_at=? WHERE id=?" +
+    (guard ? " AND (updated_at <= ? OR deleted = 1)" : "")
+  ).bind(...(guard ? [now, String(who || ""), now, id, ifUpdatedAt] : [now, String(who || ""), now, id])).run();
+  /* 同 apiPutReport：只认明确的 changes===0 */
+  if (guard && res && res.meta && res.meta.changes === 0) {
+    const cur = await env.DB.prepare("SELECT updated_at FROM reports WHERE id=?").bind(id).first();
+    /* 行不存在：没什么可删的，照旧往下走（清掉可能残留的照片），结果一样是 deleted */
+    if (cur) return json({ status: "conflict", updatedAt: cur.updated_at }, 409);
+  }
   await env.DB.prepare(
     "UPDATE photos SET deleted=1, updated_at=?, size=0 WHERE report_id=?"
   ).bind(now, id).run();
@@ -2070,7 +2083,9 @@ export default {
           if (isConfigRecord(id)) {
             return json({ error: "forbidden", reason: "config_record" }, 403);
           }
-          const dres = await apiDeleteReport(env, id, who);
+          const ifAt = Number(request.headers.get("x-updated-at"));
+          const dres = await apiDeleteReport(env, id, who, ifAt);
+          if (dres.status !== 200) return dres;      /* 409：服务器那份更新，没删，不通知 */
           hubNotify(env, ctx, { kind: "changed", type: dcur.type || null, id, from: role, deleted: true, at: Date.now(),
                                 ...(dcur.type === ASK_TYPE ? { owner: String(dcur.created_by || "") } : {}) });
           return dres;
