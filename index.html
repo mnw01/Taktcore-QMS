@@ -3046,6 +3046,48 @@ table.frec-table tbody tr.draft .lockdot,
   @keyframes qtfade{to{opacity:1}}
   @media (prefers-reduced-motion:reduce){ .qtrend svg.qt-anim *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} }
   @media (max-width:760px){ .qbox{padding:10px} .qtrend{height:210px} }
+  .qspc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+  .qspc-bar .qtm{height:30px}
+  .qspc-bar .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
+  .qspc-sel{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3)}
+  .qspc-sel[hidden]{display:none}
+  .qspc-sel select{font:inherit;font-size:13px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);
+    border-radius:var(--r-ctl);height:30px;padding:0 8px;max-width:300px}
+  .qspc{position:relative;min-height:120px}
+  .qspc .qs-stats{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;color:var(--ink-3);margin:2px 0 10px}
+  .qspc .qs-stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-left:6px}
+  .qspc .qs-stats b.qs-v-bad{color:var(--no)}
+  .qspc .qs-stats b.qs-v-good{color:var(--ok)}
+  .qspc .qs-plot{position:relative;touch-action:pan-y}
+  .qspc svg{display:block;width:100%;overflow:visible}
+  .qspc .qs-gl{stroke:var(--hairline);stroke-width:1}
+  .qspc .qs-ax{fill:var(--ink-3);font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+  .qspc .qs-cap{fill:var(--ink-3);font-size:11px;font-weight:600}
+  .qspc .qs-cl{stroke:var(--ink-3);stroke-width:1.2;fill:none}
+  .qspc .qs-lim{stroke:var(--no);stroke-width:1.2;stroke-dasharray:5 4;fill:none}
+  .qspc .qs-spec{stroke:var(--lock-off);stroke-width:1.5;stroke-dasharray:10 4 2 4;fill:none}
+  .qspc .qs-lb{font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+  .qspc .qs-lb-cl{fill:var(--ink-3)}
+  .qspc .qs-lb-lim{fill:var(--no)}
+  .qspc .qs-lb-spec{fill:var(--lock-off)}
+  .qspc .qs-ln{fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+  .qspc .qs-dot{fill:var(--accent)}
+  .qspc .qs-bad{fill:var(--no);stroke:var(--card);stroke-width:1.5}
+  .qspc .qs-cx{stroke:var(--ink-3);stroke-width:1}
+  .qspc .qs-hot{fill:none;stroke:var(--ink);stroke-width:1.5}
+  .qspc .qs-tip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--card);
+    font-size:12px;line-height:1.55;border-radius:8px;padding:6px 10px;transform:translate(-50%,calc(-100% - 12px));box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .qspc .qs-tip.qs-below{transform:translate(-50%,14px)}
+  .qspc .qs-tip[hidden]{display:none}
+  .qspc .qs-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:var(--ink-3)}
+  .qspc .qs-leg span{display:inline-flex;align-items:center;gap:6px}
+  .qspc .qs-leg i{display:inline-block;width:20px;height:0}
+  .qspc .qs-leg .qs-k-cl{border-top:1.5px solid var(--ink-3)}
+  .qspc .qs-leg .qs-k-lim{border-top:1.5px dashed var(--no)}
+  .qspc .qs-leg .qs-k-spec{border-top:2px dotted var(--lock-off)}
+  .qspc .qs-leg .qs-k-bad{width:8px;height:8px;border-radius:50%;background:var(--no)}
+  .qspc .qs-note{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
+  .qspc .qs-empty{padding:32px 0;text-align:center;font-size:13px;color:var(--ink-3)}
   .qgrid{display:grid;gap:18px;min-width:0}
   .qgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .qgrid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3889,6 +3931,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不良最多的前 15 个</p></div></div>
   <div class="qbox qbox-bare"><div class="anwrap" style="overflow-x:auto"><table class="frec-table" id="fd-descs"></table></div></div>
 </section>
+
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>每周拒收比例（p 图）、单件净重（I-MR）</p></div></div>
+  <div class="qspc-bar"><span class="segnav qtm" id="fd-spc-kind"><button type="button" data-sv="p" class="cur">每周拒收比例</button><button type="button" data-sv="nw">单件净重</button></span><label class="qspc-sel" id="fd-spc-descw" hidden><span>型号</span><select id="fd-spc-desc"></select></label></div>
+  <div class="qbox"><div class="qspc" id="fd-spc"></div></div>
+</section>
 </div>
 
 </div>
@@ -4199,6 +4247,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <section class="ipcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按工序</h3><p></p></div></div>
   <div class="qbox qbox-bare"><div class="iprec-wrap"><table class="iprec-table" id="ipd-procs"></table></div></div>
+</section>
+
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>Laney p′ 图：每个班次的不良率作为一个点，按车间 · 工序分别计算</p></div></div>
+  <div class="qspc-bar"><label class="qspc-sel"><span>车间 · 工序</span><select id="ipd-spc-grp"></select></label></div>
+  <div class="qbox"><div class="qspc" id="ipd-spc"></div></div>
 </section>
   </div>
 </div>
@@ -4632,6 +4686,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="qbox qbox-bare"><div class="frec-wrap"><table class="frec-table" id="ftd-skus"></table></div></div>
 </section>
 </div>
+
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR）：每张床垫取两面的平均值作为一个点，海绵床垫、弹簧床垫分别计算</p></div></div>
+  <div class="qspc-bar"><span class="segnav qtm" id="ftd-spc-item"><button type="button" data-sv="phrr" class="cur">PHRR</button><button type="button" data-sv="thr">THR</button></span><span class="segnav qtm" id="ftd-spc-type"><button type="button" data-sv="海绵床垫" class="cur">海绵床垫</button><button type="button" data-sv="弹簧床垫">弹簧床垫</button></span></div>
+  <div class="qbox"><div class="qspc" id="ftd-spc"></div></div>
+</section>
   </div>
 </div>
 
@@ -4847,6 +4907,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按品号</h3><p>偏移 = 实测均值相对公差带中心的偏离，±1.0 表示位于公差边界</p></div></div>
   <div class="qbox qbox-bare"><div class="lmt"><table class="lmodel" id="ld-models"></table></div>
       <p class="lnote">回弹仅有下限、压缩仅有上限，不存在公差带中心，因此仅统计超差率。偏移长期偏向同一方向（如硬度持续大于 +1），表明工艺或标准存在系统性偏差，而非单批波动。</p></div>
+</section>
+
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR）：每批取上 / 中 / 下三支的平均值作为一个点，按品号、测试项分别计算</p></div></div>
+  <div class="qspc-bar"><span class="segnav qtm" id="ld-spc-item"><button type="button" data-sv="den" class="cur">密度</button><button type="button" data-sv="hard">硬度</button><button type="button" data-sv="reb">回弹率</button><button type="button" data-sv="ifd">40% 抗压硬度</button><button type="button" data-sv="cs">永久压缩变形率</button></span><label class="qspc-sel"><span>品号</span><select id="ld-spc-model"></select></label></div>
+  <div class="qbox"><div class="qspc" id="ld-spc"></div></div>
 </section>
   </div>
 </div>
@@ -5345,6 +5411,7 @@ function metaOf(r){
     m.desc=(f.desc||"").trim();
     m.mattress=(f.mattress||"").trim();
     m.hard=(f.hard||"").trim(); 
+    m.nw=(f.nw||"").trim(); 
     m.ngItems=FQC_ITEM_KEYS.filter(k=>(r.checks||{})[k]==="reject");
   }
   if(type==="lab"){
@@ -5400,7 +5467,7 @@ const dbPut = r => tx([STORE,META],"readwrite", t=>{
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
 });
-const META_VER = 8; 
+const META_VER = 9; 
 const META_VER_KEY = "qc-meta-ver";
 
 function rebuildMeta(){
@@ -6407,6 +6474,7 @@ async function fqcDashRender(){
           '<td class="num">'+x.bad+'</td>'+
           '<td class="num'+(rate!=null&&rate>5?" warn":"")+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td></tr>';
       }).join('')+'</tbody>';
+  fqSpcRender();
 }
 $("#fdashbtn").addEventListener("click",()=>fqcShow("dash"));
 rangeWire("#fd-range","#fd-date",fqcDashRender);
@@ -6421,6 +6489,91 @@ $("#fd-item").addEventListener("input",()=>{
   clearTimeout(fdItemTimer); fdItemTimer=setTimeout(fqcDashRender,250);
 });
 $("#fd-item").addEventListener("pmpick",()=>{ clearTimeout(fdItemTimer); fqcDashRender(); });
+
+const fqWeekOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()-((d.getDay()+6)%7));
+async function fqSpcRender(){
+  const host=$("#fd-spc"); if(!host) return;
+  host._spcRender=fqSpcRender;
+  const seq=(host._seq=(host._seq||0)+1);
+  let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="fqc" && m.locked); }catch(e){}
+  if(seq!==host._seq) return;
+  const w=labRangeOf($("#fd-range").value, dashAnchor("#fd-date"));
+  const toT=w.to ? w.to.getTime() : Infinity;
+  const q=String($("#fd-item").value||"").trim().toLowerCase(), mat=$("#fd-mattress").value;
+  rows=rows.filter(m=>{
+    if(!(m.itemNo||"").trim() && !(m.po||"").trim()) return false;
+    const d=parseDMY(m.inspDate); if(!d || d.getTime()>=toT) return false;
+    if(q && !(m.desc||"").toLowerCase().includes(q)) return false;
+    if(mat && (m.mattress||"")!==mat) return false;
+    m._d=d; return true;
+  });
+  const kind=spcSv("#fd-spc-kind")||"p";
+  $("#fd-spc-descw").hidden = kind!=="nw";
+
+  if(kind==="p"){
+    const wk=new Map();
+    rows.forEach(m=>{
+      const mo=fqWeekOf(m._d), k=mo.getTime();
+      let e=wk.get(k); if(!e) wk.set(k, e={mo, n:0, x:0});
+      e.n++; if(m.verdict==="reject") e.x++;
+    });
+    const all=[...wk.values()].sort((a,b)=>a.mo-b.mo).map(e=>({t:e.mo.getTime()+6*864e5, d:e.mo, mo:e.mo, n:e.n, x:e.x, v:e.x/e.n}));
+    const win=spcWindow(all, w.from), P=win.pts;
+    if(P.length<SPC_FLOOR) return spcEmpty(host, spcFew());
+    const s=spcPExact(P.map(p=>p.x), P.map(p=>p.n));
+    const v=P.map(p=>p.v), flags=spcRules(v, s.cl, s.ucl, s.lcl, true);
+    const f=x=>(x*100).toFixed(1)+"%";
+    const X=P.reduce((a,p)=>a+p.x,0), N=P.reduce((a,p)=>a+p.n,0), nBad=flags.filter(x=>x.length).length;
+    P.forEach((p,i)=>{
+      const su=new Date(p.mo.getFullYear(), p.mo.getMonth(), p.mo.getDate()+6);
+      p.tip='<b>'+esc(fmtD(p.mo))+' ~ '+esc(fmtD(su))+'</b><br>'+
+        esc(tr("已提交"))+' '+p.n+' '+esc(tr("份"))+'，'+esc(tr("拒收"))+' '+p.x+' '+esc(tr("份"))+'<br>'+
+        esc(tr("拒收比例"))+' <b>'+esc(f(p.v))+'</b>　'+esc(tr("本周达到"))+' '+s.uk[i]+' '+esc(tr("份即为异常"));
+    });
+    return spcDraw(host, {
+      pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, fmt:f, flags, up:true, floor0:true,
+      stats:spcStats([
+        ["点数", P.length+" "+tr("周")],
+        ["平均拒收比例", f(s.cl)],
+        ["合计", X+" / "+N+" "+tr("份")],
+        ["异常点", String(nBad), nBad?"bad":"good"]
+      ]),
+      note:spcExtNote(win, tr("周"))+tr("每周拒收份数较少，控制限按二项分布精确计算，不采用 ±3σ 近似；只判拒收比例升高的方向。拒收比例很低时控制下限为 0，图上只能看出变差。")
+    });
+  }
+
+  const cnt=new Map();
+  rows.forEach(m=>{ if(lnum(m.nw)>0){ const k=(m.desc||"").trim(); if(k) cnt.set(k,(cnt.get(k)||0)+1); } });
+  const descs=[...cnt.entries()].filter(e=>e[1]>=SPC_FLOOR).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(e=>e[0]);
+  const sel=$("#fd-spc-desc");
+  let cur=sel.value; if(!cnt.has(cur) || cnt.get(cur)<SPC_FLOOR) cur=descs[0]||"";
+  sel.innerHTML=descs.map(k=>'<option value="'+esc(k)+'">'+esc(k)+'（'+cnt.get(k)+'）</option>').join("")||'<option value="">—</option>';
+  sel.value=cur;
+  if(!cur) return spcEmpty(host, tr("没有净重记录达到")+" "+SPC_FLOOR+" "+tr("份的型号。"));
+  const all=rows.filter(m=>(m.desc||"").trim()===cur && lnum(m.nw)>0)
+    .map(m=>({t:m._d.getTime(), d:m._d, v:lnum(m.nw), po:m.po||"", u:m.updatedAt||0}))
+    .sort((a,b)=>a.t-b.t||a.u-b.u);
+  const win=spcWindow(all, w.from), P=win.pts;
+  if(P.length<SPC_FLOOR) return spcEmpty(host, cur+"："+spcFew());
+  const v=P.map(p=>p.v), s=spcIMR(v, true), flags=spcRules(v, s.cl, s.ucl, s.lcl, false);
+  const dec=spcDec(s.sigma), f=x=>x.toFixed(dec);
+  const nBad=flags.filter(x=>x.length).length+s.mr.filter(x=>x!=null && x>s.mrUcl+1e-12).length;
+  P.forEach(p=>{
+    p.tip='<b>'+esc(spcTipDate(p.d))+'</b>'+(p.po?' · PO '+esc(p.po):'')+'<br>'+esc(tr("净重"))+' <b>'+esc(f(p.v))+'</b> kg';
+  });
+  spcDraw(host, {
+    pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, fmt:f, flags, floor0:true,
+    mr:{v:s.mr, bar:s.mrBar, ucl:s.mrUcl},
+    stats:spcStats([
+      ["点数", P.length+" "+tr("份")],
+      ["中心线", f(s.cl)+" kg"],
+      ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
+      ["σ", f(s.sigma)],
+      ["异常点", String(nBad), nBad?"bad":"good"]
+    ]),
+    note:spcExtNote(win, tr("份"))+tr("净重没有规格要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。")
+  });
+}
 
 window.addEventListener("beforeunload",()=>{
   [urls,OQ_URLS].forEach(m=>Object.keys(m).forEach(k=>{ if(m[k]) URL.revokeObjectURL(m[k]); }));
@@ -7530,6 +7683,212 @@ function qMixDraw(host, items, unit){
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
 const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
 addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>{ if(h._q && h.offsetWidth) qTrendDraw(h,h._q.ms,h._q.mode,h._q.unit,true); }); });
+const SPC_MIN=20, SPC_FILL=25, SPC_FLOOR=8;
+const SPC_RULES={1:"超出控制限",2:"连续 9 点在中心线同一侧",3:"连续 6 点持续上升或下降"};
+function spcWindow(all, from){
+  const inR = from ? all.filter(p=>p.t>=from.getTime()) : all;
+  if(inR.length>=SPC_MIN || all.length===inR.length) return {pts:inR, ext:false, nIn:inR.length};
+  return {pts:all.slice(-Math.max(SPC_FILL, inR.length)), ext:true, nIn:inR.length};
+}
+function spcExtNote(w, unit){
+  if(!w.ext) return "";
+  const d0=fmtD(new Date(w.pts[0].t));
+  if(LANG==="id") return "Rentang terpilih hanya memiliki "+w.nIn+" "+unit+"; sudah dilengkapi mundur hingga "+w.pts.length+" "+unit+" terakhir (mulai "+d0+"). ";
+  return "所选区间只有 "+w.nIn+" "+unit+"，已向前补足到最近 "+w.pts.length+" "+unit+"（自 "+d0+" 起）。";
+}
+const spcFew=()=>LANG==="id" ? "Jumlah titik kurang dari "+SPC_FLOOR+"; batas kendali tidak dapat dihitung." : "点数不足 "+SPC_FLOOR+" 个，无法计算控制限。";
+const spcAt=(x,i)=>Array.isArray(x)?x[i]:x;
+const spcMean=a=>a.length ? a.reduce((s,x)=>s+x,0)/a.length : 0;
+function spcIMR(v, floor0){
+  const cl=spcMean(v), mr=[null];
+  for(let i=1;i<v.length;i++) mr.push(Math.abs(v[i]-v[i-1]));
+  const mrBar=spcMean(mr.slice(1)), s=mrBar/1.128;
+  let lcl=cl-3*s; if(floor0 && lcl<0) lcl=0;
+  return {cl, ucl:cl+3*s, lcl, sigma:s, mr, mrBar, mrUcl:3.267*mrBar};
+}
+function spcLaney(x, n){
+  const X=x.reduce((a,b)=>a+b,0), N=n.reduce((a,b)=>a+b,0), p=N?X/N:0;
+  if(!(p>0 && p<1)) return {cl:p, ucl:x.map(()=>p), lcl:x.map(()=>p), sz:null};
+  const sd=n.map(k=>Math.sqrt(p*(1-p)/k));
+  const z=x.map((k,i)=>(k/n[i]-p)/sd[i]);
+  let m=0; for(let i=1;i<z.length;i++) m+=Math.abs(z[i]-z[i-1]);
+  const sz=z.length>1 ? m/(z.length-1)/1.128 : 1;
+  return {cl:p, ucl:sd.map(s=>p+3*s*sz), lcl:sd.map(s=>Math.max(0,p-3*s*sz)), sz};
+}
+function spcPExact(x, n){
+  const X=x.reduce((a,b)=>a+b,0), N=n.reduce((a,b)=>a+b,0), p=N?X/N:0;
+  const A=0.00135;
+  const lim=k=>{
+    if(!(p>0 && p<1)) return {uk:Infinity, lk:-1};
+    let pm=Math.pow(1-p,k), cdf=0, lk=-1, uk=k+1;
+    for(let j=0;j<=k;j++){
+      if(1-cdf<=A){ uk=j; break; } 
+      cdf+=pm;
+      if(cdf<=A) lk=j;
+      pm=pm*(k-j)/(j+1)*p/(1-p);
+    }
+    return {uk, lk};
+  };
+  const L=n.map(lim);
+  return { cl:p,
+    ucl:L.map((l,i)=>Math.min(1,(l.uk-0.5)/n[i])),
+    lcl:L.map((l,i)=>l.lk>=0 ? (l.lk+0.5)/n[i] : 0),
+    uk:L.map(l=>l.uk) };
+}
+function spcRules(v, cl, ucl, lcl, up){
+  const f=v.map(()=>[]), e=1e-12;
+  v.forEach((x,i)=>{ if(x>spcAt(ucl,i)+e || (!up && x<spcAt(lcl,i)-e)) f[i].push(1); });
+  let run=0, side=0;
+  v.forEach((x,i)=>{
+    const c=spcAt(cl,i), s = x>c+e ? 1 : x<c-e ? -1 : 0;
+    if(s && s===side) run++; else { side=s; run=s?1:0; }
+    if(run>=9 && (!up || side>0)) f[i].push(2);
+  });
+  let inc=0, dec=0;
+  for(let i=1;i<v.length;i++){
+    if(v[i]>v[i-1]+e){ inc++; dec=0; } else if(v[i]<v[i-1]-e){ dec++; inc=0; } else { inc=0; dec=0; }
+    if(inc>=5 || (!up && dec>=5)) f[i].push(3);
+  }
+  return f;
+}
+function spcCpk(mu, s, lsl, usl){
+  if(!(s>0)) return null;
+  const a=[];
+  if(usl!=null) a.push((usl-mu)/(3*s));
+  if(lsl!=null) a.push((mu-lsl)/(3*s));
+  return a.length ? Math.min(...a) : null;
+}
+function spcDec(s){ return !(s>0) ? 2 : Math.max(0, Math.min(3, Math.ceil(-Math.log10(s))+1)); }
+function spcTicks(lo,hi,k){
+  const raw=(hi-lo)/k||1, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const st=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw-1e-12)||raw, out=[];
+  for(let t=Math.ceil(lo/st-1e-9)*st; t<=hi+1e-9; t+=st) out.push(+t.toFixed(10));
+  return out;
+}
+const spcStats = a => '<div class="qs-stats">'+a.map(s=>'<span>'+esc(tr(s[0]))+'<b'+(s[2]?' class="qs-v-'+s[2]+'"':'')+'>'+esc(s[1])+'</b></span>').join("")+'</div>';
+const spcCpkCls = c => c==null ? "" : c<1 ? "bad" : c>=1.33 ? "good" : "";
+const spcEmpty = (host,msg) => { if(!host) return; host._spc=null; host.innerHTML='<div class="qs-empty">'+esc(msg)+'</div>'; };
+let SPC_RO=null;
+function spcDraw(host, c){
+  if(!host) return;
+  host._spc=c;
+  if(!SPC_RO && window.ResizeObserver){
+    SPC_RO=new ResizeObserver(es=>es.forEach(en=>{ const h=en.target; if(h._spc && h.clientWidth && h.clientWidth!==h._spcW) spcDraw(h,h._spc); }));
+  }
+  if(SPC_RO) SPC_RO.observe(host);
+  const W=host.clientWidth;
+  host._spcW=W;
+  if(!W) return;
+  const P=c.pts, n=P.length, narrow=W<520;
+  const L=narrow?40:52, R=narrow?62:86, T=10, B=22;
+  const HI=narrow?190:236, HM=c.mr?(narrow?78:96):0, GAP=c.mr?28:0;
+  const H=T+HI+GAP+HM+B, x0=L, x1=W-R;
+  const x=i=> n>1 ? x0+i*(x1-x0)/(n-1) : (x0+x1)/2;
+  const fmt=c.fmt||(v=>String(v));
+  const lims=[]; ["cl","ucl","lcl"].forEach(k=>{ const a=c[k]; if(a==null) return; (Array.isArray(a)?a:[a]).forEach(q=>lims.push(q)); });
+  let lo=Math.min(...P.map(p=>p.v),...lims), hi=Math.max(...P.map(p=>p.v),...lims);
+  const span0=(hi-lo)||Math.abs(hi)*0.1||1;
+  const specs=[], off=[];
+  [["USL",c.usl],["LSL",c.lsl]].forEach(([k,v])=>{
+    if(v==null) return;
+    if(v>=lo-span0*0.6 && v<=hi+span0*0.6){ specs.push([k,v]); lo=Math.min(lo,v); hi=Math.max(hi,v); }
+    else off.push([k,v]);
+  });
+  const pad=((hi-lo)||span0)*0.08; lo-=pad; hi+=pad;
+  if(c.floor0 && lo<0) lo=0;
+  const y=v=>T+(hi-v)*HI/(hi-lo);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" aria-hidden="true">';
+  spcTicks(lo,hi,narrow?3:4).forEach(t=>{
+    s+='<line class="qs-gl" x1="'+x0+'" x2="'+x1+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'"/>'+
+       '<text class="qs-ax" x="'+(x0-6)+'" y="'+(y(t)+4).toFixed(1)+'" text-anchor="end">'+esc(fmt(t))+'</text>';
+  });
+  const line=(a,cls,yf)=>{
+    if(a==null) return "";
+    if(!Array.isArray(a)) return '<line class="'+cls+'" x1="'+x0+'" x2="'+x1+'" y1="'+yf(a).toFixed(1)+'" y2="'+yf(a).toFixed(1)+'"/>';
+    let d="";
+    a.forEach((q,i)=>{
+      const xa = i ? (x(i-1)+x(i))/2 : x0, xb = i<n-1 ? (x(i)+x(i+1))/2 : x1;
+      d += (i ? "V" : "M"+xa.toFixed(1)+" ")+yf(q).toFixed(1)+"H"+xb.toFixed(1);
+    });
+    return '<path class="'+cls+'" d="'+d+'"/>';
+  };
+  const labels=(arr,top,bot)=>{
+    arr.sort((a,b)=>a[1]-b[1]);
+    for(let i=0;i<arr.length;i++){ arr[i][1]=Math.max(top+4, i?Math.max(arr[i][1],arr[i-1][1]+13):arr[i][1]); }
+    for(let i=arr.length-1;i>=0;i--){ arr[i][1]=Math.min(i<arr.length-1?arr[i+1][1]-13:bot-2, arr[i][1]); }
+    return arr.map(a=>'<text class="qs-lb qs-lb-'+a[2]+'" x="'+(x1+6)+'" y="'+(a[1]+4).toFixed(1)+'">'+esc(a[0])+'</text>').join("");
+  };
+  const last=a=>Array.isArray(a)?a[a.length-1]:a;
+  s+=line(c.ucl,"qs-lim",y)+(c.up?"":line(c.lcl,"qs-lim",y))+line(c.cl,"qs-cl",y);
+  specs.forEach(([k,v])=>{ s+=line(v,"qs-spec",y); });
+  const lb=[["UCL "+fmt(last(c.ucl)), y(last(c.ucl)), "lim"], ["CL "+fmt(last(c.cl)), y(last(c.cl)), "cl"]];
+  if(!c.up || last(c.lcl)>0) lb.push(["LCL "+fmt(last(c.lcl)), y(last(c.lcl)), "lim"]);
+  specs.forEach(([k,v])=>lb.push([k+" "+fmt(v), y(v), "spec"]));
+  off.forEach(([k,v])=>lb.push([k+" "+fmt(v)+(v>hi?" ↑":" ↓"), v>hi?T:T+HI, "spec"]));
+  s+=labels(lb,T,T+HI);
+  s+='<path class="qs-ln" d="'+P.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(p.v).toFixed(1)).join("")+'"/>';
+  if(n<=150) P.forEach((p,i)=>{ if(!c.flags[i].length) s+='<circle class="qs-dot" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="2.2"/>'; });
+  P.forEach((p,i)=>{ if(c.flags[i].length) s+='<circle class="qs-bad" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="3.8"/>'; });
+  let ym=null;
+  if(c.mr){
+    const t2=T+HI+GAP, mv=c.mr.v.filter(q=>q!=null), mhi=Math.max(c.mr.ucl, ...mv)*1.1||1;
+    ym=v=>t2+(mhi-v)*HM/mhi;
+    s+='<text class="qs-cap" x="'+x0+'" y="'+(t2-9)+'">'+esc(tr("移动极差 MR"))+'</text>';
+    s+='<line class="qs-gl" x1="'+x0+'" x2="'+x1+'" y1="'+ym(0).toFixed(1)+'" y2="'+ym(0).toFixed(1)+'"/>';
+    s+=line(c.mr.ucl,"qs-lim",ym)+line(c.mr.bar,"qs-cl",ym);
+    s+=labels([["UCL "+(c.mrFmt||fmt)(c.mr.ucl), ym(c.mr.ucl), "lim"], ["MR̄ "+(c.mrFmt||fmt)(c.mr.bar), ym(c.mr.bar), "cl"]], t2, t2+HM);
+    s+='<path class="qs-ln" d="'+c.mr.v.map((q,i)=>q==null?"":(i>1?"L":"M")+x(i).toFixed(1)+","+ym(q).toFixed(1)).join("")+'"/>';
+    c.mr.v.forEach((q,i)=>{ if(q!=null && q>c.mr.ucl+1e-12) s+='<circle class="qs-bad" cx="'+x(i).toFixed(1)+'" cy="'+ym(q).toFixed(1)+'" r="3.2"/>'; });
+  }
+  const k=Math.min(n, narrow?4:6), seen=new Set(), labs=new Set();
+  for(let j=0;j<k;j++){
+    const i=k>1?Math.round(j*(n-1)/(k-1)):0; if(seen.has(i)) continue; seen.add(i);
+    const d=P[i].d, lab=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0") : "";
+    if(labs.has(lab)) continue; labs.add(lab); 
+    s+='<text class="qs-ax" x="'+x(i).toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+(i===0&&n>1?"start":i===n-1&&n>1?"end":"middle")+'">'+esc(lab)+'</text>';
+  }
+  s+='<line class="qs-cx" y1="'+T+'" y2="'+(T+HI+GAP+HM)+'" visibility="hidden"/><circle class="qs-hot" r="5" visibility="hidden"/></svg>';
+  const leg='<div class="qs-leg"><span><i class="qs-k-cl"></i>'+esc(tr("中心线"))+'</span><span><i class="qs-k-lim"></i>'+esc(tr("控制限"))+'</span>'+
+    ((c.usl!=null||c.lsl!=null)?'<span><i class="qs-k-spec"></i>'+esc(tr("规格限"))+'</span>':'')+
+    '<span><i class="qs-k-bad"></i>'+esc(tr("异常点"))+'</span></div>';
+  host.innerHTML=(c.stats||"")+'<div class="qs-plot">'+s+'<div class="qs-tip" hidden></div></div>'+leg+
+    (c.note?'<p class="qs-note">'+esc(c.note)+'</p>':'');
+  const plot=host.querySelector(".qs-plot"), cx=plot.querySelector(".qs-cx"), hot=plot.querySelector(".qs-hot"), tp=plot.querySelector(".qs-tip");
+  const show=ev=>{
+    const r=plot.getBoundingClientRect(), px=(ev.clientX-r.left)*W/(r.width||W);
+    const i=n>1 ? Math.max(0,Math.min(n-1,Math.round((px-x0)/((x1-x0)/(n-1))))) : 0;
+    const X=x(i), Y=y(P[i].v);
+    cx.setAttribute("x1",X); cx.setAttribute("x2",X); cx.setAttribute("visibility","visible");
+    hot.setAttribute("cx",X); hot.setAttribute("cy",Y); hot.setAttribute("visibility","visible");
+    const fl=c.flags[i].map(q=>'<br><b>⚠ '+esc(tr(SPC_RULES[q]))+'</b>').join("")+
+      (c.mr && c.mr.v[i]!=null && c.mr.v[i]>c.mr.ucl+1e-12 ? '<br><b>⚠ '+esc(tr("移动极差超出控制限"))+'</b>' : '');
+    tp.innerHTML=P[i].tip+fl;
+    tp.hidden=false;
+    tp.classList.toggle("qs-below", Y<96);
+    tp.style.left=Math.max(100,Math.min(W-100,X))*(r.width||W)/W+"px";
+    tp.style.top=Y*(r.height||H)/H+"px";
+  };
+  const hide=()=>{ cx.setAttribute("visibility","hidden"); hot.setAttribute("visibility","hidden"); tp.hidden=true; };
+  host._spcHide=hide;
+  plot.onpointermove=show; plot.onpointerdown=show;
+  plot.onpointerleave=ev=>{ if(ev.pointerType==="mouse") hide(); };
+}
+document.addEventListener("pointerdown",ev=>{
+  document.querySelectorAll(".qspc").forEach(h=>{ if(h._spcHide && !h.contains(ev.target)) h._spcHide(); });
+}, true);
+function spcRerun(el){ const p=el.closest(".qpanel"), h=p && p.querySelector(".qspc"); if(h && h._spcRender) h._spcRender(); }
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".qspc-bar .qtm button[data-sv]"); if(!b || b.classList.contains("cur")) return;
+  b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("cur",x===b));
+  spcRerun(b);
+});
+document.addEventListener("change",e=>{ if(e.target.closest && e.target.closest(".qspc-bar")) spcRerun(e.target); });
+const spcSv = sel => { const b=document.querySelector(sel+" button.cur"); return b ? b.dataset.sv : ""; };
+function spcSetSv(sel, v){
+  const g=document.querySelector(sel), b=g && g.querySelector('button[data-sv="'+CSS.escape(v)+'"]');
+  if(b) g.querySelectorAll("button").forEach(x=>x.classList.toggle("cur",x===b));
+}
+const spcTipDate = d => d ? fmtD(d) : "";
 const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
                  "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap"];
 const REC_GAP=4; 
@@ -9313,6 +9672,7 @@ async function ipdashRender(){
     : '<thead><tr><th>型号</th><th class="num">不良数量</th><th class="num">占总不良</th></tr></thead><tbody>'+
       tm.map(([m,n])=>'<tr><td>'+esc(m)+'</td><td class="num">'+ipn(n)+'</td>'+
         '<td class="num">'+(a.bad?pctS(n,a.bad)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+  ipSpcRender();
 }
 $("#pdashbtn").addEventListener("click",()=>ipqcShow("dash"));
 ["#ipd-from","#ipd-to","#ipd-shift","#ipd-ws","#ipd-proc"].forEach(id=>$(id).addEventListener("change",ipdashRender));
@@ -9322,6 +9682,66 @@ $("#ipd-clear").addEventListener("click",()=>{
   rollMonthRange("#ipd-from","#ipd-to", true); 
   ipdashRender();
 });
+
+let IP_SPC_PG="";
+const ipSpcShift = s => { const v=nShift(s||""); return v==="早班"?0:v==="晚班"?1:2; };
+async function ipSpcRender(){
+  const host=$("#ipd-spc"); if(!host) return;
+  host._spcRender=ipSpcRender;
+  const seq=(host._seq=(host._seq||0)+1);
+  let rows=[]; try{ rows=(await metaAll()).filter(r=>r.type==="ipqc" && r.locked); }catch(e){}
+  if(seq!==host._seq) return;
+  const from=$("#ipd-from").value, to=$("#ipd-to").value, shift=$("#ipd-shift").value;
+  const sel=$("#ipd-spc-grp");
+  const ipWsT = w => LANG==="id" ? (ipqcWsOf(w).id||w) : w;
+  const keep=sel.value; 
+  sel.innerHTML=IPQC_WS.map(ws=>ws.procs.map(p=>'<option value="'+esc(ws.zh+"|"+p[0])+'">'+esc(ipWsT(ws.zh)+" · "+tProc(ws.zh,p[0]))+'</option>').join("")).join("");
+  sel.value=keep;
+  rows=rows.filter(r=>{
+    const d=toDateInput(r.date); if(!d || (to && d>to)) return false;
+    if(shift && nShift(r.shift||"")!==shift) return false;
+    return (lnum(r.qty)||0)>0;
+  });
+  const pws=$("#ipd-ws").value, pproc=$("#ipd-proc").value, pg=pws&&pproc ? pws+"|"+pproc : "";
+  let cur=sel.value;
+  if(pg && pg!==IP_SPC_PG) cur=pg;
+  IP_SPC_PG=pg;
+  if(!cur){
+    const tot=new Map();
+    rows.forEach(r=>{ if(from && toDateInput(r.date)<from) return; const k=(r.ws||"")+"|"+(r.proc||""); tot.set(k,(tot.get(k)||0)+(+r.bad||0)); });
+    cur=([...tot.entries()].sort((a,b)=>b[1]-a[1])[0]||[])[0] || sel.options[0].value;
+  }
+  sel.value=cur;
+  const [ws,proc]=cur.split("|");
+  const all=rows.filter(r=>(r.ws||"")===ws && (r.proc||"")===proc).map(r=>{
+    const d=parseDMY(r.date), q=lnum(r.qty)||0, b=+r.bad||0;
+    return {t:d?d.getTime():0, d, v:b/q, x:b, n:q, sh:ipSpcShift(r.shift), shift:nShift(r.shift||"")};
+  }).filter(p=>p.d).sort((a,b)=>a.t-b.t||a.sh-b.sh);
+  const win=spcWindow(all, from?parseDMY(fromDateInput(from)):null), P=win.pts;
+  const title=ipWsT(ws)+" · "+tProc(ws,proc);
+  if(P.length<SPC_FLOOR) return spcEmpty(host, title+"："+spcFew());
+  const s=spcLaney(P.map(p=>p.x), P.map(p=>p.n));
+  const v=P.map(p=>p.v), flags=spcRules(v, s.cl, s.ucl, s.lcl, true);
+  const f=q=>(q*100).toFixed(2)+"%";
+  const nBar=spcMean(P.map(p=>p.n)), sdBar=Math.sqrt(s.cl*(1-s.cl)/nBar)*(s.sz||0);
+  const nBad=flags.filter(x=>x.length).length;
+  P.forEach((p,i)=>{
+    p.tip='<b>'+esc(spcTipDate(p.d))+'</b> · '+esc(tShift(p.shift)||"—")+'<br>'+
+      esc(tr("检查数量"))+' '+ipn(p.n)+'，'+esc(tr("不良"))+' '+ipn(p.x)+'<br>'+
+      esc(tr("不良率"))+' <b>'+esc(f(p.v))+'</b>　'+esc(tr("控制上限"))+' '+esc(f(s.ucl[i]));
+  });
+  spcDraw(host, {
+    pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, fmt:f, flags, up:true, floor0:true,
+    stats:spcStats([
+      ["点数", P.length+" "+tr("个班次")],
+      ["平均不良率", f(s.cl)],
+      ["控制限（按平均检查数量）", f(Math.max(0,s.cl-3*sdBar))+" ~ "+f(s.cl+3*sdBar)],
+      ["σz", s.sz==null?"—":s.sz.toFixed(2)],
+      ["异常点", String(nBad), nBad?"bad":"good"]
+    ]),
+    note:spcExtNote(win, tr("个班次"))+tr("控制限随每班检查数量变化，并按班与班之间的实际波动修正（σz）；检查数量上千件时，普通 p 图的控制限过窄，几乎每班都会报警。只判不良率升高的方向。")
+  });
+}
 
 
 const OQC_CHECKS=[
@@ -10930,6 +11350,7 @@ async function ftdashRender(){
       ts.map(s=>'<tr><td>'+esc(s.k)+'</td><td class="num">'+s.n+'</td>'+
         '<td class="num'+(s.fail?" warn":"")+'">'+s.fail+'</td>'+
         '<td class="num">'+(s.n?pctS(s.n-s.fail,s.n)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+  ftSpcRender();
 }
 $("#ftdashbtn").addEventListener("click",()=>ftShow("dash"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);
@@ -10940,6 +11361,62 @@ $("#ftd-clear").addEventListener("click",()=>{
   rangeToday("#ftd-date", true);
   ftdashRender();
 });
+
+const ftSpcKey = m => (m.testDate||"")+"|"+(m.sku||"").trim()+"|"+String(m.remark||"").replace(/\s*sisi\s*\d+\s*$/i,"").trim().toLowerCase();
+const ftSpcKasur = s => { const m=/kasur\s*(\d+)/i.exec(String(s||"")); return m ? +m[1] : 0; };
+let FT_SPC_PG="";
+async function ftSpcRender(){
+  const host=$("#ftd-spc"); if(!host) return;
+  host._spcRender=ftSpcRender;
+  const seq=(host._seq=(host._seq||0)+1);
+  let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="cfr1633" && m.locked); }catch(e){}
+  if(seq!==host._seq) return;
+  const pt=$("#ftd-prodtype").value;
+  if(pt && pt!==FT_SPC_PG) spcSetSv("#ftd-spc-type", pt);
+  FT_SPC_PG=pt;
+  const it=spcSv("#ftd-spc-item")||"phrr", type=spcSv("#ftd-spc-type")||"海绵床垫";
+  const usl = it==="phrr" ? FT_PHRR_LIMIT : FT_THR_LIMIT, un = it==="phrr" ? "kW" : "MJ";
+  const w=labRangeOf($("#ftd-range").value, dashAnchor("#ftd-date"));
+  const toT=w.to ? w.to.getTime() : Infinity;
+  const sku=String($("#ftd-sku").value||"").trim().toLowerCase();
+  const by=new Map();
+  rows.forEach(m=>{
+    if((m.productType||"").trim()!==type) return;
+    if(sku && !String(m.sku||"").toLowerCase().includes(sku)) return;
+    const d=parseDMY(m.testDate); if(!d || d.getTime()>=toT) return;
+    const x=lnum(m[it]); if(x==null) return;
+    const k=ftSpcKey(m);
+    let e=by.get(k);
+    if(!e) by.set(k, e={t:d.getTime(), d, sku:(m.sku||"").trim(), rk:String(m.remark||"").replace(/\s*sisi\s*\d+\s*$/i,"").trim(), craft:(m.craft||"").trim(), xs:[]});
+    e.xs.push(x);
+  });
+  const all=[...by.values()].map(e=>Object.assign(e,{v:spcMean(e.xs)}))
+    .sort((a,b)=>a.t-b.t || ftSpcKasur(a.rk)-ftSpcKasur(b.rk) || a.rk.localeCompare(b.rk));
+  const win=spcWindow(all, w.from), P=win.pts;
+  const title=tr(type)+" · "+it.toUpperCase();
+  if(P.length<SPC_FLOOR) return spcEmpty(host, title+"："+spcFew());
+  const v=P.map(p=>p.v), s=spcIMR(v, true), flags=spcRules(v, s.cl, s.ucl, s.lcl, false);
+  const dec=spcDec(s.sigma), f=x=>x.toFixed(dec), cpk=spcCpk(s.cl, s.sigma, null, usl);
+  const nBad=flags.filter(x=>x.length).length+s.mr.filter(x=>x!=null && x>s.mrUcl+1e-12).length;
+  P.forEach(p=>{
+    p.tip='<b>'+esc(spcTipDate(p.d))+'</b> · '+esc(p.sku||"—")+'<br>'+esc(p.rk||"")+(p.craft?'<br>'+esc(p.craft):'')+
+      '<br>'+(p.xs.length>1 ? esc(tr("两面"))+' '+p.xs.map(x=>esc(String(x))).join(" / ")+'，'+esc(tr("平均"))+' ' : esc(tr("单面"))+' ')+
+      '<b>'+esc(f(p.v))+'</b> '+un;
+  });
+  spcDraw(host, {
+    pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, usl, lsl:null, fmt:f, flags, floor0:true,
+    mr:{v:s.mr, bar:s.mrBar, ucl:s.mrUcl},
+    stats:spcStats([
+      ["点数", P.length+" "+tr("张床垫")],
+      ["中心线", f(s.cl)+" "+un],
+      ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
+      ["规格上限", usl+" "+un],
+      ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
+      ["异常点", String(nBad), nBad?"bad":"good"]
+    ]),
+    note:spcExtNote(win, tr("张床垫"))+tr("每张床垫取两面的平均值为一个点。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
+  });
+}
 
 function ftNone(){
   FT=ghost(ftBlank());
@@ -15363,7 +15840,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="92306527ac891218", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="73a430c37a2b2046", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -17871,7 +18348,45 @@ const I18N_ID={
   "画图服务没有响应": "Layanan gambar tidak merespons",
   "问答服务没有响应": "Layanan tanya jawab tidak merespons",
   "问答服务暂停": "Layanan tanya jawab dijeda",
-  "运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。": "Komputer layanan gambar mungkin sedang tidur atau mati. Tugas sudah disimpan dan akan dilanjutkan otomatis setelah layanan kembali."
+  "运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。": "Komputer layanan gambar mungkin sedang tidur atau mati. Tugas sudah disimpan dan akan dilanjutkan otomatis setelah layanan kembali.",
+  "SPC 控制图": "Peta Kendali SPC",
+  "单值-移动极差图（I-MR）：每批取上 / 中 / 下三支的平均值作为一个点，按品号、测试项分别计算": "Peta Individu-Rentang Bergerak (I-MR): rata-rata sampel atas / tengah / bawah tiap batch menjadi satu titik, dihitung terpisah per kode barang dan item uji",
+  "Laney p′ 图：每个班次的不良率作为一个点，按车间 · 工序分别计算": "Peta Laney p′: persen NG tiap shift menjadi satu titik, dihitung terpisah per dept · section",
+  "每周拒收比例（p 图）、单件净重（I-MR）": "Proporsi ditolak per minggu (peta p), berat bersih per unit (I-MR)",
+  "单值-移动极差图（I-MR）：每张床垫取两面的平均值作为一个点，海绵床垫、弹簧床垫分别计算": "Peta Individu-Rentang Bergerak (I-MR): rata-rata kedua sisi tiap kasur menjadi satu titik, kasur busa dan kasur spring dihitung terpisah",
+  "每周拒收比例": "Proporsi ditolak per minggu",
+  "单件净重": "Berat bersih per unit",
+  "点数": "Jumlah titik",
+  "中心线": "Garis tengah",
+  "控制限": "Batas kendali",
+  "规格限": "Batas spesifikasi",
+  "异常点": "Titik abnormal",
+  "规格上限": "Batas atas spesifikasi",
+  "控制上限": "Batas kendali atas",
+  "移动极差 MR": "Rentang bergerak MR",
+  "移动极差超出控制限": "Rentang bergerak melewati batas kendali",
+  "超出控制限": "Melewati batas kendali",
+  "连续 9 点在中心线同一侧": "9 titik berturut-turut di sisi yang sama dari garis tengah",
+  "连续 6 点持续上升或下降": "6 titik berturut-turut terus naik atau turun",
+  "个班次": "shift",
+  "周": "minggu",
+  "张床垫": "kasur",
+  "两面": "dua sisi",
+  "单面": "satu sisi",
+  "拒收": "Ditolak",
+  "拒收比例": "Proporsi ditolak",
+  "平均拒收比例": "Rata-rata proporsi ditolak",
+  "平均不良率": "Rata-rata persen NG",
+  "控制限（按平均检查数量）": "Batas kendali (pada rata-rata jumlah diperiksa)",
+  "本周达到": "minggu ini mencapai",
+  "份即为异常": "laporan dianggap abnormal",
+  "没有净重记录达到": "Tidak ada model dengan catatan berat bersih mencapai",
+  "份的型号。": "laporan.",
+  "规格线按单支标准画出，仅供对照；Cpk 按批均值和移动极差估计的组内波动计算。": "Garis spesifikasi digambar menurut standar per sampel, hanya sebagai pembanding; Cpk dihitung dari rata-rata batch dan variasi dalam-kelompok yang diperkirakan dari rentang bergerak.",
+  "控制限随每班检查数量变化，并按班与班之间的实际波动修正（σz）；检查数量上千件时，普通 p 图的控制限过窄，几乎每班都会报警。只判不良率升高的方向。": "Batas kendali berubah mengikuti jumlah diperiksa tiap shift dan dikoreksi dengan variasi nyata antar-shift (σz); bila jumlah diperiksa mencapai ribuan, batas peta p biasa terlalu sempit sehingga hampir setiap shift memicu alarm. Hanya kenaikan persen NG yang dinilai.",
+  "每周拒收份数较少，控制限按二项分布精确计算，不采用 ±3σ 近似；只判拒收比例升高的方向。拒收比例很低时控制下限为 0，图上只能看出变差。": "Jumlah laporan ditolak per minggu sedikit, sehingga batas kendali dihitung tepat dengan distribusi binomial, bukan pendekatan ±3σ; hanya kenaikan proporsi ditolak yang dinilai. Karena proporsi ditolak sangat rendah, batas kendali bawah adalah 0 dan peta hanya dapat menunjukkan perburukan.",
+  "净重没有规格要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。": "Berat bersih tidak memiliki persyaratan spesifikasi; peta ini hanya menilai kestabilan proses. Bila muncul titik abnormal, harap timbang ulang terlebih dahulu.",
+  "每张床垫取两面的平均值为一个点。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Rata-rata kedua sisi tiap kasur menjadi satu titik. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya."
 };
 function i18nPhotoBtns(){
   if(LANG!=="id") return;
@@ -18463,6 +18978,7 @@ function labRenderDash(){
           return '<td'+(rate>20?' class="warn"':'')+'><span class="lrate">'+rate.toFixed(1)+'%</span>'+offBar(mi.off)+'</td>';
         }).join("")+'</tr>';
     }).join("")+'</tbody>';
+  labSpcRender();
 }
 const kpi=(n,t,c)=>'<div class="lkpi'+(c?" "+c:"")+'"><div class="n">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
 const fmtD=d=>d?String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear():"—";
@@ -18486,6 +19002,67 @@ $("#ld-clear").addEventListener("click",()=>{
   rangeToday("#ld-date", true);
   labDashLoad();
 });
+
+let LAB_SPC_PG="";
+function labSpcRender(){
+  const host=$("#ld-spc"); if(!host) return;
+  host._spcRender=labSpcRender;
+  const recs=(LAB_CACHE||[]).filter(r=>r && r.type==="lab" && r.locked && r.lab);
+  const w=labRangeOf($("#ld-range").value, dashAnchor("#ld-date"));
+  const toT=w.to ? w.to.getTime() : Infinity;
+  const cnt=new Map();
+  recs.forEach(r=>{
+    const d=parseDMY((r.fields||{}).testDate); if(!d || d.getTime()>=toT) return;
+    const m=r.lab.model||""; if(m) cnt.set(m,(cnt.get(m)||0)+1);
+  });
+  const models=[...cnt.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(e=>e[0]);
+  const sel=$("#ld-spc-model"), page=$("#ld-model").value;
+  let cur=sel.value;
+  if(page && page!==LAB_SPC_PG) cur=page;
+  LAB_SPC_PG=page;
+  if(!cnt.has(cur)) cur=models[0]||"";
+  sel.innerHTML=models.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join("")||'<option value="">—</option>';
+  sel.value=cur;
+  if(!cur) return spcEmpty(host, tr("没有数据。"));
+
+  const it=spcSv("#ld-spc-item")||"den", IT=LAB_ITEMS.find(x=>x.k===it)||LAB_ITEMS[0];
+  const b=labBounds(cur), bd=b ? b[it] : null;
+  const all=[];
+  recs.forEach(r=>{
+    if((r.lab.model||"")!==cur) return;
+    const d=parseDMY((r.fields||{}).testDate); if(!d || d.getTime()>=toT) return;
+    const xs=LAB_POS.map((p,i)=>lnum((r.lab.v[it]||[])[i]));
+    const ok=xs.filter(q=>q!=null); if(!ok.length) return;
+    all.push({t:d.getTime(), d, v:spcMean(ok), xs, no:labBatchNo(r.lab)});
+  });
+  all.sort((a,b)=>a.t-b.t || String(a.no).localeCompare(String(b.no)));
+  const win=spcWindow(all, w.from), P=win.pts;
+  if(P.length<SPC_FLOOR) return spcEmpty(host, cur+" · "+tr(IT.zh)+"："+spcFew());
+  const v=P.map(p=>p.v), s=spcIMR(v);
+  const flags=spcRules(v, s.cl, s.ucl, s.lcl, false);
+  const dec=spcDec(s.sigma), f=q=>q==null?"—":q.toFixed(dec);
+  const lsl=bd?bd.lo:null, usl=bd?bd.hi:null, cpk=spcCpk(s.cl, s.sigma, lsl, usl);
+  const nBad=flags.filter(x=>x.length).length+s.mr.filter(q=>q!=null && q>s.mrUcl+1e-12).length;
+  const spec = !bd ? tr("无标准") : lsl!=null && usl!=null ? f(lsl)+" ~ "+f(usl) : lsl!=null ? "≥ "+f(lsl) : "≤ "+f(usl);
+  P.forEach(p=>{
+    p.tip='<b>'+esc(p.no||"—")+'</b> · '+esc(spcTipDate(p.d))+'<br>'+
+      LAB_POS.map((q,i)=>esc(tr(q))+" "+(p.xs[i]==null?"—":esc(String(p.xs[i])))).join(" / ")+
+      '<br>'+esc(tr("平均"))+' <b>'+esc(f(p.v))+'</b> '+esc(IT.un);
+  });
+  spcDraw(host, {
+    pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, usl, lsl, fmt:f, flags,
+    mr:{v:s.mr, bar:s.mrBar, ucl:s.mrUcl},
+    stats:spcStats([
+      ["点数", P.length+" "+tr("批")],
+      ["中心线", f(s.cl)+" "+IT.un],
+      ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
+      ["规格", spec],
+      ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
+      ["异常点", String(nBad), nBad?"bad":"good"]
+    ]),
+    note:spcExtNote(win, tr("批"))+tr("规格线按单支标准画出，仅供对照；Cpk 按批均值和移动极差估计的组内波动计算。")
+  });
+}
 
 async function unzip(buf){
   const dv=new DataView(buf), u8=new Uint8Array(buf);

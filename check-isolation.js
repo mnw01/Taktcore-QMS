@@ -42,6 +42,8 @@ const SHARED = new Set([
   'ntcdel', 'ntcempty', 'ntcnew', 'ntcrow', 'ntcbtn', 'ntcbadge',
   /* 线条图标（UI_ICO，2026-12-04）：照片格里替换 📷 / 📄 表情，各板块共用一个 svg.uico */
   'uico',
+  /* SPC 控制图（2026-12-19）：实验室 / 制程 / 成品 / 阻燃四个数据分析共用一套，样式在「数据分析共用」那段 */
+  'qspc', 'qspc-bar', 'qspc-sel',
 ]);
 
 /* 成品检验在 document 上挂了几个「全局委托监听」，靠 data 属性认元素：
