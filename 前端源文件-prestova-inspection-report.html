@@ -10205,7 +10205,9 @@ const spcCpkCls = c => c==null ? "" : c<1 ? "bad" : c>=1.33 ? "good" : "";
 const spcEmpty = (host,msg) => { if(!host) return; host._spc=null; host.innerHTML='<div class="qs-empty">'+esc(msg)+'</div>'; };
 /* 画图。c = { pts:[{v, d:Date, tip:已转义的 HTML}], cl, ucl, lcl（数或逐点数组）, usl, lsl,
    fmt(v), floor0, up, flags, mr:{v,bar,ucl}|null, mrFmt, stats:HTML, note }。
-   点上可选 oos（2026-12-19 阻燃按单面判定加的）：超规格 —— 点外面套一个红圈（规格判定跟控制限判异是两回事，单独画）。
+   点上可选 oos（2026-12-19 阻燃按单面判定加的）：超标准 —— 点外面套一个红圈（标准判定跟控制限判异是两回事，单独画）；
+   oosTxt（已转义的 HTML）写超在哪、超多少。悬停提示里「超标准」跟判异的几条（超出控制限…）一起列，两种都超就两条都写
+   （用户 2026-12-19：「超出了控制和标准的为什么只显示超出控制限？」）。
    宽度变了（窗口、侧边栏、从隐藏变显示）由 SPC_RO 重画 */
 let SPC_RO=null;
 function spcDraw(host, c){
@@ -10308,7 +10310,8 @@ function spcDraw(host, c){
     const X=x(i), Y=y(P[i].v);
     cx.setAttribute("x1",X); cx.setAttribute("x2",X); cx.setAttribute("visibility","visible");
     hot.setAttribute("cx",X); hot.setAttribute("cy",Y); hot.setAttribute("visibility","visible");
-    const fl=c.flags[i].map(q=>'<br><b>⚠ '+esc(tr(SPC_RULES[q]))+'</b>').join("")+
+    const fl=(P[i].oos ? '<br><b>⚠ '+esc(tr("超标准"))+(P[i].oosTxt ? '：'+P[i].oosTxt : '')+'</b>' : '')+
+      c.flags[i].map(q=>'<br><b>⚠ '+esc(tr(SPC_RULES[q]))+'</b>').join("")+
       (c.mr && c.mr.v[i]!=null && c.mr.v[i]>c.mr.ucl+1e-12 ? '<br><b>⚠ '+esc(tr("移动极差超出控制限"))+'</b>' : '');
     tp.innerHTML=P[i].tip+fl;
     tp.hidden=false;
@@ -10521,7 +10524,9 @@ async function iqSpcRender(){
   matSel.innerHTML=codes.map(c=>'<option value="'+esc(c[0])+'">'+esc(c[0]+(nameOf.get(c[0])?" "+short(nameOf.get(c[0])):"")+"（"+c[1]+"）")+'</option>').join("");
   matSel.value=code;
   const all=rows.filter(m=>(m.itemNo||"").trim()===code && m.spc && m.spc[ik])
-    .map(m=>{ const a=m.spc[ik]; return {t:m._d.getTime(), d:m._d, v:a[0], k:a[1], sd:a[2], u:a[3]||"", sup:m.po||"", vd:m.verdict||"", w:m.updatedAt||0}; })
+    .map(m=>{ const a=m.spc[ik]; return {t:m._d.getTime(), d:m._d, v:a[0], k:a[1], sd:a[2], u:a[3]||"", sup:m.po||"", vd:m.verdict||"", w:m.updatedAt||0,
+      /* 有上限标准的量测项（湿度）：这一批的平均跟这一批自己的标准比 */
+      oos:!!it.usl && a[2]!=null && a[0]>a[2], oosTxt:a[2]!=null ? '&gt; '+esc(String(a[2])) : ''}; })
     .sort((a,b)=>a.t-b.t||a.w-b.w);
   const win=spcWindow(all, fromD), P=win.pts;
   const title=tr(it.zh)+" · "+code;
@@ -10542,7 +10547,8 @@ async function iqSpcRender(){
       (p.vd==="reject" ? '<br>'+esc(tr("本批判定"))+'：'+esc(tr("不合格")) : '');
   });
   const st=[["点数", P.length+" "+tr("批")], ["中心线", f(s.cl)+sp+un], ["控制限", f(s.lcl)+" ~ "+f(s.ucl)]];
-  if(it.usl){ st.push(["标准上限", usl!=null ? String(usl)+sp+un : "—"]); st.push(["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)]); }
+  if(it.usl){ const no=P.filter(p=>p.oos).length;
+    st.push(["标准上限", usl!=null ? String(usl)+sp+un : "—"]); st.push(["超标准", no+" "+tr("批"), no?"bad":"good"]); st.push(["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)]); }
   else if(!it.dev) st.push(["标准", lastStd ? String(lastStd.sd)+sp+un : "—"]);
   st.push(["异常点", String(nBad), nBad?"bad":"good"]);
   spcDraw(host, {
@@ -14682,7 +14688,7 @@ async function ftSpcRender(){
     const d=parseDMY(m.testDate); if(!d || d.getTime()>=toT) return;
     const x=lnum(m[it]); if(x==null) return;
     const rk=String(m.remark||"").trim();
-    all.push({t:d.getTime(), d, sku:(m.sku||"").trim(), rk, craft:(m.craft||"").trim(), v:x, oos:x>usl});
+    all.push({t:d.getTime(), d, sku:(m.sku||"").trim(), rk, craft:(m.craft||"").trim(), v:x, oos:x>usl, oosTxt:'&gt; '+usl+' '+un});
   });
   all.sort((a,b)=>a.t-b.t || ftSpcKasur(a.rk)-ftSpcKasur(b.rk) || a.rk.localeCompare(b.rk));
   const win=spcWindow(all, w.from), P=win.pts;
@@ -14694,7 +14700,7 @@ async function ftSpcRender(){
   const nOos=P.filter(p=>p.oos).length;
   P.forEach(p=>{
     p.tip='<b>'+esc(spcTipDate(p.d))+'</b> · '+esc(p.sku||"—")+'<br>'+esc(p.rk||"")+(p.craft?'<br>'+esc(p.craft):'')+
-      '<br><b>'+esc(f(p.v))+'</b> '+un+(p.oos ? '<br><b>⚠ '+esc(tr("超标准"))+'：&gt; '+usl+' '+un+'</b>' : '');
+      '<br><b>'+esc(f(p.v))+'</b> '+un;
   });
   spcDraw(host, {
     pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, usl, lsl:null, fmt:f, flags, floor0:true,
@@ -24147,7 +24153,12 @@ function labSpcRender(){
     const d=parseDMY((r.fields||{}).testDate); if(!d || d.getTime()>=toT) return;
     const xs=LAB_POS.map((p,i)=>lnum((r.lab.v[it]||[])[i]));
     const ok=xs.filter(q=>q!=null); if(!ok.length) return;
-    all.push({t:d.getTime(), d, v:spcMean(ok), xs, no:labBatchNo(r.lab)});
+    /* 标准按单支判（跟记录表的判定一样）：三支里有一支超出标准，这一批就算超标准 */
+    const lo=bd?bd.lo:null, hi=bd?bd.hi:null, bad=[];
+    xs.forEach((q,i)=>{ if(q==null) return;
+      if(hi!=null && q>hi) bad.push(esc(tr(LAB_POS[i]))+' '+esc(String(q))+' &gt; '+esc(String(hi)));
+      else if(lo!=null && q<lo) bad.push(esc(tr(LAB_POS[i]))+' '+esc(String(q))+' &lt; '+esc(String(lo))); });
+    all.push({t:d.getTime(), d, v:spcMean(ok), xs, no:labBatchNo(r.lab), oos:bad.length>0, oosTxt:bad.join("，")});
   });
   all.sort((a,b)=>a.t-b.t || String(a.no).localeCompare(String(b.no)));
   const win=spcWindow(all, w.from), P=win.pts;
@@ -24171,6 +24182,7 @@ function labSpcRender(){
       ["中心线", f(s.cl)+" "+IT.un],
       ["控制限", f(s.lcl)+" ~ "+f(s.ucl)],
       ["标准", spec],
+      ...(bd ? [["超标准", P.filter(p=>p.oos).length+" "+tr("批"), P.some(p=>p.oos)?"bad":"good"]] : []),
       ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
       ["异常点", String(nBad), nBad?"bad":"good"]
     ]),
