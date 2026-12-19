@@ -6290,7 +6290,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 
 <section class="ftcard qpanel">
-  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR）：每条测试记录（一面）为一个点，各自按规格判，海绵床垫、弹簧床垫分别计算</p></div></div>
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR），每条测试记录为一个点，海绵床垫、弹簧床垫分别计算</p></div></div>
   <div class="qspc-bar"><span class="segnav qtm" id="ftd-spc-item"><button type="button" data-sv="phrr" class="cur">PHRR</button><button type="button" data-sv="thr">THR</button></span><span class="segnav qtm" id="ftd-spc-type"><button type="button" data-sv="海绵床垫" class="cur">海绵床垫</button><button type="button" data-sv="弹簧床垫">弹簧床垫</button></span></div>
   <div class="qbox"><div class="qspc" id="ftd-spc"></div></div>
 </section>
@@ -14708,7 +14708,7 @@ async function ftSpcRender(){
       ["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)],
       ["异常点", String(nBad), nBad?"bad":"good"]
     ]),
-    note:spcExtNote(win, tr("条记录"))+tr("每条测试记录（一面）为一个点，各自按规格判，超过规格上限即算超规格，红圈标出；这一项没有填数的记录不计入。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
+    note:spcExtNote(win, tr("条记录"))+tr("各自按规格判，超过规格上限即算超规格，红圈标出；读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。")
   });
 }
 
@@ -23200,7 +23200,7 @@ const I18N_ID={
   "单值-移动极差图（I-MR）：每批取上 / 中 / 下三支的平均值作为一个点，按品号、测试项分别计算": "Peta Individu-Rentang Bergerak (I-MR): rata-rata sampel atas / tengah / bawah tiap batch menjadi satu titik, dihitung terpisah per kode barang dan item uji",
   "Laney p′ 图：每个班次的不良率作为一个点，按车间 · 工序分别计算": "Peta Laney p′: persen NG tiap shift menjadi satu titik, dihitung terpisah per dept · section",
   "每周拒收比例（p 图）、单件净重（I-MR）": "Proporsi ditolak per minggu (peta p), berat bersih per unit (I-MR)",
-  "单值-移动极差图（I-MR）：每条测试记录（一面）为一个点，各自按规格判，海绵床垫、弹簧床垫分别计算": "Peta Individu-Rentang Bergerak (I-MR): setiap catatan uji (satu sisi) menjadi satu titik dan dinilai sendiri terhadap spesifikasi; kasur busa dan kasur spring dihitung terpisah",
+  "单值-移动极差图（I-MR），每条测试记录为一个点，海绵床垫、弹簧床垫分别计算": "Peta Individu-Rentang Bergerak (I-MR), setiap catatan uji menjadi satu titik, kasur busa dan kasur spring dihitung terpisah",
   "每周拒收比例": "Proporsi ditolak per minggu",
   "单件净重": "Berat bersih per unit",
   "点数": "Jumlah titik",
@@ -23221,7 +23221,7 @@ const I18N_ID={
   "两面": "dua sisi",
   "单面": "satu sisi",
   "超规格": "Melewati spesifikasi",
-  "每条测试记录（一面）为一个点，各自按规格判，超过规格上限即算超规格，红圈标出；这一项没有填数的记录不计入。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Setiap catatan uji (satu sisi) menjadi satu titik dan dinilai sendiri terhadap spesifikasi; bila melewati batas atas spesifikasi dihitung melewati spesifikasi dan ditandai lingkaran merah; catatan yang item ini tidak diisi tidak dihitung. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya.",
+  "各自按规格判，超过规格上限即算超规格，红圈标出；读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Masing-masing dinilai terhadap spesifikasi; bila melewati batas atas spesifikasi dihitung melewati spesifikasi dan ditandai lingkaran merah. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya.",
   "拒收": "Ditolak",
   "拒收比例": "Proporsi ditolak",
   "平均拒收比例": "Rata-rata proporsi ditolak",
