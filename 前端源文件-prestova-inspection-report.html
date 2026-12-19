@@ -5663,6 +5663,16 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <div class="iqbox"><div class="iqlist" id="id-suppliers"></div></div>
       </section>
     </div>
+
+    <div class="iqgrid">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span>
+          <div class="iqph-t"><h3>SPC 控制图</h3><p>每周不合格比例（p 图）、量测项（I-MR），按物料编码分别计算</p></div>
+        </div>
+        <div class="qspc-bar"><span class="segnav iqseg qtm" id="id-spc-kind"><button type="button" data-sv="p" class="cur">每周不合格比例</button><button type="button" data-sv="m">量测项</button></span><label class="qspc-sel" id="id-spc-itw" hidden><span>量测项</span><select id="id-spc-item"></select></label><label class="qspc-sel" id="id-spc-matw" hidden><span>物料</span><select id="id-spc-mat"></select></label></div>
+        <div class="iqbox"><div class="qspc" id="id-spc"></div></div>
+      </section>
+    </div>
   </div>
 </div>
 
@@ -7190,6 +7200,10 @@ function metaOf(r){
     m.cat=(f.cat||"").trim();
     m.verdict=iqcVerdict(r);
     m.override=(r.iqc||{}).override||"";
+    /* SPC 控制图（2026-12-19）：物料名称 + 每个量测项一批一个数（见 iqcSpcSum），
+       数据分析画图就不用逐条读整条记录 */
+    m.name=(f.name||"").trim();
+    m.spc=iqcSpcSum(r);
   }
   /* 制程检验记录表要显示检查数量/不良数量/不良率，数据分析也先用 meta 初筛，
      所以这几个数进索引；bad 是明细里 n 的合计，metaOf 顺手算一次。 */
@@ -7254,7 +7268,7 @@ const dbDelete = id => tx([STORE,META],"readwrite", t=>{
    **以后改 metaOf 里任何一处推导，就把 META_VER 加 1。** 开机对不上就整表
    重算一遍，不用再写一次性回填。重算只写索引、不碰记录本身，也不动
    updatedAt/syncedAt，所以不会引起任何同步。 */
-const META_VER = 9;   /* 9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
+const META_VER = 10;   /* 10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
 const META_VER_KEY = "qc-meta-ver";
 
 /* 只重写索引行，不重写记录 —— 记录里带着照片 Blob，1400 条全 put 一遍又慢
@@ -8838,6 +8852,41 @@ const IQC_ITEMS=[
   {k:"ap", zh:"外观", un:"PENAMPILAN"},
   {k:"od", zh:"气味", un:"BAU"}
 ];
+/* 来料 SPC 控制图的量测项（2026-12-19）。克重 / 厚度 / 幅宽 / 湿度直接取实测值；
+   重量 / 长度 / 净重的「标准」是每卷（包）各自的标注值，卷与卷本来就不一样大，
+   所以取「(实测 − 标注) / 标注」的百分比（dev）。尺寸是复合值（28.2*28.4*147.2）、
+   氧指数实测写的是「>28」，都不是一个数，不画。湿度的标准是上限（usl），算 Cpk。 */
+const IQC_SPC=[
+  {k:"g",  zh:"克重"},
+  {k:"t",  zh:"厚度"},
+  {k:"lb", zh:"幅宽"},
+  {k:"mo", zh:"湿度", usl:true},
+  {k:"w",  zh:"重量偏差", dev:true},
+  {k:"ln", zh:"长度偏差", dev:true},
+  {k:"nw", zh:"净重偏差", dev:true}
+];
+/* 实测 / 标准都是文本框，会写成「47 mm」「2,15 m」「3.5 %」：取第一个数，逗号当小数点；
+   「>28」「≤2级」这类不是量出来的数，不算 */
+const iqcNum=v=>{ const t=String(v==null?"":v).replace(/,/g,".").trim(); if(/^[<>≤≥]/.test(t)) return null;
+  const m=t.match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+const iqcUnit=v=>{ const m=String(v||"").trim().match(/[\d.]\s*([A-Za-z%]+)$/); return m ? m[1] : ""; };
+/* 一批一个数：{k:[批均值, 参与的实测个数, 标准（最后一个能读出数的）, 单位]} */
+function iqcSpcSum(r){
+  const items=(r.iqc||{}).items||{}, out={};
+  IQC_SPC.forEach(it=>{
+    const d=iqcNormItem(items[it.k]); if(!d.on) return;
+    const xs=[]; let sd=null, u="";
+    d.rows.forEach(row=>{
+      const a=iqcNum(row.actual), b=iqcNum(row.std);
+      if(it.dev){ if(a!=null && b>0) xs.push((a-b)/b*100); return; }
+      if(a==null) return;
+      xs.push(a);
+      if(b!=null){ sd=b; u=iqcUnit(row.std)||iqcUnit(row.actual)||u; } else if(!u) u=iqcUnit(row.actual);
+    });
+    if(xs.length) out[it.k]=[+(xs.reduce((q,x)=>q+x,0)/xs.length).toPrecision(6), xs.length, sd, u];
+  });
+  return out;
+}
 /* 一个检查项底下可以有好几排实测——布料一批是一包一包来的，检验员抽查 3 包
    5 包，每包一个实际值、各判各的。旧的来料 Excel 本来就是这么记的，只是表格
    结构不支持，靠把整行（连进料日期品号一起）重复一遍硬塞：8 个月 2824 个
@@ -10251,7 +10300,7 @@ document.addEventListener("pointerdown",ev=>{
   document.querySelectorAll(".qspc").forEach(h=>{ if(h._spcHide && !h.contains(ev.target)) h._spcHide(); });
 }, true);
 /* 面板里的切换（测试项、图的种类…）和下拉：换了就让这个面板自己重算（各板块在 host._spcRender 上挂函数） */
-function spcRerun(el){ const p=el.closest(".qpanel"), h=p && p.querySelector(".qspc"); if(h && h._spcRender) h._spcRender(); }
+function spcRerun(el){ const p=el.closest(".qpanel,.iqpanel"), h=p && p.querySelector(".qspc"); if(h && h._spcRender) h._spcRender(); }
 document.addEventListener("click",e=>{
   const b=e.target.closest(".qspc-bar .qtm button[data-sv]"); if(!b || b.classList.contains("cur")) return;
   b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("cur",x===b));
@@ -10364,6 +10413,125 @@ async function idashRender(){
         sp.bad ? esc(tr("不合格"))+' '+sp.bad+' '+esc(tr("批"))+(ng?' · '+esc(ng):'') : '');
     }).join("")
     ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
+  iqSpcRender();
+}
+/* 来料 SPC 控制图（2026-12-19）。范围跟上面的起止日期、类别、供应商走；起始日期只决定
+   「区间内」从哪天算，不足 20 个点时照共用规则向前补到 25 个（spcWindow）。
+   - 每周不合格比例：一周的已判定批次为一组，待检查的不算；精确二项 p 图（同成品）。
+   - 量测项：按「物料编码 + 量测项」，一批一个点（批内各次实测的平均，见 iqcSpcSum），I-MR。
+     标准由检验员逐批填写、不一定有公差，所以不画规格线，统计栏写最近一批的标准；
+     湿度的标准是上限，画 USL、算 Cpk。 */
+async function iqSpcRender(){
+  const host=$("#id-spc"); if(!host) return;
+  host._spcRender=iqSpcRender;
+  const seq=(host._seq=(host._seq||0)+1);
+  let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="iqc" && m.locked); }catch(e){}
+  if(seq!==host._seq) return;
+  const from=$("#id-from").value, to=$("#id-to").value;
+  const cat=$("#id-cat").value, sup=$("#id-supplier").value.trim().toLowerCase();
+  const fromD=from ? new Date(from+"T00:00:00") : null;
+  rows=rows.filter(m=>{
+    const d=parseDMY(m.date); if(!d) return false;
+    if(to && toDateInput(m.date)>to) return false;
+    if(cat && (m.cat||"")!==cat) return false;
+    if(sup && !irecHas(m.po,sup)) return false;
+    m._d=d; return true;
+  });
+  const kind=spcSv("#id-spc-kind")||"p";
+  $("#id-spc-itw").hidden = $("#id-spc-matw").hidden = kind!=="m";
+
+  if(kind==="p"){
+    const wk=new Map();
+    rows.forEach(m=>{
+      if(!m.verdict) return;      /* 待检查的不算 */
+      const mo=fqWeekOf(m._d), k=mo.getTime();
+      let e=wk.get(k); if(!e) wk.set(k, e={mo, n:0, x:0});
+      e.n++; if(m.verdict==="reject") e.x++;
+    });
+    const all=[...wk.values()].sort((a,b)=>a.mo-b.mo).map(e=>({t:e.mo.getTime()+6*864e5, d:e.mo, mo:e.mo, n:e.n, x:e.x, v:e.x/e.n}));
+    const win=spcWindow(all, fromD), P=win.pts;
+    if(P.length<SPC_FLOOR) return spcEmpty(host, spcFew());
+    const s=spcPExact(P.map(p=>p.x), P.map(p=>p.n));
+    const v=P.map(p=>p.v), flags=spcRules(v, s.cl, s.ucl, s.lcl, true);
+    const f=x=>(x*100).toFixed(1)+"%";
+    const X=P.reduce((a,p)=>a+p.x,0), N=P.reduce((a,p)=>a+p.n,0), nBad=flags.filter(x=>x.length).length;
+    P.forEach((p,i)=>{
+      const su=new Date(p.mo.getFullYear(), p.mo.getMonth(), p.mo.getDate()+6);
+      p.tip='<b>'+esc(fmtD(p.mo))+' ~ '+esc(fmtD(su))+'</b><br>'+
+        esc(tr("已判定"))+' '+p.n+' '+esc(tr("批"))+'，'+esc(tr("不合格"))+' '+p.x+' '+esc(tr("批"))+'<br>'+
+        esc(tr("不合格比例"))+' <b>'+esc(f(p.v))+'</b>　'+esc(tr("本周达到"))+' '+s.uk[i]+' '+esc(tr("批即为异常"));
+    });
+    return spcDraw(host, {
+      pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, fmt:f, flags, up:true, floor0:true,
+      stats:spcStats([
+        ["点数", P.length+" "+tr("周")],
+        ["平均不合格比例", f(s.cl)],
+        ["合计", X+" / "+N+" "+tr("批")],
+        ["异常点", String(nBad), nBad?"bad":"good"]
+      ]),
+      note:spcExtNote(win, tr("周"))+tr("按批次统计，待检查的批次不计入。每周批次数较少，控制限按二项分布精确计算，不采用 ±3σ 近似；只判不合格比例升高的方向。不合格比例很低时控制下限为 0，图上只能看出变差。")
+    });
+  }
+
+  /* 量测项：先数每个「量测项|物料编码」有几批，至少 8 批才列出来 */
+  const cnt=new Map(), nameOf=new Map();
+  rows.forEach(m=>{
+    const sp=m.spc, code=(m.itemNo||"").trim(); if(!sp || !code) return;
+    if(m.name) nameOf.set(code, m.name);
+    for(const k in sp){ const key=k+"|"+code; cnt.set(key,(cnt.get(key)||0)+1); }
+  });
+  const itSel=$("#id-spc-item"), matSel=$("#id-spc-mat");
+  const its=IQC_SPC.filter(it=>[...cnt].some(([key,n])=>n>=SPC_FLOOR && key.startsWith(it.k+"|")));
+  let ik=itSel.value; if(!its.some(it=>it.k===ik)) ik=its.length ? its[0].k : "";
+  itSel.innerHTML=its.map(it=>'<option value="'+it.k+'">'+esc(tr(it.zh))+'</option>').join("")||'<option value="">—</option>';
+  itSel.value=ik;
+  if(!ik){ matSel.innerHTML='<option value="">—</option>';
+    return spcEmpty(host, LANG==="id" ? "Tidak ada material dengan hasil ukur mencapai "+SPC_FLOOR+" batch." : "没有物料的量测记录达到 "+SPC_FLOOR+" 批。"); }
+  const it=IQC_SPC.find(x=>x.k===ik);
+  const codes=[...cnt].filter(([key,n])=>n>=SPC_FLOOR && key.startsWith(ik+"|")).map(([key,n])=>[key.slice(ik.length+1),n])
+    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  /* 物料名称常写成「防火喷棉|幅宽2.15m|克重260g/㎡|…」：只取第一段，再截短，下拉框才放得下 */
+  const short=t=>{ t=String(t).split("|")[0].trim(); return t.length>16 ? t.slice(0,15)+"…" : t; };
+  let code=matSel.value; if(!codes.some(c=>c[0]===code)) code=codes[0][0];
+  matSel.innerHTML=codes.map(c=>'<option value="'+esc(c[0])+'">'+esc(c[0]+(nameOf.get(c[0])?" "+short(nameOf.get(c[0])):"")+"（"+c[1]+"）")+'</option>').join("");
+  matSel.value=code;
+  const all=rows.filter(m=>(m.itemNo||"").trim()===code && m.spc && m.spc[ik])
+    .map(m=>{ const a=m.spc[ik]; return {t:m._d.getTime(), d:m._d, v:a[0], k:a[1], sd:a[2], u:a[3]||"", sup:m.po||"", vd:m.verdict||"", w:m.updatedAt||0}; })
+    .sort((a,b)=>a.t-b.t||a.w-b.w);
+  const win=spcWindow(all, fromD), P=win.pts;
+  const title=tr(it.zh)+" · "+code;
+  if(P.length<SPC_FLOOR) return spcEmpty(host, title+"："+spcFew());
+  const v=P.map(p=>p.v), s=spcIMR(v, !it.dev), flags=spcRules(v, s.cl, s.ucl, s.lcl, false);
+  const dec=spcDec(s.sigma), f=x=>(it.dev && x>0 ? "+" : "")+x.toFixed(dec);
+  const lastStd=[...P].reverse().find(p=>p.sd!=null);
+  const un=it.dev ? "%" : ((lastStd&&lastStd.u)||P[P.length-1].u||"");
+  const usl=it.usl && lastStd ? lastStd.sd : null;
+  const cpk=usl!=null ? spcCpk(s.cl, s.sigma, null, usl) : null;
+  const nBad=flags.filter(x=>x.length).length+s.mr.filter(x=>x!=null && x>s.mrUcl+1e-12).length;
+  const sp=un==="%" ? "" : " ";   /* 「0.4%」不空格，「47 mm」空一格 */
+  P.forEach(p=>{
+    p.tip='<b>'+esc(spcTipDate(p.d))+'</b> · '+esc(p.sup||"—")+'<br>'+
+      (it.dev ? esc(tr("实测与标注平均相差"))+' <b>'+esc(f(p.v))+'%</b>（'+p.k+' '+esc(tr("个"))+'）'
+              : esc(tr("实测"))+' '+p.k+' '+esc(tr("个"))+'，'+esc(tr("平均"))+' <b>'+esc(f(p.v))+'</b>'+esc(sp+(p.u||un))+
+                (p.sd!=null ? '<br>'+esc(tr("标准"))+' '+esc(String(p.sd)+sp+(p.u||un)) : ''))+
+      (p.vd==="reject" ? '<br>'+esc(tr("本批判定"))+'：'+esc(tr("不合格")) : '');
+  });
+  const st=[["点数", P.length+" "+tr("批")], ["中心线", f(s.cl)+sp+un], ["控制限", f(s.lcl)+" ~ "+f(s.ucl)]];
+  if(it.usl){ st.push(["规格上限", usl!=null ? String(usl)+sp+un : "—"]); st.push(["Cpk", cpk==null?"—":cpk.toFixed(2), spcCpkCls(cpk)]); }
+  else if(!it.dev) st.push(["标准", lastStd ? String(lastStd.sd)+sp+un : "—"]);
+  st.push(["异常点", String(nBad), nBad?"bad":"good"]);
+  spcDraw(host, {
+    pts:P, cl:s.cl, ucl:s.ucl, lcl:s.lcl, usl, lsl:null, fmt:f, flags, floor0:!it.dev,
+    mrFmt:x=>x.toFixed(dec),   /* 移动极差是差值的绝对值，不带「+」 */
+    mr:{v:s.mr, bar:s.mrBar, ucl:s.mrUcl},
+    stats:spcStats(st),
+    note:spcExtNote(win, tr("批"))+(it.dev
+      ? tr("每批取各卷（包）实测值与标注值之差的百分比，再取平均为一个点；0% 表示与标注相符，负值表示实测少于标注。")
+      : tr("每批取各次实测的平均值为一个点。")+(it.usl
+        ? tr("湿度标准为上限，按最近一批的标准画规格线、计算 Cpk。")
+        : tr("标准由检验员逐批填写，没有公差，统计栏显示最近一批的标准，仅供对照。")))+
+      tr("同一物料有多家供应商时，可用上方「供应商」筛选分开查看。")
+  });
 }
 /* 合格率 / 数量 切换（每张月度折线标题右边那个）：换了就按当前数据重画 */
 document.addEventListener("click",e=>{
@@ -23003,6 +23171,26 @@ const I18N_ID={
   "控制限随每班检查数量变化，并按班与班之间的实际波动修正（σz）；检查数量上千件时，普通 p 图的控制限过窄，几乎每班都会报警。只判不良率升高的方向。": "Batas kendali berubah mengikuti jumlah diperiksa tiap shift dan dikoreksi dengan variasi nyata antar-shift (σz); bila jumlah diperiksa mencapai ribuan, batas peta p biasa terlalu sempit sehingga hampir setiap shift memicu alarm. Hanya kenaikan persen NG yang dinilai.",
   "每周拒收份数较少，控制限按二项分布精确计算，不采用 ±3σ 近似；只判拒收比例升高的方向。拒收比例很低时控制下限为 0，图上只能看出变差。": "Jumlah laporan ditolak per minggu sedikit, sehingga batas kendali dihitung tepat dengan distribusi binomial, bukan pendekatan ±3σ; hanya kenaikan proporsi ditolak yang dinilai. Karena proporsi ditolak sangat rendah, batas kendali bawah adalah 0 dan peta hanya dapat menunjukkan perburukan.",
   "净重没有规格要求，此图只判断过程是否稳定；出现异常点时，请先复秤确认。": "Berat bersih tidak memiliki persyaratan spesifikasi; peta ini hanya menilai kestabilan proses. Bila muncul titik abnormal, harap timbang ulang terlebih dahulu.",
+  "每周不合格比例（p 图）、量测项（I-MR），按物料编码分别计算": "Proporsi NG per minggu (peta p), item ukur (I-MR), dihitung terpisah per kode material",
+  "每周不合格比例": "Proporsi NG per minggu",
+  "量测项": "Item ukur",
+  "物料": "Material",
+  "重量偏差": "Selisih berat",
+  "长度偏差": "Selisih panjang",
+  "净重偏差": "Selisih berat bersih",
+  "已判定": "Sudah dinilai",
+  "不合格比例": "Proporsi NG",
+  "批即为异常": "batch dianggap abnormal",
+  "平均不合格比例": "Rata-rata proporsi NG",
+  "按批次统计，待检查的批次不计入。每周批次数较少，控制限按二项分布精确计算，不采用 ±3σ 近似；只判不合格比例升高的方向。不合格比例很低时控制下限为 0，图上只能看出变差。": "Dihitung per batch; batch yang belum diperiksa tidak dihitung. Jumlah batch per minggu sedikit, sehingga batas kendali dihitung tepat dengan distribusi binomial, bukan pendekatan ±3σ; hanya kenaikan proporsi NG yang dinilai. Karena proporsi NG sangat rendah, batas kendali bawah adalah 0 dan peta hanya dapat menunjukkan perburukan.",
+  "实测与标注平均相差": "Rata-rata selisih hasil ukur dengan label",
+  "本批判定": "Hasil batch ini",
+  "个": "kali",
+  "每批取各卷（包）实测值与标注值之差的百分比，再取平均为一个点；0% 表示与标注相符，负值表示实测少于标注。": "Persentase selisih hasil ukur dengan nilai label tiap gulung (bal) dirata-ratakan menjadi satu titik per batch; 0% berarti sesuai label, nilai negatif berarti hasil ukur lebih kecil dari label. ",
+  "每批取各次实测的平均值为一个点。": "Rata-rata semua hasil ukur dalam satu batch menjadi satu titik. ",
+  "湿度标准为上限，按最近一批的标准画规格线、计算 Cpk。": "Standar kelembapan adalah batas atas; garis spesifikasi dan Cpk memakai standar batch terakhir. ",
+  "标准由检验员逐批填写，没有公差，统计栏显示最近一批的标准，仅供对照。": "Standar diisi pemeriksa per batch tanpa toleransi; ringkasan menampilkan standar batch terakhir sebagai pembanding saja. ",
+  "同一物料有多家供应商时，可用上方「供应商」筛选分开查看。": "Jika satu material berasal dari beberapa supplier, gunakan filter «Supplier» di atas untuk melihatnya terpisah.",
   "每张床垫取两面的平均值为一个点。读数离规格上限较远时，Cpk 会很高，此时应主要关注异常点和走势。": "Rata-rata kedua sisi tiap kasur menjadi satu titik. Bila hasil jauh dari batas atas spesifikasi, Cpk akan sangat tinggi; perhatikan terutama titik abnormal dan trennya."
 };
 /* 照片格里的「拍照 / 相册」要单独刷一遍。两个原因叠在一起让它翻不过来：
