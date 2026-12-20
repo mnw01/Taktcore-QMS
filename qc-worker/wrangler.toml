@@ -1,9 +1,21 @@
 # The Worker name is the first DNS label of the workers.dev URL:
 #   <name>.<account-subdomain>.workers.dev  ->  qc.prestova.workers.dev
+# 正式地址（2026-12-20 起）是 https://prestova.app，见下面 routes。
 # Renaming creates a NEW Worker — secrets do not carry over and must be re-set.
 name = "qc"
 main = "src/worker.js"
 compatibility_date = "2026-07-30"
+
+# 自有域名（用户 2026-12-20 买了 prestova.app，要求不带 qc.，直接用根域名）。
+# custom_domain = true：部署时 Cloudflare 自己建 DNS 记录和证书，不用手动去 DNS 页加。
+# 一旦写了 routes，workers_dev 默认就变成 false —— 旧地址 qc.prestova.workers.dev 会被关掉。
+# 旧地址必须留着：各台设备本机还没上传的记录要从旧地址传上来（浏览器的本机数据按网址隔离，
+# 新地址读不到旧地址存的东西），画图服务的配置文件里写的也还是旧地址。
+# 旧地址打开页面时先同步、再自己跳到新地址，见 worker.js「换域名」。
+workers_dev = true
+routes = [
+  { pattern = "prestova.app", custom_domain = true },
+]
 
 # run_worker_first is required: without it static assets are served before the
 # Worker runs, and the passcode gate would be bypassed for the page itself.

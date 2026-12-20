@@ -391,5 +391,94 @@ console.log("\n— 实验室标准表种子 —");
   ok("非管理员：从不写库", (await t.ctx.saveLabStd()) === true && t.puts.length === 0);
 }
 
+console.log("\n— 换域名：旧地址先传完再跳（moveMaybe，2026-12-20）—");
+{
+  const a = src.indexOf('const MOVE_FROM="qc.prestova.workers.dev"');
+  const fa = src.indexOf("async function moveMaybe(){", a);
+  const b = src.indexOf("\n}\n", fa);
+  if (a < 0 || fa < 0 || b < 0) { console.error("切不出 moveMaybe —— 标记变了"); process.exit(1); }
+  const mv = src.slice(a, b + 2);
+  /* 脚本最前面那段：读 # 后面的 qcmv= */
+  const h0 = src.indexOf('try{ if(location.hash.indexOf("#qcmv=")===0){');
+  const h1 = src.indexOf("} }catch(e){}", h0);
+  const head = src.slice(h0, h1 + "} }catch(e){}".length);
+
+  const mk = (o = {}) => {
+    const t = { to: null, toasts: [], asked: null, store: { "qc-lang": "id", "qc-theme": "dark", "qc-other": "x" } };
+    const ctx = vm.createContext({
+      location: { hostname: o.host ?? "qc.prestova.workers.dev", hash: o.hash ?? "", replace: (u) => { t.to = u; } },
+      SYNC: { enabled: true, err: o.err ?? null, pending: o.pending ?? 0 },
+      navigator: { onLine: o.online ?? true },
+      document: { hidden: !!o.hidden },
+      localStorage: { getItem: (k) => (k in t.store ? t.store[k] : null) },
+      fetch: async (u) => { t.asked = u; if (o.down) throw new TypeError("net"); return { ok: true, json: async () => (o.health ?? { app: "prestova-qc" }) }; },
+      updSafe: () => o.safe ?? true,
+      refreshPending: async () => { if (o.pendingAfter != null) ctx.SYNC.pending = o.pendingAfter; },
+      syncTimer: null, syncInflight: null,
+      toast: (m) => t.toasts.push(m), tr: (x) => x,
+      JSON, encodeURIComponent, Object, String,
+    });
+    vm.runInContext(mv, ctx);
+    t.run = () => vm.runInContext("moveMaybe()", ctx);
+    t.ctx = ctx;
+    return t;
+  };
+  let t = mk(); await t.run();
+  ok("旧地址、都传完了、新地址通 → 跳到新地址", !!t.to && t.to.startsWith("https://prestova.app/#qcmv=") && t.asked === "https://prestova.app/api/health");
+  {
+    const o = t.to ? JSON.parse(decodeURIComponent(t.to.split("#qcmv=")[1])) : {};
+    ok("  带上语言、深浅色，不带别的本机数据", o["qc-lang"] === "id" && o["qc-theme"] === "dark" && !("qc-other" in o));
+  }
+  t = mk({ hash: "#/fqc-123" }); await t.run();
+  ok("  带上当前板块", !!t.to && JSON.parse(decodeURIComponent(t.to.split("#qcmv=")[1])).r === "#/fqc-123");
+  t = mk({ pending: 3 }); await t.run();
+  ok("还有 3 条没上传 → 不跳，提示一次", t.to === null && t.toasts.length === 1 && t.toasts[0].includes("3"));
+  await t.run();
+  ok("  下一轮还没传完 → 不再重复提示", t.toasts.length === 1 && t.to === null);
+  t.ctx.SYNC.pending = 0; t.ctx.updSafe = () => true; await t.run();
+  ok("  传完了、此刻不打断人 → 跳", !!t.to);
+  t = mk({ err: "net" }); await t.run();
+  ok("同步出错 → 不跳", t.to === null && t.asked === null);
+  t = mk({ online: false }); await t.run();
+  ok("离线 → 不跳", t.to === null);
+  t = mk({ down: true }); await t.run();
+  ok("新地址不通 → 不跳", t.to === null);
+  t = mk({ health: { app: "something-else" } }); await t.run();
+  ok("新地址回的不是这套系统（停放页之类）→ 不跳", t.to === null);
+  t = mk({ host: "prestova.app" }); await t.run();
+  ok("已经在新地址 → 什么都不做", t.to === null && t.asked === null);
+  t = mk({ host: "ab12cd34-qc.prestova.workers.dev" }); await t.run();
+  ok("版本预览地址 → 不跳", t.to === null);
+  t = mk({ hidden: true }); await t.run();
+  ok("页面在后台（拍照中）→ 不跳", t.to === null);
+  t = mk({ safe: false }); await t.run();
+  ok("打开后第一轮不看 updSafe（还没人动过东西）→ 跳", !!t.to);
+  t = mk({ safe: false, pending: 1 }); await t.run();
+  t.ctx.SYNC.pending = 0; await t.run();
+  ok("之后的轮次正在填东西（updSafe 否）→ 先不跳", t.to === null);
+  t = mk({ pendingAfter: 1 }); await t.run();
+  ok("问新地址的工夫里又改了一条 → 这轮不跳", t.to === null);
+
+  const runHead = (hash) => {
+    const st = {}, hist = [];
+    const ctx = vm.createContext({
+      location: { hash, pathname: "/", search: "" },
+      localStorage: { setItem: (k, v) => { st[k] = v; } },
+      history: { replaceState: (_a, _b, u) => hist.push(u) },
+      JSON, decodeURIComponent, Object,
+    });
+    vm.runInContext(head, ctx);
+    return { st, hist };
+  };
+  const enc = (o) => "#qcmv=" + encodeURIComponent(JSON.stringify(o));
+  let h = runHead(enc({ "qc-lang": "id", "qc-theme": "dark", r: "#/fqc-1" }));
+  ok("新地址收到设置：存下语言、深浅色", h.st["qc-lang"] === "id" && h.st["qc-theme"] === "dark");
+  ok("  地址栏抹掉 qcmv、回到原来的板块", h.hist[0] === "/#/fqc-1");
+  h = runHead(enc({ "qc-lang": "<x>", qc_session: "evil", "qc-theme": "pink", r: "javascript:alert(1)" }));
+  ok("  不认的键、不认的值一律不存", Object.keys(h.st).length === 0 && h.hist[0] === "/");
+  h = runHead("#/fqc-1");
+  ok("  普通的板块地址不碰", Object.keys(h.st).length === 0 && h.hist.length === 0);
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

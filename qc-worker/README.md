@@ -1,6 +1,6 @@
 # prestova-qc — 后端 + 同步
 
-线上：https://qc.prestova.workers.dev
+线上：https://prestova.app（旧地址 https://qc.prestova.workers.dev 保留，见根目录 README 9.3）
 
 ## 资源
 - Worker: `qc`（账号子域 prestova）
@@ -72,7 +72,7 @@ Output Directory: `.`）把整个 Worker 替换掉，后果：
 判断线上是否健康的最快办法：
 
     curl -s -o /dev/null -w "%{http_code}
-" https://qc.prestova.workers.dev/api/logout
+" https://prestova.app/api/logout
 
 **200 = Worker 在跑**（这个路由在鉴权之前，无条件返回 200）。
 **404 = Worker 被绕过**，静态资源在响应，按上面的配置重新部署并检查密钥。

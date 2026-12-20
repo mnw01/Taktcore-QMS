@@ -19,7 +19,7 @@
      node agent.mjs --local 工艺单.xlsx --sheet 表名 [--langs zh,id] [--note 说明]
                                     不连系统，在本机跑一个任务，看 claude 能不能画出来
    配置：%LOCALAPPDATA%\prestova-struct-agent\config.json
-     { "server": "https://qc.prestova.workers.dev", "token": "<QC_AGENT_TOKEN>", "model": "opus" }
+     { "server": "https://prestova.app", "token": "<QC_AGENT_TOKEN>", "model": "opus" }
      model 选填：画图用哪个模型（"opus" / "sonnet"，或完整的模型名）。不写就用这台电脑
      Claude Code 的默认模型。只影响画图，不动 Claude Code 全局设置。改完下一个任务生效，不用重启。
    密钥只放这台电脑和 Worker secret 里，不进仓库。
@@ -38,7 +38,7 @@ const VERSION = "2026-12-11";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = path.join(process.env.LOCALAPPDATA || os.homedir(), "prestova-struct-agent");
 const DEF = {
-  server: "https://qc.prestova.workers.dev",
+  server: "https://prestova.app",   /* 2026-12-20 换域名；配置里写旧地址 qc.prestova.workers.dev 也照常能用 */
   token: "",
   /* skill 的脚本和示例 spec（SKILL.md 第 0 步说的那个文件夹） */
   scripts: "H:\\我的云端硬盘\\公司资料\\冠军公司助手\\历史会话文件\\结构图skill",

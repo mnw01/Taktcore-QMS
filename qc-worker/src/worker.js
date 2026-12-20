@@ -240,6 +240,19 @@ const CO_MARK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+
 /* 浏览器标签页图标：CO_MARK 削圆角的那张，跟前端源文件里的 CO_ICON 同一张（test.mjs 校验） */
 const CO_ICON = "data:image/png;base64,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";
 
+/* ── 换域名（用户 2026-12-20：买了 prestova.app，系统换到这个根域名上，不带 qc.）──────────────
+   旧地址 qc.prestova.workers.dev 不关（wrangler.toml 里 workers_dev = true）：
+     · 接口在旧地址照常能用 —— 各台设备本机没上传的记录要从旧地址传上来（浏览器的本机数据按网址隔离，
+       新地址读不到旧地址存的东西）；画图服务的配置文件里写的也还是旧地址。
+     · 页面在旧地址打开时：本机没有待上传的记录 → 跳到新地址；有 → 留在旧地址，传完再跳。
+       已登录的走应用里的 moveMaybe（前端源文件），没登录的走登录页脚本（这一页，body 的 data-move）。
+     · 跳之前先问一下新地址的 /api/health：新地址还没通（自定义域名没建好、证书没签好）就不跳，
+       大家照常在旧地址用。
+     · 跳的时候把语言、深浅色这几个本机设置带过去（地址 # 后面的 qcmv=，新地址读完就从地址栏抹掉）。
+   前端源文件里有同样的 MOVE_FROM / MOVE_TO，test.mjs 核对两边一致。 */
+const MOVE_FROM = "qc.prestova.workers.dev";
+const MOVE_TO = "https://prestova.app";
+
 /* 「Continue with Google」按钮：Google 官方的四色 G */
 const GOOGLE_BTN = `<a class="gbtn" href="/api/oauth/google/start"><svg viewBox="0 0 48 48" aria-hidden="true">` +
   `<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>` +
@@ -253,6 +266,14 @@ const GATE = `<!doctype html><html lang="en"><head>
 <title>PT. Prestova Home Living Indonesia</title>
 <link rel="icon" type="image/png" href="${CO_ICON}"><link rel="apple-touch-icon" href="${CO_MARK}">
 <script>
+/* 从旧地址跳过来的：把带过来的几项本机设置存下，再把它从地址栏抹掉（见 worker.js「换域名」）。
+   只认这几个键、只认这几个值，别的一律不存 —— 谁都能拼一个这样的链接。 */
+try{ if(location.hash.indexOf("#qcmv=")===0){
+  const o=JSON.parse(decodeURIComponent(location.hash.slice(6)))||{};
+  const OK={"qc-lang":["zh","id"],"qc-gate-lang":["en","zh","id"],"qc-theme":["light","dark"],"qc-side-mini":["0","1"]};
+  Object.keys(OK).forEach(k=>{ if(OK[k].indexOf(o[k])>=0) localStorage.setItem(k,o[k]); });
+  history.replaceState(null,"",location.pathname+location.search);
+} }catch(e){}
 /* 跟主应用同一个开关（localStorage qc-theme，同源所以读得到），默认浅色 */
 try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-theme")==="dark"?"dark":"light")}catch(e){}
 </script>
@@ -469,7 +490,7 @@ body:not([data-google="1"]) .gwrap{display:none}
   .lang-menu{top:auto;bottom:38px;right:auto;left:50%;transform:translateX(-50%)}
   .m-copy{margin-top:14px}
 }
-</style></head><body data-google="">
+</style></head><body data-google="" data-move="">
 <div class="shell">
   <aside class="brand">
     <div class="b-top">
@@ -515,6 +536,7 @@ body:not([data-google="1"]) .gwrap{display:none}
       <input id="ip" type="password" autocomplete="current-password"></div>
     <button type="submit">Sign in</button>
     <div class="err"></div>
+    <p class="hint" id="mvnote" hidden>This device has records that are not uploaded yet. Sign in here first. After they upload, the system moves to the new address by itself.</p>
     <div class="foot">
       <span>No account yet? <button type="button" class="lnk" data-tab="reg">Create an account</button></span>
       <span>Forgot your password? Contact an administrator to reset it.</span>
@@ -673,7 +695,10 @@ const DICT={
   "This Google account's email is not verified.":["该 Google 账号的邮箱未验证。","Email akun Google ini belum diverifikasi."],
   "Google sign-in is not available right now.":["暂时无法使用 Google 登录。","Masuk dengan Google sedang tidak tersedia."],
   "Google sign-in failed. Try again.":["Google 登录失败，请重试。","Masuk dengan Google gagal. Coba lagi."],
-  "Google sign-in expired. Try again.":["Google 登录已过期，请重试。","Sesi Google kedaluwarsa. Coba lagi."]
+  "Google sign-in expired. Try again.":["Google 登录已过期，请重试。","Sesi Google kedaluwarsa. Coba lagi."],
+  "This device has records that are not uploaded yet. Sign in here first. After they upload, the system moves to the new address by itself.":
+    ["本机还有没上传的记录，请先在这里登录。上传完成后，系统会自动转到新地址。",
+     "Perangkat ini masih punya catatan yang belum terunggah. Silakan masuk di sini dulu. Setelah terunggah, sistem akan pindah ke alamat baru dengan sendirinya."]
 };
 let GL="en";
 try{ const g=localStorage.getItem(GL_KEY); if(g==="zh"||g==="id") GL=g; }catch(_){}
@@ -717,6 +742,45 @@ document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",(
   applyLang();
 }));
 applyLang();
+/* 换域名（见 worker.js 顶上「换域名」）：旧地址的登录页才有 data-move。
+   本机没有待上传的记录、新地址也通了 → 直接跳到新地址去登录；
+   有待上传的 → 留在这儿，显示一句提示，登录进应用后会先上传再跳。
+   读本机数据库出错、新地址不通 → 什么都不做，照常在旧地址登录。
+   Google 登录的半路上（?gerr= / ?google=join）不跳，免得把注册打断。 */
+(function(){
+  const to=document.body.getAttribute("data-move");
+  if(!to) return;
+  const q=new URLSearchParams(location.search);
+  if(q.get("gerr") || q.get("google")) return;
+  /* 本机待上传条数：-1 = 读不出来。判断跟应用里的「N 条待同步」一样 */
+  const pending=()=>new Promise(res=>{
+    let r;
+    try{ r=indexedDB.open("prestova-ir"); }catch(_){ res(0); return; }
+    /* 本机根本没有这个库：别替应用建一个空库，中止掉就行（中止后库不会留下） */
+    r.onupgradeneeded=()=>{ try{ r.transaction.abort(); }catch(_){} };
+    r.onerror=()=>res(r.error && r.error.name==="AbortError" ? 0 : -1);
+    r.onsuccess=()=>{
+      const d=r.result;
+      try{
+        if(!d.objectStoreNames.contains("meta")){ d.close(); res(0); return; }
+        const g=d.transaction("meta","readonly").objectStore("meta").getAll();
+        g.onsuccess=()=>{ const n=(g.result||[]).filter(m=>(m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending).length; d.close(); res(n); };
+        g.onerror=()=>{ d.close(); res(-1); };
+      }catch(_){ try{ d.close(); }catch(__){} res(-1); }
+    };
+  });
+  const ready=()=>fetch(to+"/api/health",{cache:"no-store",credentials:"omit"})
+    .then(r=>r.ok ? r.json() : null).then(j=>!!j && j.app==="prestova-qc").catch(()=>false);
+  const prefs=()=>{
+    const o={};
+    ["qc-lang","qc-gate-lang","qc-theme","qc-side-mini"].forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }catch(_){} });
+    return "#qcmv="+encodeURIComponent(JSON.stringify(o));
+  };
+  Promise.all([pending(), ready()]).then(([n,ok])=>{
+    if(n===0 && ok){ location.replace(to+"/"+prefs()); return; }
+    if(n>0) $("#mvnote").hidden=false;
+  }).catch(()=>{});
+})();
 /* 左边产品图：左栏看得见（电脑）才下载 7 张分层图，都到齐后加 .go 开始展开动画；手机上不下载 */
 (function(){
   const art=document.querySelector(".b-art"); if(!art || !matchMedia("(min-width:901px)").matches) return;
@@ -1922,6 +1986,12 @@ export default {
         "cache-control": url.searchParams.get("v") === LOGIN_ART_VER ? "public, max-age=31536000, immutable" : "public, max-age=3600",
       } });
     }
+    /* 新地址通没通：旧地址的页面跳过去之前先问这一句（见「换域名」）。不用登录、不带任何数据；
+       回的是固定的 app 名，确认接电话的是这套系统，而不是域名停放页之类。旧地址跨域来问，所以放开 CORS。 */
+    if (p === "/api/health") {
+      return json({ status: "ok", app: "prestova-qc" }, 200,
+                  { "access-control-allow-origin": "*", "cache-control": "no-store" });
+    }
     /* 隐私说明：公开页，Google 品牌页要链接到这里 */
     if (p === "/privacy") {
       return new Response(PRIVACY, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
@@ -1982,7 +2052,11 @@ export default {
     if (!role || (mustChange && !p.startsWith("/api/"))) {
       if (p.startsWith("/api/")) return json({ error: "unauthorized" }, 401);
       /* 登录页上的 Google 按钮：客户端 ID 和密钥都配好了才露出来 */
-      return new Response(GATE.replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`), {
+      /* 旧地址的登录页带上新地址，脚本据此决定跳不跳（见「换域名」）。只认旧地址本身：
+         版本预览地址（xxx-qc.prestova.workers.dev）不跳，不然预览就没法看了 */
+      const gate = GATE.replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`)
+        .replace('data-move=""', `data-move="${url.hostname === MOVE_FROM ? MOVE_TO : ""}"`);
+      return new Response(gate, {
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
       });
