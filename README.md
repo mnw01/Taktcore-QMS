@@ -4,7 +4,7 @@ PT. Prestova Home Living Indonesia（印尼荣升家居生活有限公司）品�
 
 | 项目 | 说明 |
 |---|---|
-| 线上地址 | `https://qc.prestova.workers.dev` |
+| 线上地址 | `https://prestova.app`（2026-12-20 起；旧地址 `https://qc.prestova.workers.dev` 保留，页面打开后先把本机未上传的记录传完，再自动转到新地址，见 9.3） |
 | 前端 | 单个 HTML 文件（构建产物约 1.2 MB），无框架、无运行时依赖 |
 | 后端 | Cloudflare Worker `qc`：认证、同步 API、照片存取、通知通道 |
 | 数据存储 | D1（记录与账号）、R2（照片与附件）、浏览器 IndexedDB（本机离线副本） |
@@ -341,7 +341,7 @@ node build-standalone.js
 |---|---|:-:|
 | `node qc-worker/test.mjs` | 真实 `worker.js` + 内存 SQLite：路由、鉴权、角色、账号、last-write-wins、锁定、配置记录保护、时钟校验、照片上传、删除版本闸等（当前 526 项） | ✅ |
 | `cd qc-worker && npm test` | 上述测试，加上以 `wrangler deploy --dry-run` 打包后的产物再测一次 | ✅ |
-| `node test-client.mjs` | 客户端：`api()` 超时分档与错误分类、空记录判定与清理（只在同步完全成功后、删除带版本）、`tx()` 事务中止、实验室标准表种子不落库、照片待办（当前 78 项） | ❌ |
+| `node test-client.mjs` | 客户端：`api()` 超时分档与错误分类、空记录判定与清理（只在同步完全成功后、删除带版本）、`tx()` 事务中止、实验室标准表种子不落库、照片待办、换域名跳转（当前 98 项） | ❌ |
 | `node tools/struct-agent/quota-test.mjs` | 画图服务对 Claude 额度提示的识别 | ❌ |
 | `node 参考资料/serve-test.mjs 8801 index.html <driver.js>` | 端到端：真实后端 + 浏览器内注入脚本 | ❌ |
 | `node 参考资料/dashtest.js` | 实验室看板计算与真实历史数据对拍（需本机历史数据文件） | ❌ |
@@ -439,7 +439,10 @@ npm run migrate:new -- <名称>     # 新建迁移文件
 ### 9.3 其他配置
 
 - `[assets] run_worker_first = true` 为必需配置：缺少时静态资源先于 Worker 返回，登录校验会被绕过。
-- Worker 名称决定访问域名（`qc.prestova.workers.dev`）。重命名将创建新的 Worker，Secret 不会随之迁移。
+- Worker 名称决定 workers.dev 域名（`qc.prestova.workers.dev`）。重命名将创建新的 Worker，Secret 不会随之迁移。
+- 正式域名 `prestova.app` 在 `wrangler.toml` 的 `routes`（`custom_domain = true`）里，部署时自动建 DNS 记录和证书。写了 `routes` 后 `workers_dev` 默认会变成 false，所以显式写了 `workers_dev = true`：旧地址必须留着。
+- 换域名的跳转逻辑：旧地址打开的页面（已登录走前端 `moveMaybe`，未登录走登录页脚本）先确认本机没有待上传的记录、新地址 `/api/health` 能通，才跳到新地址；语言、深浅色等本机设置经地址 `#qcmv=` 带过去。浏览器本机数据按网址隔离，所以每台设备在新地址要重新登录一次、重新全量同步一次。接口在旧地址照常可用（画图服务配置里仍可写旧地址）。
+- Google 登录的回调地址按访问域名生成（`<域名>/api/oauth/google/callback`），新增域名时要在 Google Cloud 控制台的 OAuth 客户端里加上对应的回调地址。
 - 已启用 Smart Placement，由 Cloudflare 根据流量将 Worker 调度至靠近 D1（APAC）的机房。
 
 ---

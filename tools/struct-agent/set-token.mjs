@@ -18,7 +18,7 @@ fs.mkdirSync(HOME, { recursive: true });
 let cfg = {};
 try { cfg = JSON.parse(fs.readFileSync(CFG, "utf8")); } catch (_) {}
 if (!cfg.token) cfg.token = crypto.randomBytes(32).toString("base64url");
-cfg.server = cfg.server || "https://qc.prestova.workers.dev";
+cfg.server = cfg.server || "https://prestova.app";
 fs.writeFileSync(CFG, JSON.stringify(cfg, null, 2));
 console.log("本机配置已写：" + CFG);
 const out = execSync(`npx --yes wrangler@4 secret put QC_AGENT_TOKEN --config "${TOML}"`,

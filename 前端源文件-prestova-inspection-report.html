@@ -6795,6 +6795,17 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 (function(){
 "use strict";
 
+/* 从旧地址跳过来的（用户 2026-12-20 换域名，见 worker.js「换域名」和下面 moveMaybe）：
+   地址 # 后面带着 qcmv=，里面是语言、深浅色这几项本机设置，外加原来停在哪个板块（r）。
+   要赶在下面读语言（LANG）、读路由之前存下来，所以放在脚本最前面。只认这几个键、这几个值。 */
+try{ if(location.hash.indexOf("#qcmv=")===0){
+  const o=JSON.parse(decodeURIComponent(location.hash.slice(6)))||{};
+  const OK={"qc-lang":["zh","id"],"qc-gate-lang":["en","zh","id"],"qc-theme":["light","dark"],"qc-side-mini":["0","1"]};
+  Object.keys(OK).forEach(k=>{ if(OK[k].indexOf(o[k])>=0) localStorage.setItem(k,o[k]); });
+  const r=typeof o.r==="string" && /^#\/[A-Za-z0-9_\/-]{0,80}$/.test(o.r) ? o.r : "";
+  history.replaceState(null,"",location.pathname+location.search+r);
+} }catch(e){}
+
 /* ── report definition ────────────────────────────────────────────── */
 const PHOTOS_1 = [
   ["packing","PACKING（包装）"],["shipmark","SHIPPING MARK（唛头）"],["moisture","MOISTURE（湿度）"],
@@ -21170,8 +21181,49 @@ let syncInflight=null;
 function syncNow(){
   if(!SYNC.enabled) return Promise.resolve();
   if(syncInflight) return syncInflight;
-  syncInflight = runSync().finally(()=>{ syncInflight=null; });
+  syncInflight = runSync().finally(()=>{ syncInflight=null; moveMaybe().catch(()=>{}); });
   return syncInflight;
+}
+
+/* ── 换域名（用户 2026-12-20：系统换到 https://prestova.app，见 worker.js「换域名」）──────────
+   旧地址 qc.prestova.workers.dev 还开着。在旧地址打开的页面，每轮同步结束后看一次：
+     · 本机还有没上传的记录（「N 条待同步」）→ 不跳，提示一次，等下一轮传完再看；
+     · 同步出错 / 离线 → 不跳；
+     · 都传完了 → 问一下新地址的 /api/health，通了才跳；新地址还没通就照常在旧地址用。
+   **为什么一定要先传完**：浏览器的本机数据按网址隔离，新地址读不到旧地址存的记录和照片，
+   没传上去就跳，等于把它们丢在旧地址里。
+   跳的时机跟「发新版自动刷新」一样不打断人（updSafe：首页、没弹窗、焦点不在输入框）；
+   刚打开页面的第一轮除外 —— 那时还没人动过任何东西。页面在后台（拍照中）不跳。
+   跳的时候把语言、深浅色、侧边栏收起这几项设置和当前板块带过去（# 后面的 qcmv=，脚本最前面读）。
+   MOVE_FROM / MOVE_TO 跟 worker.js 里的一致，test.mjs 核对。 */
+const MOVE_FROM="qc.prestova.workers.dev", MOVE_TO="https://prestova.app";
+let moveFirst=true, moveTold=false, moveBusy=false;
+async function moveMaybe(){
+  if(location.hostname!==MOVE_FROM || moveBusy) return;
+  const first=moveFirst; moveFirst=false;
+  if(!SYNC.enabled || SYNC.err || !navigator.onLine) return;
+  if(SYNC.pending){
+    if(!moveTold){ moveTold=true;
+      toast(tr("系统已换到新地址")+" prestova.app"+tr("。本机还有")+" "+SYNC.pending+" "+tr("条记录没上传，上传完成后会自动转过去，请保持联网。"), 12000); }
+    return;
+  }
+  if(document.hidden || (!first && !updSafe())) return;
+  moveBusy=true;
+  try{
+    let ok=false;
+    try{
+      const r=await fetch(MOVE_TO+"/api/health",{cache:"no-store",credentials:"omit"});
+      ok = r.ok && ((await r.json())||{}).app==="prestova-qc";
+    }catch(e){}
+    if(!ok) return;
+    /* 问新地址那一下的工夫里又改了一条（保存防抖落盘、排上了推送）？再核对一遍本机，有就下一轮再说 */
+    await refreshPending();
+    if(SYNC.pending || syncTimer || syncInflight) return;
+    const o={};
+    ["qc-lang","qc-gate-lang","qc-theme","qc-side-mini"].forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }catch(e){} });
+    if(/^#\/[A-Za-z0-9_\/-]{0,80}$/.test(location.hash)) o.r=location.hash;
+    location.replace(MOVE_TO+"/#qcmv="+encodeURIComponent(JSON.stringify(o)));
+  }finally{ moveBusy=false; }
 }
 
 async function runSync(){
@@ -22847,6 +22899,9 @@ const I18N_ID={
   "共": "dari total",
   "条": "baris",
   "条待同步": "belum terkirim",
+  "系统已换到新地址": "Sistem sudah pindah ke alamat baru",
+  "。本机还有": ". Perangkat ini masih punya",
+  "条记录没上传，上传完成后会自动转过去，请保持联网。": "catatan yang belum terunggah. Setelah terunggah, halaman akan pindah sendiri. Tetap sambungkan ke internet.",
   "条无法上传": "catatan gagal terkirim",
   "条码是否能扫描？": "Apakah barcode bisa discan?",
   "条空记录已自动清理": "catatan kosong dibersihkan otomatis",

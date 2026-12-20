@@ -1774,6 +1774,96 @@ console.log("\n— 版本闸：两台设备同时推同一条、照片比新旧�
   ok("删除 stale → 不通知", notes.length === 0, JSON.stringify(notes));
 }
 
+console.log("\n— 换域名（2026-12-20，prestova.app）—");
+{
+  const { readFileSync } = await import("node:fs");
+  const wsrc = readFileSync(new URL("./src/worker.js", import.meta.url), "utf8");
+  const fsrc = readFileSync(new URL("../前端源文件-prestova-inspection-report.html", import.meta.url), "utf8");
+  const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
+  const wFrom = /const MOVE_FROM = "([^"]+)"/.exec(wsrc), wTo = /const MOVE_TO = "([^"]+)"/.exec(wsrc);
+  const fm = /const MOVE_FROM="([^"]+)", MOVE_TO="([^"]+)"/.exec(fsrc);
+  ok("前端和 worker 的新旧地址一致", !!wFrom && !!wTo && !!fm && fm[1] === wFrom[1] && fm[2] === wTo[1]);
+  ok("wrangler.toml 绑了新域名（自定义域名）", !!wTo && toml.includes(`{ pattern = "${new URL(wTo[1]).hostname}", custom_domain = true }`));
+  ok("wrangler.toml 留着旧 workers.dev 地址（写了 routes 后默认会关）", /^workers_dev = true$/m.test(toml));
+
+  const at = (origin, path, opts = {}) => worker.fetch(new Request(origin + path, opts), env);
+  let r = await at("https://prestova.app", "/api/health");
+  const hj = await r.json().catch(() => null);
+  ok("/api/health 不用登录，回 app 名", r.status === 200 && !!hj && hj.app === "prestova-qc");
+  ok("  允许旧地址跨域来问", r.headers.get("access-control-allow-origin") === "*");
+  ok("  不下发 cookie", !r.headers.get("set-cookie"));
+
+  r = await at("https://qc.prestova.workers.dev", "/api/index");
+  ok("旧地址的接口照常（没登录 → 401，不是跳转）", r.status === 401);
+
+  const gateAt = async (origin) => (await at(origin, "/")).text();
+  const oldGate = await gateAt("https://qc.prestova.workers.dev");
+  ok("旧地址的登录页带新地址", oldGate.includes('data-move="https://prestova.app"'));
+  ok("新地址的登录页不跳", (await gateAt("https://prestova.app")).includes('data-move=""'));
+  ok("版本预览地址的登录页不跳", (await gateAt("https://ab12cd34-qc.prestova.workers.dev")).includes('data-move=""'));
+  ok("别的地址（本机测试）不跳", (await gateAt("https://qc.example.com")).includes('data-move=""'));
+  {
+    const js = (oldGate.match(/<script>([\s\S]*?)<\/script>/g) || []).join("\n");
+    let syntaxOk = true; try { new Function(js.replace(/<\/?script>/g, "")); } catch (_) { syntaxOk = false; }
+    ok("旧地址登录页脚本语法正确", syntaxOk);
+    ok("  没有被吃掉反斜杠的 /s+/ 正则", !/\/\^?s[+*]/.test(js));
+  }
+
+  /* 登录页里那段「跳不跳」的脚本单独拿出来，在假的浏览器环境里跑三种情况 */
+  const i0 = oldGate.indexOf('(function(){\n  const to=document.body.getAttribute("data-move");');
+  const i1 = oldGate.indexOf("})();", i0);
+  ok("找到登录页的换域名脚本", i0 > 0 && i1 > i0);
+  const moveJs = oldGate.slice(i0, i1 + 5);
+  const runGateMove = async ({ db, health = true, search = "" }) => {
+    const out = { to: null, note: false };
+    const location = { search, replace: (u) => { out.to = u; } };
+    const document = { body: { getAttribute: () => "https://prestova.app" } };
+    const $ = () => ({ set hidden(v) { out.note = !v; } });
+    const store = { "qc-lang": "id", "qc-theme": "dark" };
+    const localStorage = { getItem: (k) => (k in store ? store[k] : null) };
+    const indexedDB = { open() {
+      const req = {};
+      setTimeout(() => {
+        if (db === null) {          /* 本机没有这个库 */
+          let aborted = false; req.transaction = { abort() { aborted = true; } };
+          req.onupgradeneeded(); req.error = { name: aborted ? "AbortError" : "X" }; req.onerror();
+          return;
+        }
+        req.result = { close() {}, objectStoreNames: { contains: () => true },
+          transaction: () => ({ objectStore: () => ({ getAll() { const g = {}; setTimeout(() => { g.result = db; g.onsuccess(); }); return g; } }) }) };
+        req.onsuccess();
+      });
+      return req;
+    } };
+    const fetch = async (u) => {
+      out.asked = u;
+      if (!health) throw new TypeError("net");
+      return { ok: true, json: async () => ({ status: "ok", app: "prestova-qc" }) };
+    };
+    new Function("document", "location", "indexedDB", "fetch", "localStorage", "$", "URLSearchParams", moveJs)(
+      document, location, indexedDB, fetch, localStorage, $, URLSearchParams);
+    await new Promise((r) => setTimeout(r, 30));
+    return out;
+  };
+  let g = await runGateMove({ db: null });
+  ok("本机没有数据库 → 跳到新地址", !!g.to && g.to.startsWith("https://prestova.app/#qcmv="));
+  ok("  问的是新地址的 /api/health", g.asked === "https://prestova.app/api/health");
+  {
+    const o = g.to ? JSON.parse(decodeURIComponent(g.to.split("#qcmv=")[1])) : {};
+    ok("  带上了语言和深浅色", o["qc-lang"] === "id" && o["qc-theme"] === "dark");
+  }
+  g = await runGateMove({ db: [{ id: "a", updatedAt: 5, syncedAt: 5 }, { id: "b", updatedAt: 7, syncedAt: 7 }] });
+  ok("本机记录都已上传 → 跳", !!g.to && !g.note);
+  g = await runGateMove({ db: [{ id: "a", updatedAt: 5, syncedAt: 5 }, { id: "b", updatedAt: 9, syncedAt: 7 }] });
+  ok("本机有没上传的记录 → 不跳，显示提示", g.to === null && g.note);
+  g = await runGateMove({ db: [{ id: "a", updatedAt: 5, syncedAt: 5, photoPending: true }] });
+  ok("本机有没上传的照片 → 不跳", g.to === null && g.note);
+  g = await runGateMove({ db: [], health: false });
+  ok("新地址不通 → 不跳，也不提示", g.to === null && !g.note);
+  g = await runGateMove({ db: [], search: "?google=join" });
+  ok("Google 注册半路上 → 不跳", g.to === null);
+}
+
 console.log("\n— missing server config —");
 {
   const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_COOKIE_SECRET: "" });

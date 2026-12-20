@@ -5167,6 +5167,14 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 (function(){
 "use strict";
 
+try{ if(location.hash.indexOf("#qcmv=")===0){
+  const o=JSON.parse(decodeURIComponent(location.hash.slice(6)))||{};
+  const OK={"qc-lang":["zh","id"],"qc-gate-lang":["en","zh","id"],"qc-theme":["light","dark"],"qc-side-mini":["0","1"]};
+  Object.keys(OK).forEach(k=>{ if(OK[k].indexOf(o[k])>=0) localStorage.setItem(k,o[k]); });
+  const r=typeof o.r==="string" && /^#\/[A-Za-z0-9_\/-]{0,80}$/.test(o.r) ? o.r : "";
+  history.replaceState(null,"",location.pathname+location.search+r);
+} }catch(e){}
+
 const PHOTOS_1 = [
   ["packing","PACKING（包装）"],["shipmark","SHIPPING MARK（唛头）"],["moisture","MOISTURE（湿度）"],
   ["m_front","MATTRESS 1H（正面）"],["m_side","MATTRESS 1H（侧面）"],["m_high","MATTRESS HIGH（床垫高度）"],
@@ -16153,7 +16161,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="2b9069591a15cb4b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b3aef65235cf442d", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -16712,8 +16720,37 @@ let syncInflight=null;
 function syncNow(){
   if(!SYNC.enabled) return Promise.resolve();
   if(syncInflight) return syncInflight;
-  syncInflight = runSync().finally(()=>{ syncInflight=null; });
+  syncInflight = runSync().finally(()=>{ syncInflight=null; moveMaybe().catch(()=>{}); });
   return syncInflight;
+}
+
+const MOVE_FROM="qc.prestova.workers.dev", MOVE_TO="https://prestova.app";
+let moveFirst=true, moveTold=false, moveBusy=false;
+async function moveMaybe(){
+  if(location.hostname!==MOVE_FROM || moveBusy) return;
+  const first=moveFirst; moveFirst=false;
+  if(!SYNC.enabled || SYNC.err || !navigator.onLine) return;
+  if(SYNC.pending){
+    if(!moveTold){ moveTold=true;
+      toast(tr("系统已换到新地址")+" prestova.app"+tr("。本机还有")+" "+SYNC.pending+" "+tr("条记录没上传，上传完成后会自动转过去，请保持联网。"), 12000); }
+    return;
+  }
+  if(document.hidden || (!first && !updSafe())) return;
+  moveBusy=true;
+  try{
+    let ok=false;
+    try{
+      const r=await fetch(MOVE_TO+"/api/health",{cache:"no-store",credentials:"omit"});
+      ok = r.ok && ((await r.json())||{}).app==="prestova-qc";
+    }catch(e){}
+    if(!ok) return;
+    await refreshPending();
+    if(SYNC.pending || syncTimer || syncInflight) return;
+    const o={};
+    ["qc-lang","qc-gate-lang","qc-theme","qc-side-mini"].forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }catch(e){} });
+    if(/^#\/[A-Za-z0-9_\/-]{0,80}$/.test(location.hash)) o.r=location.hash;
+    location.replace(MOVE_TO+"/#qcmv="+encodeURIComponent(JSON.stringify(o)));
+  }finally{ moveBusy=false; }
 }
 
 async function runSync(){
@@ -18175,6 +18212,9 @@ const I18N_ID={
   "共": "dari total",
   "条": "baris",
   "条待同步": "belum terkirim",
+  "系统已换到新地址": "Sistem sudah pindah ke alamat baru",
+  "。本机还有": ". Perangkat ini masih punya",
+  "条记录没上传，上传完成后会自动转过去，请保持联网。": "catatan yang belum terunggah. Setelah terunggah, halaman akan pindah sendiri. Tetap sambungkan ke internet.",
   "条无法上传": "catatan gagal terkirim",
   "条码是否能扫描？": "Apakah barcode bisa discan?",
   "条空记录已自动清理": "catatan kosong dibersihkan otomatis",
