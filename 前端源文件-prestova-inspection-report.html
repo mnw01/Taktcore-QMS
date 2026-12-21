@@ -4212,6 +4212,14 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-card > .nc-note{margin-top:10px}
 /* 数据分析 / 设置 */
 #ncr .nc-dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#ncr .nc-dash > .nc-full{grid-column:1 / -1}
+/* 供应商评分：等级标签跟系统状态色走（A 绿 / B 蓝 / C 琥珀 / D 红） */
+#ncr table.nc-sct td{vertical-align:top}
+#ncr .nc-sctot{font-size:15px;font-weight:700}
+#ncr .nc-tag.nc-grA{background:var(--okbg);color:var(--ok)}
+#ncr .nc-tag.nc-grB{background:var(--accent-soft);color:var(--accent)}
+#ncr .nc-tag.nc-grC{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
+#ncr .nc-tag.nc-grD{background:var(--nobg);color:var(--no)}
 #ncr .nc-limrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 #ncr .nc-pair{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:6px}
 #ncr .nc-pair select{height:32px;font-size:12.5px}
@@ -18042,8 +18050,15 @@ const NCT={
   a_stepAvg:["各步平均用时（竖线是时限）","Rata-rata per langkah (garis = batas)","Avg time per step (line = limit)"],
   a_byDisp:["按处置方式（件）","Per disposisi (pcs)","By disposition (pcs)"], a_bySrc:["按来源（张）","Per sumber (tiket)","By source (tickets)"],
   a_top:["不合格内容 Top 5（张）","5 masalah teratas","Top 5 issues"], a_cause:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
-  a_sup:["供应商指标","Indikator pemasok","Supplier metrics"], a_supHint:["只列指标，打分公式等你定。","Hanya indikator; rumus skor menyusul.","Metrics only; the scoring formula is for you to decide."],
-  sc_lots:["近 20 批合格","Lolos 20 lot terakhir","Passed of last 20 lots"], sc_ret:["退货次数","Retur","Returns"], sc_8d:["8D 超时","8D terlambat","Late 8D replies"], sc_amt:["扣款金额","Total potongan","Debited"],
+  a_sup:["供应商评分（近 3 个月）","Skor pemasok (3 bulan terakhir)","Supplier score (last 3 months)"],
+  sc_lots:["来料批次合格","Lot lolos","Lots passed"], sc_ret:["退货","Retur","Returns"], sc_8d:["8D 按时","8D tepat waktu","8D on time"], sc_rep:["重复问题","Masalah berulang","Repeat issues"],
+  sc_tot:["总分","Total","Score"], sc_gr:["等级","Peringkat","Grade"], sc_amt:["扣款（参考）","Potongan (info)","Debited (info)"],
+  sc_na:["不评级","Tidak dinilai","Not graded"], sc_naT:["近 3 个月来料不到 5 批，不评级","Kurang dari 5 lot dalam 3 bulan","Fewer than 5 lots in 3 months"],
+  sc_x:["次","x","x"],
+  sc_rule:["算法：来料批次合格率 × 50；退货 20 分，每退 1 批扣 5；8D 按时率 × 15，没有 8D 给满分；重复问题 15 分，同一不良 3 个月内再出现每次扣 5。扣款金额只作参考，不计分。近 3 个月来料不到 5 批的不评级。",
+    "Rumus: tingkat lolos lot × 50; retur 20, −5 per lot retur; 8D tepat waktu × 15 (tanpa 8D = penuh); masalah berulang 15, −5 per pengulangan dalam 3 bulan. Potongan hanya info. Kurang dari 5 lot tidak dinilai.",
+    "Formula: lot pass rate × 50; returns 20, −5 per returned lot; 8D on-time rate × 15 (full marks if no 8D); repeat issues 15, −5 each time the same defect recurs within 3 months. Debits are for reference only. Fewer than 5 lots: not graded."],
+  sc_grade:["等级：A ≥85 优先供货；B 70–84 维持；C 60–69 限期整改、减少订单；D <60 淘汰。","Peringkat: A ≥85 prioritas; B 70–84 tetap; C 60–69 perbaikan & kurangi order; D <60 dihentikan.","Grades: A ≥85 preferred; B 70–84 keep; C 60–69 fix by deadline, fewer orders; D <60 drop."],
   a_none:["还没有数据","Belum ada data","No data yet"], a_month:["统计范围：{m}","Rentang: {m}","Range: {m}"],
   // 首页 / 制程检验
   h_ncr:["未关闭的不合格单","Tiket NG yang belum ditutup","Open NG tickets"], h_more:["查看全部 {n} 张 →","Lihat semua {n} →","See all {n} →"],
@@ -18562,6 +18577,8 @@ async function ncAfterSync(){
   await ncReconcile();
   if(!$("#ncr").hidden) await ncDirLoad();
   await ncLoadAll().catch(()=>{});
+  /* 供应商评分要用来料检验批次：同步拉下来新批次后跟着刷新，不然只有进板块那一刻的 */
+  if(!$("#ncr").hidden){ try{ NC_IQC_METAS=(await metaAll()).filter(m=>m.type==="iqc"); }catch(e){} }
   sideSafeRender();
   if(!$("#ncr").hidden){
     if(NC_VIEW==="det" && NC){
@@ -18892,7 +18909,7 @@ function ncDetHtml(){
 /* ── 数据分析 ── */
 function ncDashHtml(){
   const all=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void");
-  if(!all.length) return '<div class="nc-wrap"><section class="nc-card nc-empty">'+esc(ncT("a_none"))+'</section></div>';
+  if(!all.length) return '<div class="nc-wrap"><section class="nc-card nc-empty">'+esc(ncT("a_none"))+'</section><div class="nc-dash">'+ncSupCard(all)+'</div></div>';
   const mon=new Date(); mon.setDate(1); mon.setHours(0,0,0,0);
   const closed=all.filter(t=>t.status==="closed"||t.status==="qclosed");
   const avg=closed.length ? closed.reduce((a,t)=>a+(ncClosedAt(t)-t.at),0)/closed.length : 0;
@@ -18911,17 +18928,6 @@ function ncDashHtml(){
   const dRows=Object.keys(disp).map(k=>[ncT("d_"+k),disp[k], k==="scrap"?"nc-no":k==="ret"?"nc-am":""]);
   const top=cnt(all,t=>(t.def||"").split("；")[0].replace(/ ×\d+$/,"").trim()).slice(0,5);
   const cause=cnt(all,t=>{ const c=(t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c; return c?ncCauseName(c):""; });
-  // 供应商指标
-  const sup=new Map();
-  all.filter(t=>t.src==="iqc"&&t.where).forEach(t=>{
-    const s=sup.get(t.where)||{ret:0,late:0,amt:0,n:0}; s.n++;
-    if(t.disp&&t.disp.ret) s.ret++;
-    const a2=t.lanes&&t.lanes.a2; if(a2&&a2.s&&a2.lim&&((a2.e||Date.now())-a2.s)>a2.lim*NC_H) s.late++;
-    s.amt+=((t.lanes&&t.lanes.b3&&t.lanes.b3.d||{}).a)||t.claim||0;
-    sup.set(t.where,s);
-  });
-  const supHtml = sup.size ? '<div class="nc-tw"><table class="nc-t nc-tsm"><thead><tr><th>'+esc(ncT("th_where"))+'</th><th class="nc-num">'+esc(ncT("sc_lots"))+'</th><th class="nc-num">'+esc(ncT("sc_ret"))+'</th><th class="nc-num">'+esc(ncT("sc_8d"))+'</th><th class="nc-num">'+esc(ncT("sc_amt"))+'</th></tr></thead><tbody>'+
-    [...sup.entries()].sort((a,b)=>b[1].n-a[1].n).map(([w,s])=>'<tr><td>'+esc(w)+'</td><td class="nc-num">'+esc(ncSupLots(w))+'</td><td class="nc-num">'+s.ret+'</td><td class="nc-num">'+s.late+'</td><td class="nc-num">'+esc(ncRp(s.amt))+'</td></tr>').join("")+'</tbody></table></div><p class="nc-note">'+esc(ncT("a_supHint"))+'</p>' : '<p class="nc-note">'+esc(ncT("a_none"))+'</p>';
   return '<div class="nc-wrap"><section class="nc-card"><div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
     kpi("a_opened",all.filter(t=>t.at>=+mon).length)+kpi("a_closed",closed.filter(t=>ncClosedAt(t)>=+mon).length)+'</div></section>'+
     '<div class="nc-dash">'+
@@ -18930,14 +18936,56 @@ function ncDashHtml(){
       '<section class="nc-card"><h3>'+esc(ncT("a_bySrc"))+'</h3>'+bars(bySrc,Math.max(1,...bySrc.map(r=>r[1])))+'</section>'+
       '<section class="nc-card"><h3>'+esc(ncT("a_top"))+'</h3>'+(top.length?bars(top,top[0][1]):'<p class="nc-note">'+esc(ncT("a_none"))+'</p>')+'</section>'+
       '<section class="nc-card"><h3>'+esc(ncT("a_cause"))+'</h3>'+(cause.length?bars(cause,cause[0][1]):'<p class="nc-note">'+esc(ncT("a_none"))+'</p>')+'</section>'+
-      '<section class="nc-card"><h3>'+esc(ncT("a_sup"))+'</h3>'+supHtml+'</section>'+
+      ncSupCard(all)+
     '</div></div>';
 }
 let NC_IQC_METAS=[];
-function ncSupLots(sup){
-  const l=NC_IQC_METAS.filter(m=>(m.po||"").trim()===sup && m.locked).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,20);
-  if(!l.length) return "—";
-  return l.filter(m=>!metaIsNg(m)).length+"/"+l.length;
+/* ── 供应商评分（2026-12-21 用户定：纯质量 100 分，近 3 个月；等级线 85/70/60 跟体系文件 FM-15） ──
+   合格率 50 = 50 × 来料批次合格率（来料检验已提交的批次，按检验日期落在近 3 个月里）
+   退货 20   = 20 − 5 × 处置里有退货的不合格单张数，扣完为止
+   8D 15     = 15 × 按时交的 8D ÷ 应交的 8D（已交的 + 还没交但已超时的）；一张都没有给满分
+   重复 15   = 15 − 5 × 同一不良再次出现的次数（同一种不良第 2 张起每张扣 5），扣完为止
+   扣款金额只列出来作参考，不计分。近 3 个月来料不到 5 批的照算分数，但不评级。 */
+function ncSupScores(all, now){
+  now=now||Date.now();
+  const from=new Date(now); from.setMonth(from.getMonth()-3); from.setHours(0,0,0,0);
+  const fromT=+from, fromD=from.getFullYear()+"-"+String(from.getMonth()+1).padStart(2,"0")+"-"+String(from.getDate()).padStart(2,"0");
+  const S=new Map(), get=w=>{ if(!S.has(w)) S.set(w,{w,lots:0,pass:0,ret:0,d8:0,d8ok:0,rep:new Map(),amt:0}); return S.get(w); };
+  NC_IQC_METAS.forEach(m=>{
+    const w=(m.po||"").trim(); if(!w||!m.locked) return;
+    const d=(m.date||"").trim(); if(d ? d<fromD : (m.updatedAt||0)<fromT) return;
+    const s=get(w); s.lots++; if(!metaIsNg(m)) s.pass++;
+  });
+  all.forEach(t=>{
+    if(t.src!=="iqc"||!t.where||t.status==="void"||(t.at||0)<fromT) return;
+    const s=get(t.where.trim());
+    if(t.disp&&t.disp.ret) s.ret++;
+    const a2=t.lanes&&t.lanes.a2;
+    if(a2&&a2.s&&a2.lim){ const lim=a2.lim*NC_H;
+      if(a2.e){ s.d8++; if(a2.e-a2.s<=lim) s.d8ok++; }
+      else if(now-a2.s>lim) s.d8++; }
+    const k=(t.def||"").split("；")[0].replace(/ ×\d+$/,"").trim();
+    if(k) s.rep.set(k,(s.rep.get(k)||0)+1);
+    s.amt+=((t.lanes&&t.lanes.b3&&t.lanes.b3.d||{}).a)||t.claim||0;
+  });
+  return [...S.values()].map(s=>{
+    const repN=[...s.rep.values()].reduce((a,n)=>a+Math.max(0,n-1),0);
+    const q=s.lots?50*s.pass/s.lots:0, r=Math.max(0,20-5*s.ret), e=s.d8?15*s.d8ok/s.d8:15, p=Math.max(0,15-5*repN);
+    const tot=Math.round(q+r+e+p), ok=s.lots>=5;
+    return Object.assign(s,{repN,q,r,e,p,tot,gr: !ok?"":tot>=85?"A":tot>=70?"B":tot>=60?"C":"D"});
+  }).sort((a,b)=>(!a.gr)-(!b.gr) || a.tot-b.tot || b.lots-a.lots);
+}
+function ncSupCard(all){
+  const rows=ncSupScores(all);
+  const n1=v=>Math.round(v*10)/10;
+  const cell=(main,pts,max)=>'<td class="nc-num">'+main+'<small class="nc-sub">'+n1(pts)+' / '+max+'</small></td>';
+  const grTag=s=>s.gr?'<span class="nc-tag nc-gr'+s.gr+'">'+s.gr+'</span>':'<span class="nc-tag" title="'+esc(ncT("sc_naT"))+'">'+esc(ncT("sc_na"))+'</span>';
+  const body = rows.length ? '<div class="nc-tw"><table class="nc-t nc-tsm nc-sct"><thead><tr><th>'+esc(ncT("th_where"))+'</th><th class="nc-num">'+esc(ncT("sc_tot"))+'</th><th>'+esc(ncT("sc_gr"))+'</th><th class="nc-num">'+esc(ncT("sc_lots"))+'</th><th class="nc-num">'+esc(ncT("sc_ret"))+'</th><th class="nc-num">'+esc(ncT("sc_8d"))+'</th><th class="nc-num">'+esc(ncT("sc_rep"))+'</th><th class="nc-num">'+esc(ncT("sc_amt"))+'</th></tr></thead><tbody>'+
+    rows.map(s=>'<tr><td>'+esc(s.w)+'</td><td class="nc-num nc-sctot">'+s.tot+'</td><td>'+grTag(s)+'</td>'+
+      cell(s.lots?s.pass+'/'+s.lots:'0',s.q,50)+cell(s.ret+' '+esc(ncT("sc_x")),s.r,20)+cell(s.d8?s.d8ok+'/'+s.d8:'—',s.e,15)+cell(s.repN+' '+esc(ncT("sc_x")),s.p,15)+
+      '<td class="nc-num">'+(s.amt?esc(ncRp(s.amt)):'—')+'</td></tr>').join("")+
+    '</tbody></table></div>' : '<p class="nc-note">'+esc(ncT("a_none"))+'</p>';
+  return '<section class="nc-card nc-full"><h3>'+esc(ncT("a_sup"))+'</h3>'+body+'<p class="nc-note nc-mt">'+esc(ncT("sc_rule"))+'</p><p class="nc-note">'+esc(ncT("sc_grade"))+'</p></section>';
 }
 
 /* ── 流程设置 ── */
