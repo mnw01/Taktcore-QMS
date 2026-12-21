@@ -270,7 +270,7 @@ const GATE = `<!doctype html><html lang="en"><head>
    只认这几个键、只认这几个值，别的一律不存 —— 谁都能拼一个这样的链接。 */
 try{ if(location.hash.indexOf("#qcmv=")===0){
   const o=JSON.parse(decodeURIComponent(location.hash.slice(6)))||{};
-  const OK={"qc-lang":["zh","id"],"qc-gate-lang":["en","zh","id"],"qc-theme":["light","dark"],"qc-side-mini":["0","1"]};
+  const OK={"qc-lang":["zh","id","en"],"qc-gate-lang":["en","zh","id"],"qc-theme":["light","dark"],"qc-side-mini":["0","1"]};
   Object.keys(OK).forEach(k=>{ if(OK[k].indexOf(o[k])>=0) localStorage.setItem(k,o[k]); });
   history.replaceState(null,"",location.pathname+location.search);
 } }catch(e){}
@@ -621,8 +621,8 @@ body:not([data-google="1"]) .gwrap{display:none}
 const $=s=>document.querySelector(s);
 /* 登录页语言（用户 2026-11-21：「登录页增加中文、印尼语切换，默认英语」）。
    页面上的字都写英文，这里按英文原句查表换成中文 / 印尼语 —— 跟应用里的 DOM 词典同一个思路，
-   原句存在节点上，切回英文时还原。选了中文 / 印尼语的，顺手把应用自己的语言（qc-lang）也设成一样，
-   登进去就是同一种语言；选英文不动应用的设置（应用只有中文 / 印尼语）。 */
+   原句存在节点上，切回英文时还原。在这里选了哪种语言，顺手把应用自己的语言（qc-lang）也设成一样，
+   登进去就是同一种语言（2026-12-21 应用加了英语，选英文也跟着设）。 */
 const GL_KEY="qc-gate-lang";
 const WS=new RegExp(String.fromCharCode(92)+"s+","g");   /* 「连续空白」的正则，用 fromCharCode 拼反斜杠，理由见 applyLang */
 const DICT={
@@ -738,6 +738,7 @@ document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",(
     localStorage.setItem(GL_KEY,GL);
     if(GL==="zh") localStorage.setItem("qc-lang","zh");
     if(GL==="id") localStorage.setItem("qc-lang","id");
+    if(GL==="en") localStorage.setItem("qc-lang","en");
   }catch(_){}
   applyLang();
 }));
