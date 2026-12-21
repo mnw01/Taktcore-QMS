@@ -1281,6 +1281,7 @@ async function jobGateReport(request, env, id, role, who) {
   /* 问答（2026-11-27 起所有角色可用）：能新建，已有的只能写自己建的那条 */
   if (type === ASK_TYPE) return !cur || (!!who && cur.created_by === who) ? null : no("not_owner");
   if (type === KDOC_TYPE) return no("admin_only");
+  if (type === NCR_TYPE) return ncrGateReport(env, cur, body, role, who);
   if (type === AGENT_TYPE || curType === AGENT_TYPE) return no("agent_only");
   /* QC 交的任务先是 pending（待批准），管理员批准才改成 queued、画图服务才领（用户 2026-10-27：
      「不能一提交就全部自动去生成」）。所以 QC 只能写 pending，也只能改还在 pending 的。 */
@@ -1318,7 +1319,7 @@ async function viewerAskWrite(request, env, seg, m, who) {
      · 只能改**已经有**的处理单（开单是 QC / 管理员的事），类型不许变；
      · 已锁定（全部结案 / 作废）的不行 —— 下面 apiPutReport / photoGate 那两道照常拦；
      · 照片 / 附件同理：只能往已有、没锁的处理单上传 / 删。
-   哪一步归谁由页面按「流程设置」管，服务端不逐步核 —— 跟 QC 改报告一样，记录里留着 updated_by。 */
+   2026-12-21 用户选「收紧」：哪一步归谁服务端也核（见下面 ncrGateReport / ncrGatePhoto），不再只靠页面。 */
 const NCR_TYPE = "ncr";
 async function viewerNcrWrite(request, env, seg, m, who) {
   if (!who || who === "@viewer") return false;
@@ -1333,6 +1334,71 @@ async function viewerNcrWrite(request, env, seg, m, who) {
   }
   return false;
 }
+/* ── 不合格处理单逐步权限（2026-12-21，用户：「只有处理的那个人才有权限去编辑，其他账户只能看」→ 选「收紧」）──
+   跟页面（ncCanCell / ncCanFile）同一套规则，管理员不受限：
+     · QC 的步骤（登记、隔离标识、制程单的验证关闭、来料单的效果确认）：任何 QC 账号都能做 / 加删附件；
+     · 别的步骤：这一步的负责人、代理人、品质部长（流程设置里的 mgr）；没配负责人时 QC 先顶上；
+     · 改处理单内容（完成本步、改派、填表）：要对当前**还没完成**的某一步有上面的权限；
+     · 只改了附件清单（给已完成的步骤补附件也走这条）：要对附件所属那一步有权限；
+     · 作废只有管理员。
+   品质部长在服务端任何时候都放行（页面上「完成本步」要等超时升级才给他，改派随时可以）。 */
+const NCR_LANE_JOB = { a1: "pur", a2: "pur", a3: "sup", a4: "qc", b1: "wh", b2: "pur", b3: "fin", b4: "fin" };
+function ncrJob(t, key) {
+  if (key[0] === "s") { const n = +key[1]; return n <= 2 || (n === 5 && t.src !== "iqc") ? "qc" : "x"; }
+  return NCR_LANE_JOB[key] || "x";
+}
+function ncrCell(t, key) { return key[0] === "s" ? (t.steps || [])[+key[1] - 1] : (t.lanes || {})[key]; }
+function ncrMayCell(t, key, role, who, mgr) {
+  const c = ncrCell(t, key); if (!c || !c.s) return false;
+  if (ncrJob(t, key) === "qc") return role === "qc";
+  if (who && (c.who === who || c.dep === who || mgr === who)) return true;
+  return !c.who && !c.dep && role === "qc";
+}
+function ncrOpenKeys(t) {
+  const out = [];
+  if (t.status !== "open" && t.status !== "qclosed") return out;
+  const cur = +t.cur || 0;
+  if (t.status === "open" && cur >= 1 && cur <= 5 && !(t.src === "iqc" && cur >= 4)) out.push("s" + cur);
+  for (const k of Object.keys(NCR_LANE_JOB)) { const c = (t.lanes || {})[k]; if (c && c.s && !c.e) out.push(k); }
+  return out;
+}
+const ncrCanon = (v) => Array.isArray(v) ? "[" + v.map(ncrCanon).join(",") + "]"
+  : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + ncrCanon(v[k])).join(",") + "}"
+  : JSON.stringify(v === undefined ? null : v);
+const ncrSlotKey = (slot) => { const m = /^(?:p|nf)([sab]\d)_/.exec(String(slot || "")); return m ? m[1] : ""; };
+async function ncrMgr(env) {
+  const r = await env.DB.prepare("SELECT payload FROM reports WHERE id='__ncrcfg'").first();
+  try { return String(((JSON.parse(r && r.payload || "{}") || {}).ncrcfg || {}).mgr || ""); } catch (_) { return ""; }
+}
+const ncrOf = (row) => { try { return (JSON.parse(row && row.payload || "{}") || {}).ncr || {}; } catch (_) { return {}; } };
+async function ncrGateReport(env, cur, body, role, who) {
+  if (role === "admin") return null;
+  const no = (why) => json({ error: "forbidden", reason: why }, 403);
+  if (!cur) return role === "qc" ? null : no("ncr_new");          /* 开单：QC / 管理员 */
+  const oldP = (() => { try { return JSON.parse(cur.payload || "{}") || {}; } catch (_) { return {}; } })();
+  const newP = body && body.payload && typeof body.payload === "object" ? body.payload : {};
+  const o = oldP.ncr || {}, n = newP.ncr || {};
+  if (n.status === "void" && o.status !== "void") return no("ncr_void_admin");
+  const mgr = await ncrMgr(env);
+  const strip = (p) => { const q = { ...p, ncr: { ...(p.ncr || {}) } }; delete q.ncr.files; delete q.ncr.fseq; return q; };
+  if (ncrCanon(strip(oldP)) === ncrCanon(strip(newP))) {
+    /* 只动了附件清单：每一条增 / 删 / 改的附件，都要对它那一步有权限 */
+    const of = o.files || {}, nf = n.files || {};
+    for (const slot of new Set([...Object.keys(of), ...Object.keys(nf)])) {
+      if (ncrCanon(of[slot]) === ncrCanon(nf[slot])) continue;
+      const key = ((nf[slot] || of[slot] || {}).key) || ncrSlotKey(slot);
+      if (!key || !ncrMayCell(o, key, role, who, mgr)) return no("ncr_not_your_step");
+    }
+    return null;
+  }
+  return ncrOpenKeys(o).some((k) => ncrMayCell(o, k, role, who, mgr)) ? null : no("ncr_not_your_step");
+}
+async function ncrGatePhoto(env, cur, slot, role, who) {
+  if (role === "admin") return null;
+  const key = ncrSlotKey(slot);
+  if (!key) return json({ error: "forbidden", reason: "ncr_bad_slot" }, 403);
+  return ncrMayCell(ncrOf(cur), key, role, who, await ncrMgr(env)) ? null : json({ error: "forbidden", reason: "ncr_not_your_step" }, 403);
+}
 async function jobGatePhoto(env, id, slot, role, method, who) {
   if (role === "admin") return null;
   const cur = await env.DB.prepare("SELECT type, payload, created_by FROM reports WHERE id=?").bind(id).first();
@@ -1342,6 +1408,7 @@ async function jobGatePhoto(env, id, slot, role, method, who) {
   /* 问答附图（用户 2026-12-03：「拍照问这个工艺做的对不对」）：提问人往自己那条问答记录里传 / 删图片。
      别人的问答记录、资料（kdoc）照旧只限管理员 */
   if (t === ASK_TYPE) return !!who && cur.created_by === who ? null : no("not_owner");
+  if (t === NCR_TYPE) return ncrGatePhoto(env, cur, slot, role, who);
   if (PRIVATE_TYPES.has(t)) return no("admin_only");
   if (t === AGENT_TYPE) return no("agent_only");
   if (t === JOB_TYPE) {

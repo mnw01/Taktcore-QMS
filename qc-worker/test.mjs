@@ -944,8 +944,13 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
      处理单（和它的照片 / 附件）；共用观察者口令、新建、改别的类型、锁了的，全挡。流程设置只有管理员能写。 */
   const envN = { ...env, QC_VIEWER_PASSCODE: "look5555" };
   const hitN = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envN);
-  const QC = { cookie: await acctCookie(envN, "qc") }, AD = { cookie: await acctCookie(envN, "admin") };
-  const VP = { cookie: await acctCookie(envN, "viewer") };          /* 个人观察者账号（采购 / 财务） */
+  const lastU = () => db.prepare("SELECT username FROM users ORDER BY rowid DESC LIMIT 1").get().username;
+  const QC = { cookie: await acctCookie(envN, "qc") }, uQC = lastU();
+  const QC2 = { cookie: await acctCookie(envN, "qc") };             /* 另一个 QC */
+  const AD = { cookie: await acctCookie(envN, "admin") };
+  const VP = { cookie: await acctCookie(envN, "viewer") }, uVP = lastU();     /* 个人观察者账号（采购） */
+  const VF = { cookie: await acctCookie(envN, "viewer") }, uVF = lastU();     /* 另一个个人观察者账号（财务） */
+  const VM = { cookie: await acctCookie(envN, "viewer") }, uVM = lastU();     /* 品质部长（流程设置里的 mgr） */
   const lr = await hitN("/api/login", { method: "POST", headers: { "content-type": "application/json" },
                                         body: JSON.stringify({ passcode: "look5555", role: "viewer" }) });
   const VS = { cookie: "qc_session=" + (lr.headers.getSetCookie ? lr.headers.getSetCookie() : []).map(c => /qc_session=([^;]+)/.exec(c)).find(Boolean)[1] };
@@ -955,10 +960,43 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   const ph = (h, id, slot, method = "PUT", bytes = 2) => hitN("/api/photo/" + id + "/" + slot, {
     method, headers: { "content-type": "application/pdf", "x-updated-at": String(++t), ...h },
     body: method === "PUT" ? new Uint8Array(bytes) : undefined });
-  const nc = (st, locked = 0) => ({ fields: {}, locked, ncr: { status: st } });
+  /* 来料单：第 3 步已完成，第 4 步走两条线；a2（8D）归 uVP，b3（扣款）归 uVF，第 2 步（隔离，QC 的步骤）已完成 */
+  const nc = (st, locked = 0, extra = {}) => ({ fields: {}, locked, ncr: Object.assign({ status: st, src: "iqc", cur: 4,
+    steps: [{ s: 1, e: 2 }, { s: 2, e: 3 }, { s: 3, e: 4, who: uQC }, { s: 4 }, { s: 0 }],
+    lanes: { a1: { s: 4, e: 5, who: uVP }, a2: { s: 5, who: uVP, lim: 72 }, b1: { s: 4, e: 5 }, b2: { s: 5, e: 6, who: uVP }, b3: { s: 6, who: uVF, lim: 24 } },
+    files: {} }, extra) });
 
   ok("QC 开单 → 200", (await put(QC, "nc_t1", "ncr", nc("open"))).status === 200);
   ok("个人观察者账号改已有的处理单 → 200", (await put(VP, "nc_t1", "ncr", nc("open"))).status === 200);
+  /* ── 逐步权限（2026-12-21 用户选「收紧」）── */
+  await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM } });
+  ok("负责人完成自己那一步（a2 8D）→ 200", (await put(VP, "nc_t1", "ncr", nc("open", 0, { note: "8D 已收" }))).status === 200);
+  ok("财务（b3 未完成那一步的负责人）改 → 200", (await put(VF, "nc_t1", "ncr", nc("open", 0, { note: "b3" }))).status === 200);
+  {
+    const VX = { cookie: await acctCookie(envN, "viewer") };          /* 跟这张单无关的观察者 */
+    ok("跟这张单无关的个人观察者账号改 → 403", (await put(VX, "nc_t1", "ncr", nc("open", 0, { note: "x" }))).status === 403);
+    ok("  它传附件（a2）→ 403", (await ph(VX, "nc_t1", "nfa2_9")).status === 403);
+  }
+  ok("品质部长改（服务端随时放行，改派要用）→ 200", (await put(VM, "nc_t1", "ncr", nc("open", 0, { note: "mgr" }))).status === 200);
+  ok("QC 往采购那一步（a2）传附件 → 403", (await ph(QC2, "nc_t1", "nfa2_5")).status === 403);
+  ok("QC 往 QC 的步骤（s2 隔离）传照片 → 200（任何 QC 都行）", (await ph(QC2, "nc_t1", "ps2_5")).status === 200);
+  ok("采购往 QC 的步骤（s2）传附件 → 403", (await ph(VP, "nc_t1", "nfs2_6")).status === 403);
+  ok("采购给已完成的自己那一步（a1）补附件 → 200", (await ph(VP, "nc_t1", "nfa1_7")).status === 200);
+  {
+    const withF = (slot, key) => nc("open", 0, { note: "mgr", files: { [slot]: { n: "x.pdf", key, by: "u", at: 1 } } });
+    ok("  处理单里只多了 a1 的附件条目（a1 已完成）→ 200", (await put(VP, "nc_t1", "ncr", withF("nfa1_7", "a1"))).status === 200);
+    ok("  QC 只改附件清单、加的是 a2 的 → 403", (await put(QC2, "nc_t1", "ncr", nc("open", 0, { note: "mgr", files: { nfa1_7: { n: "x.pdf", key: "a1", by: "u", at: 1 }, nfa2_8: { n: "y.pdf", key: "a2", by: "q", at: 2 } } }))).status === 403);
+  }
+  ok("QC 改内容但当前没有 QC 的未完成步骤 → 403", (await put(QC2, "nc_t1", "ncr", nc("open", 0, { note: "qc改" }))).status === 403);
+  ok("采购把单作废 → 403（作废只有管理员）", (await put(VP, "nc_t1", "ncr", nc("void"))).status === 403);
+  ok("管理员随便改 → 200", (await put(AD, "nc_t1", "ncr", nc("open", 0, { note: "ad" }))).status === 200);
+  {
+    /* 制程单停在第 2 步（隔离，QC 的步骤）：任何 QC 都能做 */
+    const ip = { fields: {}, locked: 0, ncr: { status: "open", src: "ipqc", cur: 2, steps: [{ s: 1, e: 2 }, { s: 2 }, {}, {}, {}], files: {} } };
+    await put(QC, "nc_ip1", "ncr", ip);
+    ok("另一个 QC 做制程单第 2 步 → 200", (await put(QC2, "nc_ip1", "ncr", { ...ip, ncr: { ...ip.ncr, note: "q2" } })).status === 200);
+    ok("观察者做制程单第 2 步 → 403", (await put(VP, "nc_ip1", "ncr", { ...ip, ncr: { ...ip.ncr, note: "v" } })).status === 403);
+  }
   ok("  库里记下是谁改的", db.prepare("SELECT updated_by FROM reports WHERE id='nc_t1'").get().updated_by !== null);
   ok("个人观察者账号新建处理单 → 403", (await put(VP, "nc_t2", "ncr", nc("open"))).status === 403);
   ok("共用观察者口令改处理单 → 403（不记名）", (await put(VS, "nc_t1", "ncr", nc("open"))).status === 403);
@@ -966,20 +1004,20 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("  类型没被改掉", db.prepare("SELECT type FROM reports WHERE id='nc_t1'").get().type === "ncr");
   await put(QC, "nc_p1", "ipqc", { fields: {} });
   ok("个人观察者账号改检验记录 → 403（口子只开给处理单）", (await put(VP, "nc_p1", "ipqc", { fields: {} })).status === 403);
-  ok("个人观察者账号往处理单传附件 → 200", (await ph(VP, "nc_t1", "nf_a2_1")).status === 200);
-  ok("个人观察者账号删处理单的附件 → 200", (await ph(VP, "nc_t1", "nf_a2_1", "DELETE")).status === 200);
-  ok("共用观察者口令往处理单传附件 → 403", (await ph(VS, "nc_t1", "nf_a2_2")).status === 403);
+  ok("个人观察者账号往自己那一步传附件 → 200", (await ph(VP, "nc_t1", "nfa2_1")).status === 200);
+  ok("个人观察者账号删自己那一步的附件 → 200", (await ph(VP, "nc_t1", "nfa2_1", "DELETE")).status === 200);
+  ok("共用观察者口令往处理单传附件 → 403", (await ph(VS, "nc_t1", "nfa2_2")).status === 403);
   ok("个人观察者账号往检验记录传照片 → 403", (await ph(VP, "nc_p1", "p1")).status === 403);
   ok("个人观察者账号删处理单 → 403", (await hitN("/api/report/nc_t1", { method: "DELETE", headers: VP })).status === 403);
-  ok("QC 关单（锁定）→ 200", (await put(QC, "nc_t1", "ncr", nc("closed", Date.now()))).status === 200);
+  ok("财务完成最后一步、全部结案（锁定）→ 200", (await put(VF, "nc_t1", "ncr", nc("closed", Date.now()))).status === 200);
   ok("锁定后个人观察者账号改 → 403", (await put(VP, "nc_t1", "ncr", nc("open"))).status === 403);
-  ok("锁定后个人观察者账号传附件 → 403", (await ph(VP, "nc_t1", "nf_s5_1")).status === 403);
+  ok("锁定后个人观察者账号传附件 → 403", (await ph(VP, "nc_t1", "nfa2_3")).status === 403);
   ok("锁定后 QC 改 → 403（照旧只有管理员）", (await put(QC, "nc_t1", "ncr", nc("open"))).status === 403);
   /* 附件放宽到 30MB（nf 开头的槽位），照片仍是 8MB */
   await put(QC, "nc_t3", "ncr", nc("open"));
-  ok("附件 12MB → 200", (await ph(QC, "nc_t3", "nf_s4_1", "PUT", 12 * 1024 * 1024)).status === 200);
-  ok("照片 12MB → 413", (await ph(QC, "nc_t3", "s4_1", "PUT", 12 * 1024 * 1024)).status === 413);
-  ok("附件 31MB → 413", (await ph(QC, "nc_t3", "nf_s4_2", "PUT", 31 * 1024 * 1024)).status === 413);
+  ok("附件 12MB → 200", (await ph(QC, "nc_t3", "nfs2_1", "PUT", 12 * 1024 * 1024)).status === 200);
+  ok("照片 12MB → 413", (await ph(QC, "nc_t3", "ps2_1", "PUT", 12 * 1024 * 1024)).status === 413);
+  ok("附件 31MB → 413", (await ph(QC, "nc_t3", "nfs2_2", "PUT", 31 * 1024 * 1024)).status === 413);
   /* 流程设置（负责人、时限）：所有人都同步下来，只有管理员能写 */
   ok("QC 写流程设置 → 403", (await put(QC, "__ncrcfg", "ncrcfg", { ncrcfg: {} })).status === 403);
   ok("个人观察者账号写流程设置 → 403", (await put(VP, "__ncrcfg", "ncrcfg", { ncrcfg: {} })).status === 403);

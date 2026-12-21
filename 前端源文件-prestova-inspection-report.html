@@ -18232,8 +18232,13 @@ function ncCanFile(t,key){
   if(!t || (NC && NC.locked) || !ncCanWrite()) return false;
   if(t.status==="void") return false;
   const c=ncCell(t,key); if(!c || !c.s) return false;
-  if(isAdmin() || ROLE==="qc") return true;
-  const me=ME(); return !!me && (c.who===me || c.dep===me || (NCCFG.mgr===me));
+  if(isAdmin()) return true;
+  /* 2026-12-21 用户选「收紧」：QC 只能动 QC 步骤的附件，别人那一步只有那一步的负责人 / 代理人 / 品质部长能动
+     （服务端 ncrGatePhoto 同一套规则） */
+  const me=ME(), job=ncCellJob(t,key);
+  if(job==="qc" || key==="a4") return ROLE==="qc";
+  if(me && (c.who===me || c.dep===me || NCCFG.mgr===me)) return true;
+  return !c.who && !c.dep && ROLE==="qc";   /* 还没配负责人：QC 先顶上 */
 }
 const ncDebitN=t=>!t.lanes ? 0 : NC_LANE_B.filter(k=>t.lanes[k] && t.lanes[k].e).length;
 const ncHasB=t=>!!(t.lanes && t.lanes.b1 && t.lanes.b1.s);
@@ -18325,7 +18330,7 @@ function ncFilesHtml(t,key){
   const slots=ncFilesOf(t,key), can=ncCanFile(t,key);
   const items=slots.map(s=>{
     const f=t.files[s], has=!!(NC.photos||{})[s], wait=photoWait(NC,s);
-    const del=can && (isAdmin() || f.by===ME() || ROLE==="qc") ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
+    const del=can ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
     const meta='<small>'+esc(ncName(f.by)||"")+' · '+ncFmtT(f.at)+'</small>';
     if(ncIsImgSlot(s)){
       return '<span class="nc-fi nc-fimg'+(wait?" nc-fwait":"")+'" data-ncslot="'+esc(s)+'">'+

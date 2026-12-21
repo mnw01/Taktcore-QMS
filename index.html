@@ -14651,8 +14651,11 @@ function ncCanFile(t,key){
   if(!t || (NC && NC.locked) || !ncCanWrite()) return false;
   if(t.status==="void") return false;
   const c=ncCell(t,key); if(!c || !c.s) return false;
-  if(isAdmin() || ROLE==="qc") return true;
-  const me=ME(); return !!me && (c.who===me || c.dep===me || (NCCFG.mgr===me));
+  if(isAdmin()) return true;
+  const me=ME(), job=ncCellJob(t,key);
+  if(job==="qc" || key==="a4") return ROLE==="qc";
+  if(me && (c.who===me || c.dep===me || NCCFG.mgr===me)) return true;
+  return !c.who && !c.dep && ROLE==="qc"; 
 }
 const ncDebitN=t=>!t.lanes ? 0 : NC_LANE_B.filter(k=>t.lanes[k] && t.lanes[k].e).length;
 const ncHasB=t=>!!(t.lanes && t.lanes.b1 && t.lanes.b1.s);
@@ -14734,7 +14737,7 @@ function ncFilesHtml(t,key){
   const slots=ncFilesOf(t,key), can=ncCanFile(t,key);
   const items=slots.map(s=>{
     const f=t.files[s], has=!!(NC.photos||{})[s], wait=photoWait(NC,s);
-    const del=can && (isAdmin() || f.by===ME() || ROLE==="qc") ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
+    const del=can ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
     const meta='<small>'+esc(ncName(f.by)||"")+' · '+ncFmtT(f.at)+'</small>';
     if(ncIsImgSlot(s)){
       return '<span class="nc-fi nc-fimg'+(wait?" nc-fwait":"")+'" data-ncslot="'+esc(s)+'">'+
@@ -17892,7 +17895,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="6c2903931462196f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="78dbe6403f5c8daf", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
