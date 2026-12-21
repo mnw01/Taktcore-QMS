@@ -2791,54 +2791,57 @@ table.frec-table tbody tr.draft .lockdot,
   #roll .rlsheet .sig u{display:block;min-width:34mm;height:5.2mm;line-height:5.2mm;padding:0 1mm;border-bottom:.3mm solid #000;text-decoration:none;text-align:center}
 
 #ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:16px}
-#ncr .nc-card{background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);padding:16px;min-width:0}
-#ncr .nc-card > h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+#ncr .nc-card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);box-shadow:var(--sh-1);padding:18px 20px;min-width:0}
+#ncr .nc-card > h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
 #ncr .nc-empty{text-align:center;color:var(--ink-3);padding:24px}
 #ncr .nc-note{margin:0;font-size:12px;color:var(--ink-3);line-height:1.5}
 #ncr .nc-mt{margin-top:12px}
 #ncr .nc-gap{height:12px}
-#ncr .nc-banner{margin:12px 0 0;padding:10px 14px;border-radius:8px;background:var(--accent-soft);color:var(--ink-2);font-size:13px;line-height:1.5;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+#ncr .nc-banner{margin:12px 0 0;padding:10px 14px;border-radius:var(--r-ctl);background:var(--accent-soft);color:var(--ink-2);font-size:13px;line-height:1.5;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
 #ncr .nc-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-#ncr .nc-kpi{background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);padding:12px 14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+#ncr .nc-kpis.nc-kin{margin-bottom:18px} 
+#ncr .nc-kpi{background:var(--sunk);border:0;border-radius:var(--r-card);box-shadow:none;padding:15px 16px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
 #ncr .nc-kpi.nc-static{cursor:default}
-#ncr .nc-kpi:not(.nc-static):hover{box-shadow:0 0 0 1px var(--card-line),0 4px 14px -6px rgba(0,0,0,.18)}
-#ncr .nc-kpi.nc-on{box-shadow:0 0 0 2px var(--accent)}
-#ncr .nc-kt{font-size:12.5px;font-weight:500;color:var(--ink-3)}
-#ncr .nc-kn{font-size:22px;font-weight:600;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-#ncr .nc-kn small{font-size:12.5px;font-weight:500;color:var(--ink-3);margin-left:3px}
+#ncr .nc-kpi:not(.nc-static):hover{box-shadow:inset 0 0 0 1px var(--field-line)}
+#ncr .nc-kpi.nc-on{box-shadow:inset 0 0 0 2px var(--accent)}
+#ncr .nc-kt{font-size:12px;font-weight:500;color:var(--ink-3);margin-top:5px}
+#ncr .nc-kn{font-size:27px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#ncr .nc-kn small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:3px}
 #ncr .nc-kpi.nc-bad .nc-kn{color:var(--no)}
 #ncr .nc-kpi.nc-good .nc-kn{color:var(--ok)}
 #ncr .nc-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px}
-#ncr .nc-head h2{margin:0 auto 0 0;font-size:15px;font-weight:700;color:var(--ink-2)}
-#ncr .nc-head h2 small{font-weight:500;color:var(--ink-3);font-size:13px;margin-left:6px}
+#ncr .nc-head h2{margin:0 auto 0 0;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
+#ncr .nc-head h2 small{font-weight:400;color:var(--ink-3);font-size:12.5px;margin-left:6px}
 #ncr .nc-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
 #ncr .nc-f{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
 #ncr .nc-f.nc-wide{flex:1 1 220px;max-width:320px}
-#ncr .nc-f > span,#ncr .nc-fld > span,#ncrdlg .nc-fld > span{font-size:11.5px;color:var(--ink-3)}
-#ncr .nc-f input,#ncr .nc-f select,#ncr .nc-in,#ncrdlg .nc-in{height:36px;padding:0 10px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;min-width:0;width:100%;box-sizing:border-box}
-#ncr .nc-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);font-size:13px;font-weight:500;cursor:pointer;user-select:none;box-sizing:border-box}
+#ncr .nc-f > span,#ncr .nc-fld > span,#ncrdlg .nc-fld > span{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+#ncr .nc-f input,#ncr .nc-f select,#ncr .nc-in,#ncrdlg .nc-in{height:36px;padding:0 11px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);font:inherit;font-size:13.5px;min-width:0;width:100%;box-sizing:border-box}
+#ncr .nc-f input:focus,#ncr .nc-f select:focus,#ncr .nc-in:focus,#ncr .nc-fld textarea:focus,#ncrdlg .nc-in:focus,#ncrdlg textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
+#ncr .nc-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);font-size:13px;font-weight:500;cursor:pointer;user-select:none;box-sizing:border-box}
 #ncr .nc-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 #ncr .nc-chk.nc-on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-#ncr .nc-btn,#ncrdlg .nc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--field-line);background:var(--field);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
-#ncr .nc-btn:hover,#ncrdlg .nc-btn:hover{border-color:var(--accent);color:var(--accent)}
+#ncr .nc-btn,#ncrdlg .nc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border-radius:var(--r-ctl);border:1px solid var(--field-line);background:var(--card);color:var(--ink-2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+#ncr .nc-btn:hover,#ncrdlg .nc-btn:hover{background:var(--seg-bg);color:var(--ink)}
 #ncr .nc-btn svg,#ncrdlg .nc-btn svg{width:15px;height:15px}
-#ncr .nc-btn.nc-pri,#ncrdlg .nc-btn.nc-pri{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on)}
-#ncr .nc-btn.nc-pri:hover,#ncrdlg .nc-btn.nc-pri:hover{filter:brightness(1.1);color:var(--accent-on)}
-#ncrdlg .nc-btn.nc-dangerfill{background:var(--no);border-color:var(--no);color:#fff}
-#ncr .nc-btn.nc-danger{color:var(--no)}
-#ncr .nc-btn.nc-danger:hover{border-color:var(--no);color:var(--no)}
+#ncr .nc-btn.nc-pri,#ncrdlg .nc-btn.nc-pri{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
+#ncr .nc-btn.nc-pri:hover,#ncrdlg .nc-btn.nc-pri:hover{background:var(--accent-fill);filter:brightness(1.14);color:var(--accent-on)}
+#ncrdlg .nc-btn.nc-dangerfill{background:var(--no);border-color:var(--no);color:var(--card);font-weight:600} 
+#ncrdlg .nc-btn.nc-dangerfill:hover{background:var(--no);color:var(--card);filter:brightness(1.08)}
+#ncr .nc-btn.nc-danger{color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
+#ncr .nc-btn.nc-danger:hover{background:var(--no);border-color:var(--no);color:var(--card)}
 #ncr .nc-btn.nc-ghost{border-color:transparent;background:transparent;color:var(--ink-3)}
-#ncr .nc-btn.nc-ghost:hover{color:var(--no)}
-#ncr .nc-btn.nc-sm,#ncrdlg .nc-btn.nc-sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+#ncr .nc-btn.nc-ghost:hover{background:transparent;color:var(--no)}
+#ncr .nc-btn.nc-sm,#ncrdlg .nc-btn.nc-sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:var(--r-ctl)}
 #ncr .nc-btn.nc-sm svg{width:13px;height:13px}
-#ncr .nc-tw{overflow:auto;border:1px solid var(--card-line);border-radius:8px}
-#ncr table.nc-t{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+#ncr .nc-tw{overflow:auto;border:1px solid var(--card-line);border-radius:var(--r-ctl)}
+#ncr table.nc-t{border-collapse:collapse;width:100%;min-width:860px;font-size:13px;color:var(--ink)}
 #ncr table.nc-t.nc-tsm{min-width:0}
-#ncr table.nc-t th{position:sticky;top:0;z-index:1;background:var(--sunk);color:var(--ink-3);font-weight:500;font-size:12px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--card-line);white-space:nowrap}
+#ncr table.nc-t th{position:sticky;top:0;z-index:1;background:var(--bar-bg);color:var(--ink-3);font-weight:600;font-size:12px;text-align:left;padding:9px 10px;border-bottom:0;box-shadow:inset 0 -1px 0 var(--card-line);white-space:nowrap}
 #ncr table.nc-t td{padding:9px 10px;border-bottom:1px solid var(--hairline);vertical-align:middle}
 #ncr table.nc-t tbody tr:last-child td{border-bottom:0}
 #ncr table.nc-t tr.nc-row{cursor:pointer}
-#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
 #ncr table.nc-t tr.nc-rlate td:first-child{box-shadow:inset 3px 0 0 var(--no)}
 #ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}
 #ncr th.nc-num{text-align:right}
@@ -2847,7 +2850,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-sub0{font-size:11.5px;color:var(--ink-3)}
 #ncr .nc-sub .nc-tag{height:18px;font-size:11px;padding:0 6px;margin-right:4px}
 #ncr .nc-def{max-width:240px}
-#ncr .nc-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--sunk);color:var(--ink-2);vertical-align:middle}
+#ncr .nc-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--sunk);color:var(--ink-2);vertical-align:middle}
 #ncr .nc-tag.nc-red{background:var(--nobg);color:var(--no)}
 #ncr .nc-tag.nc-blue{background:var(--accent-soft);color:var(--accent)}
 #ncr .nc-tag svg{width:12px;height:12px}
@@ -2867,7 +2870,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-el small{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
 #ncr .nc-el.nc-late small{color:var(--no)}
 #ncr .nc-cards{display:none;flex-direction:column;gap:10px}
-#ncr .nc-mc{background:var(--card);border:1px solid var(--card-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);width:100%;cursor:pointer}
+#ncr .nc-mc{background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);box-shadow:var(--sh-1);padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);width:100%;cursor:pointer}
 #ncr .nc-mc.nc-rlate{box-shadow:inset 3px 0 0 var(--no)}
 #ncr .nc-mtop{display:flex;align-items:center;gap:8px}
 #ncr .nc-mtop .nc-el{margin-left:auto;text-align:right}
@@ -2878,7 +2881,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-back{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:13px;font-weight:500;color:var(--ink-3);background:transparent;border:0;cursor:pointer;padding:4px 2px;align-self:flex-start}
 #ncr .nc-back:hover{color:var(--accent)}
 #ncr .nc-hd{display:flex;align-items:center;gap:14px}
-#ncr .nc-tile{flex:0 0 48px;width:48px;height:48px;border-radius:12px;background:var(--ink);color:var(--card);display:grid;place-items:center}
+#ncr .nc-tile{flex:0 0 48px;width:48px;height:48px;border-radius:var(--r-card);background:var(--sunk);color:var(--ink-2);display:grid;place-items:center}
 #ncr .nc-tile svg{width:24px;height:24px}
 #ncr .nc-tt{min-width:0;flex:1}
 #ncr .nc-tt b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
@@ -2888,7 +2891,8 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 #ncr .nc-pill.nc-red{background:var(--nobg);color:var(--no);border-color:color-mix(in srgb,var(--no) 25%,transparent)}
 #ncr .nc-pill.nc-green{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
-#ncr .nc-pill.nc-amber{background:color-mix(in srgb,var(--lock-off) 14%,transparent);color:color-mix(in srgb,var(--lock-off) 62%,var(--ink));border-color:color-mix(in srgb,var(--lock-off) 30%,transparent)}
+#ncr .nc-pill.nc-amber{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink);border-color:color-mix(in srgb,var(--lock-off) 45%,transparent)}
+#ncr .nc-pill.nc-amber::before{background:var(--lock-off)}
 #ncr .nc-pill.nc-grey{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line)}
 #ncr .nc-steps{display:flex;align-items:flex-start;padding:14px 4px 2px}
 #ncr .nc-st{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;min-width:0;background:transparent;border:0;font:inherit;color:var(--ink);cursor:pointer;padding:0 2px 6px;border-radius:10px}
@@ -2940,8 +2944,8 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 #ncr .nc-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #ncr .nc-fld,#ncrdlg .nc-fld{display:flex;flex-direction:column;gap:4px;min-width:0}
-#ncr .nc-fld textarea,#ncrdlg textarea{min-height:64px;padding:8px 10px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;resize:vertical;box-sizing:border-box;width:100%}
-#ncr .nc-disp{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--card-line);border-radius:8px;background:var(--sunk)}
+#ncr .nc-fld textarea,#ncrdlg textarea{min-height:64px;padding:8px 11px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);font:inherit;font-size:13.5px;resize:vertical;box-sizing:border-box;width:100%}
+#ncr .nc-disp{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--card-line);border-radius:var(--r-ctl);background:var(--sunk)}
 #ncr .nc-disp > span{font-size:12px;font-weight:600;color:var(--ink-2)}
 #ncr .nc-disp > small{font-size:11px;color:var(--ink-3);min-height:14px}
 #ncr .nc-disp.nc-off{opacity:.5}
@@ -2950,7 +2954,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-sum.nc-ok b{color:var(--ok)}
 #ncr .nc-sum.nc-no b{color:var(--no)}
 #ncr .nc-radios{display:flex;gap:8px;flex-wrap:wrap}
-#ncr .nc-radios label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);font-size:13px;cursor:pointer}
+#ncr .nc-radios label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);font-size:13px;cursor:pointer}
 #ncr .nc-radios input{accent-color:var(--accent);margin:0}
 #ncr .nc-esc{display:flex;align-items:center;gap:6px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--hairline);font-size:12px;color:var(--ink-3)}
 #ncr .nc-esc svg{width:14px;height:14px;flex:none}
@@ -2967,7 +2971,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-fph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-3)}
 #ncr .nc-fph svg{width:20px;height:20px}
 #ncr .nc-fph i{font-style:normal;font-size:10.5px}
-#ncr .nc-fdoc{display:flex;align-items:center;gap:8px;max-width:260px;min-height:52px;padding:8px 30px 8px 10px;border:1px solid var(--card-line);border-radius:8px;background:var(--sunk);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-fdoc{display:flex;align-items:center;gap:8px;max-width:260px;min-height:52px;padding:8px 30px 8px 10px;border:1px solid var(--card-line);border-radius:var(--r-ctl);background:var(--sunk);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 #ncr .nc-fdoc:hover{border-color:var(--accent)}
 #ncr .nc-fdoc svg{width:20px;height:20px;flex:none;color:var(--accent)}
 #ncr .nc-fdoc b{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
@@ -2977,11 +2981,11 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-fwait{opacity:.75}
 #ncr .nc-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 #ncr .nc-sp{flex:1}
-#ncr .nc-act .nc-btn.nc-pri{height:44px;padding:0 26px;border-radius:999px;font-size:14px}
+#ncr .nc-act .nc-btn.nc-pri{padding:0 20px}
 #ncr .nc-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:13px;margin:0}
 #ncr .nc-kv dt{color:var(--ink-3)}
 #ncr .nc-kv dd{margin:0;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
-#ncr .nc-link{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--card-line);border-radius:8px;background:var(--sunk);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-link{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--card-line);border-radius:var(--r-ctl);background:var(--sunk);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 #ncr .nc-link:hover{border-color:var(--accent)}
 #ncr .nc-lic{color:var(--ink-2);display:flex}
 #ncr .nc-lic svg{width:18px;height:18px}
@@ -3003,12 +3007,12 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-hist li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
 #ncr .nc-hist time{color:var(--ink-3);font-variant-numeric:tabular-nums}
 #ncr .nc-hist small{color:var(--ink-3)}
-#ncr .nc-lane{border:1px solid var(--card-line);border-radius:10px;padding:12px;margin-top:10px}
+#ncr .nc-lane{border:1px solid var(--card-line);border-radius:var(--r-card);padding:12px;margin-top:10px}
 #ncr .nc-lh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 #ncr .nc-lh svg{width:16px;height:16px;color:var(--ink-2)}
 #ncr .nc-lh b{font-size:13.5px;font-weight:600}
 #ncr .nc-lsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#ncr .nc-ls{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;padding:8px;border-radius:8px;background:var(--sunk);border:0;border-top:3px solid var(--seg-bg);min-width:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-ls{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;padding:8px;border-radius:var(--r-ctl);background:var(--sunk);border:0;border-top:3px solid var(--seg-bg);min-width:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 #ncr .nc-ls.nc-sel{outline:2px solid var(--accent);outline-offset:1px}
 #ncr .nc-ls.nc-d{border-top-color:var(--ok)}
 #ncr .nc-ls.nc-c{border-top-color:var(--accent);background:var(--accent-soft)}
@@ -3029,7 +3033,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-lm small.nc-lf{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 #ncr .nc-lm small.nc-lf svg{width:11px;height:11px;display:inline-block}
 #ncr .nc-lm.nc-late{color:var(--no)}
-#ncr .nc-lpanel{margin-top:12px;padding:12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--card)}
+#ncr .nc-lpanel{margin-top:12px;padding:12px;border-radius:var(--r-ctl);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--card)}
 #ncr .nc-lact{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
 #ncr .nc-lact .nc-fld{flex:1 1 160px;max-width:240px}
 #ncr .nc-lact .nc-note{flex-basis:100%}
@@ -3054,8 +3058,8 @@ table.frec-table tbody tr.draft .lockdot,
 @media (max-width:760px){
   #ncr .nc-wrap{padding:10px 10px 120px;gap:12px}
   #ncr .nc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #ncr .nc-kpi{padding:10px 12px}
-  #ncr .nc-kn{font-size:19px}
+  #ncr .nc-kpi{padding:12px 13px}
+  #ncr .nc-kn{font-size:22px}
   #ncr .nc-tw{display:none}
   #ncr .nc-cfg-wrap .nc-tw,#ncr .nc-card .nc-tw:has(.nc-tsm),#ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
   #ncr .nc-cards{display:flex}
@@ -3066,7 +3070,7 @@ table.frec-table tbody tr.draft .lockdot,
   #ncr .nc-limrow{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ncr .nc-hd{flex-wrap:wrap}
   #ncr .nc-pills{width:100%;justify-content:flex-start}
-  #ncr .nc-actcard{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:0;border-width:1px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -12px rgba(0,0,0,.25)}
+  #ncr .nc-actcard{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:0;border-width:1px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -12px rgba(15,23,41,.25)}
   #ncr .nc-act .nc-btn.nc-pri{flex:1}
   #ncr .nc-sdtm{margin-left:0;width:100%}
 }
@@ -3081,12 +3085,13 @@ table.frec-table tbody tr.draft .lockdot,
 }
 @media (max-width:420px){ #ncr .nc-lsteps{grid-template-columns:minmax(0,1fr)} }
 #ncrdlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;color:var(--ink)}
-#ncrdlg::backdrop{background:rgba(0,0,0,.4)}
-#ncrdlg .nc-dbox{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--card-line);border-radius:12px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);padding:18px;display:flex;flex-direction:column;gap:12px;margin:0}
-#ncrdlg h4{margin:0;font-size:15px}
-#ncrdlg p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.5}
+#ncrdlg::backdrop{background:rgba(12,16,22,.42)}
+#ncrdlg .nc-dbox{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--card-line);border-radius:12px;box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px;margin:0}
+#ncrdlg h4{margin:0;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink)}
+#ncrdlg p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.65}
 #ncrdlg .nc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-#ncrdlg .nc-drow{display:flex;gap:8px;justify-content:flex-end}
+#ncrdlg .nc-drow{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#ncrdlg .nc-drow .nc-btn{min-width:76px}
 #ncrdlg .nc-dimg{position:relative;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}
 #ncrdlg .nc-dimg img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);border-radius:8px}
 #ncrdlg .nc-dimg .nc-btn{position:absolute;top:8px;right:8px}
@@ -3117,7 +3122,7 @@ table.frec-table tbody tr.draft .lockdot,
 @media (max-width:760px){ #home .nc-hrow{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px} #home .nc-hdf{grid-column:1 / -1;order:3} #home .nc-mini{grid-column:1 / -1;order:4} }
 #ipqc .nc-entry{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid transparent;background:var(--sunk);color:var(--ink-2)}
 #ipqc .nc-entry svg{width:13px;height:13px}
-#ipqc .nc-entry.nc-amber{background:color-mix(in srgb,var(--lock-off) 16%,transparent);color:color-mix(in srgb,var(--lock-off) 62%,var(--ink))}
+#ipqc .nc-entry.nc-amber{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
 #ipqc .nc-entry.nc-red{background:var(--nobg);color:var(--no)}
 #ipqc .nc-entry.nc-green{background:var(--okbg);color:var(--ok)}
 #ipqc .nc-entry:hover{border-color:currentColor}
@@ -15032,7 +15037,7 @@ function ncListHtml(){
   const closedM=all.filter(t=>(t.status==="closed"||t.status==="qclosed") && ncClosedAt(t)>=+mon).length;
   const late=open.filter(ncTLate).length, mine=all.filter(ncMine).length;
   const rows=ncFiltered();
-  const kpi=(k,n,cls,act)=>'<button type="button" class="nc-kpi '+cls+(act?' nc-on':'')+'" data-nckpi="'+k+'"><div class="nc-kt">'+esc(ncT(k))+'</div><div class="nc-kn">'+n+'<small>'+esc(ncT("zhang"))+'</small></div></button>';
+  const kpi=(k,n,cls,act)=>'<button type="button" class="nc-kpi '+cls+(act?' nc-on':'')+'" data-nckpi="'+k+'"><div class="nc-kn">'+n+'<small>'+esc(ncT("zhang"))+'</small></div><div class="nc-kt">'+esc(ncT(k))+'</div></button>';
   const srcSeg='<span class="segnav nc-seg">'+[["",ncT("all")],["iqc",ncT("src_iqc")],["ipqc",ncT("src_ipqc")],["fqc",ncT("src_fqc")],["other",ncT("src_other")]].map(s=>
     '<button type="button" data-ncsrc="'+s[0]+'"'+(NC_F.src===s[0]?' class="cur"':'')+'>'+esc(s[1])+'</button>').join("")+'</span>';
   const tbl='<div class="nc-tw"><table class="nc-t"><thead><tr><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
@@ -15048,8 +15053,7 @@ function ncListHtml(){
     : '<div class="nc-card nc-empty">'+esc(ncT("empty"))+'</div>')+'</div>';
   const canNew=isAdmin()||ROLE==="qc";
   return '<div class="nc-wrap">'+
-    '<div class="nc-kpis">'+kpi("kOpen",open.length,"",NC_F.st==="open"&&!NC_F.mine&&!NC_F.step)+kpi("kLate",late,"nc-bad",false)+kpi("kMine",mine,"",NC_F.mine)+kpi("kClosed",closedM,"nc-good",NC_F.st==="closed")+'</div>'+
-    '<section class="nc-card"><div class="nc-head"><h2>'+esc(ncT("ncr"))+'<small>'+rows.length+' '+esc(ncT("zhang"))+'</small></h2>'+srcSeg+
+    '<section class="nc-card"><div class="nc-kpis nc-kin">'+kpi("kOpen",open.length,"",NC_F.st==="open"&&!NC_F.mine&&!NC_F.step)+kpi("kLate",late,"nc-bad",false)+kpi("kMine",mine,"",NC_F.mine)+kpi("kClosed",closedM,"nc-good",NC_F.st==="closed")+'</div><div class="nc-head"><h2>'+esc(ncT("ncr"))+'<small>'+rows.length+' '+esc(ncT("zhang"))+'</small></h2>'+srcSeg+
     '<button type="button" class="nc-btn" data-ncact="csv">'+esc(ncT("exportCsv"))+'</button>'+(canNew?'<button type="button" class="nc-btn nc-pri" data-ncact="new">'+esc(ncT("newNcr"))+'</button>':'')+'</div>'+
     '<div class="nc-bar"><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("curStep"))+'</span><select id="ncfstep"><option value="">'+esc(ncT("all"))+'</option>'+[1,2,3,4,5].map(i=>'<option value="'+i+'"'+(NC_F.step===String(i)?' selected':'')+'>'+i+' '+esc(ncT("s"+i))+'</option>').join("")+'</select></label>'+
@@ -15283,7 +15287,7 @@ function ncDashHtml(){
   const stepsDone=[], stepsLate=[];
   all.forEach(t=>t.steps.forEach((s,i)=>{ if(s.s&&s.e){ (stepsDone[i]=stepsDone[i]||[]).push(s.e-s.s); if(s.lim && s.e-s.s>s.lim*NC_H) stepsLate[i]=(stepsLate[i]||0)+1; } }));
   const nDone=stepsDone.reduce((a,x)=>a+(x?x.length:0),0), nLate=stepsLate.reduce((a,x)=>a+(x||0),0);
-  const kpi=(k,v)=>'<div class="nc-kpi nc-static"><div class="nc-kt">'+esc(ncT(k))+'</div><div class="nc-kn">'+v+'</div></div>';
+  const kpi=(k,v)=>'<div class="nc-kpi nc-static"><div class="nc-kn">'+v+'</div><div class="nc-kt">'+esc(ncT(k))+'</div></div>';
   const bars=(rows,max,fmt)=>'<div class="nc-bars2">'+rows.map(([k,v,cls])=>'<div class="nc-br"><span class="nc-bk" title="'+esc(k)+'">'+esc(k)+'</span><span class="nc-btr"><i class="'+(cls||"")+'" style="width:'+(max?Math.max(2,Math.round(v/max*100)):0)+'%"></i></span><span class="nc-bv">'+(fmt?fmt(v):v)+'</span></div>').join("")+'</div>';
   const stepRows=[1,2,3,4,5].map(n=>{ const a=stepsDone[n-1]||[]; return [n+" "+ncT("s"+n), a.length?a.reduce((x,y)=>x+y,0)/a.length:0, NCCFG.lim[n-1]*NC_H]; });
   const smax=Math.max(1,...stepRows.map(r=>Math.max(r[1],r[2])));
@@ -15304,8 +15308,8 @@ function ncDashHtml(){
   });
   const supHtml = sup.size ? '<div class="nc-tw"><table class="nc-t nc-tsm"><thead><tr><th>'+esc(ncT("th_where"))+'</th><th class="nc-num">'+esc(ncT("sc_lots"))+'</th><th class="nc-num">'+esc(ncT("sc_ret"))+'</th><th class="nc-num">'+esc(ncT("sc_8d"))+'</th><th class="nc-num">'+esc(ncT("sc_amt"))+'</th></tr></thead><tbody>'+
     [...sup.entries()].sort((a,b)=>b[1].n-a[1].n).map(([w,s])=>'<tr><td>'+esc(w)+'</td><td class="nc-num">'+esc(ncSupLots(w))+'</td><td class="nc-num">'+s.ret+'</td><td class="nc-num">'+s.late+'</td><td class="nc-num">'+esc(ncRp(s.amt))+'</td></tr>').join("")+'</tbody></table></div><p class="nc-note">'+esc(ncT("a_supHint"))+'</p>' : '<p class="nc-note">'+esc(ncT("a_none"))+'</p>';
-  return '<div class="nc-wrap"><div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
-    kpi("a_opened",all.filter(t=>t.at>=+mon).length)+kpi("a_closed",closed.filter(t=>ncClosedAt(t)>=+mon).length)+'</div>'+
+  return '<div class="nc-wrap"><section class="nc-card"><div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
+    kpi("a_opened",all.filter(t=>t.at>=+mon).length)+kpi("a_closed",closed.filter(t=>ncClosedAt(t)>=+mon).length)+'</div></section>'+
     '<div class="nc-dash">'+
       '<section class="nc-card"><h3>'+esc(ncT("a_stepAvg"))+'</h3>'+stepHtml+'</section>'+
       '<section class="nc-card"><h3>'+esc(ncT("a_byDisp"))+'</h3>'+bars(dRows,Math.max(1,...dRows.map(r=>r[1])))+'</section>'+
@@ -17847,7 +17851,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="70042659e7bc7534", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="7f4f4627865b579a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
