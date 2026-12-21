@@ -18058,7 +18058,7 @@ const NCT={
   sc_rule:["算法：来料批次合格率 × 50；退货 20 分，每退 1 批扣 5；8D 按时率 × 15，没有 8D 给满分；重复问题 15 分，同一不良 3 个月内再出现每次扣 5。扣款金额只作参考，不计分。近 3 个月来料不到 5 批的不评级。",
     "Rumus: tingkat lolos lot × 50; retur 20, −5 per lot retur; 8D tepat waktu × 15 (tanpa 8D = penuh); masalah berulang 15, −5 per pengulangan dalam 3 bulan. Potongan hanya info. Kurang dari 5 lot tidak dinilai.",
     "Formula: lot pass rate × 50; returns 20, −5 per returned lot; 8D on-time rate × 15 (full marks if no 8D); repeat issues 15, −5 each time the same defect recurs within 3 months. Debits are for reference only. Fewer than 5 lots: not graded."],
-  sc_grade:["等级：A ≥85 优先供货；B 70–84 维持；C 60–69 限期整改、减少订单；D <60 淘汰。","Peringkat: A ≥85 prioritas; B 70–84 tetap; C 60–69 perbaikan & kurangi order; D <60 dihentikan.","Grades: A ≥85 preferred; B 70–84 keep; C 60–69 fix by deadline, fewer orders; D <60 drop."],
+  sc_grade:["等级：A ≥90 优先供货；B 70–89 维持；C 60–69 限期整改、减少订单；D <60 淘汰。","Peringkat: A ≥90 prioritas; B 70–89 tetap; C 60–69 perbaikan & kurangi order; D <60 dihentikan.","Grades: A ≥90 preferred; B 70–89 keep; C 60–69 fix by deadline, fewer orders; D <60 drop."],
   a_none:["还没有数据","Belum ada data","No data yet"], a_month:["统计范围：{m}","Rentang: {m}","Range: {m}"],
   // 首页 / 制程检验
   h_ncr:["未关闭的不合格单","Tiket NG yang belum ditutup","Open NG tickets"], h_more:["查看全部 {n} 张 →","Lihat semua {n} →","See all {n} →"],
@@ -18940,7 +18940,7 @@ function ncDashHtml(){
     '</div></div>';
 }
 let NC_IQC_METAS=[];
-/* ── 供应商评分（2026-12-21 用户定：纯质量 100 分，近 3 个月；等级线 85/70/60 跟体系文件 FM-15） ──
+/* ── 供应商评分（2026-12-21 用户定：纯质量 100 分，近 3 个月；等级线 90/70/60（用户 2026-12-21 定 A 改 90；B/C/D 跟体系文件 FM-15）） ──
    合格率 50 = 50 × 来料批次合格率（来料检验已提交的批次，按检验日期落在近 3 个月里）
    退货 20   = 20 − 5 × 处置里有退货的不合格单张数，扣完为止
    8D 15     = 15 × 按时交的 8D ÷ 应交的 8D（已交的 + 还没交但已超时的）；一张都没有给满分
@@ -18972,7 +18972,7 @@ function ncSupScores(all, now){
     const repN=[...s.rep.values()].reduce((a,n)=>a+Math.max(0,n-1),0);
     const q=s.lots?50*s.pass/s.lots:0, r=Math.max(0,20-5*s.ret), e=s.d8?15*s.d8ok/s.d8:15, p=Math.max(0,15-5*repN);
     const tot=Math.round(q+r+e+p), ok=s.lots>=5;
-    return Object.assign(s,{repN,q,r,e,p,tot,gr: !ok?"":tot>=85?"A":tot>=70?"B":tot>=60?"C":"D"});
+    return Object.assign(s,{repN,q,r,e,p,tot,gr: !ok?"":tot>=90?"A":tot>=70?"B":tot>=60?"C":"D"});
   }).sort((a,b)=>(!a.gr)-(!b.gr) || a.tot-b.tot || b.lots-a.lots);
 }
 function ncSupCard(all){
