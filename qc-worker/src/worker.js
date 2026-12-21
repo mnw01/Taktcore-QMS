@@ -37,6 +37,10 @@ const ROLE_COOKIE = "qc_role";
 const TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days — a shift shouldn't re-login
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_SRC_BYTES = 30 * 1024 * 1024;
+/* 放宽到 30MB 的槽位：结构图任务的工艺单 "src"，和不合格处理单每一步的附件 "nf…"（2026-12-21：
+   供应商 8D 报告、扣款单这类 PDF / Excel，扫描件常常超过 8MB）。照片仍是 8MB。
+   跟前端 ST_SRC_MAX / NC_FILE_MAX 是同一个数，改一个必须改另一个。 */
+const bigSlot = (slot) => slot === "src" || /^nf/.test(slot);
 /* 时钟超前多少算「这台设备的钟坏了」。记录和照片两条写入路径共用同一个容差，
    免得哪天只调一处、两条路对同一台设备给出不同答案。 */
 const SKEW_TOL = 5 * 60 * 1000;
@@ -955,7 +959,9 @@ const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633",
                             /* 测试 · 美标 / 欧标滚压测试（2026-12-17） */
                             "rollus", "rolleu", "comprec",
                             /* 阻燃检验 · 留样清单（2026-12-17，配置记录 __retain） */
-                            "retain"]);
+                            "retain",
+                            /* 不合格处理（2026-12-21）：处理单 ncr，流程设置是配置记录 __ncrcfg（ncrcfg） */
+                            "ncr", "ncrcfg"]);
 
 /* ── 数据问答（ask）──────────────────────────────────────────────────────
    管理员在侧边栏「数据问答」里提问 → 一条 ask 记录（问题排在 payload.ask.turns 末尾，
@@ -1233,7 +1239,7 @@ async function apiDeleteReport(env, id, who, ifUpdatedAt) {
 /* struct（结构示意图）同理：工艺资料由管理员上传，其余角色只看、只下载。
    删除不受影响 —— DELETE 那道闸只按 id 认配置记录，结构图的 id 是随机串。 */
 /* retain（留样清单，2026-12-17）同理：每月的留样表由管理员导入，QC 只按编号选样。 */
-const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct", "retain"]);
+const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct", "retain", "ncrcfg"]);
 const isConfigRecord = (id, type) => ADMIN_TYPES.has(type) || /^__/.test(id);
 
 /* ── 结构图生成任务（structjob）和画图服务心跳（structagent）的写闸 ──────────
@@ -1302,6 +1308,28 @@ async function viewerAskWrite(request, env, seg, m, who) {
     let id = ""; try { id = decodeURIComponent(seg[2]); } catch (_) { return false; }
     const c = await env.DB.prepare("SELECT type, created_by FROM reports WHERE id=?").bind(id).first();
     return !!c && c.type === ASK_TYPE && !!who && c.created_by === who;
+  }
+  return false;
+}
+/* 不合格处理单（ncr，2026-12-21）给观察者开的第二个口子。用户：「采购财务来处理吗？」—— 来料不合格的 8D、
+   退货扣款由采购 / 仓库 / 财务跟，这几个人的账号是观察者（只看检验记录）。给他们改 QC 角色等于也能改检验报告，
+   口子太大；所以只放行**处理单**：
+     · 必须是个人账号（共用的观察者口令 "@viewer" 不算 —— 不记名，填了谁也查不到是谁）；
+     · 只能改**已经有**的处理单（开单是 QC / 管理员的事），类型不许变；
+     · 已锁定（全部结案 / 作废）的不行 —— 下面 apiPutReport / photoGate 那两道照常拦；
+     · 照片 / 附件同理：只能往已有、没锁的处理单上传 / 删。
+   哪一步归谁由页面按「流程设置」管，服务端不逐步核 —— 跟 QC 改报告一样，记录里留着 updated_by。 */
+const NCR_TYPE = "ncr";
+async function viewerNcrWrite(request, env, seg, m, who) {
+  if (!who || who === "@viewer") return false;
+  let id = ""; try { id = decodeURIComponent(seg[2] || ""); } catch (_) { return false; }
+  if (!id) return false;
+  const c = await env.DB.prepare("SELECT type, locked, deleted FROM reports WHERE id=?").bind(id).first();
+  if (!c || c.type !== NCR_TYPE || c.deleted || c.locked) return false;
+  if (seg[1] === "photo" && seg[3] && (m === "PUT" || m === "DELETE")) return true;
+  if (seg[1] === "report" && !seg[3] && m === "PUT") {
+    let b = null; try { b = await request.clone().json(); } catch (_) {}
+    return !!b && b.type === NCR_TYPE;
   }
   return false;
 }
@@ -1380,7 +1408,7 @@ async function apiPutPhoto(request, env, id, slot) {
   if (!buf.byteLength) return json({ error: "empty" }, 400);
   /* 结构图任务的工艺单（"src" 槽位）单独放宽：整本工艺单导出能有 25MB（46 张表），
      照片那 8MB 装不下。跟前端 ST_SRC_MAX 是同一个数，改一个必须改另一个。 */
-  if (buf.byteLength > (slot === "src" ? MAX_SRC_BYTES : MAX_PHOTO_BYTES)) return json({ error: "too_large" }, 413);
+  if (buf.byteLength > (bigSlot(slot) ? MAX_SRC_BYTES : MAX_PHOTO_BYTES)) return json({ error: "too_large" }, 413);
   const r = await putSlotVersioned(env, id, slot, buf,
     safeCt(request.headers.get("content-type") || "image/jpeg"), now);
   if (r.stale) return photoStale(r.stale);
@@ -2078,8 +2106,18 @@ export default {
          都不行」，那就按方法名一刀切：以后新增任何写接口都自动被这条盖住。
          GET 之外全挡，包括 PUT/DELETE/POST。登录/登出在这之前就处理完了，
          不受影响。 */
-      if (role === "viewer" && m !== "GET" && !(await viewerAskWrite(request, env, seg, m, who))) {
+      if (role === "viewer" && m !== "GET" && !(await viewerAskWrite(request, env, seg, m, who))
+          && !(await viewerNcrWrite(request, env, seg, m, who))) {
         return json({ error: "forbidden", need: "qc", role: "viewer" }, 403);
+      }
+
+      /* 账号名单（2026-12-21，不合格处理选负责人 / 改派用）：所有登录的人都能读，只给用户名和姓名，
+         停用的不列。用户：「不是已经有用户管理了吗，直接从里面选」—— 选人就从这里选，不另建名单。
+         角色、密码、Google 绑定、登录时间一概不给（完整名单仍只在下面的 /api/users，只给管理员）。 */
+      if (seg[1] === "people" && !seg[2] && m === "GET") {
+        if (role === "agent") return json({ error: "forbidden" }, 403);
+        const rows = (await env.DB.prepare("SELECT username, name FROM users WHERE disabled=0 ORDER BY name").all()).results || [];
+        return json({ people: rows.map((r) => ({ u: r.username, n: r.name || r.username })) });
       }
 
       /* 用户管理：只给管理员 */

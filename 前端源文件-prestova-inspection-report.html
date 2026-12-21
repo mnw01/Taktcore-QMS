@@ -102,7 +102,7 @@
    那段注释警告过、用户报过两次的坑。
    同理 --accent 系列只加在这个模块列表上，不动 :root：报告表单里那些
    background:var(--accent-soft) 的输入格是打印件的一部分。 */
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -117,7 +117,7 @@
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -129,7 +129,7 @@
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -140,7 +140,7 @@
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -3359,8 +3359,8 @@ table.frec-table tbody tr.draft .lockdot,
       linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
     background-size:16px 16px;
   }
-  #home,#lab,#iqc,#ipqc,#oqc,#mod{background:transparent}
-  #home,#lab,#iqc,#ipqc,#oqc{min-height:100vh}
+  #home,#lab,#iqc,#ipqc,#oqc,#mod,#ncr{background:transparent}
+  #home,#lab,#iqc,#ipqc,#oqc,#ncr{min-height:100vh}
 
   /* ── 工具栏 ─────────────────────────────────────────────────────── */
   /* 三层递进：页底 --deck < 工具栏 --bar-bg < 卡片 --card。
@@ -3942,6 +3942,359 @@ table.frec-table tbody tr.draft .lockdot,
   /* 定高：有名字、没名字的三条线对齐在同一条水平线上 */
   #roll .rlsheet .sig u{display:block;min-width:34mm;height:5.2mm;line-height:5.2mm;padding:0 1mm;border-bottom:.3mm solid #000;text-decoration:none;text-align:center}
 
+/* ── 不合格处理（屏幕）（2026-12-21）──────────────────────────────────
+   样子照用户看过的整页样图（v2）。类名一律 nc- 打头，规则一律挂在 #ncr / #ncrdlg 下（见 check-isolation.js）。 */
+#ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:16px}
+#ncr .nc-card{background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);padding:16px;min-width:0}
+#ncr .nc-card > h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+#ncr .nc-empty{text-align:center;color:var(--ink-3);padding:24px}
+#ncr .nc-note{margin:0;font-size:12px;color:var(--ink-3);line-height:1.5}
+#ncr .nc-mt{margin-top:12px}
+#ncr .nc-gap{height:12px}
+#ncr .nc-banner{margin:12px 0 0;padding:10px 14px;border-radius:8px;background:var(--accent-soft);color:var(--ink-2);font-size:13px;line-height:1.5;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+/* KPI */
+#ncr .nc-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#ncr .nc-kpi{background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);padding:12px 14px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
+#ncr .nc-kpi.nc-static{cursor:default}
+#ncr .nc-kpi:not(.nc-static):hover{box-shadow:0 0 0 1px var(--card-line),0 4px 14px -6px rgba(0,0,0,.18)}
+#ncr .nc-kpi.nc-on{box-shadow:0 0 0 2px var(--accent)}
+#ncr .nc-kt{font-size:12.5px;font-weight:500;color:var(--ink-3)}
+#ncr .nc-kn{font-size:22px;font-weight:600;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#ncr .nc-kn small{font-size:12.5px;font-weight:500;color:var(--ink-3);margin-left:3px}
+#ncr .nc-kpi.nc-bad .nc-kn{color:var(--no)}
+#ncr .nc-kpi.nc-good .nc-kn{color:var(--ok)}
+/* 列表头 + 筛选 */
+#ncr .nc-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px}
+#ncr .nc-head h2{margin:0 auto 0 0;font-size:15px;font-weight:700;color:var(--ink-2)}
+#ncr .nc-head h2 small{font-weight:500;color:var(--ink-3);font-size:13px;margin-left:6px}
+#ncr .nc-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+#ncr .nc-f{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
+#ncr .nc-f.nc-wide{flex:1 1 220px;max-width:320px}
+#ncr .nc-f > span,#ncr .nc-fld > span,#ncrdlg .nc-fld > span{font-size:11.5px;color:var(--ink-3)}
+#ncr .nc-f input,#ncr .nc-f select,#ncr .nc-in,#ncrdlg .nc-in{height:36px;padding:0 10px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;min-width:0;width:100%;box-sizing:border-box}
+#ncr .nc-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);font-size:13px;font-weight:500;cursor:pointer;user-select:none;box-sizing:border-box}
+#ncr .nc-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+#ncr .nc-chk.nc-on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+/* 按钮 */
+#ncr .nc-btn,#ncrdlg .nc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--field-line);background:var(--field);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+#ncr .nc-btn:hover,#ncrdlg .nc-btn:hover{border-color:var(--accent);color:var(--accent)}
+#ncr .nc-btn svg,#ncrdlg .nc-btn svg{width:15px;height:15px}
+#ncr .nc-btn.nc-pri,#ncrdlg .nc-btn.nc-pri{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on)}
+#ncr .nc-btn.nc-pri:hover,#ncrdlg .nc-btn.nc-pri:hover{filter:brightness(1.1);color:var(--accent-on)}
+#ncrdlg .nc-btn.nc-dangerfill{background:var(--no);border-color:var(--no);color:#fff}
+#ncr .nc-btn.nc-danger{color:var(--no)}
+#ncr .nc-btn.nc-danger:hover{border-color:var(--no);color:var(--no)}
+#ncr .nc-btn.nc-ghost{border-color:transparent;background:transparent;color:var(--ink-3)}
+#ncr .nc-btn.nc-ghost:hover{color:var(--no)}
+#ncr .nc-btn.nc-sm,#ncrdlg .nc-btn.nc-sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+#ncr .nc-btn.nc-sm svg{width:13px;height:13px}
+/* 表格 */
+#ncr .nc-tw{overflow:auto;border:1px solid var(--card-line);border-radius:8px}
+#ncr table.nc-t{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+#ncr table.nc-t.nc-tsm{min-width:0}
+#ncr table.nc-t th{position:sticky;top:0;z-index:1;background:var(--sunk);color:var(--ink-3);font-weight:500;font-size:12px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--card-line);white-space:nowrap}
+#ncr table.nc-t td{padding:9px 10px;border-bottom:1px solid var(--hairline);vertical-align:middle}
+#ncr table.nc-t tbody tr:last-child td{border-bottom:0}
+#ncr table.nc-t tr.nc-row{cursor:pointer}
+#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#ncr table.nc-t tr.nc-rlate td:first-child{box-shadow:inset 3px 0 0 var(--no)}
+#ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}
+#ncr th.nc-num{text-align:right}
+#ncr .nc-id{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ncr .nc-sub{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px;white-space:nowrap;font-weight:400}
+#ncr .nc-sub0{font-size:11.5px;color:var(--ink-3)}
+#ncr .nc-sub .nc-tag{height:18px;font-size:11px;padding:0 6px;margin-right:4px}
+#ncr .nc-def{max-width:240px}
+#ncr .nc-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--sunk);color:var(--ink-2);vertical-align:middle}
+#ncr .nc-tag.nc-red{background:var(--nobg);color:var(--no)}
+#ncr .nc-tag.nc-blue{background:var(--accent-soft);color:var(--accent)}
+#ncr .nc-tag svg{width:12px;height:12px}
+#ncr .nc-am{color:color-mix(in srgb,var(--lock-off) 62%,var(--ink));font-weight:600}
+#ncr .nc-me{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);vertical-align:2px;margin-left:4px}
+/* 五格进度 */
+#ncr .nc-mini{display:flex;flex-direction:column;gap:4px;min-width:112px}
+#ncr .nc-mbars{display:flex;gap:3px}
+#ncr .nc-mbars i{flex:1;height:6px;border-radius:3px;background:var(--seg-bg)}
+#ncr .nc-mbars i.nc-d{background:var(--ok)}
+#ncr .nc-mbars i.nc-c{background:var(--accent)}
+#ncr .nc-mbars i.nc-x{background:var(--no)}
+#ncr .nc-mlb{font-size:12px;color:var(--ink-2);white-space:nowrap}
+#ncr .nc-mlb b{font-weight:600;font-variant-numeric:tabular-nums;margin-right:4px}
+#ncr .nc-mdone .nc-mlb{color:var(--ok)}
+#ncr .nc-el{font-variant-numeric:tabular-nums;white-space:nowrap}
+#ncr .nc-el.nc-late{color:var(--no);font-weight:600}
+#ncr .nc-el small{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
+#ncr .nc-el.nc-late small{color:var(--no)}
+/* 手机：列表换卡片 */
+#ncr .nc-cards{display:none;flex-direction:column;gap:10px}
+#ncr .nc-mc{background:var(--card);border:1px solid var(--card-line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:var(--ink);width:100%;cursor:pointer}
+#ncr .nc-mc.nc-rlate{box-shadow:inset 3px 0 0 var(--no)}
+#ncr .nc-mtop{display:flex;align-items:center;gap:8px}
+#ncr .nc-mtop .nc-el{margin-left:auto;text-align:right}
+#ncr .nc-mdf{font-size:14px;font-weight:500}
+#ncr .nc-mmeta{font-size:12px;color:var(--ink-3)}
+/* 详情 */
+#ncr .nc-det{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+#ncr .nc-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+#ncr .nc-back{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:13px;font-weight:500;color:var(--ink-3);background:transparent;border:0;cursor:pointer;padding:4px 2px;align-self:flex-start}
+#ncr .nc-back:hover{color:var(--accent)}
+#ncr .nc-hd{display:flex;align-items:center;gap:14px}
+#ncr .nc-tile{flex:0 0 48px;width:48px;height:48px;border-radius:12px;background:var(--ink);color:var(--card);display:grid;place-items:center}
+#ncr .nc-tile svg{width:24px;height:24px}
+#ncr .nc-tt{min-width:0;flex:1}
+#ncr .nc-tt b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#ncr .nc-tt span{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+#ncr .nc-pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+#ncr .nc-pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);white-space:nowrap}
+#ncr .nc-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#ncr .nc-pill.nc-red{background:var(--nobg);color:var(--no);border-color:color-mix(in srgb,var(--no) 25%,transparent)}
+#ncr .nc-pill.nc-green{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+#ncr .nc-pill.nc-amber{background:color-mix(in srgb,var(--lock-off) 14%,transparent);color:color-mix(in srgb,var(--lock-off) 62%,var(--ink));border-color:color-mix(in srgb,var(--lock-off) 30%,transparent)}
+#ncr .nc-pill.nc-grey{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line)}
+/* 五步 */
+#ncr .nc-steps{display:flex;align-items:flex-start;padding:14px 4px 2px}
+#ncr .nc-st{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;min-width:0;background:transparent;border:0;font:inherit;color:var(--ink);cursor:pointer;padding:0 2px 6px;border-radius:10px}
+#ncr .nc-st:hover .nc-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+#ncr .nc-st.nc-sel{background:var(--sunk)}
+#ncr .nc-st::before{content:"";position:absolute;top:26px;right:calc(50% + 28px);left:calc(-50% + 28px);height:3px;border-radius:2px;background:var(--seg-bg)}
+#ncr .nc-st:first-child::before{display:none}
+#ncr .nc-st.nc-d::before,#ncr .nc-st.nc-c::before,#ncr .nc-st.nc-x::before{background:var(--ok)}
+#ncr .nc-dot{margin-top:6px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);border:1.5px solid var(--card-line);color:var(--ink-3);transition:box-shadow .15s;position:relative;box-sizing:border-box}
+#ncr .nc-dot svg{width:18px;height:18px}
+#ncr .nc-st.nc-d .nc-dot{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:var(--ok)}
+#ncr .nc-st.nc-c .nc-dot,#ncr .nc-st.nc-x .nc-dot{background:var(--card);border:0;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 14%,transparent)}
+#ncr .nc-st.nc-x .nc-dot{box-shadow:0 0 0 5px color-mix(in srgb,var(--no) 14%,transparent)}
+#ncr .nc-dot svg.nc-ring{position:absolute;inset:0;width:42px;height:42px;transform:rotate(-90deg)}
+#ncr .nc-ring circle{fill:none;stroke-width:3}
+#ncr .nc-ring .nc-rbg{stroke:var(--seg-bg)}
+#ncr .nc-ring .nc-rfg{stroke:var(--accent);stroke-linecap:round}
+#ncr .nc-st.nc-x .nc-rfg{stroke:var(--no)}
+#ncr .nc-dn{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent);position:relative}
+#ncr .nc-st.nc-x .nc-dn{color:var(--no)}
+#ncr .nc-nm{font-size:13px;font-weight:600;text-align:center;line-height:1.25}
+#ncr .nc-st.nc-p .nc-nm{color:var(--ink-3);font-weight:500}
+#ncr .nc-tm{font-size:12.5px;color:var(--ink-3);margin-top:-4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ncr .nc-st.nc-x .nc-tm{color:var(--no);font-weight:700}
+#ncr .nc-lim{font-size:11px;color:var(--ink-3);margin-top:-6px;white-space:nowrap}
+/* 本步明细 */
+#ncr .nc-sdtop{display:flex;align-items:baseline;gap:6px 10px;margin-bottom:12px;flex-wrap:wrap}
+#ncr .nc-sdtop b{font-size:15px;font-weight:600;color:var(--ink-2)}
+#ncr .nc-who{font-size:12.5px;color:var(--ink-3)}
+#ncr .nc-sdtm{margin-left:auto;font-size:13.5px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+#ncr .nc-sdtm.nc-late{color:var(--no);font-weight:700}
+#ncr .nc-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+#ncr .nc-log li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;position:relative;padding-bottom:14px}
+#ncr .nc-log li::before{content:"";position:absolute;left:10px;top:24px;bottom:2px;width:1.5px;background:var(--card-line)}
+#ncr .nc-log li:last-child::before{display:none}
+#ncr .nc-log li:last-child{padding-bottom:0}
+#ncr .nc-li{width:22px;height:22px;display:grid;place-items:center;color:var(--ink-3)}
+#ncr .nc-li svg{width:17px;height:17px}
+#ncr .nc-log li.nc-lbad .nc-li{color:var(--no)}
+#ncr .nc-ltx{font-size:13.5px;color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+#ncr .nc-ltx small{display:block;color:var(--ink-3);font-size:12px}
+#ncr .nc-ltt{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:2px}
+#ncr .nc-log li.nc-lwait .nc-ltx{color:var(--ink-3)}
+#ncr .nc-spin{width:15px;height:15px;border-radius:50%;border:2px solid var(--seg-bg);border-top-color:var(--accent);box-sizing:border-box}
+@media (prefers-reduced-motion:no-preference){ #ncr .nc-spin{animation:ncspin .9s linear infinite} }
+@keyframes ncspin{to{transform:rotate(360deg)}}
+/* 本步要填的 */
+#ncr .nc-form{margin-top:16px;padding-top:14px;border-top:1px dashed var(--card-line);display:flex;flex-direction:column;gap:12px}
+#ncr .nc-lbl,#ncr .nc-sublbl{font-size:12px;font-weight:600;color:var(--ink-2)}
+#ncr .nc-sublbl{margin-bottom:6px}
+#ncr .nc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+#ncr .nc-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#ncr .nc-fld,#ncrdlg .nc-fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+#ncr .nc-fld textarea,#ncrdlg textarea{min-height:64px;padding:8px 10px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;resize:vertical;box-sizing:border-box;width:100%}
+#ncr .nc-disp{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--card-line);border-radius:8px;background:var(--sunk)}
+#ncr .nc-disp > span{font-size:12px;font-weight:600;color:var(--ink-2)}
+#ncr .nc-disp > small{font-size:11px;color:var(--ink-3);min-height:14px}
+#ncr .nc-disp.nc-off{opacity:.5}
+#ncr .nc-sum{font-size:12.5px;color:var(--ink-3)}
+#ncr .nc-sum b{font-variant-numeric:tabular-nums}
+#ncr .nc-sum.nc-ok b{color:var(--ok)}
+#ncr .nc-sum.nc-no b{color:var(--no)}
+#ncr .nc-radios{display:flex;gap:8px;flex-wrap:wrap}
+#ncr .nc-radios label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);font-size:13px;cursor:pointer}
+#ncr .nc-radios input{accent-color:var(--accent);margin:0}
+#ncr .nc-esc{display:flex;align-items:center;gap:6px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--hairline);font-size:12px;color:var(--ink-3)}
+#ncr .nc-esc svg{width:14px;height:14px;flex:none}
+#ncr .nc-esc.nc-escbad{color:var(--no);font-weight:600}
+/* 照片和附件 */
+#ncr .nc-files{margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline);display:flex;flex-direction:column;gap:10px}
+#ncr .nc-fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ncr .nc-fh > svg{width:15px;height:15px;color:var(--ink-3)}
+#ncr .nc-fh > b{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+#ncr .nc-fadd{display:inline-flex;gap:6px;margin-left:auto}
+#ncr .nc-flist{display:flex;gap:8px;flex-wrap:wrap}
+#ncr .nc-fi{position:relative;display:inline-flex}
+#ncr .nc-fthumb{width:96px;height:72px;border-radius:6px;overflow:hidden;border:1px solid var(--card-line);background:var(--sunk);padding:0;cursor:zoom-in;display:block}
+#ncr .nc-fthumb img{display:block;width:100%;height:100%;object-fit:cover}
+#ncr .nc-fph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-3)}
+#ncr .nc-fph svg{width:20px;height:20px}
+#ncr .nc-fph i{font-style:normal;font-size:10.5px}
+#ncr .nc-fdoc{display:flex;align-items:center;gap:8px;max-width:260px;min-height:52px;padding:8px 30px 8px 10px;border:1px solid var(--card-line);border-radius:8px;background:var(--sunk);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-fdoc:hover{border-color:var(--accent)}
+#ncr .nc-fdoc svg{width:20px;height:20px;flex:none;color:var(--accent)}
+#ncr .nc-fdoc b{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+#ncr .nc-fdoc small{display:block;font-size:11px;color:var(--ink-3)}
+#ncr .nc-fdel{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+#ncr .nc-fdel svg{width:12px;height:12px}
+#ncr .nc-fwait{opacity:.75}
+/* 底部操作条 */
+#ncr .nc-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#ncr .nc-sp{flex:1}
+#ncr .nc-act .nc-btn.nc-pri{height:44px;padding:0 26px;border-radius:999px;font-size:14px}
+/* 右栏 */
+#ncr .nc-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:13px;margin:0}
+#ncr .nc-kv dt{color:var(--ink-3)}
+#ncr .nc-kv dd{margin:0;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+#ncr .nc-link{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--card-line);border-radius:8px;background:var(--sunk);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-link:hover{border-color:var(--accent)}
+#ncr .nc-lic{color:var(--ink-2);display:flex}
+#ncr .nc-lic svg{width:18px;height:18px}
+#ncr .nc-link b{display:block;font-size:13px;font-weight:600}
+#ncr .nc-link small{display:block;font-size:12px;color:var(--ink-3)}
+#ncr .nc-go{margin-left:auto;color:var(--accent);font-size:12.5px;font-weight:600;white-space:nowrap}
+#ncr .nc-bars2{display:flex;flex-direction:column;gap:9px}
+#ncr .nc-br,#ncr .nc-dbr{display:grid;grid-template-columns:110px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:12.5px}
+#ncr .nc-br.nc-brw{grid-template-columns:110px minmax(0,1fr)}
+#ncr .nc-bk{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ncr .nc-btr{height:8px;border-radius:4px;background:var(--seg-bg);overflow:hidden;position:relative}
+#ncr .nc-btr.nc-rel{overflow:visible}
+#ncr .nc-btr i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+#ncr .nc-btr i.nc-no{background:var(--no)}
+#ncr .nc-btr i.nc-am{background:var(--lock-off)}
+#ncr .nc-limk{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink-2);border-radius:1px}
+#ncr .nc-bv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
+#ncr .nc-hist{list-style:none;margin:0;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
+#ncr .nc-hist li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
+#ncr .nc-hist time{color:var(--ink-3);font-variant-numeric:tabular-nums}
+#ncr .nc-hist small{color:var(--ink-3)}
+/* 供应商两条线 */
+#ncr .nc-lane{border:1px solid var(--card-line);border-radius:10px;padding:12px;margin-top:10px}
+#ncr .nc-lh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#ncr .nc-lh svg{width:16px;height:16px;color:var(--ink-2)}
+#ncr .nc-lh b{font-size:13.5px;font-weight:600}
+#ncr .nc-lsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ncr .nc-ls{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;padding:8px;border-radius:8px;background:var(--sunk);border:0;border-top:3px solid var(--seg-bg);min-width:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-ls.nc-sel{outline:2px solid var(--accent);outline-offset:1px}
+#ncr .nc-ls.nc-d{border-top-color:var(--ok)}
+#ncr .nc-ls.nc-c{border-top-color:var(--accent);background:var(--accent-soft)}
+#ncr .nc-ls.nc-x{border-top-color:var(--no);background:var(--nobg)}
+#ncr .nc-ls.nc-p{cursor:default}
+#ncr .nc-ld{grid-row:1 / span 2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink-3);border:1px solid var(--card-line);box-sizing:border-box}
+#ncr .nc-ls.nc-d .nc-ld{color:var(--ok);background:var(--okbg);border-color:transparent}
+#ncr .nc-ls.nc-c .nc-ld{color:var(--accent);border-color:var(--accent)}
+#ncr .nc-ls.nc-x .nc-ld{color:var(--no);border-color:var(--no)}
+#ncr .nc-ld svg{width:14px;height:14px}
+#ncr .nc-lt{min-width:0;display:flex;flex-direction:column}
+#ncr .nc-lt b{font-size:12.5px;font-weight:600;line-height:1.3}
+#ncr .nc-ls.nc-p .nc-lt b{color:var(--ink-3);font-weight:500}
+#ncr .nc-lt small{font-size:11.5px;color:var(--ink-3);line-height:1.35}
+#ncr .nc-lt small.nc-inf{color:var(--ink-2);font-weight:500}
+#ncr .nc-lm{grid-column:2;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+#ncr .nc-lm small{font-weight:400;color:var(--ink-3);margin-left:6px}
+#ncr .nc-lm small.nc-lf{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+#ncr .nc-lm small.nc-lf svg{width:11px;height:11px;display:inline-block}
+#ncr .nc-lm.nc-late{color:var(--no)}
+#ncr .nc-lpanel{margin-top:12px;padding:12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--card)}
+#ncr .nc-lact{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+#ncr .nc-lact .nc-fld{flex:1 1 160px;max-width:240px}
+#ncr .nc-lact .nc-note{flex-basis:100%}
+#ncr .nc-lots{display:flex;gap:8px;margin:4px 0 8px}
+#ncr .nc-lot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed var(--field-line);color:var(--ink-3);font-size:12px;font-weight:600;box-sizing:border-box}
+#ncr .nc-lot.nc-ok{border:0;background:var(--okbg);color:var(--ok)}
+#ncr .nc-lot svg{width:15px;height:15px}
+#ncr .nc-card > .nc-note{margin-top:10px}
+/* 数据分析 / 设置 */
+#ncr .nc-dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#ncr .nc-limrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#ncr .nc-pair{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:6px}
+#ncr .nc-pair select{height:32px;font-size:12.5px}
+#ncr table.nc-cfg{min-width:760px}
+#ncr .nc-addp{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#ncr .nc-addp select{flex:1 1 200px;width:auto}
+#ncr .nc-addp select + select{flex:0 0 150px}
+#ncr .nc-card > .nc-radios{margin-top:10px}
+#ncr .nc-card > .nc-radios + .nc-note{margin-top:10px}
+/* 两档宽度 */
+@media (max-width:1279.98px){ #ncr .nc-wrap{padding:12px 14px 110px} }
+@media (max-width:1100px){ #ncr .nc-det{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:900px){ #ncr .nc-dash{grid-template-columns:minmax(0,1fr)} #ncr .nc-lsteps{grid-template-columns:repeat(2,minmax(0,1fr))} #ncr .nc-limrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:760px){
+  #ncr .nc-wrap{padding:10px 10px 120px;gap:12px}
+  #ncr .nc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #ncr .nc-kpi{padding:10px 12px}
+  #ncr .nc-kn{font-size:19px}
+  #ncr .nc-tw{display:none}
+  #ncr .nc-cfg-wrap .nc-tw,#ncr .nc-card .nc-tw:has(.nc-tsm),#ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
+  #ncr .nc-cards{display:flex}
+  #ncr .nc-f{flex:1 1 140px}
+  #ncr .nc-f.nc-wide{max-width:none;flex-basis:100%}
+  #ncr .nc-grid2{grid-template-columns:minmax(0,1fr)}
+  #ncr .nc-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ncr .nc-limrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ncr .nc-hd{flex-wrap:wrap}
+  #ncr .nc-pills{width:100%;justify-content:flex-start}
+  #ncr .nc-actcard{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:0;border-width:1px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -12px rgba(0,0,0,.25)}
+  #ncr .nc-act .nc-btn.nc-pri{flex:1}
+  #ncr .nc-sdtm{margin-left:0;width:100%}
+}
+@media (max-width:560px){
+  #ncr .nc-dot{width:34px;height:34px}
+  #ncr .nc-dot svg.nc-ring{width:34px;height:34px}
+  #ncr .nc-st::before{top:22px;right:calc(50% + 22px);left:calc(-50% + 22px)}
+  #ncr .nc-nm{font-size:11.5px}
+  #ncr .nc-tm{font-size:11px}
+  #ncr .nc-lim{display:none}
+  #ncr .nc-dot svg{width:15px;height:15px}
+}
+@media (max-width:420px){ #ncr .nc-lsteps{grid-template-columns:minmax(0,1fr)} }
+/* 对话框 */
+#ncrdlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;color:var(--ink)}
+#ncrdlg::backdrop{background:rgba(0,0,0,.4)}
+#ncrdlg .nc-dbox{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--card-line);border-radius:12px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);padding:18px;display:flex;flex-direction:column;gap:12px;margin:0}
+#ncrdlg h4{margin:0;font-size:15px}
+#ncrdlg p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.5}
+#ncrdlg .nc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+#ncrdlg .nc-drow{display:flex;gap:8px;justify-content:flex-end}
+#ncrdlg .nc-dimg{position:relative;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}
+#ncrdlg .nc-dimg img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);border-radius:8px}
+#ncrdlg .nc-dimg .nc-btn{position:absolute;top:8px;right:8px}
+
+/* ── 不合格处理：首页清单、检验记录表入口（不在 #ncr 里，挂在各自页面下）── */
+#home .nc-hlist{background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);overflow:hidden}
+#home .nc-hrow{display:grid;grid-template-columns:170px minmax(0,1fr) 170px 110px;gap:14px;align-items:center;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--hairline);background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#home .nc-hrow:last-child{border-bottom:0}
+#home .nc-hrow:hover{background:var(--sunk)}
+#home .nc-hrow.nc-rlate{box-shadow:inset 3px 0 0 var(--no)}
+#home .nc-hrow .nc-id{font-weight:600;font-variant-numeric:tabular-nums}
+#home .nc-hrow .nc-id small{display:block;font-weight:400;font-size:12px;color:var(--ink-3)}
+#home .nc-hdf{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .nc-mini{display:flex;flex-direction:column;gap:4px}
+#home .nc-mbars{display:flex;gap:3px}
+#home .nc-mbars i{flex:1;height:6px;border-radius:3px;background:var(--seg-bg)}
+#home .nc-mbars i.nc-d{background:var(--ok)}
+#home .nc-mbars i.nc-c{background:var(--accent)}
+#home .nc-mbars i.nc-x{background:var(--no)}
+#home .nc-mlb{font-size:12px;color:var(--ink-2);white-space:nowrap}
+#home .nc-mlb b{font-weight:600;margin-right:4px}
+#home .nc-am{font-weight:600}
+#home .nc-el{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+#home .nc-el.nc-late{color:var(--no);font-weight:600}
+#home .nc-el small{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
+#home .nc-el.nc-late small{color:var(--no)}
+#home .nc-hmore{display:flex;justify-content:center;padding:9px;border-top:1px solid var(--hairline)}
+#home .nc-hmore button{font:inherit;font-size:13px;font-weight:500;color:var(--accent);background:transparent;border:0;cursor:pointer}
+@media (max-width:760px){ #home .nc-hrow{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px} #home .nc-hdf{grid-column:1 / -1;order:3} #home .nc-mini{grid-column:1 / -1;order:4} }
+#ipqc .nc-entry{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid transparent;background:var(--sunk);color:var(--ink-2)}
+#ipqc .nc-entry svg{width:13px;height:13px}
+#ipqc .nc-entry.nc-amber{background:color-mix(in srgb,var(--lock-off) 16%,transparent);color:color-mix(in srgb,var(--lock-off) 62%,var(--ink))}
+#ipqc .nc-entry.nc-red{background:var(--nobg);color:var(--no)}
+#ipqc .nc-entry.nc-green{background:var(--okbg);color:var(--ok)}
+#ipqc .nc-entry:hover{border-color:currentColor}
+#ipqc .nc-ipnone{color:var(--ink-3)}
+
 /* ── 工艺：结构示意图（屏幕）─────────────────────────────────────────
    列表用共用的 .frec-card / .frec-table（跟各板块记录表一个样子）；查看页一张卡片，
    宽度、内边距照防火 .ftwrap / .ftcard。颜色全走 token（#struct 已加进共用列表）。 */
@@ -4177,7 +4530,7 @@ table.frec-table tbody tr.draft .lockdot,
 
   /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
      只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -4195,7 +4548,7 @@ table.frec-table tbody tr.draft .lockdot,
      悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
      板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -4204,7 +4557,7 @@ table.frec-table tbody tr.draft .lockdot,
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -4792,8 +5145,8 @@ table.frec-table tbody tr.draft .lockdot,
   #snshade{display:none}
   /* 板块页：内容跟侧边栏之间留 24px（记录表 1380 宽，1440 的屏上会贴着侧边栏）；
      顶栏用负边距撑回整宽，仍然贴边 */
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod){padding:0 24px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod) > .bar{margin:0 -24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -24px}
 }
 @media screen and (max-width:1279.98px){
   /* 抽屉：平时推到屏幕外，.open 滑进来 */
@@ -5146,6 +5499,11 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   <div class="hgrid" id="modcards" hidden></div>
   <!-- 数据看板：本月概况 / 各板块本月 / 近 6 个月走势（renderDash） -->
   <div class="hd-kpis" id="hdkpis"></div>
+  <!-- 未关闭的不合格单（2026-12-21，ncHomeRender 填；一张都没有就整块不显示） -->
+  <section class="recent" id="hncr" hidden>
+    <h2><span class="ic" data-ic="clip" aria-hidden="true"></span><span id="hncrh">未关闭的不合格单</span></h2>
+    <div id="hncrlist"></div>
+  </section>
   <section class="recent">
     <h2><span class="ic" data-ic="bars" aria-hidden="true"></span><span id="hdmodsh">各板块本月</span></h2>
     <div class="hd-mods" id="hdmods"></div>
@@ -6758,6 +7116,24 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <input type="file" id="campick" accept="image/*" capture="environment" hidden>
 <input type="file" id="histpick" accept=".xlsx,.json,application/json" hidden>
 
+<!-- ══ 不合格处理（2026-12-21）：处理单列表 / 详情 / 数据分析 / 流程设置，全部由 ncRender 画进 #ncbody。
+     文字由 JS 按语言直接写（NCT 表），不走 DOM 词典。 -->
+<section id="ncr" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" data-snmenu title="菜单" aria-label="菜单"></button>
+    <span class="qmark"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-1.5"/><rect x="8.5" y="3" width="7" height="3" rx="1"/><path d="M15.4 13.4a3.4 3.4 0 1 1-1-2.4"/><path d="M14.8 9.4v1.8H13"/></svg><span class="brand" id="ncbrand"></span></span>
+    <span class="segnav" id="ncseg"></span>
+  </span>
+  <span class="grp"></span>
+</div>
+<div id="ncbody"></div>
+<input type="file" id="ncimgpick" accept="image/*" multiple hidden>
+<input type="file" id="ncfilepick" accept=".pdf,.xlsx,.xls,.doc,.docx,.ppt,.pptx,.csv,.txt,.zip,image/*,application/pdf" multiple hidden>
+</section>
+<dialog id="ncrdlg" aria-label="不合格处理"></dialog>
+<!-- /不合格处理 -->
+
 <div id="lightbox" hidden>
   <div class="lbbar">
     <button type="button" class="lbbtn" id="lb-prev" title="上一张">‹</button>
@@ -7326,6 +7702,11 @@ function metaOf(r){
   }
   /* 滚压测试：记录表要的品号 / 客户 / 结论等，见 rlMeta */
   if(ROLL_SPEC[type]) rlMeta(m, r);
+  /* 不合格处理单：来源记录（制程检验记录表「不合格单」那一列靠它对上）和状态 */
+  if(type==="ncr"){
+    const t=r.ncr||{};
+    m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
+  }
   return m;
 }
 /* report and its index row are written in ONE transaction so they cannot drift */
@@ -7349,7 +7730,7 @@ const dbDelete = id => tx([STORE,META],"readwrite", t=>{
    **以后改 metaOf 里任何一处推导，就把 META_VER 加 1。** 开机对不上就整表
    重算一遍，不用再写一次性回填。重算只写索引、不碰记录本身，也不动
    updatedAt/syncedAt，所以不会引起任何同步。 */
-const META_VER = 10;   /* 10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
+const META_VER = 11;   /* 11: 不合格处理单（ncr）的 meta 加了 nc（单号、来源、状态）／10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
 const META_VER_KEY = "qc-meta-ver";
 
 /* 只重写索引行，不重写记录 —— 记录里带着照片 Blob，1400 条全 put 一遍又慢
@@ -7552,6 +7933,7 @@ function photoRepaint(id, slot){
   if(IR && IR.id===id) iqPaintSlot(slot);
   if(LR && LR.id===id) lphPaintSlot(slot);
   if(RL && RL.id===id) rlPaintSlot(slot);
+  if(NC && NC.id===id) ncPaintSlot(slot);
 }
 
 function paintSlot(key){
@@ -12351,8 +12733,8 @@ async function iprecRender(){
   if(note) note.textContent=$("#iprec-from").value+" ~ "+$("#iprec-to").value+
     " · "+rows.length+" "+tr("条")+(total>rows.length?P_LP+tr("共")+" "+total+" "+tr("条")+P_RP:"");
   $("#iprec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="iprec-empty" colspan="10">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>日期</th><th>班次</th><th>车间</th><th>工序</th><th class="num">检查数量</th><th class="num">不良数量</th><th class="num">不良率</th><th>检验员</th><th>状态/操作</th></tr></thead>'+
+    ? '<tbody><tr><td class="iprec-empty" colspan="11">没有记录。</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>日期</th><th>班次</th><th>车间</th><th>工序</th><th class="num">检查数量</th><th class="num">不良数量</th><th class="num">不良率</th><th>检验员</th><th>不合格单</th><th>状态/操作</th></tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const q=lnum(r.qty)||0, b=lnum(r.bad)||0, rate=q?pct(b,q):null;
         const cls=(REC_SEEN.ipqc&&PR&&r.id===PR.id?"cur ":"")+(r.locked?"":"draft");
@@ -12365,6 +12747,8 @@ async function iprecRender(){
           '<td class="num">'+ipn(b)+'</td>'+
           '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
+          /* 判 NG 开了处理单的，显示进度，点一下打开（2026-12-21，见 ncIpCell） */
+          '<td>'+ncIpCell(r.id)+'</td>'+
           '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="iprec-open" data-iprpt="'+esc(r.id)+'">查看</button></td></tr>';
       }).join('')+'</tbody>';
 }
@@ -16026,7 +16410,7 @@ function rlPaintHead(){
 async function enterRoll(kind, back){
   const sp=ROLL_SPEC[kind]; if(!sp) return showHome();
   CURRENT=kind; RL_KIND=kind;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct"].forEach(s=>{ $(s).hidden=true; });
+  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#ncr"].forEach(s=>{ $(s).hidden=true; });
   $("#roll").hidden=false;
   sideSync(kind);
   REC_SEEN[kind]=false;
@@ -17281,7 +17665,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
 async function enterStruct(back){
   setTimeout(hubEnsure, 0);   /* 通知通道：任务状态一变（生成中 / 待确认 / 发布）马上同步，不等 60 秒那一轮 */
   $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#roll").hidden=true;
+  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;
   $("#struct").hidden=false;
   document.title=tr("荣升家居 · 结构示意图");
   sideSync("struct");
@@ -17484,6 +17868,1391 @@ $("#stpick").addEventListener("change",async e=>{
     stRevokeAll(); ST=await dbGet(ST.id); stPaint();
   }
 });
+
+/* ── 不合格处理：数据与界面（2026-12-21）──────────────────────────────────
+   用户 2026-12-21：「做个不合格品跟踪处理」→ 看过整页样图（含 v2：负责人配置、改派、超时升级、来料的
+   供应商 8D 和退货扣款两条线）→「先开PR做，每一步要能加照片和附件」。
+
+   一张处理单 = reports 表里一条 type "ncr" 的记录，跟检验记录同一套离线 + 同步（PAYLOAD_KEYS 里的 ncr）。
+   流程设置是配置记录 __ncrcfg（type ncrcfg）：只有管理员能写（服务端 ADMIN_TYPES），所有人都同步下来。
+
+   五步：1 登记 → 2 隔离标识 → 3 评审处置 → 4 原因与纠正 → 5 验证关闭。
+     · 1、2、5 是检验员的事（发现人；任何 QC 都能做）；3 归「评审负责人」，4 归「原因纠正负责人」，
+       按「流程设置」里「来源 + 车间 / 供应商」那张表带人，每一格一个负责人一个代理人。
+     · 来料（iqc）第 3 步判完以后开出两条并行的线：供应商 8D（a1 发通知 → a2 供应商回 8D → a3 品质审 →
+       a4 效果验证：同一供应商同一物料接下来连续 3 批 IQC 合格）；判了退货或扣款再开退货扣款（b1 退货出库 →
+       b2 确认数量金额 → b3 开扣款单 → b4 付款时扣除）。来料单的第 4 / 5 步跟着 8D 那条线走。
+       品质这边（第 5 步）完成、扣款还没完 = 「品质已关单」（qclosed）；两条线都完 = 全部结案。
+     · 每一步、每条线的每一格都能加照片和附件（图片压到 1400px，8MB；附件 PDF / Excel / Word 等，30MB，
+       槽位 nf 开头，见 worker.js bigSlot）。照片 / 附件走记录原有的照片通道（R2，/api/photo/:id/:slot）。
+     · 全部结案、作废 → 锁定（payload.locked），之后只有管理员能改，跟检验记录「提交并锁定」同一道闸。
+   超时：每一步开始时把那时的时限记进这一步（lim，小时），以后改设置不影响已经在走的。超过时限
+   「待我处理」里代理人也看得到、标红；超过 N 倍（流程设置，默认 2）算已升级，品质部长的「待我处理」
+   里也会出现，首页清单亮红。**不发推送 / 消息** —— 系统里没有给人发消息的通道，只在页面上提醒。
+
+   谁能写：QC / 管理员都能开单、改；采购 / 仓库 / 财务通常是观察者账号 —— 服务端给**个人**观察者账号开了
+   一个口子，只能改已有、没锁的处理单和它的照片附件（worker.js viewerNcrWrite），页面再按负责人管按钮。
+
+   自动开单（NG 记录 → 处理单）：管理员在「流程设置」里打开，只收打开那一天以后提交锁定的 NG 记录，
+   免得几千条历史 NG 一下涌进来。每台 QC / 管理员设备同步完一轮都对一遍（ncReconcile）。编号由来源
+   记录 id 推出来（nc_<来源id>），内容和时间戳也全部由来源记录推出 —— 几台设备同时开同一张，写进服务器的
+   是同一份东西，不会互相盖掉进度。 */
+const NC_CFG_ID="__ncrcfg";
+const NC_FILE_MAX=30*1024*1024;      /* 跟 worker.js MAX_SRC_BYTES（bigSlot：nf 开头的槽位）同一个数 */
+const NC_IMG_MAX=8*1024*1024;        /* 照片：跟 MAX_UPLOAD / worker.js MAX_PHOTO_BYTES 同一个数 */
+const NC_H=3600e3;
+const NC_JOBS=["sup","eng","pur","fin","wh","mgr"];
+const NC_LANE_A=["a1","a2","a3","a4"], NC_LANE_B=["b1","b2","b3","b4"];
+const NC_LANE_JOB={a1:"pur",a2:"pur",a3:"sup",a4:"",b1:"wh",b2:"pur",b3:"fin",b4:"fin"};
+const NC_SRC_TYPES=["iqc","ipqc","fqc"];   /* 自动开单认的来源 */
+const NC_CAUSES=["man","mac","mat","met","env","mea"];
+let NCCFG=null;          /* 流程设置（ncCfgNorm 过的） */
+let NC=null;             /* 正开着的那张处理单（整条记录） */
+let NC_VIEW="list";      /* list | det | dash | set */
+let NC_SEL=null;         /* 详情页选中的步骤（1~5） */
+let NC_F={src:"",st:"open",step:"",q:"",mine:false};
+let NC_ALL=[];           /* 处理单全量（列表、数据分析用；ncLoadAll） */
+let NC_DRAFT={};         /* 本步还没提交的填写：id|步骤 → {…} */
+let NC_URLS={};          /* 槽位 → blob URL */
+let NC_DIR=null;         /* 账号名单 [{u,n}]（/api/people，用户管理里没停用的账号；本机存一份，离线也能显示名字） */
+let NC_DIR_AT=0;
+let NC_SIDE_LATE=0;      /* 侧边栏角标：超时的处理单数 */
+let NC_BY_SRC=new Map(); /* 来源记录 id → 处理单摘要（制程检验记录表「不合格单」那一列） */
+let NC_FILE_KEY=null;    /* 正在选文件的是哪一步（s1~s5 / a1~b4） */
+let NC_RECON=false;
+
+/* ── 文字（中 / 印尼 / 英）────────────────────────────────────────────
+   这个板块的文字全在这张表里，由 JS 按当前语言直接写出来，不走 I18N_ID / I18N_EN 那张 DOM 词典：
+   一个词条三种语言写在一行，改的时候不会漏一种。 */
+const NCT={
+  ncr:["不合格处理","Penanganan NG","Nonconformance"], handle:["处理","Penanganan","Handling"],
+  list:["处理单","Tiket","Tickets"], dash:["数据分析","Analisis","Analysis"], set:["流程设置","Pengaturan alur","Workflow setup"],
+  kOpen:["未关闭","Belum ditutup","Open"], kLate:["超时","Lewat batas","Overdue"], kMine:["待我处理","Menunggu saya","Waiting on me"], kClosed:["本月已关单","Ditutup bulan ini","Closed this month"],
+  zhang:["张","tiket","tickets"], all:["全部","Semua","All"],
+  src_iqc:["来料","Material masuk","Incoming"], src_ipqc:["制程","Proses","In-process"], src_fqc:["成品","Produk jadi","Finished"], src_other:["其他","Lainnya","Other"],
+  status:["状态","Status","Status"], st_open:["未关闭","Belum ditutup","Open"], st_qclosed:["扣款跟踪中","Potongan berjalan","Debit in progress"],
+  st_closed:["全部结案","Selesai","Fully closed"], st_void:["已作废","Dibatalkan","Voided"], st_all:["全部","Semua","All"],
+  curStep:["当前步骤","Langkah saat ini","Current step"], search:["搜索","Cari","Search"], searchPh:["单号、型号、问题","No., model, masalah","No., model, issue"],
+  onlyMine:["只看待我处理","Hanya untuk saya","Only mine"], exportCsv:["导出明细","Ekspor","Export"], newNcr:["+ 手动开单","+ Tiket manual","+ New ticket"],
+  th_id:["单号","No.","No."], th_where:["车间 / 供应商","Area / Pemasok","Area / Supplier"], th_model:["型号 / 物料","Model / Material","Model / Material"],
+  th_def:["不合格内容","Masalah","Issue"], th_qty:["数量","Jml","Qty"], th_prog:["进度","Progres","Progress"], th_el:["本步用时","Waktu langkah","Step time"], th_who:["当前负责","PIC","Owner"],
+  done5:["全部结案","Selesai","Closed"], qdone:["品质已关单","QC ditutup","QC closed"], voided:["已作废","Dibatalkan","Voided"],
+  debitN:["扣款 {a}/4","Potongan {a}/4","Debit {a}/4"], limit:["限 {h}","Batas {h}","Limit {h}"], over:["超 {h}","Lewat {h}","{h} over"],
+  empty:["没有符合条件的处理单。","Tidak ada tiket.","No tickets match."], escTag:["已升级","Dieskalasi","Escalated"],
+  sev_major:["严重","Berat","Major"], sev_minor:["一般","Ringan","Minor"], sev:["严重程度","Tingkat","Severity"],
+  s1:["登记","Registrasi","Register"], s2:["隔离标识","Isolasi & label","Isolate & tag"], s3:["评审处置","Review & disposisi","Review & disposition"],
+  s4:["原因与纠正","Penyebab & koreksi","Root cause & fix"], s5:["验证关闭","Verifikasi & tutup","Verify & close"],
+  s4i:["供应商 8D","8D pemasok","Supplier 8D"], s5i:["效果验证","Verifikasi efek","Effect check"],
+  job_qc:["检验员 QC","QC","QC inspector"], job_sup:["主管","Supervisor","Supervisor"], job_eng:["工艺","Teknik","Process eng."], job_pur:["采购","Pembelian","Purchasing"],
+  job_fin:["财务","Keuangan","Finance"], job_wh:["仓库","Gudang","Warehouse"], job_mgr:["品质部长","Manajer mutu","Quality manager"], job_sys:["系统自动","Otomatis","Automatic"],
+  waiting:["等待 {r} 处理","Menunggu {r}","Waiting on {r}"], notStarted:["未开始","Belum mulai","Not started"],
+  back:["← 处理单列表","← Daftar tiket","← All tickets"], ncInfo:["不合格信息","Info ketidaksesuaian","Nonconformance"],
+  f_found:["发现时间","Ditemukan","Found"], f_by:["发现人","Oleh","Found by"], f_qty:["不合格数量","Jml NG","NG qty"], f_lot:["批量 / 抽检","Lot / sampel","Lot / sample"],
+  f_where:["车间 / 供应商","Area / Pemasok","Area / Supplier"], f_proc:["工序","Proses","Process"], f_model:["型号 / 物料","Model / Material","Model / Material"], f_def:["不合格内容","Masalah","Issue"],
+  f_src:["来源","Sumber","Source"], linked:["关联检验记录","Catatan inspeksi terkait","Linked inspection record"], openRec:["打开","Buka","Open"],
+  dispT:["处置数量","Jumlah disposisi","Disposition qty"], hist:["操作记录","Riwayat","History"],
+  d_rework:["返工","Perbaikan","Rework"], d_conc:["让步接收","Terima bersyarat","Concession"], d_ret:["退货","Retur","Return"], d_scrap:["报废","Afkir","Scrap"],
+  retOnly:["仅来料可退","Hanya material masuk","Incoming only"], concNeed:["需主管签字","Perlu TTD supervisor","Needs supervisor sign-off"],
+  claim:["向供应商扣款","Klaim potongan ke pemasok","Debit the supplier"], claimAmt:["扣款金额（Rp）","Jumlah (Rp)","Amount (Rp)"],
+  claimHint:["判了退货或扣款，会同时开出「供应商 8D」和「退货扣款」两条线；只判返工 / 让步 / 报废只走 8D","Retur/potongan membuka 2 jalur: 8D pemasok dan retur-potongan; selain itu hanya 8D","A return or debit opens two tracks (supplier 8D, return & debit); otherwise 8D only"],
+  pcs:["件","pcs","pcs"], sumIs:["合计 {a} / 不合格 {b}","Total {a} / NG {b}","Total {a} / NG {b}"],
+  doStep:["完成本步","Selesaikan langkah","Complete step"], reassign:["改派","Alihkan","Reassign"], deputy:["代理人","Wakil","Deputy"], owner:["负责人","PIC","Owner"],
+  voidB:["作废","Batalkan","Void"], unlockB:["解除锁定","Buka kunci","Unlock"],
+  notYours:["这一步由 {r} 负责，你可以看，不能操作","Langkah ini milik {r}; Anda hanya bisa melihat","{r} owns this step; you can view only"],
+  viewerRo:["你是观察者，只能看","Anda pengamat, hanya bisa melihat","You are a viewer; view only"],
+  laneDriven:["这一步跟着下面「供应商跟进」推进","Langkah ini mengikuti jalur pemasok di bawah","This step follows the supplier track below"],
+  needSum:["处置数量合计要等于不合格数量","Total disposisi harus sama dengan jumlah NG","Disposition total must equal NG qty"],
+  needCause:["请选原因分类，写原因和纠正措施","Pilih kategori, isi penyebab & koreksi","Pick a cause category and fill in the cause and fix"],
+  needTag:["请确认已挂不合格标签","Konfirmasi label NG sudah dipasang","Confirm the NG tag is on"], needQty:["请填不合格数量","Isi jumlah NG","Fill in the NG qty"],
+  isoTag:["已挂红色不合格标签","Label merah NG sudah dipasang","Red NG tag attached"], isoLoc:["隔离位置","Lokasi isolasi","Hold location"],
+  loc1:["不合格品区","Area NG","NG area"], loc2:["原位隔离（围栏）","Isolasi di tempat","Fenced in place"], loc3:["退回供应商区","Area retur pemasok","Supplier return area"],
+  note:["备注","Catatan","Note"], causeCat:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
+  c_man:["人（人员）","Manusia","Man"], c_mac:["机（设备）","Mesin","Machine"], c_mat:["料（材料）","Material","Material"], c_met:["法（方法）","Metode","Method"], c_env:["环（环境）","Lingkungan","Environment"], c_mea:["测（测量）","Pengukuran","Measurement"],
+  causeTx:["原因说明","Uraian penyebab","Root cause"], fixTx:["纠正 / 预防措施","Tindakan koreksi","Corrective action"], due:["完成期限","Tenggat","Due"],
+  verRes:["验证结果","Hasil verifikasi","Result"], verOk:["有效，关闭","Efektif, tutup","Effective, close"], verNo:["无效，退回第 4 步","Tidak efektif, kembali ke 4","Not effective, back to 4"],
+  signHint:["打印件签完字，拍照传在下面「照片和附件」里","Foto lembar yang ditandatangani di \"Foto & lampiran\"","Photo the signed printout under \"Photos & files\" below"],
+  files:["照片和附件","Foto & lampiran","Photos & files"], addPhoto:["拍照 / 照片","Foto","Photo"], addFile:["附件","Lampiran","File"],
+  noFiles:["还没有照片或附件","Belum ada foto/lampiran","No photos or files yet"], fileBig:["这个文件 {a} MB，超过 {b} MB 上限，请压缩后再传","File {a} MB melebihi batas {b} MB","This file is {a} MB, over the {b} MB limit; compress it first"],
+  fileFail:["文件处理失败","Gagal memproses file","Could not process the file"], delFile:["删除这个文件？","Hapus file ini?","Delete this file?"], del:["删除","Hapus","Delete"],
+  autoReg:["检验记录判 NG 时自动登记；手动开的单在开单时登记。","Otomatis saat inspeksi NG; tiket manual saat dibuat.","Created automatically from an NG inspection, or when opened by hand."],
+  closedMsg:["这张单已全部结案，全程 {h}。","Tiket selesai, total {h}.","Fully closed, total {h}."], qclosedMsg:["品质已关单。扣款还在跟踪，财务做完后才算全部结案。","QC ditutup. Potongan masih berjalan.","QC closed. The debit is still being tracked."],
+  voidMsg:["这张单已作废：{w}","Tiket dibatalkan: {w}","Voided: {w}"], lockedMsg:["已锁定，只有管理员能改。","Terkunci; hanya admin yang bisa mengubah.","Locked; only an admin can change it."],
+  remindDep:["超过时限，代理人 {p} 也可以处理","Lewat batas; wakil {p} juga bisa memproses","Over the limit; deputy {p} can act too"],
+  autoEsc:["超过 {n} 倍时限，已升级给品质部长","Lewat {n}× batas, dieskalasi ke manajer mutu","Over {n}× the limit; escalated to the quality manager"],
+  escRule:["超过时限：代理人也能处理；超过 {n} 倍时限：升级给品质部长（只在系统里提醒，不发消息）","Lewat batas: wakil bisa memproses; {n}× batas: eskalasi (hanya di sistem)","Over the limit: the deputy can act; {n}× the limit: escalated (shown in the system only)"],
+  stepDone:["第 {a} 步完成","Langkah {a} selesai","Step {a} done"], saved:["已保存","Tersimpan","Saved"],
+  noOwner:["流程设置里还没配负责人，QC 和管理员都能处理","Belum ada PIC; QC dan admin bisa memproses","No owner set up yet; any QC or admin can act"],
+  laneT:["供应商跟进（和品质流程并行）","Tindak lanjut pemasok (paralel)","Supplier follow-up (runs in parallel)"],
+  laneA:["供应商 8D","8D pemasok","Supplier 8D"], laneB:["退货扣款","Retur & potongan","Return & debit"],
+  a1:["发出不合格通知","Kirim notifikasi NG","Send NG notice"], a2:["供应商回复 8D","Pemasok balas 8D","Supplier replies with 8D"], a3:["品质审核 8D","QC review 8D","QC reviews the 8D"], a4:["效果验证（连续 3 批）","Verifikasi (3 lot berturut)","Effect check (3 lots in a row)"],
+  b1:["退货出库","Retur keluar gudang","Return shipped out"], b2:["确认数量金额","Konfirmasi jumlah & nilai","Confirm qty & amount"], b3:["开扣款单","Buat nota potongan","Raise debit note"], b4:["付款时扣除","Dipotong saat bayar","Deducted at payment"],
+  laneNote:["扣款跟着月结走，不挡品质关单；两条线都完成才算全部结案。","Potongan ikut tutup buku bulanan dan tidak menahan penutupan QC.","The debit follows month-end and does not hold up the QC close; both tracks must finish for a full close."],
+  laneWait:["评审处置完成后自动开出","Dibuka otomatis setelah disposisi","Opens automatically once the disposition is done"],
+  noLaneB:["这张单没判退货或扣款，只走 8D","Tanpa retur/potongan; hanya 8D","No return or debit on this ticket; 8D only"],
+  a1do:["已发给供应商","Sudah dikirim","Sent to supplier"], a2do:["8D 已收到","8D diterima","8D received"], a2need:["请先把供应商的 8D 报告传在这一格","Unggah dulu laporan 8D pemasok","Upload the supplier's 8D report here first"], a2nudge:["催供应商","Ingatkan pemasok","Chase supplier"],
+  a3ok:["8D 通过","8D disetujui","Approve 8D"], a3no:["退回重写","Kembalikan","Send back"], a4man:["人工确认验证通过","Konfirmasi manual","Confirm by hand"],
+  a4auto:["同一供应商、同一物料，接下来连续 3 批 IQC 合格就自动打勾；中间有一批不合格从头算。","Otomatis setelah 3 lot berikutnya lolos IQC; lot NG mengulang hitungan.","Ticks itself once the next 3 lots of this material from this supplier pass IQC; an NG lot restarts the count."],
+  b1do:["已退货出库","Sudah keluar","Shipped out"], b2do:["确认","Konfirmasi","Confirm"], b3do:["保存扣款单","Simpan nota","Save debit note"], b4do:["已在付款中扣除","Sudah dipotong","Deducted"],
+  shufu:["数夫扣款单号","No. nota di Shufu","Debit note no. (Shufu)"], amt:["金额（Rp）","Nilai (Rp)","Amount (Rp)"], qtyC:["数量","Jumlah","Qty"], payRun:["付款批次","Batch bayar","Payment run"],
+  monthEnd:["随月结","Ikut tutup buku","At month-end"], lots:["批","lot","lots"], sys:["系统","Sistem","System"],
+  // 日志
+  L_reg:["开单：{w}","Tiket dibuka: {w}","Opened: {w}"], L_auto:["检验判 NG，自动开单","NG dari inspeksi, tiket otomatis","Inspection NG; opened automatically"], L_manual:["手动开单","Tiket manual","Opened by hand"],
+  L_tag:["已挂红色不合格标签，移到{loc}","Label merah dipasang, dipindah ke {loc}","Red tag on, moved to {loc}"],
+  L_rev:["处置：{d}","Disposisi: {d}","Disposition: {d}"], L_cause:["原因（{c}）：{t}","Penyebab ({c}): {t}","Cause ({c}): {t}"], L_fix:["纠正措施：{t}","Koreksi: {t}","Fix: {t}"],
+  L_ver:["验证有效，关闭","Efektif, ditutup","Effective; closed"], L_back4:["验证无效，退回第 4 步","Tidak efektif, kembali ke langkah 4","Not effective; back to step 4"],
+  L_void:["作废：{w}","Dibatalkan: {w}","Voided: {w}"], L_re:["改派「{s}」：{a} → {b}（{w}）","Dialihkan \"{s}\": {a} → {b} ({w})","Reassigned \"{s}\": {a} → {b} ({w})"],
+  L_file:["上传了「{n}」","Mengunggah \"{n}\"","Uploaded \"{n}\""], L_delf:["删除了「{n}」","Menghapus \"{n}\"","Deleted \"{n}\""],
+  L_a1:["不合格通知已发给供应商","Notifikasi NG dikirim ke pemasok","NG notice sent to supplier"], L_a2:["收到供应商 8D 报告","Laporan 8D pemasok diterima","Supplier 8D report received"],
+  L_a2n:["已催供应商回复 8D","Pemasok diingatkan soal 8D","Chased supplier for the 8D"], L_a3:["8D 审核通过","8D disetujui","8D approved"], L_a3n:["8D 退回供应商重写","8D dikembalikan ke pemasok","8D sent back to supplier"],
+  L_a4:["效果验证通过（连续 3 批合格）","Verifikasi lolos (3 lot berturut)","Effect check passed (3 lots in a row)"], L_a4m:["人工确认效果验证通过","Verifikasi dikonfirmasi manual","Effect check confirmed by hand"],
+  L_lot:["到货批 {l} IQC 合格（{n}/3）","Lot {l} lolos IQC ({n}/3)","Lot {l} passed IQC ({n}/3)"], L_lotng:["到货批 {l} IQC 不合格，重新计数","Lot {l} NG, hitungan ulang","Lot {l} NG; count restarted"],
+  L_b1:["退货 {q} 件已出库","{q} pcs retur keluar gudang","{q} pcs returned and shipped"], L_b2:["与供应商确认：{q} 件，{a}","Dikonfirmasi pemasok: {q} pcs, {a}","Agreed with supplier: {q} pcs, {a}"],
+  L_b3:["数夫扣款单 {n}，{a}","Nota Shufu {n}, {a}","Shufu debit note {n}, {a}"], L_b4:["已在 {p} 付款中扣除","Dipotong pada pembayaran {p}","Deducted in payment run {p}"],
+  L_closed:["全部结案","Selesai","Fully closed"], L_qclosed:["品质已关单，扣款继续跟踪","QC ditutup, potongan berlanjut","QC closed; the debit is still tracked"], L_unlock:["管理员解除锁定","Admin membuka kunci","Unlocked by an admin"],
+  L_note:["备注：{t}","Catatan: {t}","Note: {t}"],
+  // 对话框
+  dlgVoidT:["作废这张处理单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不再计入统计，并锁定。请写明理由。","Tiket tidak dihitung lagi dan dikunci. Tulis alasannya.","It drops out of the stats and is locked. Give a reason."],
+  dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
+  dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], dlgReP:["改派会记进操作记录，新负责人会在「待我处理」里看到这张单。","Pengalihan dicatat; PIC baru melihatnya di \"Menunggu saya\".","The change is logged and the new owner sees it under \"Waiting on me\"."],
+  dlgReTo:["改派给","Alihkan ke","Reassign to"], why:["理由","Alasan","Reason"], dlgReOk:["确定改派","Alihkan","Reassign"], needWhy:["请写理由","Isi alasan","Give a reason"],
+  noPeople:["读不到账号名单（离线？）","Daftar akun tidak terbaca (offline?)","Could not load the account list (offline?)"],
+  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填车间 / 供应商、不合格内容和数量","Isi area/pemasok, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
+  opened:["已开单 {n}","Tiket {n} dibuat","Opened {n}"],
+  // 设置
+  setAuto:["判 NG 自动开单","Tiket otomatis dari NG","Open tickets automatically on NG"], setAutoOn:["打开","Aktif","On"],
+  setAutoSince:["只收这一天以后提交的 NG 记录","Hanya NG yang dikirim sejak","Only NG records submitted from"], setAutoSrc:["来源","Sumber","Sources"],
+  setAutoHint:["打开以后，每台检验员 / 管理员的设备同步完一轮就会检查一遍：来料、制程、成品判 NG（制程是不良率超过 5%）并已提交的记录，自动开一张处理单。之前的历史记录不补开。","Setelah aktif, NG yang sudah dikirim otomatis jadi tiket. Riwayat lama tidak ikut.","Once on, submitted NG records (in-process: defect rate over 5%) become tickets automatically after each sync. Older records are not back-filled."],
+  setLim:["每步时限和升级规则","Batas waktu & eskalasi","Step limits & escalation"], setLimTx:["时限（小时）","Batas (jam)","Limit (hours)"], setLaneLim:["供应商跟进时限（小时）","Batas tindak lanjut pemasok (jam)","Supplier follow-up limits (hours)"],
+  setEscX:["升级倍数","Kelipatan eskalasi","Escalation multiple"], setMgr:["品质部长","Manajer mutu","Quality manager"],
+  setPeopleHint:["负责人、代理人直接从「用户管理」里的账号选。采购 / 仓库 / 财务开个人账号、角色设成观察者就行：能填处理单，改不了检验记录。","PIC dipilih langsung dari akun di Manajemen Pengguna. Pembelian/gudang/keuangan cukup akun pengamat pribadi: bisa mengisi tiket, tidak bisa mengubah catatan inspeksi.","Owners and deputies are picked straight from the accounts in User management. Purchasing, warehouse and finance just need a personal viewer account: they can fill in tickets but cannot change inspection records."],
+  setWho:["负责人（按来源 + 车间 / 供应商）","PIC (per sumber + area)","Owners (by source + area/supplier)"], setSup:["来料：供应商跟进负责人","Material masuk: PIC tindak lanjut pemasok","Incoming: supplier follow-up owners"],
+  setQcNote:["登记、隔离标识、验证关闭由检验员负责，不用配。车间 / 供应商写「*」= 这个来源的其他全部。","Registrasi, isolasi, verifikasi oleh QC. \"*\" = semua lainnya.","Register, isolate and verify belong to QC. \"*\" means everything else for that source."],
+  setNew:["开单时按这张表带人；改了只影响之后新开始的步骤。","Langkah baru memakai tabel ini.","Steps take owners from this table when they start; changes affect steps that start later."],
+  setAdmin:["只有管理员能改，你现在只能看","Hanya admin yang bisa mengubah","Only an admin can edit; you can view"],
+  addRow:["+ 新增一行","+ Tambah baris","+ Add row"], save:["保存","Simpan","Save"], cfgSaved:["流程设置已保存","Pengaturan tersimpan","Workflow setup saved"],
+  th_area:["车间 / 供应商","Area / Pemasok","Area / Supplier"], th_src:["来源","Sumber","Source"], th_s3:["评审处置","Review","Review"], th_s4:["原因与纠正","Penyebab & koreksi","Root cause & fix"],
+  // 数据分析
+  a_avgClose:["平均关单用时","Rata-rata waktu tutup","Avg time to close"], a_lateRate:["超时率","Tingkat lewat batas","Overdue rate"],
+  a_opened:["本月开单","Dibuka bulan ini","Opened this month"], a_closed:["本月关单","Ditutup bulan ini","Closed this month"],
+  a_stepAvg:["各步平均用时（竖线是时限）","Rata-rata per langkah (garis = batas)","Avg time per step (line = limit)"],
+  a_byDisp:["按处置方式（件）","Per disposisi (pcs)","By disposition (pcs)"], a_bySrc:["按来源（张）","Per sumber (tiket)","By source (tickets)"],
+  a_top:["不合格内容 Top 5（张）","5 masalah teratas","Top 5 issues"], a_cause:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
+  a_sup:["供应商指标","Indikator pemasok","Supplier metrics"], a_supHint:["只列指标，打分公式等你定。","Hanya indikator; rumus skor menyusul.","Metrics only; the scoring formula is for you to decide."],
+  sc_lots:["近 20 批合格","Lolos 20 lot terakhir","Passed of last 20 lots"], sc_ret:["退货次数","Retur","Returns"], sc_8d:["8D 超时","8D terlambat","Late 8D replies"], sc_amt:["扣款金额","Total potongan","Debited"],
+  a_none:["还没有数据","Belum ada data","No data yet"], a_month:["统计范围：{m}","Rentang: {m}","Range: {m}"],
+  // 首页 / 制程检验
+  h_ncr:["未关闭的不合格单","Tiket NG yang belum ditutup","Open NG tickets"], h_more:["查看全部 {n} 张 →","Lihat semua {n} →","See all {n} →"],
+  inProg:["处理中 {a}/5","Proses {a}/5","In progress {a}/5"], lateEntry:["超时 {a}/5","Lewat {a}/5","Overdue {a}/5"], openT:["打开处理单","Buka tiket","Open ticket"],
+  min:["分","m","m"], hr:["小时","j","h"], dd:["天","h","d"]
+};
+const ncT=(k,v)=>{ const e=NCT[k]; let s=e ? L3(e[0],e[1],e[2]) : k; if(v) for(const x in v) s=s.split("{"+x+"}").join(v[x]); return s; };
+
+/* ── 图标（24 格线条，跟侧边栏同一画法）── */
+const NC_IC={
+  ncr:'<path d="M8.5 4.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-1.5"/><rect x="8.5" y="3" width="7" height="3" rx="1"/><path d="M15.4 13.4a3.4 3.4 0 1 1-1-2.4"/><path d="M14.8 9.4v1.8H13"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+  bars:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.1-1.2L14 3.5h-4l-.5 2.1a7 7 0 0 0-2.1 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.1 1.2l.5 2.1h4l.5-2.1a7 7 0 0 0 2.1-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
+  doc:'<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5A.5.5 0 0 1 6.5 20V4a.5.5 0 0 1 .5-.5Z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>',
+  tag:'<path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>',
+  gavel:'<path d="m14 5 5 5M11.5 7.5l5 5M12.8 6.2l-6 6 5 5 6-6M3.5 20.5l5.3-5.3"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',
+  shield:'<path d="M12 3.5 19 6v5.5c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+  check:'<path d="m5.5 12.5 4 4 9-9.5"/>', chev:'<path d="m6 9 6 6 6-6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  tri:'<path d="M12 3.8 21.2 19.6H2.8L12 3.8Z"/><path d="M12 9.8v4.6M12 17.1v.2"/>',
+  swap:'<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5 7 16l3.5 3.5"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  truck:'<rect x="2.6" y="6" width="12.6" height="10.4" rx="1.4"/><path d="M15.2 9.6h3.6l2.6 2.9v3.9h-6.2"/><circle cx="7" cy="18.6" r="1.7"/><circle cx="17.6" cy="18.6" r="1.7"/>',
+  coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.6 1.5 5.6 4.3 0 1.3-1.2 2.1-2.8 2.1-1.3 0-2.4-.5-2.9-1.5M12 6.3v1.5M12 16.3v1.5"/>',
+  calc:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>',
+  cam:'<path d="M4 8.6A1.6 1.6 0 0 1 5.6 7h2.2l1.6-2.2h5.2L16.2 7h2.2A1.6 1.6 0 0 1 20 8.6v8.8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 17.4Z"/><circle cx="12" cy="12.6" r="3.3"/>',
+  clip:'<path d="M20 11.5 12.2 19.3a4.6 4.6 0 0 1-6.5-6.5l7.8-7.8a3 3 0 0 1 4.3 4.3l-7.6 7.6a1.5 1.5 0 0 1-2.1-2.1l7-7"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  pen:'<path d="M11.5 4.5h-5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.8 3.8a1.9 1.9 0 0 1 2.7 2.7l-7.3 7.3-3.4.7.7-3.4z"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'
+};
+const ncSvg=(k,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.6)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NC_IC[k]+'</svg>';
+const NC_STEP_IC=["doc","tag","gavel","search","shield"];
+const NC_LANE_IC={a1:"mail",a2:"doc",a3:"shield",a4:"check",b1:"truck",b2:"calc",b3:"coin",b4:"coin"};
+
+/* ── 时间 / 数字 ── */
+const ncPad=n=>String(n).padStart(2,"0");
+const ncFmtT=ms=>{ if(!ms) return "—"; const d=new Date(ms); return ncPad(d.getMonth()+1)+"-"+ncPad(d.getDate())+" "+ncPad(d.getHours())+":"+ncPad(d.getMinutes()); };
+const ncFmtD=ms=>{ const d=new Date(ms); return d.getFullYear()+"-"+ncPad(d.getMonth()+1)+"-"+ncPad(d.getDate()); };
+function ncDur(ms){
+  const m=Math.max(0,Math.round(ms/60000));
+  if(m<60) return m+(LANG==="zh"?" 分":ncT("min"));
+  const h=Math.floor(m/60), mm=m%60;
+  if(h<24) return LANG==="zh" ? h+" 小时"+(mm?" "+mm+" 分":"") : h+ncT("hr")+(mm?" "+mm+ncT("min"):"");
+  const d=Math.floor(h/24), hh=h%24;
+  return LANG==="zh" ? d+" 天"+(hh?" "+hh+" 小时":"") : d+ncT("dd")+(hh?" "+hh+ncT("hr"):"");
+}
+const ncDurS=ms=>{ const m=Math.max(0,Math.round(ms/60000)); if(m<60) return m+"m"; const h=m/60; if(h<48) return (Math.round(h*10)/10).toFixed(1)+"h"; return (Math.round(h/24*10)/10).toFixed(1)+"d"; };
+const ncLimTx=h=>!h ? "—" : h<24||h%24 ? h+"h" : (h/24)+"d";
+const ncRp=n=>"Rp "+Math.round(+n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const ncNum=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
+
+/* ── 流程设置 ── */
+function ncCfgNorm(c){
+  c=Object.assign({}, c||{});
+  const lim=Array.isArray(c.lim)?c.lim:[];
+  c.lim=[1,4,24,72,24].map((d,i)=>ncNum(lim[i])>0?ncNum(lim[i]):d);
+  const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72};
+  c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=ncNum(ll[k])>0?ncNum(ll[k]):dl[k]; });
+  c.escX=ncNum(c.escX)>=1?ncNum(c.escX):2;
+  c.auto=Object.assign({on:false,since:0,srcs:NC_SRC_TYPES.slice()}, c.auto||{});
+  if(!Array.isArray(c.auto.srcs)) c.auto.srcs=NC_SRC_TYPES.slice();
+  /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
+  c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
+  const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
+  c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4)}));
+  if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""]}];
+  const sp=c.sup||{}; c.sup={}; NC_LANE_A.concat(NC_LANE_B).forEach(k=>{ c.sup[k]=pair(sp[k]); });
+  c.mgr=String(c.mgr||"");
+  return c;
+}
+async function ncCfgLoad(){
+  let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
+  NCCFG=ncCfgNorm(r && r.ncrcfg);
+  return NCCFG;
+}
+async function ncCfgSave(){
+  if(!isAdmin()) return;
+  let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
+  if(!r) r={ id:NC_CFG_ID, type:"ncrcfg", fields:{}, checks:{}, caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, syncedAt:0, locked:0 };
+  /* 把设置里选中的人的姓名一起存下：没网、拿不到账号名单的设备也显示名字 */
+  const used=new Set([NCCFG.mgr]);
+  NCCFG.rules.forEach(x=>{ x.s3.concat(x.s4).forEach(u=>used.add(u)); });
+  Object.keys(NCCFG.sup).forEach(k=>NCCFG.sup[k].forEach(u=>used.add(u)));
+  NCCFG.people=[...used].filter(Boolean).map(u=>({ u, n:ncName(u) }));
+  r.ncrcfg=JSON.parse(JSON.stringify(NCCFG)); r.updatedAt=Date.now();
+  await dbPut(r); scheduleSync(300);
+}
+
+/* ── 人 ── */
+const ME=()=>WHO ? WHO.username : "";
+/* 账号名单：用户管理里的个人账号（用户 2026-12-21：「不是已经有用户管理了吗，直接从里面选」）。
+   接口只给用户名和姓名；10 分钟内不重复要；拿不到（离线）就用本机上次存的那份 */
+const NC_DIR_KEY="qc-nc-people";
+async function ncDirLoad(force){
+  if(!NC_DIR){ try{ NC_DIR=JSON.parse(localStorage.getItem(NC_DIR_KEY)||"null"); }catch(e){} }
+  if(!force && NC_DIR_AT && Date.now()-NC_DIR_AT<600e3) return NC_DIR||[];
+  try{
+    const r=await fetch("/api/people",{credentials:"same-origin"});
+    if(r.ok){ const j=await r.json(); if(Array.isArray(j.people)){ NC_DIR=j.people; NC_DIR_AT=Date.now(); try{ localStorage.setItem(NC_DIR_KEY, JSON.stringify(NC_DIR)); }catch(e){} } }
+  }catch(e){}
+  return NC_DIR||[];
+}
+const ncDir=()=>NC_DIR||[];
+function ncName(u){
+  if(!u) return "";
+  const d=ncDir().find(p=>p.u===u); if(d) return d.n;
+  const p=(NCCFG&&NCCFG.people||[]).find(p=>p.u===u); if(p) return p.n;
+  if(WHO && u===WHO.username) return WHO.name||u;
+  return u;
+}
+const ncJobName=j=>ncT("job_"+(j||"sys"));
+const ncCanWrite=()=>isAdmin() || ROLE==="qc" || (isViewer() && !!WHO);
+
+/* ── 一张单的推导 ── */
+const ncIsIqc=t=>t.src==="iqc";
+const ncStepName=(t,n)=>ncIsIqc(t)&&n>=4 ? ncT("s"+n+"i") : ncT("s"+n);
+const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"pur":"eng") : "sys";
+function ncRule(t){
+  const R=NCCFG.rules, w=String(t.where||"").trim();
+  return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
+         R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""]};
+}
+const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
+/* 一个「格子」：主流程第 n 步（key s1~s5）或某条线的一格（a1~b4） */
+function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
+const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : (NC_LANE_JOB[key]||"sys");
+const ncCellName=(t,key)=>key[0]==="s" ? ncStepName(t,+key[1]) : ncT(key);
+const ncLate=c=>!!(c && c.s && !c.e && c.lim && Date.now()-c.s > c.lim*NC_H);
+const ncEsc=c=>!!(c && c.s && !c.e && c.lim && Date.now()-c.s > c.lim*NC_H*(NCCFG?NCCFG.escX:2));
+/* 现在还开着、需要有人动手的格子 */
+function ncOpenCells(t){
+  if(!t || (t.status!=="open" && t.status!=="qclosed")) return [];
+  const out=[];
+  if(t.status==="open" && !ncLaneDrivenStep(t,t.cur)) out.push("s"+t.cur);
+  if(t.lanes) NC_LANE_A.concat(NC_LANE_B).forEach(k=>{ const c=t.lanes[k]; if(c && c.s && !c.e && k!=="a4") out.push(k); });
+  return out;
+}
+const ncTLate=t=>ncOpenCells(t).some(k=>ncLate(ncCell(t,k)));
+const ncTEsc=t=>ncOpenCells(t).some(k=>ncEsc(ncCell(t,k)));
+function ncIsMineCell(t,key){
+  const me=ME(); if(!me) return false;
+  const c=ncCell(t,key); if(!c) return false;
+  if(ncCellJob(t,key)==="qc") return ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me || c.who===me);
+  if(c.who===me) return true;
+  if(c.dep===me && ncLate(c)) return true;          /* 代理人：超时了才算「待我处理」 */
+  if(NCCFG.mgr===me && ncEsc(c)) return true;       /* 品质部长：升级了 */
+  return false;
+}
+const ncMine=t=>ncOpenCells(t).some(k=>ncIsMineCell(t,k));
+/* 这一格我能不能动手 */
+function ncCanCell(t,key){
+  if(!t || NC && NC.locked && !isAdmin()) return false;
+  if(t.status!=="open" && !(t.status==="qclosed" && key[0]==="b")) return false;
+  const c=ncCell(t,key); if(!c || !c.s || c.e) return false;
+  if(key[0]==="s" && (+key[1]!==t.cur || ncLaneDrivenStep(t,+key[1]))) return false;
+  if(isAdmin()) return true;
+  const me=ME(), job=ncCellJob(t,key);
+  if(job==="qc") return ROLE==="qc";
+  if(key==="a4") return ROLE==="qc";
+  if(me && (c.who===me || c.dep===me)) return true;
+  if(me && NCCFG.mgr===me && ncEsc(c)) return true;
+  if(!c.who && !c.dep && ROLE==="qc") return true;  /* 还没配负责人：QC 先顶上 */
+  return false;
+}
+/* 照片 / 附件：没锁、我能写；格子已经开始过 */
+function ncCanFile(t,key){
+  /* 锁定（全部结案 / 作废）以后谁都不加不删，管理员要改先「解除锁定」 */
+  if(!t || (NC && NC.locked) || !ncCanWrite()) return false;
+  if(t.status==="void") return false;
+  const c=ncCell(t,key); if(!c || !c.s) return false;
+  if(isAdmin() || ROLE==="qc") return true;
+  const me=ME(); return !!me && (c.who===me || c.dep===me || (NCCFG.mgr===me));
+}
+const ncDebitN=t=>!t.lanes ? 0 : NC_LANE_B.filter(k=>t.lanes[k] && t.lanes[k].e).length;
+const ncHasB=t=>!!(t.lanes && t.lanes.b1 && t.lanes.b1.s);
+function ncCurOwner(t){
+  const cells=ncOpenCells(t);
+  if(t.status==="open" && ncLaneDrivenStep(t,t.cur)){
+    const k=NC_LANE_A.find(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e);
+    if(k==="a4" || !k) return { who:"", job:"sys" };
+    return { who:t.lanes[k].who, job:NC_LANE_JOB[k] };
+  }
+  if(!cells.length) return null;
+  const k=cells[0], c=ncCell(t,k);
+  return { who:c.who, job:ncCellJob(t,k) };
+}
+function ncStepCls(t,n){
+  const s=t.steps[n-1];
+  if(t.status==="void") return s.e ? "d" : "p";
+  if(t.status!=="open" || n<t.cur) return "d";
+  if(n>t.cur) return "p";
+  const cells=ncLaneDrivenStep(t,n) ? NC_LANE_A.filter(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e).map(k=>t.lanes[k]) : [s];
+  return cells.some(ncLate) ? "x" : "c";
+}
+const ncTotal=t=>{ const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
+
+/* ── 建单 ── */
+function ncNo(id, at){
+  let h=0; for(const ch of String(id)) h=(h*31+ch.charCodeAt(0))>>>0;
+  const d=new Date(at||Date.now());
+  return "NCR-"+String(d.getFullYear()).slice(2)+ncPad(d.getMonth()+1)+ncPad(d.getDate())+"-"+(h%46656).toString(36).toUpperCase().padStart(3,"0");
+}
+const ncBlankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
+function ncStart(c, lim, owners, at){
+  c.s=at; c.e=0; c.lim=lim||0; c.who=(owners&&owners[0])||""; c.dep=(owners&&owners[1])||""; c.by=""; c.d=c.d||{};
+}
+/* o: {id, src, srcId, srcType, where, proc, model, def, qty, lot, sev, by:{u,n}, at, auto} —— 全部确定的值，
+   不在这里取 Date.now()：自动开单几台设备同时开，写进去的要一模一样（见本段开头）。 */
+function ncMake(o){
+  const at=o.at, cfg=NCCFG;
+  const t={ no:ncNo(o.id,at), src:o.src, srcId:o.srcId||"", srcType:o.srcType||"", where:o.where||"", proc:o.proc||"",
+            model:o.model||"", def:o.def||"", qty:+o.qty||0, lot:o.lot||"", sev:o.sev||"minor",
+            by:o.by||{u:"",n:""}, at, auto:o.auto?1:0, status:"open", cur:2,
+            steps:[1,2,3,4,5].map(ncBlankCell), lanes:null, disp:null, claim:0,
+            files:{}, fseq:0, log:[], voidWhy:"" };
+  ncStart(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
+  ncStart(t.steps[1], cfg.lim[1], [t.by.u,""], at);
+  /* 存「自动 / 手动」这个事实，不存拼好的句子：自动开单几台设备写进去要一模一样，跟界面语言无关 */
+  t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
+  return { id:o.id, type:"ncr", updatedAt:at, fields:{ itemNo:t.no, po:t.where }, checks:{}, caps:{}, flags:{}, fits:{},
+           photos:{}, photoOps:{}, serverPhotos:{}, syncedAt:0, locked:0, ncr:t };
+}
+/* 日志里存的是「哪种 + 参数」，显示时按当前语言拼 —— 中文界面开的单，印尼语界面看日志也是印尼语。
+   系统自己写的（数批、自动打勾）by 留空，显示成「系统」。 */
+function ncLog(t, k, step, x){ t.log.push({ t:Date.now(), by:(WHO&&(WHO.name||WHO.username))||ncT("sys"), k, step, x:x||{} }); }
+
+/* ── 读写 ── */
+async function ncSave(){
+  if(!NC) return;
+  const t=NC.ncr;
+  NC.fields=NC.fields||{}; NC.fields.itemNo=t.no; NC.fields.po=t.where||"";
+  NC.updatedAt=Date.now();
+  try{ await dbPut(NC); scheduleSync(300); }
+  catch(e){ toast(tr("保存失败，存储空间可能已满")); }
+}
+async function ncLoadAll(){
+  let metas=[]; try{ metas=await metaAll(); }catch(e){}
+  const ids=metas.filter(m=>m.type==="ncr" && !m.deleted).map(m=>m.id);
+  const full=await dbGetMany(ids).catch(()=>[]);
+  NC_ALL=full.filter(r=>r && r.ncr);
+  ncIndex();
+  return NC_ALL;
+}
+function ncIndex(){
+  NC_BY_SRC=new Map();
+  NC_ALL.forEach(r=>{ const t=r.ncr; if(t.srcId) NC_BY_SRC.set(t.srcId, { id:r.id, t }); });
+  NC_SIDE_LATE=NC_ALL.filter(r=>r.ncr.status==="open" && ncTLate(r.ncr)).length;
+}
+
+/* ── 照片 / 附件 ─────────────────────────────────────────────────────
+   槽位：照片 p<格>_<序号>（ps3_2、pa2_1），附件 nf<格>_<序号>（nfa2_1）。文件名、谁传的记在 ncr.files，
+   内容走记录原有的照片通道（photos / photoOps → pushOne 上传，hydratePhotos 下载）。 */
+const ncIsImgSlot=s=>s[0]==="p";
+function ncUrl(slot){
+  const b=NC && NC.photos && NC.photos[slot]; if(!b) return "";
+  if(!NC_URLS[slot] || NC_URLS[slot].b!==b){ if(NC_URLS[slot]) URL.revokeObjectURL(NC_URLS[slot].u); NC_URLS[slot]={ b, u:URL.createObjectURL(b) }; }
+  return NC_URLS[slot].u;
+}
+function ncFilesOf(t,key){ return Object.keys(t.files||{}).filter(s=>t.files[s].key===key).sort((a,b)=>(t.files[a].at||0)-(t.files[b].at||0)); }
+function ncFilesHtml(t,key){
+  const slots=ncFilesOf(t,key), can=ncCanFile(t,key);
+  const items=slots.map(s=>{
+    const f=t.files[s], has=!!(NC.photos||{})[s], wait=photoWait(NC,s);
+    const del=can && (isAdmin() || f.by===ME() || ROLE==="qc") ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
+    const meta='<small>'+esc(ncName(f.by)||"")+' · '+ncFmtT(f.at)+'</small>';
+    if(ncIsImgSlot(s)){
+      return '<span class="nc-fi nc-fimg'+(wait?" nc-fwait":"")+'" data-ncslot="'+esc(s)+'">'+
+        '<button type="button" class="nc-fthumb" data-ncfopen="'+esc(s)+'" title="'+esc(f.n||"")+'">'+(has?'<img src="'+ncUrl(s)+'" alt="">':'<span class="nc-fph">'+ncSvg("cam",1.5)+(wait?'<i>'+esc(wait==="loading"?tr("加载中…"):tr("加载失败，请重试"))+'</i>':'')+'</span>')+'</button>'+del+'</span>';
+    }
+    return '<span class="nc-fi nc-ffile'+(wait?" nc-fwait":"")+'" data-ncslot="'+esc(s)+'"><button type="button" class="nc-fdoc" data-ncfopen="'+esc(s)+'">'+ncSvg("doc",1.6)+
+      '<span><b>'+esc(f.n||s)+'</b>'+(wait?'<small>'+esc(wait==="loading"?tr("加载中…"):tr("加载失败，请重试"))+'</small>':'<small>'+((f.sz?(f.sz/1048576).toFixed(1)+" MB · ":""))+esc(ncName(f.by)||"")+' · '+ncFmtT(f.at)+'</small>')+'</span></button>'+del+'</span>';
+  }).join("");
+  return '<div class="nc-files"><div class="nc-fh">'+ncSvg("clip",1.6)+'<b>'+esc(ncT("files"))+'</b>'+
+    (can ? '<span class="nc-fadd"><button type="button" class="nc-btn sm" data-ncadd="img" data-nckey="'+key+'">'+ncSvg("cam",1.6)+esc(ncT("addPhoto"))+'</button>'+
+           '<button type="button" class="nc-btn sm" data-ncadd="file" data-nckey="'+key+'">'+ncSvg("clip",1.6)+esc(ncT("addFile"))+'</button></span>' : '')+
+    '</div>'+(slots.length ? '<div class="nc-flist">'+items+'</div>' : '<p class="nc-note">'+esc(ncT("noFiles"))+'</p>')+'</div>';
+}
+async function ncAddFiles(key, files, asImg){
+  if(!NC || !key) return;
+  const rid=NC.id;
+  for(const f of files){
+    let blob=f, img=asImg && /^image\//.test(f.type||"");
+    try{
+      if(img){ blob=await shrink(f); if(blob.size>NC_IMG_MAX) throw new Error("too_big:"+blob.size+":"+NC_IMG_MAX); }
+      else if(f.size>NC_FILE_MAX) throw new Error("too_big:"+f.size+":"+NC_FILE_MAX);
+    }catch(err){
+      const m=/^too_big:(\d+):(\d+)$/.exec(String(err&&err.message||""));
+      toast(m ? ncT("fileBig",{a:(m[1]/1048576).toFixed(1), b:Math.round(m[2]/1048576)}) : ncT("fileFail"), 7000);
+      continue;
+    }
+    if(!NC || NC.id!==rid) return;      /* 压图的工夫换了一张单：不往别的单里塞 */
+    const t=NC.ncr; t.fseq=(t.fseq||0)+1;
+    /* 序号后面再带一段时间戳：两台设备同时往同一格加文件，序号可能一样，不能互相盖掉 */
+    const slot=(img?"p":"nf")+key+"_"+t.fseq+Date.now().toString(36).slice(-4);
+    t.files=t.files||{};
+    t.files[slot]={ n:f.name||(img?"photo.jpg":"file"), key, by:ME(), at:Date.now(), sz:blob.size, img:img?1:0 };
+    NC.photos[slot]=blob; NC.photoOps[slot]="put";
+    ncLog(t,"file",key,{ n:f.name||"" });
+  }
+  await ncSave(); ncRender();
+}
+async function ncDelFile(slot){
+  if(!NC) return;
+  const t=NC.ncr, f=(t.files||{})[slot]; if(!f) return;
+  if(!(await uiConfirm(ncT("delFile"),{ok:ncT("del"),danger:true}))) return;
+  if(!NC || NC.ncr!==t) return;
+  delete t.files[slot];
+  if(NC.photos[slot] || (NC.serverPhotos||{})[slot]) NC.photoOps[slot]="del";
+  delete NC.photos[slot];
+  ncLog(t,"delf",f.key,{ n:f.n||"" });
+  await ncSave(); ncRender();
+}
+function ncOpenFile(slot){
+  if(!NC) return;
+  const b=NC.photos[slot];
+  if(!b){ if(photoWait(NC,slot)==="missing") hydratePhotos(NC.id); return; }
+  const f=(NC.ncr.files||{})[slot]||{};
+  if(ncIsImgSlot(slot)){ ncDlgImg(ncUrl(slot), f.n||""); return; }
+  /* 附件：浏览器能直接看的（PDF、图片）新标签页打开，其余下载，文件名用原名 */
+  const u=ncUrl(slot);
+  if(/^(application\/pdf|image\/)/.test(b.type||"")){ window.open(u,"_blank","noopener"); return; }
+  const a=el("a"); a.href=u; a.download=f.n||slot; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500);
+}
+/* hydratePhotos 每下完一格调一次（见 photoRepaint）：只重画那一格所在的文件区，免得整页闪 */
+function ncPaintSlot(slot){
+  if(!NC || $("#ncr").hidden || NC_VIEW!=="det") return;
+  const f=(NC.ncr.files||{})[slot]; if(!f) return;
+  const box=document.querySelector('#ncr [data-ncfbox="'+f.key+'"]');
+  if(box) box.innerHTML=ncFilesHtml(NC.ncr, f.key);
+}
+
+/* ── 推进流程 ── */
+function ncBeginStep(t,n,at){
+  const c=t.steps[n-1], cfg=NCCFG;
+  if(ncLaneDrivenStep(t,n)){
+    const lim = n===4 ? cfg.laneLim.a1+cfg.laneLim.a2+cfg.laneLim.a3 : 0;
+    ncStart(c, lim, ["",""], at); return;
+  }
+  const own = n===3 ? ncRule(t).s3 : n===4 ? ncRule(t).s4 : [t.by.u||"",""];
+  ncStart(c, cfg.lim[n-1], own, at);
+}
+function ncBeginLane(t,k,at){
+  t.lanes=t.lanes||{};
+  const c=t.lanes[k]=t.lanes[k]||ncBlankCell();
+  ncStart(c, k==="a4"||k==="b4" ? 0 : NCCFG.laneLim[k], k==="a4" ? ["",""] : NCCFG.sup[k], at);
+  if(k==="a4") c.d={ lots:[] };
+}
+function ncSetStatus(t, st){
+  t.status=st;
+  if(st==="closed" || st==="void"){ NC.locked=Date.now(); ncLog(t, st==="closed"?"closed":"void0", 0, {}); }
+  if(st==="qclosed") ncLog(t,"qclosed",0,{});
+}
+/* 主流程某一步完成。d 是这一步表单里填的东西 */
+async function ncDoStep(n, d){
+  const t=NC.ncr, now=Date.now(), c=t.steps[n-1];
+  c.e=now; c.by=ME(); c.d=Object.assign({}, c.d, d);
+  if(n===2){
+    if(d.qty) t.qty=d.qty;
+    ncLog(t,"tag",2,{ loc:d.loc||"loc1" });
+    if(d.note) ncLog(t,"note",2,{ t:d.note });
+    t.cur=3; ncBeginStep(t,3,now);
+  }else if(n===3){
+    t.disp={ rework:+d.rework||0, conc:+d.conc||0, ret:+d.ret||0, scrap:+d.scrap||0 };
+    t.claim=d.claimOn ? (+d.claim||0) : 0;
+    ncLog(t,"rev",3,{ disp:t.disp, claim:t.claim });
+    if(d.note) ncLog(t,"note",3,{ t:d.note });
+    t.cur=4; ncBeginStep(t,4,now);
+    if(ncIsIqc(t)){
+      ncBeginLane(t,"a1",now);
+      if(t.disp.ret || d.claimOn) ncBeginLane(t,"b1",now);
+    }
+  }else if(n===4){
+    ncLog(t,"cause",4,{ c:d.cat, t:d.cause });
+    ncLog(t,"fix",4,{ t:d.fix });
+    t.cur=5; ncBeginStep(t,5,now);
+  }else if(n===5){
+    if(d.ver==="no"){
+      ncLog(t,"back4",5,{});
+      if(d.note) ncLog(t,"note",5,{ t:d.note });
+      c.e=0; c.s=0; c.by="";
+      t.cur=4; ncBeginStep(t,4,now);
+    }else{
+      ncLog(t,"ver",5,{});
+      if(d.note) ncLog(t,"note",5,{ t:d.note });
+      ncSetStatus(t,"closed");
+    }
+  }
+  delete NC_DRAFT[NC.id+"|s"+n];
+  NC_SEL=null;
+  await ncSave(); ncRender();
+  toast(ncT("stepDone",{a:n}));
+}
+/* 来料的两条线：k 这一格做完（act 区分 a2 催 / a3 退回 / a4 人工） */
+async function ncLaneDo(k, act, d){
+  const t=NC.ncr, now=Date.now(), L=t.lanes, c=L[k];
+  if(act==="nudge"){ ncLog(t,"a2n",k,{}); await ncSave(); ncRender(); return; }
+  if(k==="a3" && act==="no"){
+    c.e=now; c.by=ME(); ncLog(t,"a3n",k,{});
+    ncBeginLane(t,"a2",now); L.a3=ncBlankCell();
+    await ncSave(); ncRender(); return;
+  }
+  c.e=now; c.by=ME(); c.d=Object.assign({}, c.d, d||{});
+  if(k==="a1"){ ncLog(t,"a1",k,{}); ncBeginLane(t,"a2",now); }
+  if(k==="a2"){ ncLog(t,"a2",k,{}); ncBeginLane(t,"a3",now); }
+  if(k==="a3"){
+    ncLog(t,"a3",k,{});
+    t.steps[3].e=now; t.steps[3].by=ME(); t.cur=5; ncBeginStep(t,5,now);
+    ncBeginLane(t,"a4",now);
+  }
+  if(k==="a4"){ ncLog(t, act==="man"?"a4m":"a4", k, {}); ncA4Done(t,now); }
+  if(k==="b1"){ ncLog(t,"b1",k,{ q:c.d.q }); ncBeginLane(t,"b2",now); }
+  if(k==="b2"){ ncLog(t,"b2",k,{ q:c.d.q, a:c.d.a }); ncBeginLane(t,"b3",now); }
+  if(k==="b3"){ ncLog(t,"b3",k,{ n:c.d.n, a:c.d.a }); ncBeginLane(t,"b4",now); }
+  if(k==="b4"){ ncLog(t,"b4",k,{ p:c.d.p }); if(t.steps[4].e) ncSetStatus(t,"closed"); }
+  delete NC_DRAFT[NC.id+"|"+k];
+  await ncSave(); ncRender();
+}
+function ncA4Done(t,now){
+  t.lanes.a4.e=now; t.steps[4].e=now; t.steps[4].by=t.steps[4].by||"";
+  const bOpen=ncHasB(t) && !(t.lanes.b4 && t.lanes.b4.e);
+  ncSetStatus(t, bOpen ? "qclosed" : "closed");
+}
+
+/* ── 自动开单 + 效果验证数批（同步完一轮跑一次）────────────────────── */
+function ncSrcInfo(rec){
+  const f=rec.fields||{}, ty=rec.type||"fqc";
+  const by={ u:"", n:(f.inspector||"").trim() };
+  if(ty==="iqc"){
+    const q=ncNum(f.qty);
+    return { src:"iqc", where:(f.supplier||"").trim(), proc:(f.cat||"").trim(),
+             model:[(f.name||"").trim(),(f.code||"").trim()].filter(Boolean).join(" · "),
+             def:(f.fb||"").trim() || "来料检验 NG", qty:q, lot:q?q+" "+(f.unit||"").trim():"", by };
+  }
+  if(ty==="ipqc"){
+    const ds=((rec.ipqc||{}).defects||[]).filter(d=>d && (d.desc||d.n));
+    const bad=ds.reduce((s,d)=>s+(ncNum(d.n)||0),0);
+    return { src:"ipqc", where:(f.ws||"").trim(), proc:(f.proc||"").trim(),
+             model:[...new Set(ds.map(d=>(d.model||"").trim()).filter(Boolean))].slice(0,3).join(" / "),
+             def:ds.slice().sort((a,b)=>ncNum(b.n)-ncNum(a.n)).slice(0,3).map(d=>(d.desc||"")+(d.n?" ×"+ncNum(d.n):"")).join("；"),
+             qty:bad, lot:(f.qty||"")+" / "+bad, by };
+  }
+  /* 成品：判了拒收的检查项（中文那半）当不合格内容；数量交给第 2 步的检验员填 */
+  const ng=FQC_ITEM_KEYS.filter(k=>(rec.checks||{})[k]==="reject");
+  const names=ng.map(k=>{ for(const c of CHECKS) for(const r of c[2]) if(r[0]===k) return r[2]; return k; });
+  return { src:"fqc", where:(f.po||"").trim(), proc:"", model:(f.mattress||f.itemNo||"").trim(),
+           def:names.slice(0,3).join("；")+(names.length>3?" …":"") || (f.desc||"").trim() || "成品检验 NG", qty:0, lot:"", by };
+}
+async function ncReconcile(){
+  if(NC_RECON || !SYNC.enabled) return;
+  NC_RECON=true;
+  try{
+    await ncCfgLoad();
+    const metas=await metaAll();
+    const have=new Set(metas.filter(m=>m.type==="ncr").map(m=>m.id));
+    const cfg=NCCFG;
+    /* 1) 判 NG 自动开单：管理员打开了才开；观察者不开（服务端也不让观察者新建） */
+    if(cfg.auto.on && cfg.auto.since && !isViewer()){
+      const cand=metas.filter(m=>cfg.auto.srcs.includes(m.type||"fqc") && m.locked && (m.updatedAt||0)>=cfg.auto.since &&
+                                 metaIsNg(m) && !have.has(("nc_"+m.id).slice(0,64)));
+      for(const m of cand.slice(0,30)){
+        const r=await dbGet(m.id).catch(()=>null);
+        if(!r || !r.locked || r.locked<cfg.auto.since) continue;
+        const id=("nc_"+r.id).slice(0,64);
+        if(await dbGet(id).catch(()=>null)) continue;
+        const info=ncSrcInfo(r);
+        const rec=ncMake(Object.assign(info, { id, srcId:r.id, srcType:r.type||"fqc", at:r.locked, auto:1, sev:"minor" }));
+        /* updatedAt = 来源记录锁定那一刻：几台设备同时开出来是同一份，服务器上谁先到都一样；
+           要是别的设备已经往下走了几步，它那份更新，这份推上去会被判旧、自动换成它那份 */
+        await dbPut(rec);
+        have.add(id);
+        scheduleSync(800);
+      }
+    }
+    /* 2) 来料效果验证：同一供应商、同一物料（品号，没有就名称），a4 开始以后提交的 IQC 记录，
+          连续 3 批合格就打勾；中间一批不合格从头算。只在 QC / 管理员设备上写。 */
+    if(!isViewer()){
+      const iqcs=metas.filter(m=>m.type==="iqc" && m.locked);
+      const open=metas.filter(m=>m.type==="ncr");
+      const full=await dbGetMany(open.map(m=>m.id)).catch(()=>[]);
+      for(const r of full){
+        const t=r && r.ncr; if(!t || t.src!=="iqc" || t.status!=="open" || !t.lanes || !t.lanes.a4 || !t.lanes.a4.s || t.lanes.a4.e) continue;
+        const src=await dbGet(t.srcId).catch(()=>null);
+        const sf=(src&&src.fields)||{}, sup=(sf.supplier||"").trim(), code=(sf.code||"").trim(), name=(sf.name||"").trim();
+        if(!sup || !(code||name)) continue;
+        const lots=iqcs.filter(m=>m.id!==t.srcId && (m.po||"").trim()===sup && (code ? (m.itemNo||"").trim()===code : (m.name||"").trim()===name) &&
+                               (m.updatedAt||0)>t.lanes.a4.s).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
+        let run=[];
+        lots.forEach(m=>{ if(metaIsNg(m)) run=[]; else run.push(m.id); });
+        const before=JSON.stringify((t.lanes.a4.d||{}).lots||[]);
+        const now3=run.slice(0,3);
+        if(JSON.stringify(now3)===before) continue;
+        const rec=await dbGet(r.id); if(!rec || !rec.ncr) continue;
+        const tt=rec.ncr; tt.lanes.a4.d=tt.lanes.a4.d||{};
+        const prev=tt.lanes.a4.d.lots||[];
+        tt.lanes.a4.d.lots=now3;
+        now3.forEach((id,i)=>{ if(prev[i]!==id) tt.log.push({ t:Date.now(), by:"", k:"lot", step:"a4", x:{ l:(iqcs.find(m=>m.id===id)||{}).date||id, n:i+1 } }); });
+        if(now3.length<prev.length) tt.log.push({ t:Date.now(), by:"", k:"lotng", step:"a4", x:{ l:"" } });
+        if(now3.length>=3){
+          const keep=NC; NC=rec;      /* ncA4Done / ncSetStatus 写的是 NC（锁定时间戳） */
+          tt.log.push({ t:Date.now(), by:"", k:"a4", step:"a4", x:{} });
+          ncA4Done(tt, Date.now());
+          NC=keep && keep.id===rec.id ? rec : keep;
+        }
+        rec.updatedAt=Date.now();
+        await dbPut(rec); scheduleSync(800);
+      }
+    }
+  }catch(e){ console.error("ncReconcile", e); }
+  finally{ NC_RECON=false; }
+}
+/* runSync 跑完一轮调：自动开单、数批、侧边栏角标、开着的页面跟上 */
+async function ncAfterSync(){
+  await ncReconcile();
+  if(!$("#ncr").hidden) await ncDirLoad();
+  await ncLoadAll().catch(()=>{});
+  sideSafeRender();
+  if(!$("#ncr").hidden){
+    if(NC_VIEW==="det" && NC){
+      const f=await dbGet(NC.id).catch(()=>null);
+      if(f && f.ncr && (f.updatedAt||0)!==(NC.updatedAt||0)){ NC=f; }
+    }
+    if(!ncTyping()) ncRender();
+  }
+  if(!$("#ipqc").hidden && $("#iprec") && !$("#iprec").hidden) iprecRender().catch(()=>{});
+  if(!$("#home").hidden) ncHomeRender();
+}
+/* 人正在填表的时候别整页重画（会把光标和没提交的字冲掉）——草稿虽然存在 NC_DRAFT，焦点会丢 */
+const ncTyping=()=>{ const a=document.activeElement; return !!(a && a.closest && a.closest("#ncr") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+
+/* ── 画界面 ─────────────────────────────────────────────────────────── */
+function ncPaintBar(){
+  const tabs=[["list","list"],["dash","bars"],["set","gear"]];
+  $("#ncbrand").textContent=ncT("ncr");
+  $("#ncseg").innerHTML=tabs.map(([k,ic])=>'<button type="button" data-nctab="'+k+'"'+((NC_VIEW===k||(k==="list"&&NC_VIEW==="det"))?' class="cur"':'')+'>'+
+    '<svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NC_IC[ic]+'</svg>'+esc(ncT(k))+'</button>').join("");
+}
+function ncRender(){
+  if($("#ncr").hidden) return;
+  ncPaintBar();
+  const body=$("#ncbody");
+  if(NC_VIEW==="det" && NC) body.innerHTML=ncDetHtml();
+  else if(NC_VIEW==="dash") body.innerHTML=ncDashHtml();
+  else if(NC_VIEW==="set") body.innerHTML=ncSetHtml();
+  else { NC_VIEW="list"; body.innerHTML=ncListHtml(); }
+  document.body.classList.toggle("nc-hasact", NC_VIEW==="det" && !!document.querySelector("#ncr .nc-act"));
+}
+
+/* 列表上的小零件 */
+function ncMini(t){
+  let bars=""; for(let n=1;n<=5;n++) bars+='<i class="'+(t.status==="void" ? "" : "nc-"+ncStepCls(t,n))+'"></i>';
+  if(t.status==="void") return '<div class="nc-mini"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb">'+esc(ncT("voided"))+'</div></div>';
+  if(t.status==="closed") return '<div class="nc-mini nc-mdone"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb">'+esc(ncT("done5"))+' · '+esc(ncDur(ncTotal(t)))+'</div></div>';
+  if(t.status==="qclosed") return '<div class="nc-mini nc-mdone"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb">'+esc(ncT("qdone"))+' · <span class="nc-am">'+esc(ncT("debitN",{a:ncDebitN(t)}))+'</span></div></div>';
+  return '<div class="nc-mini"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb"><b>'+t.cur+'/5</b>'+esc(ncStepName(t,t.cur))+(ncHasB(t)?' · <span class="nc-am">'+esc(ncT("debitN",{a:ncDebitN(t)}))+'</span>':'')+'</div></div>';
+}
+function ncElCell(t){
+  if(t.status!=="open") return '<span class="nc-el">—</span>';
+  let c;
+  if(ncLaneDrivenStep(t,t.cur)){
+    const k=NC_LANE_A.find(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e);
+    if(!k) return '<span class="nc-el">—</span>';
+    if(k==="a4") return '<span class="nc-el">'+(((t.lanes.a4.d||{}).lots||[]).length)+'/3<small>'+esc(ncT("a4"))+'</small></span>';
+    c=t.lanes[k];
+  } else c=t.steps[t.cur-1];
+  if(!c || !c.s) return '<span class="nc-el">—</span>';
+  const el=Date.now()-c.s, lim=(c.lim||0)*NC_H, late=lim && el>lim;
+  return '<span class="nc-el'+(late?' nc-late':'')+'">'+esc(ncDur(el))+'<small>'+esc(late ? ncT("over",{h:ncDur(el-lim)}) : lim ? ncT("limit",{h:ncLimTx(c.lim)}) : "")+'</small></span>';
+}
+const ncSrcTag=t=>'<span class="nc-tag'+(t.src==="iqc"?' nc-blue':'')+'">'+esc(ncT("src_"+(NCT["src_"+t.src]?t.src:"other")))+'</span>';
+const ncSevTag=t=>t.sev==="major" ? '<span class="nc-tag nc-red">'+esc(ncT("sev_major"))+'</span>' : '';
+function ncOwnerHtml(t){
+  const o=ncCurOwner(t); if(!o) return "—";
+  return (o.who ? esc(ncName(o.who)) : (o.job==="sys" ? esc(ncT("sys")) : '<span class="nc-sub0">—</span>'))+' <span class="nc-sub">'+esc(ncJobName(o.job))+'</span>';
+}
+function ncFiltered(){
+  const q=NC_F.q.trim().toLowerCase();
+  return NC_ALL.filter(r=>{
+    const t=r.ncr;
+    if(NC_F.src && (t.src!==NC_F.src)) return false;
+    if(NC_F.mine){ if(!ncMine(t)) return false; }
+    else if(NC_F.st!=="all" && t.status!==NC_F.st) return false;
+    if(NC_F.step && String(t.cur)!==NC_F.step) return false;
+    if(q && ![t.no,t.model,t.def,t.where,t.proc].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b)=>{
+    const rk=x=>({open:0,qclosed:1,closed:2,void:3})[x.ncr.status]||0;
+    if(rk(a)!==rk(b)) return rk(a)-rk(b);
+    if(a.ncr.status==="open"){ const la=ncTLate(a.ncr), lb=ncTLate(b.ncr); if(la!==lb) return la?-1:1; return (a.ncr.at||0)-(b.ncr.at||0); }
+    return (b.ncr.at||0)-(a.ncr.at||0);
+  });
+}
+function ncListHtml(){
+  const all=NC_ALL.map(r=>r.ncr), open=all.filter(t=>t.status==="open");
+  const mon=new Date(); mon.setDate(1); mon.setHours(0,0,0,0);
+  const closedM=all.filter(t=>(t.status==="closed"||t.status==="qclosed") && ncClosedAt(t)>=+mon).length;
+  const late=open.filter(ncTLate).length, mine=all.filter(ncMine).length;
+  const rows=ncFiltered();
+  const kpi=(k,n,cls,act)=>'<button type="button" class="nc-kpi '+cls+(act?' nc-on':'')+'" data-nckpi="'+k+'"><div class="nc-kt">'+esc(ncT(k))+'</div><div class="nc-kn">'+n+'<small>'+esc(ncT("zhang"))+'</small></div></button>';
+  const srcSeg='<span class="segnav nc-seg">'+[["",ncT("all")],["iqc",ncT("src_iqc")],["ipqc",ncT("src_ipqc")],["fqc",ncT("src_fqc")],["other",ncT("src_other")]].map(s=>
+    '<button type="button" data-ncsrc="'+s[0]+'"'+(NC_F.src===s[0]?' class="cur"':'')+'>'+esc(s[1])+'</button>').join("")+'</span>';
+  const tbl='<div class="nc-tw"><table class="nc-t"><thead><tr><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
+    (rows.length ? rows.map(r=>{ const t=r.ncr;
+      return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><td><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
+        '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
+        '<td class="nc-def">'+esc(t.def||"—")+' '+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?' <span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+'</td>'+
+        '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td></tr>'; }).join("")
+      : '<tr><td colspan="8" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
+  const cards='<div class="nc-cards">'+(rows.length ? rows.map(r=>{ const t=r.ncr;
+    return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
+      '<span class="nc-mdf">'+esc(t.def||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
+    : '<div class="nc-card nc-empty">'+esc(ncT("empty"))+'</div>')+'</div>';
+  const canNew=isAdmin()||ROLE==="qc";
+  return '<div class="nc-wrap">'+
+    '<div class="nc-kpis">'+kpi("kOpen",open.length,"",NC_F.st==="open"&&!NC_F.mine&&!NC_F.step)+kpi("kLate",late,"nc-bad",false)+kpi("kMine",mine,"",NC_F.mine)+kpi("kClosed",closedM,"nc-good",NC_F.st==="closed")+'</div>'+
+    '<section class="nc-card"><div class="nc-head"><h2>'+esc(ncT("ncr"))+'<small>'+rows.length+' '+esc(ncT("zhang"))+'</small></h2>'+srcSeg+
+    '<button type="button" class="nc-btn" data-ncact="csv">'+esc(ncT("exportCsv"))+'</button>'+(canNew?'<button type="button" class="nc-btn nc-pri" data-ncact="new">'+esc(ncT("newNcr"))+'</button>':'')+'</div>'+
+    '<div class="nc-bar"><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-f"><span>'+esc(ncT("curStep"))+'</span><select id="ncfstep"><option value="">'+esc(ncT("all"))+'</option>'+[1,2,3,4,5].map(i=>'<option value="'+i+'"'+(NC_F.step===String(i)?' selected':'')+'>'+i+' '+esc(ncT("s"+i))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-f nc-wide"><span>'+esc(ncT("search"))+'</span><input id="ncfq" type="search" placeholder="'+esc(ncT("searchPh"))+'" value="'+esc(NC_F.q)+'" autocomplete="off"></label>'+
+    (WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+'</label>':'')+'</div>'+
+    tbl+cards+'</section></div>';
+}
+function ncClosedAt(t){ if(t.status==="qclosed") return t.steps[4].e||0; const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); }
+
+/* 日志文字 */
+const ncCauseName=c=>c ? ncT("c_"+c) : "—";
+const ncDispTx=(d,claim)=>["rework","conc","ret","scrap"].filter(k=>d&&d[k]).map(k=>ncT("d_"+k)+" "+d[k]).join(" · ")+(claim?" · "+ncT("claim")+" "+ncRp(claim):"");
+function ncLogText(l){
+  const x=l.x||{};
+  switch(l.k){
+    case "reg": return esc(ncT("L_reg",{w:x.w || (x.a ? ncT("L_auto") : ncT("L_manual"))}));
+    case "tag": return esc(ncT("L_tag",{loc:ncT(x.loc||"loc1")}));
+    case "rev": return esc(ncT("L_rev",{d:ncDispTx(x.disp,x.claim)}));
+    case "cause": return esc(ncT("L_cause",{c:ncCauseName(x.c),t:x.t||""}));
+    case "fix": return esc(ncT("L_fix",{t:x.t||""}));
+    case "note": return esc(ncT("L_note",{t:x.t||""}));
+    case "file": return esc(ncT("L_file",{n:x.n||""}));
+    case "delf": return esc(ncT("L_delf",{n:x.n||""}));
+    case "re": return esc(ncT("L_re",{s:x.k&&NC ? ncCellName(NC.ncr,x.k) : (x.s||""),a:ncName(x.a)||"—",b:ncName(x.b)||"—",w:x.w||""}));
+    case "void": return esc(ncT("L_void",{w:x.w||""}));
+    case "void0": return "";
+    case "lot": return esc(ncT("L_lot",{l:x.l||"",n:x.n||""}));
+    case "lotng": return esc(ncT("L_lotng",{l:x.l||""}));
+    case "b1": return esc(ncT("L_b1",{q:x.q||0}));
+    case "b2": return esc(ncT("L_b2",{q:x.q||0,a:ncRp(x.a)}));
+    case "b3": return esc(ncT("L_b3",{n:x.n||"",a:ncRp(x.a)}));
+    case "b4": return esc(ncT("L_b4",{p:x.p||""}));
+    default: return NCT["L_"+l.k] ? esc(ncT("L_"+l.k)) : esc(l.k);
+  }
+}
+const NC_LOG_IC={reg:"doc",tag:"tag",rev:"gavel",cause:"search",fix:"pen",ver:"shield",back4:"tri",file:"clip",delf:"x",re:"swap",void:"x",a1:"mail",a2:"doc",a2n:"bell",a3:"shield",a3n:"tri",a4:"check",a4m:"check",lot:"check",lotng:"tri",b1:"truck",b2:"calc",b3:"coin",b4:"coin",closed:"check",qclosed:"check",note:"pen",unlock:"lock"};
+function ncLogLi(l){
+  const tx=ncLogText(l); if(!tx) return "";
+  const bad=/^(back4|a3n|lotng|void)$/.test(l.k);
+  return '<li class="'+(bad?"nc-lbad":"")+'"><span class="nc-li">'+ncSvg(NC_LOG_IC[l.k]||"doc",1.6)+'</span><span class="nc-ltx">'+tx+'<small>'+esc(l.by||ncT("sys"))+'</small></span><time class="nc-ltt">'+ncFmtT(l.t)+'</time></li>';
+}
+
+/* ── 详情 ── */
+function ncStepper(t){
+  return '<div class="nc-steps" role="tablist">'+t.steps.map((s,i)=>{
+    const n=i+1, cls=ncStepCls(t,n), sel=(typeof NC_SEL==="number" ? NC_SEL : t.cur)===n;
+    let inner, tm="";
+    if(cls==="d"){ inner=ncSvg("check",2.2); tm=s.s&&s.e?ncDurS(s.e-s.s):""; }
+    else if(cls==="c"||cls==="x"){
+      const el=s.s?Date.now()-s.s:0, lim=(s.lim||0)*NC_H;
+      const frac = n===5&&ncIsIqc(t) ? (((t.lanes&&t.lanes.a4&&t.lanes.a4.d||{}).lots||[]).length/3) : lim ? Math.min(1,el/lim) : .1;
+      const C=2*Math.PI*19.5;
+      inner='<svg class="nc-ring" viewBox="0 0 42 42" aria-hidden="true"><circle class="nc-rbg" cx="21" cy="21" r="19.5"/><circle class="nc-rfg" cx="21" cy="21" r="19.5" stroke-dasharray="'+(cls==="x"?C:(C*Math.max(.08,frac))).toFixed(1)+' '+C.toFixed(1)+'"/></svg><span class="nc-dn">'+n+'</span>';
+      tm=s.s?ncDurS(el):"";
+    } else inner=ncSvg(NC_STEP_IC[i],1.6);
+    const limT = ncIsIqc(t)&&n===5 ? "3 "+ncT("lots") : s.lim ? ncT("limit",{h:ncLimTx(s.lim)}) : ncT("limit",{h:ncLimTx(ncIsIqc(t)&&n===4 ? NCCFG.laneLim.a1+NCCFG.laneLim.a2+NCCFG.laneLim.a3 : NCCFG.lim[i])});
+    return '<button type="button" class="nc-st nc-'+cls+(sel?' nc-sel':'')+'" data-ncstep="'+n+'" role="tab" aria-selected="'+sel+'"><span class="nc-dot">'+inner+'</span><span class="nc-nm">'+esc(ncStepName(t,n))+'</span>'+
+      (tm?'<span class="nc-tm">'+tm+'</span>':'')+'<span class="nc-lim">'+esc(limT)+'</span></button>';
+  }).join("")+'</div>';
+}
+const ncDraft=key=>NC_DRAFT[NC.id+"|"+key]||(NC_DRAFT[NC.id+"|"+key]={});
+function ncStepForm(t,n){
+  const d=ncDraft("s"+n);
+  if(n===2) return '<div class="nc-form" data-ncform="s2"><div class="nc-grid2">'+
+    '<label class="nc-chk'+(d.tag?' nc-on':'')+'"><input type="checkbox" data-nd="tag"'+(d.tag?' checked':'')+'>'+esc(ncT("isoTag"))+'</label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("isoLoc"))+'</span><select class="nc-in" data-nd="loc">'+["loc1","loc2","loc3"].map(k=>'<option value="'+k+'"'+((d.loc||"loc1")===k?' selected':'')+'>'+esc(ncT(k))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_qty"))+'</span><input class="nc-in" type="number" min="0" inputmode="decimal" data-nd="qty" value="'+esc(d.qty!=null?d.qty:(t.qty||""))+'"></label></div>'+
+    '<label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(d.note||"")+'</textarea></label></div>';
+  if(n===3){
+    const keys=["rework","conc","ret","scrap"], sum=keys.reduce((a,k)=>a+(+d[k]||0),0);
+    return '<div class="nc-form" data-ncform="s3"><div class="nc-lbl">'+esc(ncT("dispT"))+'</div><div class="nc-grid4">'+keys.map(k=>{
+      const off=k==="ret" && !ncIsIqc(t);
+      return '<label class="nc-disp'+(off?' nc-off':'')+'"><span>'+esc(ncT("d_"+k))+'</span><input class="nc-in" type="number" min="0" inputmode="decimal" data-nd="'+k+'" value="'+esc(d[k]||"")+'" placeholder="0"'+(off?' disabled':'')+'><small>'+esc(off?ncT("retOnly"):k==="conc"?ncT("concNeed"):"")+'</small></label>';
+    }).join("")+'</div><div class="nc-sum '+(sum===t.qty?'nc-ok':sum?'nc-no':'')+'" data-ncsum>'+ncT("sumIs",{a:'<b>'+sum+'</b>',b:'<b>'+(t.qty||0)+'</b>'})+'</div>'+
+      (ncIsIqc(t) ? '<div class="nc-grid2"><label class="nc-chk'+(d.claimOn?' nc-on':'')+'"><input type="checkbox" data-nd="claimOn"'+(d.claimOn?' checked':'')+'>'+esc(ncT("claim"))+'</label>'+
+        '<label class="nc-fld"><span>'+esc(ncT("claimAmt"))+'</span><input class="nc-in" type="number" min="0" inputmode="numeric" data-nd="claim" value="'+esc(d.claim||"")+'" placeholder="0"></label></div><p class="nc-note">'+esc(ncT("claimHint"))+'</p>' : '')+
+      '<label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(d.note||"")+'</textarea></label></div>';
+  }
+  if(n===4) return '<div class="nc-form" data-ncform="s4"><div class="nc-grid2">'+
+    '<label class="nc-fld"><span>'+esc(ncT("causeCat"))+'</span><select class="nc-in" data-nd="cat"><option value="">—</option>'+NC_CAUSES.map(c=>'<option value="'+c+'"'+(d.cat===c?' selected':'')+'>'+esc(ncCauseName(c))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("due"))+'</span><input class="nc-in" type="date" data-nd="due" value="'+esc(d.due||ncFmtD(Date.now()+3*86400e3))+'"></label></div>'+
+    '<label class="nc-fld"><span>'+esc(ncT("causeTx"))+'</span><textarea data-nd="cause">'+esc(d.cause||"")+'</textarea></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("fixTx"))+'</span><textarea data-nd="fix">'+esc(d.fix||"")+'</textarea></label></div>';
+  if(n===5) return '<div class="nc-form" data-ncform="s5"><div class="nc-lbl">'+esc(ncT("verRes"))+'</div><div class="nc-radios">'+
+    '<label><input type="radio" name="ncver" data-nd="ver" value="ok"'+(d.ver!=="no"?' checked':'')+'>'+esc(ncT("verOk"))+'</label>'+
+    '<label><input type="radio" name="ncver" data-nd="ver" value="no"'+(d.ver==="no"?' checked':'')+'>'+esc(ncT("verNo"))+'</label></div>'+
+    '<p class="nc-note">'+esc(ncT("signHint"))+'</p><label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(d.note||"")+'</textarea></label></div>';
+  return "";
+}
+function ncOwnerLine(t,key){
+  const c=ncCell(t,key), job=ncCellJob(t,key);
+  if(job==="qc") return esc(ncJobName("qc"))+(t.by&&t.by.n&&key!=="s1"?' · '+esc(ncT("f_by"))+' '+esc(t.by.n):'');
+  if(job==="sys") return esc(ncT("job_sys"));
+  return (c&&c.who ? esc(ncName(c.who))+' · ' : '')+esc(ncJobName(job))+(c&&c.dep?' · '+esc(ncT("deputy"))+' '+esc(ncName(c.dep)):'');
+}
+function ncEscLine(t,key){
+  const c=ncCell(t,key); if(!c || !c.s || c.e || !c.lim) return "";
+  if(ncEsc(c)) return '<div class="nc-esc nc-escbad">'+ncSvg("tri",1.8)+esc(ncT("autoEsc",{n:NCCFG.escX}))+(NCCFG.mgr?' · '+esc(ncName(NCCFG.mgr)):'')+'</div>';
+  if(ncLate(c)) return '<div class="nc-esc nc-escbad">'+ncSvg("bell",1.8)+esc(c.dep?ncT("remindDep",{p:ncName(c.dep)}):ncT("kLate"))+'</div>';
+  return '<div class="nc-esc">'+ncSvg("bell",1.6)+esc(ncT("escRule",{n:NCCFG.escX}))+'</div>';
+}
+function ncStepPanel(t){
+  const n=typeof NC_SEL==="number" ? NC_SEL : Math.min(t.cur,5), s=t.steps[n-1], cls=ncStepCls(t,n), key="s"+n;
+  const tm = s.s ? (s.e ? ncDur(s.e-s.s) : ncDur(Date.now()-s.s)) : "";
+  const late=!s.e && ncLate(s);
+  const logs=(t.log||[]).filter(l=>String(l.step)===String(n) || (n===4&&ncIsIqc(t)&&/^a/.test(String(l.step))) || (n===5&&ncIsIqc(t)&&l.step==="a4"));
+  let body='<ul class="nc-log">'+logs.map(ncLogLi).join("")+
+    (cls==="c"||cls==="x" ? '<li class="nc-lwait"><span class="nc-li"><span class="nc-spin"></span></span><span class="nc-ltx">'+esc(ncLaneDrivenStep(t,n)?ncT("laneDriven"):ncT("waiting",{r:ncJobName(ncStepJob(t,n))}))+'</span><span></span></li>' : '')+
+    (cls==="p" ? '<li class="nc-lwait"><span class="nc-li"></span><span class="nc-ltx">'+esc(ncT("notStarted"))+'</span><span></span></li>' : '')+'</ul>';
+  if(n===1) body+='<p class="nc-note">'+esc(ncT("autoReg"))+'</p>';
+  const canDo=ncCanCell(t,key);
+  if(canDo && n>=2) body+=ncStepForm(t,n);
+  else if((cls==="c"||cls==="x") && !ncLaneDrivenStep(t,n) && t.status==="open"){
+    const c=s, who=c.who?ncName(c.who):ncJobName(ncStepJob(t,n));
+    body+='<p class="nc-note">'+esc(isViewer()&&!WHO ? ncT("viewerRo") : !c.who&&!c.dep&&ncStepJob(t,n)!=="qc" ? ncT("noOwner") : ncT("notYours",{r:who}))+'</p>';
+  }
+  if(s.s) body+='<div data-ncfbox="'+key+'">'+ncFilesHtml(t,key)+'</div>';
+  if(cls==="c"||cls==="x") body+=ncEscLine(t,key);
+  return '<section class="nc-card nc-sd"><div class="nc-sdtop"><b>'+n+' · '+esc(ncStepName(t,n))+'</b><span class="nc-who">'+ncOwnerLine(t,key)+'</span>'+
+    (tm?'<span class="nc-sdtm'+(late?' nc-late':'')+'">'+esc(tm)+(s.lim&&!s.e?' / '+esc(ncT("limit",{h:ncLimTx(s.lim)})):'')+'</span>':'')+'</div>'+body+'</section>';
+}
+/* 来料两条线 */
+function ncLaneCell(t,k){
+  const c=(t.lanes||{})[k]||ncBlankCell();
+  const cls=c.e ? "d" : c.s ? (k!=="a4"&&ncLate(c)?"x":"c") : "p";
+  const tm=c.s ? (k==="a4"&&!c.e ? (((c.d||{}).lots||[]).length)+"/3" : ncDurS((c.e||Date.now())-c.s)) : "";
+  const lim=k==="a4" ? "3 "+ncT("lots") : k==="b4" ? ncT("monthEnd") : ncT("limit",{h:ncLimTx(c.lim||NCCFG.laneLim[k])});
+  const who=k==="a4" ? ncT("job_sys") : (c.who ? ncName(c.who)+" · " : "")+ncJobName(NC_LANE_JOB[k]);
+  const d=c.d||{};
+  let inf="";
+  if(k==="b1"&&d.q) inf=d.q+" "+ncT("pcs");
+  if(k==="b2"&&d.q) inf=d.q+" "+ncT("pcs")+" · "+ncRp(d.a);
+  if(k==="b3"&&d.n) inf=d.n+" · "+ncRp(d.a);
+  if(k==="b4"&&d.p) inf=d.p;
+  const nf=ncFilesOf(t,k).length;
+  return '<button type="button" class="nc-ls nc-'+cls+(NC_SEL===k?' nc-sel':'')+'" data-nclane="'+k+'"><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
+    '<span class="nc-lt"><b>'+esc(ncT(k))+'</b><small>'+esc(who)+'</small>'+(inf?'<small class="nc-inf">'+esc(inf)+'</small>':'')+'</span>'+
+    '<span class="nc-lm'+(cls==="x"?' nc-late':'')+'">'+esc(tm||"—")+'<small>'+esc(lim)+'</small>'+(nf?'<small class="nc-lf">'+ncSvg("clip",1.6)+nf+'</small>':'')+'</span></button>';
+}
+function ncLaneForm(t,k){
+  const d=ncDraft(k), c=t.lanes[k];
+  const fld=(key,lab,type,val)=>'<label class="nc-fld"><span>'+esc(ncT(lab))+'</span><input class="nc-in" type="'+type+'"'+(type==="number"?' min="0" inputmode="decimal"':'')+' data-nd="'+key+'" value="'+esc(d[key]!=null?d[key]:val)+'"></label>';
+  let f="";
+  if(k==="a1") f='<button type="button" class="nc-btn nc-pri" data-nclanedo="a1">'+esc(ncT("a1do"))+'</button>';
+  if(k==="a2") f='<button type="button" class="nc-btn" data-nclanedo="a2" data-ncla="nudge">'+ncSvg("bell",1.6)+esc(ncT("a2nudge"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a2">'+esc(ncT("a2do"))+'</button><p class="nc-note">'+esc(ncT("a2need"))+'</p>';
+  if(k==="a3") f='<button type="button" class="nc-btn nc-danger" data-nclanedo="a3" data-ncla="no">'+esc(ncT("a3no"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a3">'+esc(ncT("a3ok"))+'</button>';
+  if(k==="a4") f='<button type="button" class="nc-btn" data-nclanedo="a4" data-ncla="man">'+esc(ncT("a4man"))+'</button>';
+  if(k==="b1") f=fld("q","qtyC","number",(t.disp&&t.disp.ret)||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b1">'+esc(ncT("b1do"))+'</button>';
+  if(k==="b2") f=fld("q","qtyC","number",(t.lanes.b1.d||{}).q||(t.disp&&t.disp.ret)||"")+fld("a","amt","number",t.claim||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b2">'+esc(ncT("b2do"))+'</button>';
+  if(k==="b3") f=fld("n","shufu","text","")+fld("a","amt","number",(t.lanes.b2.d||{}).a||t.claim||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b3">'+esc(ncT("b3do"))+'</button>';
+  if(k==="b4") f=fld("p","payRun","text","")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b4">'+esc(ncT("b4do"))+'</button>';
+  void c;
+  return '<div class="nc-lact" data-ncform="'+k+'">'+f+'</div>';
+}
+function ncLanePanel(t,k){
+  const c=(t.lanes||{})[k]; if(!c || !c.s) return "";
+  const logs=(t.log||[]).filter(l=>l.step===k);
+  let h='<div class="nc-lpanel"><div class="nc-sdtop"><b>'+esc(ncT(k))+'</b><span class="nc-who">'+(k==="a4"?esc(ncT("job_sys")):ncOwnerLine(t,k))+'</span></div>';
+  if(logs.length) h+='<ul class="nc-log">'+logs.map(ncLogLi).join("")+'</ul>';
+  if(k==="a4"){
+    const lots=(c.d||{}).lots||[];
+    h+='<div class="nc-lots">'+[0,1,2].map(i=>'<span class="nc-lot'+(i<lots.length?' nc-ok':'')+'">'+(i<lots.length?ncSvg("check",2.2):(i+1))+'</span>').join("")+'</div><p class="nc-note">'+esc(ncT("a4auto"))+'</p>';
+  }
+  if(ncCanCell(t,k)) h+=ncLaneForm(t,k);
+  else if(!c.e && k!=="a4") h+='<p class="nc-note">'+esc(isViewer()&&!WHO ? ncT("viewerRo") : !c.who&&!c.dep ? ncT("noOwner") : ncT("notYours",{r:ncName(c.who)||ncJobName(NC_LANE_JOB[k])}))+'</p>';
+  h+='<div data-ncfbox="'+k+'">'+ncFilesHtml(t,k)+'</div>';
+  if(!c.e && k!=="a4") h+=ncEscLine(t,k);
+  return h+'</div>';
+}
+function ncLanesCard(t){
+  if(!ncIsIqc(t) || t.status==="void" && !t.lanes) return "";
+  if(!t.lanes) return '<section class="nc-card"><h3>'+esc(ncT("laneT"))+'</h3><p class="nc-note">'+esc(ncT("laneWait"))+'</p></section>';
+  const lane=(ks,nm,ic)=>'<div class="nc-lane"><div class="nc-lh">'+ncSvg(ic,1.6)+'<b>'+esc(ncT(nm))+'</b></div><div class="nc-lsteps">'+ks.map(k=>ncLaneCell(t,k)).join("")+'</div></div>';
+  const sel=NC_SEL && /^[ab]/.test(String(NC_SEL)) ? NC_SEL : null;
+  return '<section class="nc-card"><h3>'+esc(ncT("laneT"))+'</h3>'+lane(NC_LANE_A,"laneA","doc")+
+    (ncHasB(t) ? lane(NC_LANE_B,"laneB","coin") : '<p class="nc-note">'+esc(ncT("noLaneB"))+'</p>')+
+    (sel ? ncLanePanel(t,sel) : '')+'<p class="nc-note">'+esc(ncT("laneNote"))+'</p></section>';
+}
+function ncActBar(t){
+  const n=t.cur, key="s"+n;
+  const parts=[];
+  if(t.status==="open" && !ncLaneDrivenStep(t,n) && ncCanCell(t,key) && (typeof NC_SEL!=="number"||NC_SEL===n) && n>=2)
+    parts.push('<button type="button" class="nc-btn nc-pri" data-ncact="step">'+esc(n===5?ncT("verOk"):ncT("doStep"))+'</button>');
+  const re=ncReassignable(t);
+  if(re.length) parts.push('<button type="button" class="nc-btn" data-ncact="re">'+ncSvg("swap",1.6)+esc(ncT("reassign"))+'</button>');
+  if(isAdmin() && t.status!=="void" && t.status!=="closed") parts.push('<button type="button" class="nc-btn nc-danger" data-ncact="void">'+esc(ncT("voidB"))+'</button>');
+  if(isAdmin() && NC.locked) parts.push('<button type="button" class="nc-btn" data-ncact="unlock">'+ncSvg("lock",1.6)+esc(ncT("unlockB"))+'</button>');
+  if(!parts.length) return "";
+  return '<div class="nc-actcard nc-card"><div class="nc-act">'+parts.join("")+'</div></div>';
+}
+/* 能改派的格子：主流程当前那步（不是 QC 那几步）和开着的线上格子，我是负责人 / 代理人 / 管理员 */
+function ncReassignable(t){
+  if(NC.locked && !isAdmin()) return [];
+  return ncOpenCells(t).filter(k=>{
+    if(k==="a4") return false;
+    const job=ncCellJob(t,k); if(job==="qc"||job==="sys") return false;
+    const c=ncCell(t,k), me=ME();
+    return isAdmin() || (me && (c.who===me || c.dep===me || (NCCFG.mgr===me)));
+  });
+}
+function ncDetHtml(){
+  const t=NC.ncr;
+  const pill = t.status==="void" ? '<span class="nc-pill nc-grey">'+esc(ncT("voided"))+'</span>'
+    : t.status==="closed" ? '<span class="nc-pill nc-green">'+esc(ncT("done5"))+'</span>'
+    : t.status==="qclosed" ? '<span class="nc-pill nc-amber">'+esc(ncT("qdone"))+'</span>'
+    : '<span class="nc-pill'+(ncTLate(t)?' nc-red':'')+'">'+esc(ncT("inProg",{a:t.cur}))+'</span>';
+  const banner = t.status==="void" ? ncT("voidMsg",{w:t.voidWhy||""}) : t.status==="closed" ? ncT("closedMsg",{h:ncDur(ncTotal(t))}) : t.status==="qclosed" ? ncT("qclosedMsg") : "";
+  const src=t.srcId ? '<button type="button" class="nc-link" data-ncsrc-open="'+esc(t.srcId)+'"><span class="nc-lic">'+ncSvg("link",1.6)+'</span><span><b>'+esc(ncT("linked"))+'</b><small>'+esc(tr((moduleById(t.srcType)||{}).zh||t.srcType||""))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>' : '';
+  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],["f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",t.def],
+            ["f_qty",(t.qty||"—")+""],["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
+  const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
+      const v=t.disp[k]||0, w=t.qty?Math.round(v/t.qty*100):0;
+      return '<div class="nc-br"><span class="nc-bk">'+esc(ncT("d_"+k))+'</span><span class="nc-btr"><i style="width:'+w+'%"></i></span><span class="nc-bv">'+v+'</span></div>'; }).join("")+
+      (t.claim?'<div class="nc-br nc-brw"><span class="nc-bk">'+esc(ncT("claim"))+'</span><span class="nc-bv">'+esc(ncRp(t.claim))+'</span></div>':'')+'</div></section>' : '';
+  return '<div class="nc-wrap"><button type="button" class="nc-back" data-ncact="back">'+esc(ncT("back"))+'</button>'+
+    '<div class="nc-det"><div class="nc-col">'+
+      '<section class="nc-card"><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(t.no)+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.def].filter(Boolean).join(" · "))+'</span></span>'+
+        '<span class="nc-pills">'+ncSrcTag(t)+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?'<span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+pill+'</span></div>'+
+        (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+
+        ncStepper(t)+'</section>'+
+      ncStepPanel(t)+ncLanesCard(t)+ncActBar(t)+
+    '</div><div class="nc-col">'+
+      '<section class="nc-card"><h3>'+esc(ncT("ncInfo"))+'</h3><dl class="nc-kv">'+kv.map(([k,v])=>'<dt>'+esc(ncT(k))+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl>'+(src?'<div class="nc-gap"></div>'+src:'')+'</section>'+
+      dispCard+
+      '<section class="nc-card"><h3>'+esc(ncT("hist"))+'</h3><ul class="nc-hist">'+(t.log||[]).slice().reverse().map(l=>{ const tx=ncLogText(l); return tx?'<li><time>'+ncFmtT(l.t)+'</time><span>'+tx+' <small>· '+esc(l.by||ncT("sys"))+'</small></span></li>':''; }).join("")+'</ul></section>'+
+    '</div></div></div>';
+}
+
+/* ── 数据分析 ── */
+function ncDashHtml(){
+  const all=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void");
+  if(!all.length) return '<div class="nc-wrap"><section class="nc-card nc-empty">'+esc(ncT("a_none"))+'</section></div>';
+  const mon=new Date(); mon.setDate(1); mon.setHours(0,0,0,0);
+  const closed=all.filter(t=>t.status==="closed"||t.status==="qclosed");
+  const avg=closed.length ? closed.reduce((a,t)=>a+(ncClosedAt(t)-t.at),0)/closed.length : 0;
+  const stepsDone=[], stepsLate=[];
+  all.forEach(t=>t.steps.forEach((s,i)=>{ if(s.s&&s.e){ (stepsDone[i]=stepsDone[i]||[]).push(s.e-s.s); if(s.lim && s.e-s.s>s.lim*NC_H) stepsLate[i]=(stepsLate[i]||0)+1; } }));
+  const nDone=stepsDone.reduce((a,x)=>a+(x?x.length:0),0), nLate=stepsLate.reduce((a,x)=>a+(x||0),0);
+  const kpi=(k,v)=>'<div class="nc-kpi nc-static"><div class="nc-kt">'+esc(ncT(k))+'</div><div class="nc-kn">'+v+'</div></div>';
+  const bars=(rows,max,fmt)=>'<div class="nc-bars2">'+rows.map(([k,v,cls])=>'<div class="nc-br"><span class="nc-bk" title="'+esc(k)+'">'+esc(k)+'</span><span class="nc-btr"><i class="'+(cls||"")+'" style="width:'+(max?Math.max(2,Math.round(v/max*100)):0)+'%"></i></span><span class="nc-bv">'+(fmt?fmt(v):v)+'</span></div>').join("")+'</div>';
+  // 各步平均
+  const stepRows=[1,2,3,4,5].map(n=>{ const a=stepsDone[n-1]||[]; return [n+" "+ncT("s"+n), a.length?a.reduce((x,y)=>x+y,0)/a.length:0, NCCFG.lim[n-1]*NC_H]; });
+  const smax=Math.max(1,...stepRows.map(r=>Math.max(r[1],r[2])));
+  const stepHtml='<div class="nc-bars2">'+stepRows.map(([k,v,l])=>'<div class="nc-dbr"><span class="nc-bk">'+esc(k)+'</span><span class="nc-btr nc-rel"><i class="'+(v>l?"nc-no":"")+'" style="width:'+Math.round(v/smax*100)+'%"></i><b class="nc-limk" style="left:'+Math.round(l/smax*100)+'%"></b></span><span class="nc-bv">'+(v?esc(ncDurS(v)):"—")+'</span></div>').join("")+'</div>';
+  const cnt=(arr,f)=>{ const m=new Map(); arr.forEach(t=>{ const k=f(t); if(k) m.set(k,(m.get(k)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); };
+  const bySrc=cnt(all,t=>ncT("src_"+(NCT["src_"+t.src]?t.src:"other")));
+  const disp={rework:0,conc:0,ret:0,scrap:0}; all.forEach(t=>{ if(t.disp) Object.keys(disp).forEach(k=>disp[k]+=t.disp[k]||0); });
+  const dRows=Object.keys(disp).map(k=>[ncT("d_"+k),disp[k], k==="scrap"?"nc-no":k==="ret"?"nc-am":""]);
+  const top=cnt(all,t=>(t.def||"").split("；")[0].replace(/ ×\d+$/,"").trim()).slice(0,5);
+  const cause=cnt(all,t=>{ const c=(t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c; return c?ncCauseName(c):""; });
+  // 供应商指标
+  const sup=new Map();
+  all.filter(t=>t.src==="iqc"&&t.where).forEach(t=>{
+    const s=sup.get(t.where)||{ret:0,late:0,amt:0,n:0}; s.n++;
+    if(t.disp&&t.disp.ret) s.ret++;
+    const a2=t.lanes&&t.lanes.a2; if(a2&&a2.s&&a2.lim&&((a2.e||Date.now())-a2.s)>a2.lim*NC_H) s.late++;
+    s.amt+=((t.lanes&&t.lanes.b3&&t.lanes.b3.d||{}).a)||t.claim||0;
+    sup.set(t.where,s);
+  });
+  const supHtml = sup.size ? '<div class="nc-tw"><table class="nc-t nc-tsm"><thead><tr><th>'+esc(ncT("th_where"))+'</th><th class="nc-num">'+esc(ncT("sc_lots"))+'</th><th class="nc-num">'+esc(ncT("sc_ret"))+'</th><th class="nc-num">'+esc(ncT("sc_8d"))+'</th><th class="nc-num">'+esc(ncT("sc_amt"))+'</th></tr></thead><tbody>'+
+    [...sup.entries()].sort((a,b)=>b[1].n-a[1].n).map(([w,s])=>'<tr><td>'+esc(w)+'</td><td class="nc-num">'+esc(ncSupLots(w))+'</td><td class="nc-num">'+s.ret+'</td><td class="nc-num">'+s.late+'</td><td class="nc-num">'+esc(ncRp(s.amt))+'</td></tr>').join("")+'</tbody></table></div><p class="nc-note">'+esc(ncT("a_supHint"))+'</p>' : '<p class="nc-note">'+esc(ncT("a_none"))+'</p>';
+  return '<div class="nc-wrap"><div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
+    kpi("a_opened",all.filter(t=>t.at>=+mon).length)+kpi("a_closed",closed.filter(t=>ncClosedAt(t)>=+mon).length)+'</div>'+
+    '<div class="nc-dash">'+
+      '<section class="nc-card"><h3>'+esc(ncT("a_stepAvg"))+'</h3>'+stepHtml+'</section>'+
+      '<section class="nc-card"><h3>'+esc(ncT("a_byDisp"))+'</h3>'+bars(dRows,Math.max(1,...dRows.map(r=>r[1])))+'</section>'+
+      '<section class="nc-card"><h3>'+esc(ncT("a_bySrc"))+'</h3>'+bars(bySrc,Math.max(1,...bySrc.map(r=>r[1])))+'</section>'+
+      '<section class="nc-card"><h3>'+esc(ncT("a_top"))+'</h3>'+(top.length?bars(top,top[0][1]):'<p class="nc-note">'+esc(ncT("a_none"))+'</p>')+'</section>'+
+      '<section class="nc-card"><h3>'+esc(ncT("a_cause"))+'</h3>'+(cause.length?bars(cause,cause[0][1]):'<p class="nc-note">'+esc(ncT("a_none"))+'</p>')+'</section>'+
+      '<section class="nc-card"><h3>'+esc(ncT("a_sup"))+'</h3>'+supHtml+'</section>'+
+    '</div></div>';
+}
+let NC_IQC_METAS=[];
+function ncSupLots(sup){
+  const l=NC_IQC_METAS.filter(m=>(m.po||"").trim()===sup && m.locked).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,20);
+  if(!l.length) return "—";
+  return l.filter(m=>!metaIsNg(m)).length+"/"+l.length;
+}
+
+/* ── 流程设置 ── */
+function ncPersonSel(attr, val, jobs, dis){
+  void jobs;   /* 不按岗位筛：用户管理里的账号都能选（岗位只是这一步的名字） */
+  const ps=ncDir().slice().sort((a,b)=>String(a.n).localeCompare(String(b.n)));
+  const extra = val && !ps.some(p=>p.u===val) ? '<option value="'+esc(val)+'" selected>'+esc(ncName(val))+'</option>' : '';
+  return '<select class="nc-in" '+attr+(dis?' disabled':'')+'><option value="">—</option>'+extra+ps.map(p=>'<option value="'+esc(p.u)+'"'+(p.u===val?' selected':'')+'>'+esc(p.n)+' · '+esc(p.u)+'</option>').join("")+'</select>';
+}
+function ncSetHtml(){
+  const c=NCCFG, ad=isAdmin(), dis=!ad;
+  const auto='<section class="nc-card"><h3>'+esc(ncT("setAuto"))+'</h3><div class="nc-grid2">'+
+    '<label class="nc-chk'+(c.auto.on?' nc-on':'')+'"><input type="checkbox" data-ncset="auto.on"'+(c.auto.on?' checked':'')+(dis?' disabled':'')+'>'+esc(ncT("setAutoOn"))+'</label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("setAutoSince"))+'</span><input class="nc-in" type="date" data-ncset="auto.since" value="'+(c.auto.since?ncFmtD(c.auto.since):"")+'"'+(dis?' disabled':'')+'></label></div>'+
+    '<div class="nc-radios">'+NC_SRC_TYPES.map(s=>'<label><input type="checkbox" data-ncset="auto.src" value="'+s+'"'+(c.auto.srcs.includes(s)?' checked':'')+(dis?' disabled':'')+'>'+esc(ncT("src_"+s))+'</label>').join("")+'</div>'+
+    '<p class="nc-note">'+esc(ncT("setAutoHint"))+'</p></section>';
+  const lim='<section class="nc-card"><h3>'+esc(ncT("setLim"))+'</h3><div class="nc-sublbl">'+esc(ncT("setLimTx"))+'</div><div class="nc-limrow">'+
+    [1,2,3,4,5].map(n=>'<label class="nc-fld"><span>'+n+' '+esc(ncT("s"+n))+'</span><input class="nc-in" type="number" min="1" data-ncset="lim.'+(n-1)+'" value="'+c.lim[n-1]+'"'+(dis?' disabled':'')+'></label>').join("")+'</div>'+
+    '<div class="nc-sublbl nc-mt">'+esc(ncT("setLaneLim"))+'</div><div class="nc-limrow">'+["a1","a2","a3","b1","b2","b3"].map(k=>'<label class="nc-fld"><span>'+esc(ncT(k))+'</span><input class="nc-in" type="number" min="1" data-ncset="lane.'+k+'" value="'+c.laneLim[k]+'"'+(dis?' disabled':'')+'></label>').join("")+'</div>'+
+    '<div class="nc-grid2 nc-mt"><label class="nc-fld"><span>'+esc(ncT("setEscX"))+'</span><input class="nc-in" type="number" min="1" step="0.5" data-ncset="escX" value="'+c.escX+'"'+(dis?' disabled':'')+'></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("setMgr"))+'</span>'+ncPersonSel('data-ncset="mgr"',c.mgr,["mgr","sup"],dis)+'</label></div>'+
+    '<p class="nc-note">'+esc(ncT("escRule",{n:c.escX}))+'</p></section>';
+  const rules='<section class="nc-card"><h3>'+esc(ncT("setWho"))+'</h3><p class="nc-note">'+esc(ncT("setQcNote"))+' '+esc(ncT("setNew"))+'</p><div class="nc-tw"><table class="nc-t nc-cfg"><thead><tr><th>'+esc(ncT("th_src"))+'</th><th>'+esc(ncT("th_area"))+'</th><th>'+esc(ncT("th_s3"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th>'+esc(ncT("th_s4"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th></th></tr></thead><tbody>'+
+    c.rules.map((r,i)=>'<tr><td><select class="nc-in" data-ncset="r.'+i+'.src"'+(dis?' disabled':'')+'>'+["*"].concat(NC_SRC_TYPES,["other"]).map(s=>'<option value="'+s+'"'+(r.src===s?' selected':'')+'>'+esc(s==="*"?ncT("all"):ncT("src_"+s))+'</option>').join("")+'</select></td>'+
+      '<td><input class="nc-in" data-ncset="r.'+i+'.where" value="'+esc(r.where)+'"'+(dis?' disabled':'')+' list="ncwhere"></td>'+
+      '<td><div class="nc-pair">'+ncPersonSel('data-ncset="r.'+i+'.s3.0"',r.s3[0],["sup","mgr"],dis)+ncPersonSel('data-ncset="r.'+i+'.s3.1"',r.s3[1],["sup","mgr"],dis)+'</div></td>'+
+      '<td><div class="nc-pair">'+ncPersonSel('data-ncset="r.'+i+'.s4.0"',r.s4[0],["eng","sup","pur"],dis)+ncPersonSel('data-ncset="r.'+i+'.s4.1"',r.s4[1],["eng","sup","pur"],dis)+'</div></td>'+
+      '<td>'+(ad&&c.rules.length>1?'<button type="button" class="nc-btn nc-sm nc-ghost" data-ncset-del="r.'+i+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>':'')+'</td></tr>').join("")+
+    '</tbody></table></div><datalist id="ncwhere">'+ncWhereList().map(w=>'<option value="'+esc(w)+'">').join("")+'</datalist>'+(ad?'<button type="button" class="nc-btn nc-mt" data-ncact="addr">'+esc(ncT("addRow"))+'</button>':'')+'</section>';
+  const sup='<section class="nc-card"><h3>'+esc(ncT("setSup"))+'</h3><div class="nc-tw"><table class="nc-t nc-cfg"><thead><tr><th></th><th>'+esc(ncT("owner"))+'</th><th>'+esc(ncT("deputy"))+'</th></tr></thead><tbody>'+
+    ["a1","a2","a3","b1","b2","b3","b4"].map(k=>{ const jobs=k==="a3"?["sup","mgr"]:[NC_LANE_JOB[k]]; return '<tr><td>'+esc(ncT(k))+' <span class="nc-sub">'+esc(ncJobName(NC_LANE_JOB[k]))+'</span></td><td>'+ncPersonSel('data-ncset="sup.'+k+'.0"',c.sup[k][0],jobs,dis)+'</td><td>'+ncPersonSel('data-ncset="sup.'+k+'.1"',c.sup[k][1],jobs,dis)+'</td></tr>'; }).join("")+
+    '</tbody></table></div></section>';
+  return '<div class="nc-wrap">'+(ad?'':'<p class="nc-banner">'+esc(ncT("setAdmin"))+'</p>')+'<p class="nc-banner">'+esc(ncT("setPeopleHint"))+'</p>'+auto+rules+sup+lim+
+    (ad?'<div class="nc-actcard nc-card"><div class="nc-act"><span class="nc-sp"></span><button type="button" class="nc-btn nc-pri" data-ncact="savecfg">'+esc(ncT("save"))+'</button></div></div>':'')+'</div>';
+}
+function ncWhereList(){
+  const s=new Set();
+  try{ IPQC_WS.forEach(w=>s.add(w.zh)); }catch(e){}
+  NC_ALL.forEach(r=>{ if(r.ncr.where) s.add(r.ncr.where); });
+  return [...s];
+}
+async function ncLoadUsers(){
+  const had=ncDir().length;
+  await ncDirLoad(true);
+  if(ncDir().length!==had && !$("#ncr").hidden && !ncTyping()) ncRender();
+}
+function ncSetField(path, el){
+  const c=NCCFG, v=el.type==="checkbox" ? el.checked : el.value, p=path.split(".");
+  if(p[0]==="auto"){
+    if(p[1]==="on"){ c.auto.on=v; if(v && !c.auto.since){ const d=new Date(); d.setHours(0,0,0,0); c.auto.since=+d; } }
+    if(p[1]==="since"){ const d=v?new Date(v+"T00:00:00"):null; c.auto.since=d&&!isNaN(d)?+d:0; }
+    if(p[1]==="src"){ const s=el.value; c.auto.srcs=c.auto.srcs.filter(x=>x!==s); if(v) c.auto.srcs.push(s); }
+  }
+  if(p[0]==="lim") c.lim[+p[1]]=Math.max(1,ncNum(v)||1);
+  if(p[0]==="lane") c.laneLim[p[1]]=Math.max(1,ncNum(v)||1);
+  if(p[0]==="escX") c.escX=Math.max(1,ncNum(v)||2);
+  if(p[0]==="mgr") c.mgr=v;
+  if(p[0]==="r"){ const r=c.rules[+p[1]]; if(p[2]==="src") r.src=v; if(p[2]==="where") r.where=String(v).trim()||"*"; if(p[2]==="s3"||p[2]==="s4") r[p[2]][+p[3]]=v; }
+  if(p[0]==="sup") c.sup[p[1]][+p[2]]=v;
+}
+
+/* ── 对话框（#ncrdlg）── */
+function ncDlg(html, onOk){
+  const d=$("#ncrdlg"); d.innerHTML='<form method="dialog" class="nc-dbox">'+html+'</form>';
+  const f=$("form",d);
+  f.onsubmit=async e=>{ e.preventDefault(); const r=await onOk(f); if(r!==false) d.close(); };
+  f.querySelectorAll("[data-ncx]").forEach(b=>b.onclick=()=>d.close());
+  d.onclick=e=>{ if(e.target===d) d.close(); };
+  if(typeof d.showModal==="function") d.showModal(); else d.setAttribute("open","");
+  const first=f.querySelector("input,select,textarea"); if(first) first.focus();
+}
+function ncDlgImg(url, name){
+  const d=$("#ncrdlg");
+  d.innerHTML='<div class="nc-dimg"><img src="'+url+'" alt="'+esc(name)+'"><button type="button" class="nc-btn nc-sm" data-ncx>'+ncSvg("x",2)+'</button></div>';
+  d.querySelector("[data-ncx]").onclick=()=>d.close();
+  d.onclick=()=>d.close();
+  if(typeof d.showModal==="function") d.showModal(); else d.setAttribute("open","");
+}
+function ncDlgVoid(){
+  const t=NC.ncr;
+  ncDlg('<h4>'+esc(ncT("dlgVoidT"))+'</h4><p>'+esc(ncT("dlgVoidP"))+'</p><textarea name="w" placeholder="'+esc(ncT("dlgVoidPh"))+'"></textarea>'+
+    '<div class="nc-drow"><button type="button" class="nc-btn" data-ncx>'+esc(ncT("cancel"))+'</button><button class="nc-btn nc-pri nc-dangerfill">'+esc(ncT("dlgVoidOk"))+'</button></div>', async f=>{
+    const w=f.w.value.trim(); if(!w){ toast(ncT("needWhy")); return false; }
+    if(!NC || NC.ncr!==t) return;
+    t.voidWhy=w; ncLog(t,"void",0,{ w }); ncSetStatus(t,"void");
+    await ncSave(); ncRender();
+  });
+}
+function ncDlgReassign(){
+  const t=NC.ncr, ks=ncReassignable(t); if(!ks.length) return;
+  const opts=ks.map(k=>'<option value="'+k+'">'+esc(ncCellName(t,k))+'</option>').join("");
+  const people=()=>ncDir().slice().sort((a,b)=>String(a.n).localeCompare(String(b.n)));   /* 用户管理里的账号都能选 */
+  const paint=(f)=>{ const k=f.k.value, c=ncCell(t,k), ps=people(k);
+    f.to.innerHTML=ps.length ? ps.map(p=>'<option value="'+esc(p.u)+'"'+(p.u===c.who?' disabled':'')+'>'+esc(p.n)+' · '+esc(p.u)+'</option>').join("") : '<option value="">'+esc(ncT("noPeople"))+'</option>';
+    const first=[...f.to.options].find(o=>!o.disabled); if(first) f.to.value=first.value; };
+  ncDlg('<h4>'+esc(ncT("reassign"))+'</h4><p>'+esc(ncT("dlgReP"))+'</p>'+
+    (ks.length>1?'<label class="nc-fld"><span>'+esc(ncT("curStep"))+'</span><select class="nc-in" name="k">'+opts+'</select></label>':'<input type="hidden" name="k" value="'+ks[0]+'">')+
+    '<label class="nc-fld"><span>'+esc(ncT("dlgReTo"))+'</span><select class="nc-in" name="to"></select></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("why"))+'</span><textarea name="w"></textarea></label>'+
+    '<div class="nc-drow"><button type="button" class="nc-btn" data-ncx>'+esc(ncT("cancel"))+'</button><button class="nc-btn nc-pri">'+esc(ncT("dlgReOk"))+'</button></div>', async f=>{
+    const k=f.k.value, to=f.to.value, w=f.w.value.trim();
+    if(!to) return false;
+    if(!w){ toast(ncT("needWhy")); return false; }
+    if(!NC || NC.ncr!==t) return;
+    const c=ncCell(t,k), from=c.who;
+    c.dep = c.dep===to ? from : (c.dep||from); c.who=to;
+    ncLog(t,"re",k,{ k, a:from, b:to, w });
+    await ncSave(); ncRender();
+  });
+  const f=$("#ncrdlg form"); if(f.k.tagName==="SELECT") f.k.onchange=()=>paint(f); paint(f);
+}
+function ncDlgNew(){
+  const ws=ncWhereList();
+  ncDlg('<h4>'+esc(ncT("dlgNewT"))+'</h4>'+
+    '<div class="nc-grid2"><label class="nc-fld"><span>'+esc(ncT("f_src"))+'</span><select class="nc-in" name="src">'+NC_SRC_TYPES.concat(["other"]).map(s=>'<option value="'+s+'">'+esc(ncT("src_"+s))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("sev"))+'</span><select class="nc-in" name="sev"><option value="minor">'+esc(ncT("sev_minor"))+'</option><option value="major">'+esc(ncT("sev_major"))+'</option></select></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_where"))+'</span><input class="nc-in" name="where" list="ncnewwhere" autocomplete="off"></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_proc"))+'</span><input class="nc-in" name="proc" autocomplete="off"></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_model"))+'</span><input class="nc-in" name="model" autocomplete="off"></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_qty"))+'</span><input class="nc-in" name="qty" type="number" min="0" inputmode="decimal"></label></div>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_def"))+'</span><textarea name="def"></textarea></label>'+
+    '<label class="nc-fld"><span>'+esc(ncT("f_lot"))+'</span><input class="nc-in" name="lot" autocomplete="off"></label>'+
+    '<datalist id="ncnewwhere">'+ws.map(w=>'<option value="'+esc(w)+'">').join("")+'</datalist>'+
+    '<div class="nc-drow"><button type="button" class="nc-btn" data-ncx>'+esc(ncT("cancel"))+'</button><button class="nc-btn nc-pri">'+esc(ncT("dlgNewOk"))+'</button></div>', async f=>{
+    const where=f.where.value.trim(), def=f.def.value.trim(), qty=ncNum(f.qty.value);
+    if(!where || !def || !qty){ toast(ncT("needNew")); return false; }
+    const now=Date.now();
+    const id="ncm"+now.toString(36)+Math.random().toString(36).slice(2,6);
+    const rec=ncMake({ id, src:f.src.value, where, proc:f.proc.value.trim(), model:f.model.value.trim(), def, qty, lot:f.lot.value.trim(), sev:f.sev.value,
+                       by:{ u:ME(), n:(WHO&&(WHO.name||WHO.username))||"" }, at:now, auto:0 });
+    await dbPut(rec); scheduleSync(300);
+    await ncLoadAll();
+    toast(ncT("opened",{n:rec.ncr.no}));
+    ncOpen(id);
+  });
+}
+
+/* ── 进出 ── */
+async function enterNcr(){
+  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#roll"].forEach(s=>{ $(s).hidden=true; });
+  $("#ncr").hidden=false;
+  sideSync("ncr");
+  document.title=tr("荣升家居")+" · "+ncT("ncr");
+  await ncCfgLoad();
+  await ncDirLoad();
+  await ncLoadAll();
+  try{ NC_IQC_METAS=(await metaAll()).filter(m=>m.type==="iqc"); }catch(e){}
+  if(NC_VIEW==="det" && NC){ const f=await dbGet(NC.id).catch(()=>null); if(f&&f.ncr) NC=f; else NC_VIEW="list"; }
+  if(NC_VIEW==="det" && !NC) NC_VIEW="list";
+  ncRender();
+  if(NC_VIEW==="det" && NC) hydratePhotos(NC.id);
+  paintSync(); scheduleSync(300);
+}
+async function ncOpen(id){
+  const r=await dbGet(id).catch(()=>null);
+  if(!r || !r.ncr) return;
+  if(location.hash!=="#/ncr"){ NC=r; NC_VIEW="det"; NC_SEL=null; location.hash="#/ncr"; return; }
+  NC=r; NC_VIEW="det"; NC_SEL=null; NC_URLS={};
+  ncRender(); window.scrollTo(0,0);
+  hydratePhotos(id);
+}
+/* 别的板块点「不合格单」/ 首页清单 → 打开处理单 */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-ncgo]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  ncOpen(b.dataset.ncgo);
+},true);
+/* 打开来源检验记录：跟「切回来停在原来那一屏」同一条路（LAST_VIEW → route → enterModule(id, reportId)） */
+async function ncOpenSrc(id){
+  const r=await dbGet(id).catch(()=>null); if(!r) return;
+  const ty=r.type||"fqc";
+  LAST_VIEW[ty]={ view:"entry", id, y:0, title:document.title };
+  location.hash="#/"+ty;
+}
+
+/* ── 事件（委托在 #ncr 上）── */
+$("#ncr").addEventListener("click",async e=>{
+  const tab=e.target.closest("[data-nctab]");
+  if(tab){ NC_VIEW=tab.dataset.nctab; NC_SEL=null; if(NC_VIEW==="list") await ncLoadAll(); ncRender(); if(NC_VIEW==="set") ncLoadUsers(); return; }
+  const op=e.target.closest("[data-ncopen]"); if(op){ ncOpen(op.dataset.ncopen); return; }
+  const kp=e.target.closest("[data-nckpi]");
+  if(kp){ const k=kp.dataset.nckpi;
+    if(k==="kOpen"){ NC_F.st="open"; NC_F.mine=false; NC_F.step=""; }
+    if(k==="kMine"){ NC_F.mine=!NC_F.mine; }
+    if(k==="kClosed"){ NC_F.st="closed"; NC_F.mine=false; }
+    if(k==="kLate"){ NC_F.st="open"; NC_F.mine=false; }
+    ncRender(); return; }
+  const sb=e.target.closest("[data-ncsrc]"); if(sb){ NC_F.src=sb.dataset.ncsrc; ncRender(); return; }
+  const so=e.target.closest("[data-ncsrc-open]"); if(so){ ncOpenSrc(so.dataset.ncsrcOpen); return; }
+  const st=e.target.closest("[data-ncstep]"); if(st){ const n=+st.dataset.ncstep; NC_SEL = n===NC.ncr.cur ? null : n; ncRender(); return; }
+  const ln=e.target.closest("[data-nclane]"); if(ln){ const k=ln.dataset.nclane; if(NC.ncr.lanes&&NC.ncr.lanes[k]&&NC.ncr.lanes[k].s){ NC_SEL=NC_SEL===k?null:k; ncRender(); } return; }
+  const fa=e.target.closest("[data-ncadd]");
+  if(fa){ NC_FILE_KEY=fa.dataset.nckey; const p=fa.dataset.ncadd==="img"?$("#ncimgpick"):$("#ncfilepick"); p.value=""; p.click(); return; }
+  const fo=e.target.closest("[data-ncfopen]"); if(fo){ ncOpenFile(fo.dataset.ncfopen); return; }
+  const fd=e.target.closest("[data-ncfdel]"); if(fd){ ncDelFile(fd.dataset.ncfdel); return; }
+  const ld=e.target.closest("[data-nclanedo]");
+  if(ld){
+    const k=ld.dataset.nclanedo, act=ld.dataset.ncla||"ok", t=NC.ncr;
+    if(!ncCanCell(t,k)) return;
+    const d=Object.assign({}, ncDraft(k));
+    const box=ld.closest("[data-ncform]");
+    if(box) box.querySelectorAll("[data-nd]").forEach(i=>{ d[i.dataset.nd]=i.value; });
+    if(k==="a2" && act==="ok" && !ncFilesOf(t,"a2").length){ toast(ncT("a2need")); return; }
+    if(/^b[123]$/.test(k)){ d.q=ncNum(d.q)||0; d.a=ncNum(d.a)||0; }
+    ncLaneDo(k, act, d); return;
+  }
+  const a=e.target.closest("[data-ncact]"); if(!a) return;
+  const act=a.dataset.ncact;
+  if(act==="back"){ NC_VIEW="list"; NC_SEL=null; await ncLoadAll(); ncRender(); window.scrollTo(0,0); return; }
+  if(act==="new"){ ncDlgNew(); return; }
+  if(act==="csv"){ ncCsv(); return; }
+  if(act==="re"){ ncDlgReassign(); return; }
+  if(act==="void"){ ncDlgVoid(); return; }
+  if(act==="unlock"){
+    if(!isAdmin() || !NC) return;
+    const t=NC.ncr;
+    if(t.status==="closed"||t.status==="void"){ t.status = t.status==="void" ? "open" : (ncHasB(t)&&!(t.lanes.b4&&t.lanes.b4.e) ? "qclosed" : "open"); if(t.status==="open" && t.cur===5 && t.steps[4].e && !ncIsIqc(t)){ t.steps[4].e=0; } }
+    NC.locked=0; ncLog(t,"unlock",0,{}); await ncSave(); ncRender(); return;
+  }
+  if(act==="step"){ ncSubmitStep(); return; }
+  if(act==="savecfg"){ await ncCfgSave(); toast(ncT("cfgSaved")); return; }
+  if(act==="addr"){ NCCFG.rules.push({src:"ipqc",where:"*",s3:["",""],s4:["",""]}); ncRender(); return; }
+});
+$("#ncr").addEventListener("click",e=>{
+  const d=e.target.closest("[data-ncset-del]"); if(!d || !isAdmin()) return;
+  const [k,i]=d.dataset.ncsetDel.split(".");
+  if(k==="r") NCCFG.rules.splice(+i,1);
+  ncRender();
+});
+$("#ncr").addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="ncfq"){ NC_F.q=t.value; clearTimeout(ncr_qTimer); ncr_qTimer=setTimeout(()=>{ const pos=t.selectionStart; ncRender(); const n=$("#ncfq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } },250); return; }
+  const nd=t.closest("[data-nd]");
+  if(nd && NC){
+    const box=nd.closest("[data-ncform]"); if(!box) return;
+    const d=ncDraft(box.dataset.ncform);
+    d[nd.dataset.nd] = nd.type==="checkbox" ? nd.checked : nd.value;
+    if(box.dataset.ncform==="s3"){
+      const s=$("[data-ncsum]",box);
+      if(s){ const sum=["rework","conc","ret","scrap"].reduce((a,k)=>a+(+d[k]||0),0), q=NC.ncr.qty||0;
+        s.className="nc-sum "+(sum===q?"nc-ok":sum?"nc-no":""); s.innerHTML=ncT("sumIs",{a:'<b>'+sum+'</b>',b:'<b>'+q+'</b>'}); }
+    }
+    if(nd.type==="checkbox"){ const l=nd.closest(".nc-chk"); if(l) l.classList.toggle("nc-on", nd.checked); }
+  }
+});
+let ncr_qTimer=null;
+$("#ncr").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="ncfst"){ NC_F.st=t.value; ncRender(); return; }
+  if(t.id==="ncfstep"){ NC_F.step=t.value; ncRender(); return; }
+  if(t.id==="ncfmine"){ NC_F.mine=t.checked; ncRender(); return; }
+  if(t.dataset.ncset && isAdmin()){ ncSetField(t.dataset.ncset, t); if(t.type==="checkbox"||t.tagName==="SELECT") ncRender(); return; }
+  const nd=t.closest("[data-nd]");
+  if(nd && NC){ const box=nd.closest("[data-ncform]"); if(box){ const d=ncDraft(box.dataset.ncform); d[nd.dataset.nd]=nd.type==="checkbox"?nd.checked:nd.value; } }
+});
+function ncSubmitStep(){
+  const t=NC.ncr, n=t.cur;
+  if(!ncCanCell(t,"s"+n)) return;
+  const d=Object.assign({}, ncDraft("s"+n));
+  const box=document.querySelector('#ncr [data-ncform="s'+n+'"]');
+  if(box) box.querySelectorAll("[data-nd]").forEach(i=>{ if(i.type==="radio"){ if(i.checked) d[i.dataset.nd]=i.value; } else d[i.dataset.nd]=i.type==="checkbox"?i.checked:i.value; });
+  if(n===2){ if(!d.tag){ toast(ncT("needTag")); return; } d.qty=ncNum(d.qty!=null?d.qty:t.qty); if(!d.qty){ toast(ncT("needQty")); return; } }
+  if(n===3){
+    ["rework","conc","ret","scrap"].forEach(k=>d[k]=ncNum(d[k]));
+    if(!ncIsIqc(t)) d.ret=0;
+    if(d.rework+d.conc+d.ret+d.scrap!==(t.qty||0)){ toast(ncT("needSum")); return; }
+    d.claimOn=!!d.claimOn; d.claim=ncNum(d.claim);
+  }
+  if(n===4){ if(!d.cat || !String(d.cause||"").trim() || !String(d.fix||"").trim()){ toast(ncT("needCause")); return; } d.cause=d.cause.trim(); d.fix=d.fix.trim(); }
+  if(n===5){ d.ver=d.ver||"ok"; }
+  if(d.note) d.note=String(d.note).trim();
+  ncDoStep(n,d);
+}
+$("#ncimgpick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, true); });
+$("#ncfilepick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, false); });
+
+/* 导出明细：当前筛选下的处理单，一张一行 */
+function ncCsv(){
+  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")); return; }
+  const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
+              ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claim"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
+  const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
+    return [t.no,ncT("src_"+(NCT["src_"+t.src]?t.src:"other")),t.where,t.proc,t.model,t.def,t.qty,ncT(t.sev==="major"?"sev_major":"sev_minor"),ncT("st_"+t.status),t.status==="open"?t.cur+" "+ncStepName(t,t.cur):"",
+            ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,s4.cat?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));
+  const csv=out.map(r=>r.map(c=>{ const v=String(c==null?"":c); return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n");
+  const a=el("a"); a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+".csv"; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+}
+
+/* ── 别的页面上的入口 ── */
+/* 制程检验记录表「不合格单」那一格 */
+function ncIpCell(id){
+  const x=NC_BY_SRC.get(id); if(!x) return '<span class="nc-ipnone">—</span>';
+  const t=x.t, late=t.status==="open"&&ncTLate(t);
+  const cls=t.status==="closed"?"nc-green":t.status==="void"?"":late?"nc-red":"nc-amber";
+  const tx=t.status==="closed"?ncT("done5"):t.status==="qclosed"?ncT("qdone"):t.status==="void"?ncT("voided"):late?ncT("lateEntry",{a:t.cur}):ncT("inProg",{a:t.cur});
+  return '<button type="button" class="nc-entry '+cls+'" data-ncgo="'+esc(x.id)+'" title="'+esc(t.no)+'">'+ncSvg("ncr",1.8)+esc(tx)+'</button>';
+}
+/* 首页：未关闭的不合格单（最多 5 张，超时的在前） */
+async function ncHomeRender(){
+  const box=$("#hncr"); if(!box) return;
+  if(!NC_ALL.length && !NCCFG){ await ncCfgLoad(); await ncLoadAll().catch(()=>{}); }
+  if(!NCCFG) await ncCfgLoad();
+  const open=NC_ALL.map(r=>r).filter(r=>r.ncr.status==="open").sort((a,b)=>{ const la=ncTLate(a.ncr), lb=ncTLate(b.ncr); if(la!==lb) return la?-1:1; return (a.ncr.at||0)-(b.ncr.at||0); });
+  box.hidden=!open.length;
+  if(!open.length) return;
+  $("#hncrh").textContent=ncT("h_ncr");
+  $("#hncrlist").innerHTML='<div class="nc-hlist">'+open.slice(0,5).map(r=>{ const t=r.ncr;
+    return '<button type="button" class="nc-hrow'+(ncTLate(t)?' nc-rlate':'')+'" data-ncgo="'+esc(r.id)+'"><span class="nc-id">'+esc(t.no)+'<small>'+esc(ncT("src_"+(NCT["src_"+t.src]?t.src:"other")))+' · '+esc(t.where?tr(t.where):"")+'</small></span>'+
+      '<span class="nc-hdf">'+esc(t.def||"")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+'</span>'+ncMini(t)+ncElCell(t)+'</button>'; }).join("")+
+    (open.length>5?'<div class="nc-hmore"><button type="button" data-ncall>'+esc(ncT("h_more",{n:open.length}))+'</button></div>':'')+'</div>';
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("[data-ncall]")) return;
+  NC_VIEW="list"; NC_F.st="open"; NC_F.mine=false; location.hash="#/ncr";
+});
+/* ── 不合格处理：数据与界面结束 */
+
 
 /* ── 一级：模块首页 + 路由 ────────────────────────────────────────── */
 function resetToBlank(){
@@ -18326,6 +20095,8 @@ async function pullPushed(rows){
   if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
+  /* 不合格处理：判 NG 自动开单、来料效果验证数批、侧边栏角标、开着的处理单跟上（见 ncAfterSync） */
+  ncAfterSync().catch(e=>console.error("ncAfterSync", e));
 }
 function hubEnsure(){
   if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;
@@ -19147,7 +20918,7 @@ async function showHome(){
   /* 近一年曲线和卡片小折线同理：上次画好的先藏起来，renderDash 带数据那次换上新图、播入场时再露出 */
   $("#home").classList.add("hd-wait");
   $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
-  $("#struct").hidden=true; $("#roll").hidden=true;
+  $("#struct").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;
   $("#home").hidden=false;
   if(UPD_NEW) setTimeout(updOffer, 0);   /* 回到首页 = 手上没有开着的记录，正好换新版 */
   paintLangSw();
@@ -19160,6 +20931,7 @@ async function showHome(){
   HEAT_DREW=false;
   DASH_YM=null;    /* 看板同理 */
   renderCards(rows); renderRecent(rows); renderDash(rows).catch(e=>console.error("renderDash", e));
+  ncHomeRender().catch(()=>{});
   if(SIDE_TO_CAL && SIDE_NG_DAY) HEAT_SEL=SIDE_NG_DAY;
   renderHeat(rows).then(()=>{ if(SIDE_TO_CAL){ SIDE_TO_CAL=false; $("#hheat").scrollIntoView({block:"center"}); } });
   noticePaintIcon();
@@ -19174,7 +20946,7 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  $("#struct").hidden=true; $("#roll").hidden=true;   /* 各 enterXxx 只认得检验板块，结构图、滚压测试这两页在这里统一收起 */
+  $("#struct").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;   /* 各 enterXxx 只认得检验板块，结构图、滚压测试、不合格处理在这里统一收起 */
   sideSync(id);
   REC_SEEN[id]=false;
   /* the lab and iqc keep their own screens: neither is a photo sheet */
@@ -19265,7 +21037,7 @@ function viewResume(key, back, row){
     if(!c || c.id!==back.id || !row || (row.updatedAt||0)!==(c.updatedAt||0)) return false;
   }
   if($(back.id ? v.view : "#stjobv").hidden) return false;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct"].forEach(s=>{ $(s).hidden = s!==v.box; });
+  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct","#ncr"].forEach(s=>{ $(s).hidden = s!==v.box; });
   if(key!=="struct") CURRENT=key;
   sideSync(key);
   if(back.title) document.title=back.title;
@@ -19286,6 +21058,7 @@ async function route(){
   }
   if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
   if(ROLL_SPEC[h]) return enterRoll(h, back);   /* 测试：滚压测试，同上不在 MODULES 里 */
+  if(h==="ncr") return enterNcr();               /* 不合格处理，同上 */
   const m=moduleById(h);
   if(!(m && m.ready)) return showHome();
   const rid = back && back.view==="entry" ? back.id : null;
@@ -19312,6 +21085,8 @@ const SIDE_IC={
   trend:'<path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/>',
   /* 结构示意图：三层（面层 / 中层 / 芯） */
   struct:'<rect x="3.5" y="5" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="10.2" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="15.4" width="17" height="4.6" rx="1.2"/>',
+  /* 不合格处理：夹板 + 循环箭头 */
+  ncr:'<path d="M8.5 4.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-1.5"/><rect x="8.5" y="3" width="7" height="3" rx="1"/><path d="M15.4 13.4a3.4 3.4 0 1 1-1-2.4"/><path d="M14.8 9.4v1.8H13"/>',
   bell:'<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   lang:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.4 8.8 8.4 12s1.2 6.1 3.6 8.5"/>',
   out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
@@ -19407,6 +21182,9 @@ function sideRender(){
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
     /* 测试（用户 2026-12-17：「增加一个测试板块放到工艺上面」）：美标 / 欧标滚压测试，见 ROLL_SPEC */
+    /* 处理（2026-12-21）：不合格处理。角标 = 超时的处理单（ncIndex 算） */
+    '<div class="sn-sec">'+esc(L3("处理","Penanganan","Handling"))+'</div>'+
+    sideItem("ncr", sideSvg("ncr"), "不合格处理", NC_SIDE_LATE||null, "超时的不合格单", "ng")+
     '<div class="sn-sec">'+esc(tr("测试"))+'</div>'+
     ROLL_TYPES.map(k=>sideItem(k, rlSvg(k), ROLL_SPEC[k].zh)).join("")+
     '<div class="sn-sec">'+esc(tr("工艺"))+'</div>'+
@@ -20282,7 +22060,9 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_
    成本已经不是问题。新设备第一次全量约 1.1 万条、12 MB 左右（2026-12-18 实测）。
    不带 types= 的全量索引本来就不含问答记录（ask / kdoc），见 worker.js apiIndex。 */
 /* 配置记录：一直随全量同步，这里只是列出来给首页统计等处排除用 */
-const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain"];
+/* 不合格处理（2026-12-21）：流程设置 ncrcfg 是配置记录；处理单 ncr 也放这里 —— 它不是检验报告，不进首页统计、
+   「最近的报告」、不合格日历，也不许被当空壳清掉（处理单的 fields 只有镜像出来的单号，按空壳判会被删） */
+const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain","ncrcfg","ncr"];
 /* 索引请求的几个参数（拼在下面 fetchIndex 里）：
      v=2    —— 「照片索引不用发了」。每条记录的照片行由 /api/report/:id 自带
      since= —— 增量，见下 */
@@ -20454,7 +22234,7 @@ let SYNC_BATCH_OFF = false;   /* 服务端没有批量接口（老版本）时�
    Undefined keys are dropped by JSON.stringify, so an fqc report is unchanged. */
 /* payload 里的板块数据键。payloadOf 写它们、adoptServer 清它们 —— 原来这份清单
    在三个地方各抄了一遍，加板块时要记得三处都改。 */
-const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent","retain"];
+const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent","retain","ncr","ncrcfg"];
 
 function payloadOf(r){
   const p={ fields:r.fields||{}, checks:r.checks||{}, caps:r.caps||{},
@@ -20983,7 +22763,7 @@ async function hydratePhotos(id){
       rec.photosChecked = true;
       if(!same) await patchRec(id, cur=>{ cur.serverPhotos=rec.serverPhotos; cur.photosChecked=true; });
       /* 正开着的那份内存记录也跟上，不然下失败的格子判不出「服务器上其实有」（paintPhotoWait） */
-      [R,OR,FT,IR,LR,RL].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
+      [R,OR,FT,IR,LR,RL,NC].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=rec.serverPhotos; x.photosChecked=true; } });
       /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
       if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
@@ -21028,6 +22808,7 @@ async function hydratePhotos(id){
       if(IR && IR.id===id && !(IR.photoOps||{})[slot]){ IR.photos[slot]=got[slot]; iqPaintSlot(slot); }
       if(LR && LR.id===id && !(LR.photoOps||{})[slot]){ LR.photos[slot]=got[slot]; lphPaintSlot(slot); }
       if(RL && RL.id===id && !(RL.photoOps||{})[slot]){ RL.photos[slot]=got[slot]; rlPaintSlot(slot); }
+      if(NC && NC.id===id && !(NC.photoOps||{})[slot]){ NC.photos[slot]=got[slot]; ncPaintSlot(slot); }
     }catch(e){ PHOTO_FAILED.add(id+"|"+slot); /* 显示「加载失败，请重试」；下次打开 / 点一下再下 */ }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
@@ -21287,7 +23068,10 @@ async function runSync(){
        后果是真的：车间共用平板上 QC 离线填了几条还没推上去，换人用观察者身份
        登进来，那几条就被服务端的旧版盖掉了，提示还说得像是被谁锁了。
        观察者本来也没有什么可推的（能写的入口全关了），直接不进这一段。 */
-    const dirty = isViewer() ? []
+    /* 例外（2026-12-21）：个人观察者账号（采购 / 仓库 / 财务）能填不合格处理单，服务端给处理单开了口子
+       （worker.js viewerNcrWrite），所以这一种照推。共用观察者口令登进来的（没有 WHO）照旧一条不推。 */
+    const dirty = isViewer()
+      ? (WHO ? rows.filter(m=>m.type==="ncr" && ((m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending)) : [])
       : rows.filter(m=>(m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending);
     const toPush=[];
     for(const m of dirty){
@@ -21350,6 +23134,8 @@ async function runSync(){
   /* 不在首页时侧边栏角标也得跟着同步更新（在首页的话 renderHeat 会再算一遍，序号挡掉旧的） */
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
+  /* 不合格处理：判 NG 自动开单、来料效果验证数批、侧边栏角标、开着的处理单跟上（见 ncAfterSync） */
+  ncAfterSync().catch(e=>console.error("ncAfterSync", e));
 }
 
 /* Any completed sync redraws the home screen — it may have pulled reports from
@@ -22101,6 +23887,12 @@ $("#lbpick").addEventListener("change",e=>{
    界面纹丝不动，而这种问题很难往「重复键」上想。
    同一个中文串在不同板块要不同措辞的话，这张表表达不了，得先改键的结构。 */
 const I18N_ID={
+  /* ── 不合格处理（2026-12-21）：板块自己的文字在 NCT 里，这里只有侧边栏 / 标题 / 别的页面上的几句 ── */
+  "不合格处理": "Penanganan NG",
+  "超时的不合格单": "Tiket NG lewat batas",
+  "未关闭的不合格单": "Tiket NG yang belum ditutup",
+  "不合格单": "Tiket NG",
+  "荣升家居": "Prestova",
   /* ── 数据问答（2026-11-26）── 回答本身不翻（.ak-q / .ak-a 在 I18N_SKIP_SEL 里），用什么语言问就用什么语言答 */
   "AI 智能问答": "Tanya Jawab AI",
   "历史对话": "Riwayat percakapan",
@@ -23530,6 +25322,12 @@ const I18N_ID={
    [中文, 印尼语] 成对的业务词（英语界面一律拿中文来查，见 tPair）。I18N_ID 里那十几条英文键（成品检验原本就是英文的
    界面文案）英语界面原样显示，不用收。不良描述和 SIP 的英文是开发时按中文译的，不是用户给的原表。 */
 const I18N_EN={
+  /* ── 不合格处理（2026-12-21）：板块自己的文字在 NCT 里，这里只有侧边栏 / 标题 / 别的页面上的几句 ── */
+  "不合格处理": "Nonconformance",
+  "超时的不合格单": "Overdue NG tickets",
+  "未关闭的不合格单": "Open NG tickets",
+  "不合格单": "NG ticket",
+  "荣升家居": "Prestova",
   "AI 智能问答": "AI Q&A",
   "历史对话": "Chat history",
   "新对话": "New chat",

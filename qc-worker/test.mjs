@@ -938,6 +938,70 @@ console.log("\n— 结构图生成任务（structjob）/ 画图服务（agent）
   ok("没配 QC_AGENT_TOKEN 时带什么都 401", r0.status === 401);
 }
 
+console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
+{
+  /* 来料的 8D、退货扣款归采购 / 仓库 / 财务，这几个人是观察者账号。口子只开给**个人账号**改**已有、没锁**的
+     处理单（和它的照片 / 附件）；共用观察者口令、新建、改别的类型、锁了的，全挡。流程设置只有管理员能写。 */
+  const envN = { ...env, QC_VIEWER_PASSCODE: "look5555" };
+  const hitN = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envN);
+  const QC = { cookie: await acctCookie(envN, "qc") }, AD = { cookie: await acctCookie(envN, "admin") };
+  const VP = { cookie: await acctCookie(envN, "viewer") };          /* 个人观察者账号（采购 / 财务） */
+  const lr = await hitN("/api/login", { method: "POST", headers: { "content-type": "application/json" },
+                                        body: JSON.stringify({ passcode: "look5555", role: "viewer" }) });
+  const VS = { cookie: "qc_session=" + (lr.headers.getSetCookie ? lr.headers.getSetCookie() : []).map(c => /qc_session=([^;]+)/.exec(c)).find(Boolean)[1] };
+  let t = Date.now();
+  const put = (h, id, type, payload) => hitN("/api/report/" + id, { method: "PUT",
+    headers: { "content-type": "application/json", ...h }, body: JSON.stringify({ type, updatedAt: ++t, payload }) });
+  const ph = (h, id, slot, method = "PUT", bytes = 2) => hitN("/api/photo/" + id + "/" + slot, {
+    method, headers: { "content-type": "application/pdf", "x-updated-at": String(++t), ...h },
+    body: method === "PUT" ? new Uint8Array(bytes) : undefined });
+  const nc = (st, locked = 0) => ({ fields: {}, locked, ncr: { status: st } });
+
+  ok("QC 开单 → 200", (await put(QC, "nc_t1", "ncr", nc("open"))).status === 200);
+  ok("个人观察者账号改已有的处理单 → 200", (await put(VP, "nc_t1", "ncr", nc("open"))).status === 200);
+  ok("  库里记下是谁改的", db.prepare("SELECT updated_by FROM reports WHERE id='nc_t1'").get().updated_by !== null);
+  ok("个人观察者账号新建处理单 → 403", (await put(VP, "nc_t2", "ncr", nc("open"))).status === 403);
+  ok("共用观察者口令改处理单 → 403（不记名）", (await put(VS, "nc_t1", "ncr", nc("open"))).status === 403);
+  ok("个人观察者账号把处理单改成别的类型 → 403", (await put(VP, "nc_t1", "ipqc", { fields: {} })).status === 403);
+  ok("  类型没被改掉", db.prepare("SELECT type FROM reports WHERE id='nc_t1'").get().type === "ncr");
+  await put(QC, "nc_p1", "ipqc", { fields: {} });
+  ok("个人观察者账号改检验记录 → 403（口子只开给处理单）", (await put(VP, "nc_p1", "ipqc", { fields: {} })).status === 403);
+  ok("个人观察者账号往处理单传附件 → 200", (await ph(VP, "nc_t1", "nf_a2_1")).status === 200);
+  ok("个人观察者账号删处理单的附件 → 200", (await ph(VP, "nc_t1", "nf_a2_1", "DELETE")).status === 200);
+  ok("共用观察者口令往处理单传附件 → 403", (await ph(VS, "nc_t1", "nf_a2_2")).status === 403);
+  ok("个人观察者账号往检验记录传照片 → 403", (await ph(VP, "nc_p1", "p1")).status === 403);
+  ok("个人观察者账号删处理单 → 403", (await hitN("/api/report/nc_t1", { method: "DELETE", headers: VP })).status === 403);
+  ok("QC 关单（锁定）→ 200", (await put(QC, "nc_t1", "ncr", nc("closed", Date.now()))).status === 200);
+  ok("锁定后个人观察者账号改 → 403", (await put(VP, "nc_t1", "ncr", nc("open"))).status === 403);
+  ok("锁定后个人观察者账号传附件 → 403", (await ph(VP, "nc_t1", "nf_s5_1")).status === 403);
+  ok("锁定后 QC 改 → 403（照旧只有管理员）", (await put(QC, "nc_t1", "ncr", nc("open"))).status === 403);
+  /* 附件放宽到 30MB（nf 开头的槽位），照片仍是 8MB */
+  await put(QC, "nc_t3", "ncr", nc("open"));
+  ok("附件 12MB → 200", (await ph(QC, "nc_t3", "nf_s4_1", "PUT", 12 * 1024 * 1024)).status === 200);
+  ok("照片 12MB → 413", (await ph(QC, "nc_t3", "s4_1", "PUT", 12 * 1024 * 1024)).status === 413);
+  ok("附件 31MB → 413", (await ph(QC, "nc_t3", "nf_s4_2", "PUT", 31 * 1024 * 1024)).status === 413);
+  /* 流程设置（负责人、时限）：所有人都同步下来，只有管理员能写 */
+  ok("QC 写流程设置 → 403", (await put(QC, "__ncrcfg", "ncrcfg", { ncrcfg: {} })).status === 403);
+  ok("个人观察者账号写流程设置 → 403", (await put(VP, "__ncrcfg", "ncrcfg", { ncrcfg: {} })).status === 403);
+  ok("管理员写流程设置 → 200", (await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { lim: [1, 4, 24, 72, 24] } })).status === 200);
+  ok("流程设置谁都不许删", (await hitN("/api/report/__ncrcfg", { method: "DELETE", headers: AD })).status === 403);
+  /* 选人用的账号名单：所有登录的人都能读，只有用户名 + 姓名 */
+  {
+    const pr = await hitN("/api/people", { headers: VP });
+    const pj = await pr.json();
+    ok("观察者读账号名单 → 200", pr.status === 200 && Array.isArray(pj.people) && pj.people.length > 0);
+    ok("  只有 u / n 两个字段（不给角色、密码、登录信息）", pj.people.every((p) => Object.keys(p).sort().join() === "n,u"));
+    ok("QC 读账号名单 → 200", (await hitN("/api/people", { headers: QC })).status === 200);
+    ok("没登录读账号名单 → 401", (await hitN("/api/people")).status === 401);
+    ok("共用观察者口令读账号名单 → 200", (await hitN("/api/people", { headers: VS })).status === 200);
+  }
+  const idxN = async (q) => ((await (await hitN("/api/index?v=2" + q, { headers: VP })).json()).reports || []);
+  for (const ty of ["ncr", "ncrcfg"]) {
+    const rows = await idxN("&types=" + ty);
+    ok("SYNC_TYPES 认得 " + ty, rows.length > 0 && rows.every((r) => r.type === ty), JSON.stringify(rows.map((r) => r.type)));
+  }
+}
+
 console.log("\n— 增量同步（since / srv_at）—");
 {
   /* 按服务器收到的时间（srv_at）筛，不按设备的 updated_at —— 离线补传带着旧时间到，按 updated_at 会被永远漏掉 */

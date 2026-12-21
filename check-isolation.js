@@ -133,6 +133,17 @@ const MODULES = [
     jsTo: '/* ── 一级：模块首页',
   },
   {
+    /* 不合格处理（2026-12-21）：列表 / 详情 / 数据分析 / 流程设置都画在 #ncbody 里；对话框 #ncrdlg 也算它的。
+       类名一律 nc- 开头 */
+    id: 'ncr',
+    root: '#ncr',
+    cssSections: ['/* ── 不合格处理（屏幕）'],
+    htmlFrom: '<section id="ncr" hidden>',
+    htmlTo: '<!-- /不合格处理 -->',
+    jsFrom: '/* ── 不合格处理：数据与界面（2026-12-21）',
+    jsTo: '/* ── 不合格处理：数据与界面结束',
+  },
+  {
     /* 数据问答（2026-11-26）：右侧抽屉，类名一律 ak- 开头 */
     id: 'ask',
     root: '#askwrap',
