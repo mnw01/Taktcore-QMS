@@ -29,7 +29,9 @@ const NCF=(()=>{
     c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=num(ll[k])>0?num(ll[k]):dl[k]; });
     c.escX=num(c.escX)>=1?num(c.escX):2;
     const au=c.auto||{};
-    c.auto={ on:au.on!==false, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice() };
+    /* from：关掉以后重新勾选的来源，从哪一刻起算（没关过的没有这一项） */
+    const fr=au.from||{}, from={}; SRC.forEach(x=>{ if(num(fr[x])>0) from[x]=num(fr[x]); });
+    c.auto={ on:au.on===true, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice(), from };
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];

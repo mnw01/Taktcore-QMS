@@ -17958,7 +17958,8 @@ $("#stpick").addEventListener("change",async e=>{
    谁能写：QC / 管理员都能开单、改；SQE / 采购 / 仓库 / 财务通常是观察者账号 —— 服务端给**个人**观察者账号开了
    一个口子，只能改已有、没锁的处理单和它的照片附件（worker.js viewerNcrWrite），页面再按负责人管按钮。
 
-   自动开单（NG 记录 → 处理单）：默认打开，从上线后开始算（用户 2026-12-22），之前的历史 NG 不补开。
+   自动开单（NG 记录 → 处理单）：默认关闭，管理员在流程设置里勾选并保存那一刻开始算（用户 2026-12-22：先上线，要用的时候再开），之前的历史 NG 不补开。
+   关掉后重新勾选的，从重新勾选那一刻算，关闭期间的不补开（cfg.auto.from，见 ncAutoFrom）。
    「上线」按每台设备第一次打开带这个板块的版本算（NC_SINCE，存本机），不用谁去填日期。每台 QC / 管理员设备同步完一轮都对一遍（ncReconcile）。编号由来源
    记录 id 推出来（nc_<来源id>），内容和时间戳也全部由来源记录推出 —— 几台设备同时开同一张，写进服务器的
    是同一份东西，不会互相盖掉进度。 */
@@ -18014,9 +18015,12 @@ let NC_SINCE=(()=>{
 /* 这台设备的钟要是慢了几天，起点会落在上线之前、把历史记录也开出单来：第一次同步拿到服务器时间后校准一次。
    没校准过不自动开单（fetchIndex 每轮都给服务器时间，联网同步一次就有） */
 let NC_SINCE_OK=(()=>{ try{ return !!localStorage.getItem(NC_SINCE_KEY+"-ok"); }catch(e){ return false; } })();
+let NC_SRV_OFF=0;      /* 服务器的钟比这台设备快多少；差 5 分钟以内当作没差 */
 function ncSinceFix(srvNow){
-  if(NC_SINCE_OK || !srvNow) return;
+  if(!srvNow) return;
   const off=srvNow-Date.now();
+  NC_SRV_OFF=Math.abs(off)>300e3 ? off : 0;
+  if(NC_SINCE_OK) return;
   if(Math.abs(off)>300e3) NC_SINCE+=off;
   NC_SINCE_OK=true;
   try{ localStorage.setItem(NC_SINCE_KEY,String(NC_SINCE)); localStorage.setItem(NC_SINCE_KEY+"-ok","1"); }catch(e){}
@@ -18285,7 +18289,9 @@ const NCF=(()=>{
     c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=num(ll[k])>0?num(ll[k]):dl[k]; });
     c.escX=num(c.escX)>=1?num(c.escX):2;
     const au=c.auto||{};
-    c.auto={ on:au.on!==false, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice() };
+    /* from：关掉以后重新勾选的来源，从哪一刻起算（没关过的没有这一项） */
+    const fr=au.from||{}, from={}; SRC.forEach(x=>{ if(num(fr[x])>0) from[x]=num(fr[x]); });
+    c.auto={ on:au.on===true, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice(), from };
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
@@ -18637,6 +18643,12 @@ function ncCfgMerge(base, mine, now){
   out.rules=[...O.values()];
   return ncCfgNorm(out);
 }
+/* 自动开单关掉以后重新勾选（总开关或单个来源）：从这次保存起算，关闭期间的不补开（用户 2026-12-22） */
+function ncAutoFrom(prev, c, at){
+  const live=(a,x)=>a.on && a.srcs.includes(x);
+  NC_SRC_TYPES.forEach(x=>{ if(live(c.auto,x) && !live(prev.auto,x)) c.auto.from[x]=at; });
+  return c;
+}
 /* 返回 "" 没存 / "ok" / "merged"（合进了别人刚保存的修改） */
 async function ncCfgSave(){
   if(!isAdmin()) return "";
@@ -18648,7 +18660,7 @@ async function ncCfgSave(){
   if(!NC_CFG_READY){ toast(ncT("cfgWait"),6000); return ""; }
   let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
   const ed=ncCfgEdit(), base=NC_CFG_BASE, other=JSON.stringify(Object.assign({},NCCFG,{people:0}))!==JSON.stringify(Object.assign({},base,{people:0}));
-  const c=other ? ncCfgMerge(base,ed,NCCFG) : ncCfgNorm(ed);
+  const c=ncAutoFrom(NCCFG, other ? ncCfgMerge(base,ed,NCCFG) : ncCfgNorm(ed), Date.now()+NC_SRV_OFF);
   if(!r) r={ id:NC_CFG_ID, type:"ncrcfg", fields:{}, checks:{}, caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, syncedAt:0, locked:0 };
   /* 把设置里选中的人的姓名一起存下：没网、拿不到账号名单的设备也显示名字 */
   const used=new Set([c.mgr]);
@@ -19085,16 +19097,16 @@ async function ncReconcile(){
   try{
     const cfg=await ncCfgLoad(), metas=await metaAll();
     const have=new Set(metas.filter(m=>m.type==="ncr").map(m=>m.id));
-    /* 1) 判 NG 自动开单：流程设置里没关就开；观察者不开（服务端也不让观察者新建） */
+    /* 1) 判 NG 自动开单：流程设置里勾选了才开；观察者不开（服务端也不让观察者新建） */
     /* 流程设置还没下载到本机、起点还没跟服务器对过时间：先不开，下一轮再判 */
     if(cfg.auto.on && NC_CFG_READY && NC_SINCE_OK && !NC_IS_PREVIEW && !isViewer()){
-      const since=Math.max(NC_SINCE,NC_FLOOR), day0=new Date(since); day0.setHours(0,0,0,0);
       const newOf=m=>cfg.auto.srcs.includes(m.type||"fqc") && m.locked && (m.updatedAt||0)>=NC_SINCE && !have.has(("nc_"+m.id).slice(0,64));
       const cand=metas.filter(m=>newOf(m) && metaIsNg(m)).concat(await ncLabNg(metas.filter(m=>m.type==="lab" && newOf(m))));
       for(const m of cand.slice(0,30)){
         const r=await dbGet(m.id).catch(()=>null);
+        const since=Math.max(NC_SINCE, NC_FLOOR, cfg.auto.from[m.type||"fqc"]||0), day0=new Date(since); day0.setHours(0,0,0,0);
         if(!r || !r.locked || r.locked<since) continue;
-        /* 上线以前检验的记录，解锁更正后重新提交：不补开（看检验日期；没填日期的只看提交时间） */
+        /* 起点以前检验的记录，解锁更正后重新提交：不补开（看检验日期；没填日期的只看提交时间） */
         const rd=ncRecDay(m); if(rd && +rd<+day0) continue;
         const id=("nc_"+r.id).slice(0,64);
         if(await dbGet(id).catch(()=>null)) continue;
