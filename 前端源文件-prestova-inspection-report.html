@@ -4066,7 +4066,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-ring circle{fill:none;stroke-width:3}
 #ncr .nc-ring .nc-rbg{stroke:var(--seg-bg)}
 #ncr .nc-ring .nc-rfg{stroke:var(--accent);stroke-linecap:round}
-#ncr .nc-st.nc-x .nc-rfg{stroke:var(--no)}
+#ncr .nc-st.nc-x .nc-rfg,#ncr .nc-ls.nc-x .nc-rfg{stroke:var(--no)}
 #ncr .nc-dn{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent);position:relative}
 #ncr .nc-st.nc-x .nc-dn{color:var(--no)}
 #ncr .nc-nm{font-size:13px;font-weight:600;text-align:center;line-height:1.25}
@@ -4190,12 +4190,13 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-ls[data-nclane$="4"]::after{display:none}
 #ncr .nc-ls.nc-sel{background:var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent)}
 #ncr .nc-ls[aria-disabled]{cursor:default}
-#ncr .nc-ld{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:var(--sunk);border:1.5px solid var(--card-line);color:var(--ink-3);transition:box-shadow .15s}
+#ncr .nc-ld{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:var(--sunk);border:1.5px solid var(--card-line);color:var(--ink-3);transition:box-shadow .15s}
 #ncr .nc-ls:not(.nc-p):not(.nc-x):hover .nc-ld{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
 #ncr .nc-ls.nc-d .nc-ld{color:var(--ok);background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
-#ncr .nc-ls.nc-c .nc-ld{color:var(--accent);background:var(--card);border:2px solid var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
-#ncr .nc-ls.nc-x .nc-ld{color:var(--no);background:var(--card);border:2px solid var(--no);box-shadow:0 0 0 4px color-mix(in srgb,var(--no) 14%,transparent)}
+#ncr .nc-ls.nc-c .nc-ld{color:var(--accent);background:var(--card);border:0;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+#ncr .nc-ls.nc-x .nc-ld{color:var(--no);background:var(--card);border:0;box-shadow:0 0 0 4px color-mix(in srgb,var(--no) 14%,transparent)}
 #ncr .nc-ld svg{width:16px;height:16px}
+#ncr .nc-ld svg.nc-ring{position:absolute;inset:0;width:34px;height:34px;transform:rotate(-90deg)}
 #ncr .nc-lt{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
 #ncr .nc-lt b{font-size:13px;font-weight:600;line-height:1.3}
 #ncr .nc-ls.nc-p .nc-lt b{color:var(--ink-3);font-weight:500}
@@ -19112,6 +19113,17 @@ function ncLogLi(l){
 }
 
 /* ── 详情 ── */
+/* 进行中那一步的进度圈：走了时限的几成（至少露一小段，看得出是进行中） */
+function ncRing(frac){
+  const C=2*Math.PI*19.5;
+  return '<svg class="nc-ring" viewBox="0 0 42 42" aria-hidden="true"><circle class="nc-rbg" cx="21" cy="21" r="19.5"/><circle class="nc-rfg" cx="21" cy="21" r="19.5" stroke-dasharray="'+(C*Math.min(1,Math.max(.08,frac))).toFixed(1)+' '+C.toFixed(1)+'"/></svg>';
+}
+/* 供应商跟进每一步走了几成：效果验证数批，月底付款从开始算到当月月底，其他按各自时限 */
+function ncLaneFrac(k,c,now){
+  if(k==="a4") return ((c.d||{}).lots||[]).length/3;
+  const s=new Date(c.s), all=c.lim ? c.lim*NC_H : k==="b4" ? +new Date(s.getFullYear(),s.getMonth()+1,1)-c.s : 0;
+  return all ? (now-c.s)/all : 0;
+}
 function ncStepper(t){
   return '<div class="nc-steps" role="tablist">'+t.steps.map((s,i)=>{
     const n=i+1, cls=ncStepCls(t,n), sel=(typeof NC_SEL==="number" ? NC_SEL : t.cur)===n;
@@ -19120,8 +19132,7 @@ function ncStepper(t){
     else if(cls==="c"||cls==="x"){
       const el=s.s?Date.now()-s.s:0, lim=(s.lim||0)*NC_H;
       const frac = n===5&&ncIsIqc(t) ? (((t.lanes&&t.lanes.a4&&t.lanes.a4.d||{}).lots||[]).length/3) : lim ? Math.min(1,el/lim) : .1;
-      const C=2*Math.PI*19.5;
-      inner='<svg class="nc-ring" viewBox="0 0 42 42" aria-hidden="true"><circle class="nc-rbg" cx="21" cy="21" r="19.5"/><circle class="nc-rfg" cx="21" cy="21" r="19.5" stroke-dasharray="'+(cls==="x"?C:(C*Math.max(.08,frac))).toFixed(1)+' '+C.toFixed(1)+'"/></svg><span class="nc-dn">'+n+'</span>';
+      inner=ncRing(cls==="x"?1:frac)+'<span class="nc-dn">'+n+'</span>';
       tm=s.s?ncDurS(el):"";
     } else inner=ncSvg(NC_STEP_IC[i],1.6);
     const limT = ncIsIqc(t)&&n===5 ? "3 "+ncT("lots") : s.lim ? ncT("limit",{h:ncLimTx(s.lim)}) : ncT("limit",{h:ncLimTx(ncIsIqc(t)&&n===4 ? NCCFG.laneLim.a1+NCCFG.laneLim.a2+NCCFG.laneLim.a3 : NCCFG.lim[i])});
@@ -19212,7 +19223,7 @@ function ncLaneCell(t,k){
   if(k==="b3"&&d.n) inf=d.n+" · "+ncRp(d.a);
   if(k==="b4"&&d.p) inf=d.p;
   const nf=ncFilesOf(t,k).length;
-  return '<button type="button" class="nc-ls nc-'+cls+(sel?' nc-sel':'')+'" data-nclane="'+k+'"'+(c.s?' aria-expanded="'+sel+'"':' aria-disabled="true"')+'><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
+  return '<button type="button" class="nc-ls nc-'+cls+(sel?' nc-sel':'')+'" data-nclane="'+k+'"'+(c.s?' aria-expanded="'+sel+'"':' aria-disabled="true"')+'><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):(cls==="p"?"":ncRing(cls==="x"?1:ncLaneFrac(k,c,Date.now())))+ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
     '<span class="nc-lt"><b>'+esc(ncT(k))+'</b><small>'+esc(who)+'</small>'+(inf?'<small class="nc-inf">'+esc(inf)+'</small>':'')+'</span>'+
     '<span class="nc-lm'+(cls==="x"?' nc-late':'')+'">'+esc(tm)+'<small>'+esc(lim)+'</small>'+(nf?'<small class="nc-lf">'+ncSvg("clip",1.6)+nf+'</small>':'')+'</span></button>';
 }
