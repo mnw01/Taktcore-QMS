@@ -518,7 +518,7 @@ console.log("\n— 不合格处理 —");
   /* 发送途中又做了一个操作：换上服务端的单之后它还在、还待发；没通过的文件不再上传 */
   const at = now - 9e6, base = { locked: 0, ncr: X.NCF.make("t", { src: "iqc", where: "甲", qty: 10, at }, X.cfg) }, me = { role: "admin", u: "ad", n: "AD", mgr: "" };
   const run = (r, o) => X.NCF.apply(r, { at: at + 1000, r: 1, ...o }, X.cfg, me), clone = (o) => JSON.parse(JSON.stringify(o));
-  run(base, { id: "1", k: "step", step: 2, d: { tag: true, qty: 10 } }); run(base, { id: "2", k: "step", step: 3, d: { ret: 10 } });
+  run(base, { id: "1", k: "step", step: 2, d: { tag: true, qty: 10 } }); run(base, { id: "2", k: "step", step: 3, d: { ret: 10, sev: "minor" } });
   const mine = clone(base), srv = clone(base);
   const o3 = { id: "3", at, r: 1, k: "lane", key: "a1", act: "ok", d: {} }, of = { id: "f", at, k: "file", slot: "ps2_1x", f: { n: "x" } }, o4 = { id: "4", at, r: 1, k: "lane", key: "b1", act: "ok", d: { q: 10 } };
   Object.assign(mine, { ncOps: [o3, of, o4], photos: { ps2_1x: 1 }, photoOps: { ps2_1x: "put" }, updatedAt: 9 });

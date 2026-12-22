@@ -971,7 +971,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     const j = await r.json().catch(() => ({}));
     return { st: r.status, why: (j.rejected || []).map((x) => x.why).join(), ...j };
   };
-  const S = (step, d, x = {}) => ({ k: "step", step, d, ...x });
+  const S = (step, d, x = {}) => ({ k: "step", step, d: step === 3 ? { sev: "minor", ...d } : d, ...x });      /* 评审必须定严重程度 */
   const L = (key, d, act = "ok", x = {}) => ({ k: "lane", key, act, d: d || {}, ...x });
   const Fi = (slot) => ({ k: "file", slot, f: { n: slot + ".pdf", sz: 3 } });
   const saved = (id) => JSON.parse(db.prepare("SELECT payload FROM reports WHERE id=?").get(id).payload);
@@ -991,7 +991,9 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("另一个 QC 做隔离 → 执行", (await send(QC2, "nc_t1", [S(2, { tag: true, qty: 100, loc: "loc1" })])).ncr.cur === 3);
   ok("不是评审负责人的 QC 做评审 → no", (await send(QC2, "nc_t1", [S(3, { ret: 100 })])).why === "no");
   ok("处置数量合计不对 → bad", (await send(QC, "nc_t1", [S(3, { ret: 90 })])).why === "bad");
-  r = await send(QC, "nc_t1", [S(3, { ret: 100, claimOn: true, claim: 5000 })]);
+  ok("评审没定严重程度 / 乱填 → bad", (await send(QC, "nc_t1", [S(3, { ret: 100, sev: "" })])).why === "bad" && (await send(QC, "nc_t1", [S(3, { ret: 100, sev: "x" })])).why === "bad" && saved("nc_t1").ncr.cur === 3);
+  r = await send(QC, "nc_t1", [S(3, { ret: 100, claimOn: true, claim: 5000, sev: "major" })]);
+  ok("评审负责人把初判「一般」定为「严重」→ 单上改掉，操作记录留下改动", r.ncr.sev === "major" && r.ncr.log.find((l) => l.k === "rev").x.sev === "major" && r.ncr.log.find((l) => l.k === "rev").x.sev0 === "minor");
   ok("评审负责人判退货 + 扣款 → 两条线都开", r.ncr.cur === 4 && r.ncr.lanes.a1.who === uVP && r.ncr.lanes.b1.who === uVW && r.ncr.claim === 5000);
 
   /* 并行：采购和仓库都拿着评审刚完那一版，前后脚推上来 */

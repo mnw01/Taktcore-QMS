@@ -154,9 +154,11 @@ const NCF=(()=>{
     if(n===3){
       const disp={ rework:pos(d.rework), conc:pos(d.conc), ret:isIqc(t)?pos(d.ret):0, scrap:pos(d.scrap) };
       if(Math.abs(disp.rework+disp.conc+disp.ret+disp.scrap-(t.qty||0))>1e-6) return "bad";
+      /* 严重程度由评审负责人在这一步定（用户 2026-12-22），必选；开单时填的只是初判（自动开的单一律先按一般） */
+      const sev=d.sev, sev0=t.sev; if(sev!=="major" && sev!=="minor") return "bad";
       const claimOn=isIqc(t)&&!!d.claimOn, claim=claimOn?pos(d.claim):0;
-      done(Object.assign({ claimOn, claim }, disp)); t.disp=disp; t.claim=claim;
-      log("rev",3,{ disp:Object.assign({},disp), claim }); if(note) log("note",3,{ t:note });
+      done(Object.assign({ claimOn, claim, sev }, disp)); t.disp=disp; t.claim=claim; t.sev=sev;
+      log("rev",3,Object.assign({ disp:Object.assign({},disp), claim, sev }, sev0!==sev?{ sev0 }:{})); if(note) log("note",3,{ t:note });
       t.cur=4; beginStep(t,cfg,4,at);
       if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,"b1",at); }
       return "";
