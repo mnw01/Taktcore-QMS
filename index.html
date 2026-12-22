@@ -14483,7 +14483,7 @@ const NCT={
   close:["关闭","Tutup","Close"], ncInfo:["不合格信息","Info ketidaksesuaian","Nonconformance"],
   f_found:["发现时间","Ditemukan","Found"], f_by:["发现人","Oleh","Found by"], f_qty:["不合格数量","Jml NG","NG qty"], f_lot:["批量 / 抽检","Lot / sampel","Lot / sample"],
   f_where:["车间 / 供应商","Area / Pemasok","Area / Supplier"], f_proc:["工序","Proses","Process"], f_model:["型号 / 物料","Model / Material","Model / Material"], f_def:["不合格内容","Masalah","Issue"],
-  f_ws:["车间","Area","Workshop"], f_sup:["供应商","Pemasok","Supplier"], f_mat:["物料","Material","Material"],
+  f_ws:["车间","Area","Workshop"], f_sup:["供应商","Pemasok","Supplier"], f_mat:["物料","Material","Material"], f_type:["类型","Jenis","Type"],
   f_chk:["检验方式","Cara pemeriksaan","Inspection type"], lot_s:["抽检","Sampling","Sampling"], lot_f:["全检","Periksa 100%","100% inspection"],
   f_src:["来源","Sumber","Source"], linked:["关联检验记录","Catatan inspeksi terkait","Linked inspection record"], openRec:["打开","Buka","Open"],
   dispT:["处置数量","Jumlah disposisi","Disposition qty"], hist:["操作记录","Riwayat","History"],
@@ -14577,7 +14577,7 @@ const NCT={
   dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], 
   dlgReTo:["改派给","Alihkan ke","Reassign to"], why:["理由","Alasan","Reason"], dlgReOk:["确定改派","Alihkan","Reassign"], needWhy:["请写理由","Isi alasan","Give a reason"],
   noPeople:["读不到账号名单（离线？）","Daftar akun tidak terbaca (offline?)","Could not load the account list (offline?)"],
-  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填车间 / 供应商、不合格内容和数量","Isi area/pemasok, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
+  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填车间 / 供应商 / 类型、不合格内容和数量","Isi area/pemasok/jenis, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
   opened:["已开单 {n}","Tiket {n} dibuat","Opened {n}"],
   setAuto:["判 NG 自动开单","Tiket otomatis dari NG","Open tickets automatically on NG"], setAutoOn:["打开","Aktif","On"],
   
@@ -15319,6 +15319,11 @@ async function ncLaneDo(k, act, d){
   ncRender();
 }
 
+const NC_KIND={ fqc:["海绵床垫","弹簧床垫"], oqc:["海绵柜","弹簧柜","混合柜"] };
+function ncCabOf(goods){
+  const k=new Set((goods||[]).filter(Boolean).map(oqTypeOf)), f=k.has("海绵床垫"), s=k.has("弹簧床垫");
+  return f&&s ? "混合柜" : f ? "海绵柜" : s ? "弹簧柜" : "";
+}
 function ncSrcInfo(rec){
   const f=rec.fields||{}, ty=rec.type||"fqc";
   const by={ u:"", n:(f.inspector||"").trim() };
@@ -15351,7 +15356,7 @@ function ncSrcInfo(rec){
   if(ty==="oqc"){
     const o=rec.oqc||{}, c=o.checks||{};
     const bad=OQC_CHECKS.map(([k])=>k).filter(k=>(c[k]||{}).r==="ng").map(k=>{ const n=((c[k]||{}).note||"").trim(); return OQC_ITEM_SHORT[k]+(n?"（"+n+"）":""); });
-    return { src:"oqc", where:(f.podi||"").trim(), proc:"", model:(f.container||"").trim(),
+    return { src:"oqc", where:ncCabOf(o.goods), proc:"", model:[(f.container||"").trim(),(f.podi||"").trim()].filter(Boolean).join(" · "),
              def:bad.slice(0,3).join("；")+(bad.length>3?" …":"") || (o.why||"").trim() || "装柜检验 NG", qty:0, lot:"", by };
   }
   if(ty==="cfr1633"){
@@ -15361,7 +15366,7 @@ function ncSrcInfo(rec){
   }
   const ng=FQC_ITEM_KEYS.filter(k=>(rec.checks||{})[k]==="reject");
   const names=ng.map(k=>{ for(const c of CHECKS) for(const r of c[2]) if(r[0]===k) return r[2]; return k; });
-  return { src:"fqc", where:(f.po||"").trim(), proc:"", model:(f.mattress||f.itemNo||"").trim(),
+  return { src:"fqc", where:(f.mattress||"").trim(), proc:"", model:[(f.desc||"").trim(),(f.itemNo||"").trim()].filter(Boolean).join(" · "),
            def:names.slice(0,3).join("；")+(names.length>3?" …":"") || (f.desc||"").trim() || "成品检验 NG", qty:0, lot:"", by };
 }
 async function ncLabNg(metas){
@@ -15401,6 +15406,7 @@ async function ncReconcile(){
         const rd=ncRecDay(m); if(rd && +rd<+day0) continue;
         const id=("nc_"+r.id).slice(0,64);
         if(await dbGet(id).catch(()=>null)) continue;
+        if(r.type==="oqc" && !PMAT.length) await pmLoad(); 
         const info=ncSrcInfo(r);
         const rec=ncMake(Object.assign(info, { id, srcId:r.id, srcType:r.type||"fqc", at:r.locked, auto:1, sev:"minor" }));
         await dbPut(rec);
@@ -15820,7 +15826,7 @@ function ncDetHtml(){
   const src=t.srcId ? '<button type="button" class="nc-link" data-ncsrc-open="'+esc(t.srcId)+'"><span class="nc-lic">'+ncSvg("link",1.6)+'</span><span><b>'+esc(ncT("linked"))+'</b><small>'+esc(tr((moduleById(t.srcType)||{}).zh||t.srcType||""))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>' : '';
   const nx=ncNextOf(NC.id), go=(id,no,k)=>'<div class="nc-gap"></div><button type="button" class="nc-link" data-ncopen="'+esc(id)+'"><span class="nc-lic">'+ncSvg("ncr",1.6)+'</span><span><b>'+esc(no)+'</b><small>'+esc(ncT(k))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>';
   const rel=(t.prev?go(t.prev,t.prevNo,"prevT"):"")+(nx?go(nx.id,nx.ncr.no,"nextT"):"");
-  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],["f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
+  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],[NC_KIND[t.src]?"f_type":"f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
             ["f_qty",(t.qty||"—")+""],NC_LOT[t.lot]?["f_chk",ncT(NC_LOT[t.lot])]:["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
       const v=t.disp[k]||0, w=t.qty?Math.round(v/t.qty*100):0;
@@ -15906,15 +15912,15 @@ addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonD
 const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,oqc:5,cfr1633:6,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
 function ncDashWhere(every, inD){
-  const G={f_ws:new Set(),f_sup:new Set(),po:new Set()}, cur=NC_D.where;
-  const grp=t=>t.src==="iqc" ? "f_sup" : (t.src==="fqc"||t.src==="oqc") && t.srcId ? "po" : "f_ws";
+  const G={f_ws:new Set(),f_sup:new Set(),src_fqc:new Set(),src_oqc:new Set()}, cur=NC_D.where;
+  const grp=t=>t.src==="iqc" ? "f_sup" : NC_KIND[t.src] ? "src_"+t.src : "f_ws";
   let seen=!cur;
   every.forEach(t=>{ const w=(t.where||"").trim(); if(!w || (NC_D.src && ncSrcOf(t)!==NC_D.src)) return;
     const c=ncClosedAt(t); if(inD(t.at||0) || (c && inD(c))){ G[grp(t)].add(w); if(w===cur) seen=true; } });
   const opt=w=>'<option value="'+esc(w)+'"'+(w===cur?' selected':'')+'>'+esc(tr(w))+'</option>';
   return '<option value="">'+esc(ncT("all"))+'</option>'+(seen?'':opt(cur))+Object.keys(G).map(k=>{
     const a=[...G[k]].sort((x,y)=>x.localeCompare(y,"zh",{numeric:true}));
-    return a.length ? '<optgroup label="'+esc(k==="po"?"PO":ncT(k))+'">'+a.map(opt).join("")+'</optgroup>' : ""; }).join("");
+    return a.length ? '<optgroup label="'+esc(ncT(k))+'">'+a.map(opt).join("")+'</optgroup>' : ""; }).join("");
 }
 function ncDashHtml(){
   const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), wq=NC_D.where;
@@ -16031,6 +16037,7 @@ function ncSetHtml(){
 function ncWhereList(){
   const s=new Set();
   try{ IPQC_WS.forEach(w=>s.add(w.zh)); }catch(e){}
+  Object.values(NC_KIND).forEach(a=>a.forEach(w=>s.add(w)));
   NC_ALL.forEach(r=>{ if(r.ncr.where) s.add(r.ncr.where); });
   return [...s];
 }
@@ -16099,6 +16106,7 @@ function ncDlgReopen(){
     if(!has){
       const src=o.srcId ? await dbGet(o.srcId).catch(()=>null) : null;
       const base={ src:o.src, where:o.where, proc:o.proc, model:o.model, def:o.def, qty:o.qty, lot:o.lot };
+      if(src && src.type==="oqc" && !PMAT.length) await pmLoad();
       const info=src?ncSrcInfo(src):{}; Object.keys(info).forEach(k=>{ if(!info[k] || (k==="def" && NC_DEF_NONE.test(info[k]))) delete info[k]; });
       const rec=ncMake(Object.assign(base, info, { id, srcId:o.srcId, srcType:o.srcType, sev:o.sev, by:o.by, at:Date.now(), auto:0, prev:rid, prevNo:o.no, prevBy:ncMe().n||ME() }));
       rec.ncBy=ncWho();
@@ -16161,13 +16169,14 @@ async function ncDlgNew(){
   await Promise.all([pmLoad(), loadIqcMat()]);
   const OTHER='<option value="__other">'+esc(tr("其它…（手动输入）"))+'</option>', NONE='<option value="">—</option>';
   const sups=ncSupNames();
-  const extra=[...new Set((NCCFG.rules||[]).filter(r=>r.src!=="iqc" && r.where && r.where!=="*").map(r=>r.where))].filter(w=>!IPQC_WS.some(x=>x.zh===w) && !sups.includes(w));
+  const extra=[...new Set((NCCFG.rules||[]).filter(r=>r.src!=="iqc" && !NC_KIND[r.src] && r.where && r.where!=="*").map(r=>r.where))].filter(w=>!IPQC_WS.some(x=>x.zh===w) && !sups.includes(w) && !Object.values(NC_KIND).some(a=>a.includes(w)));
   const fld=(k,name,body,wide)=>'<label class="nc-fld'+(wide?' nc-wide':'')+'" data-ncn="'+name+'"><span>'+esc(ncT(k))+'</span>'+body+'</label>';
   const inp=(name,pm)=>'<input class="nc-in" name="'+name+'"'+(pm?' data-pm="'+pm+'"':'')+' autocomplete="off">';
   ncDlg('<h4>'+esc(ncT("dlgNewT"))+'</h4>'+
     '<div class="nc-grid2"><label class="nc-fld"><span>'+esc(ncT("f_src"))+'</span><select class="nc-in" name="src">'+NC_SRC_ALL.map(s=>'<option value="'+s+'">'+esc(ncT("src_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-fld"><span>'+esc(ncT("sev"))+'</span><select class="nc-in" name="sev"><option value="minor">'+esc(ncT("sev_minor"))+'</option><option value="major">'+esc(ncT("sev_major"))+'</option></select></label>'+
     fld("f_sup","sup",inp("sup","ncsup"),true)+
+    fld("f_type","ty",'<select class="nc-in" name="ty"></select>'+inp("tyx"),true)+
     fld("f_ws","ws",'<select class="nc-in" name="ws">'+NONE+IPQC_WS.map(w=>'<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join("")+extra.map(w=>'<option value="'+esc(w)+'">'+esc(tr(w))+'</option>').join("")+OTHER+'</select>'+inp("wsx"))+
     fld("f_proc","pr",'<select class="nc-in" name="pr"></select>'+inp("prx"))+
     fld("f_mat","mat",inp("mat","ncmat"))+
@@ -16182,6 +16191,8 @@ async function ncDlgNew(){
     if(src==="iqc"){
       const w=v("sup"), m=ncMatOf(v("mat")); where=ncSupNames().find(x=>x.toLowerCase()===w.toLowerCase())||w;
       model=m?ncMatLabel(m):v("mat"); proc=m?m[1]||"":"";
+    }else if(NC_KIND[src]){
+      where=f.ty.value==="__other"?v("tyx"):f.ty.value; proc=""; model=v("model");
     }else{
       const ox=f.ws.value==="__other"; where=ox?v("wsx"):f.ws.value;
       proc=ox||f.pr.value==="__other" ? v("prx") : f.pr.value; model=v("model");
@@ -16201,10 +16212,14 @@ async function ncDlgNew(){
   const procs=()=>{ const w=IPQC_WS.find(x=>x.zh===f.ws.value), old=f.pr.value;
     f.pr.innerHTML=NONE+(w?w.procs.map(p=>'<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join(""):"")+(f.ws.value?OTHER:"");
     f.pr.value=[...f.pr.options].some(o=>o.value===old)?old:""; };
-  const paint=()=>{ const q=f.src.value==="iqc", ox=f.ws.value==="__other";
-    ["sup","mat"].forEach(n=>{ cell(n).hidden=!q; }); ["ws","pr","model"].forEach(n=>{ cell(n).hidden=q; });
+  const kinds=()=>{ const a=NC_KIND[f.src.value]; if(!a) return; const old=f.ty.value;
+    f.ty.innerHTML=NONE+a.map(w=>'<option value="'+w+'">'+esc(tr(w))+'</option>').join("")+OTHER; f.ty.value=old==="__other"||a.includes(old)?old:""; };
+  const paint=()=>{ const q=f.src.value==="iqc", ty=!!NC_KIND[f.src.value], ox=f.ws.value==="__other";
+    ["sup","mat"].forEach(n=>{ cell(n).hidden=!q; }); cell("model").hidden=q; cell("ty").hidden=!ty; ["ws","pr"].forEach(n=>{ cell(n).hidden=q||ty; });
+    f.tyx.hidden=f.ty.value!=="__other";
     f.wsx.hidden=!ox; f.pr.hidden=ox; f.prx.hidden=!(ox||f.pr.value==="__other"); };
-  f.src.onchange=paint; f.ws.onchange=()=>{ procs(); paint(); if(f.ws.value==="__other") f.wsx.focus(); };
+  f.src.onchange=()=>{ kinds(); paint(); }; f.ty.onchange=()=>{ paint(); if(f.ty.value==="__other") f.tyx.focus(); };
+  f.ws.onchange=()=>{ procs(); paint(); if(f.ws.value==="__other") f.wsx.focus(); };
   f.pr.onchange=()=>{ paint(); if(f.pr.value==="__other") f.prx.focus(); };
   procs(); paint();
 }
@@ -18643,7 +18658,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="6681d8840a422d02", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="8627d55a5552f9ef", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20636,6 +20651,9 @@ const I18N_ID={
   "异常描述": "Keterangan Masalah",
   "张照片": "foto",
   "弹簧床垫": "Kasur Spring",
+  "海绵柜": "Kontainer busa",
+  "弹簧柜": "Kontainer spring",
+  "混合柜": "Kontainer campuran",
   "当天": "Hari Ini",
   "当天批次": "Batch Hari Ini",
   "当天流水号": "No. Urut Hari Ini",
@@ -22044,6 +22062,9 @@ const I18N_EN={
   "异常描述": "Issue description",
   "张照片": "photos",
   "弹簧床垫": "Spring mattress",
+  "海绵柜": "Foam container",
+  "弹簧柜": "Spring container",
+  "混合柜": "Mixed container",
   "当天": "Today",
   "当天批次": "Same-day batches",
   "当天流水号": "Daily serial no.",
