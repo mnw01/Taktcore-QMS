@@ -1164,6 +1164,21 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await cfg2(["", ""]);
     r = await send(QC, "nc_g4", [], birth({ src: "ipqc", qty: 5 }));
     ok("没设负责人 → 任何 QC 都能做，观察者不行", !r.ncr.steps[1].who && (await send(VI, "nc_g4", [s2()])).why === "no" && (await send(QC2, "nc_g4", [s2()])).ncr.cur === 3);
+    /* 隔离以外的步骤没设负责人：只有管理员（用户 2026-12-22；原来是 QC 先顶上） */
+    await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM, rules: [{ src: "*", where: "*" }] } });
+    r = await send(QC, "nc_g5", [s2()], birth({ qty: 5 }));
+    ok("没设评审负责人 → QC、观察者做评审都不行，QC 传评审附件 403", r.ncr.cur === 3 && !r.ncr.steps[2].who && (await send(QC, "nc_g5", [S(3, { ret: 5 })])).why === "no"
+      && (await send(VI, "nc_g5", [S(3, { ret: 5 })])).why === "no" && (await ph(QC, "nc_g5", "nfs3_1")).status === 403);
+    ok("  品质负责人也不能直接做、不能传附件", (await send(VM, "nc_g5", [S(3, { ret: 5 })])).why === "no" && (await ph(VM, "nc_g5", "nfs3_2")).status === 403);
+    r = await send(AD, "nc_g5", [S(3, { ret: 5, claimOn: true, claim: 9 })]);
+    ok("  管理员做评审 → 执行，8D 和退货两条线都开", !r.why && r.ncr.cur === 4 && !!r.ncr.lanes.a1.s && !!r.ncr.lanes.b1.s);
+    ok("  8D、退货没设负责人 → QC 不行，管理员行", (await send(QC, "nc_g5", [L("a1")])).why === "no" && (await send(QC, "nc_g5", [L("b1", { q: 5 })])).why === "no"
+      && !(await send(AD, "nc_g5", [L("a1"), L("b1", { q: 5 })])).why);
+    await send(QC, "nc_g6", [s2()], birth({ src: "ipqc", qty: 5 }));
+    ok("  QC 不能把没人负责的步骤改派给自己；品质负责人改派给人以后，那个人能做", (await send(QC, "nc_g6", [{ k: "re", key: "s3", to: uQC, w: "x" }])).why === "no"
+      && !(await send(VM, "nc_g6", [{ k: "re", key: "s3", to: uQC2, w: "指定评审人" }])).why && (await send(QC2, "nc_g6", [S(3, { rework: 5 })])).ncr.cur === 4);
+    ok("  原因与纠正没设负责人 → QC 不行，管理员行；验证关闭仍是任何 QC", (await send(QC, "nc_g6", [S(4, { cat: ["man"], cause: "a", fix: "b" })])).why === "no"
+      && (await send(AD, "nc_g6", [S(4, { cat: ["man"], cause: "a", fix: "b" })])).ncr.cur === 5 && (await send(QC2, "nc_g6", [S(5, { ver: "ok" })])).ncr.status === "closed");
   }
 
   /* 两份规则一字不差 */

@@ -52,7 +52,7 @@ const NCF=(()=>{
   const isKey=k=>/^s[1-5]$/.test(k)||k===ENG||LANES.includes(k);
   const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
   /* 检验员的格子：登记、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做。
-     隔离标识（s2）2026-12-22 起可以设负责人 / 代理人（用户定）；没设的话跟别的步骤一样 QC 先顶上，即任何 QC 都能做 */
+     隔离标识（s2）2026-12-22 起可以设负责人 / 代理人（用户定）；没设的话任何 QC 都能做。别的步骤没设负责人时只有管理员能做（用户 2026-12-22，原来是 QC 先顶上） */
   const qcKey=(t,k)=>k==="s1"||(k==="s5"&&!isIqc(t))||k==="a4";
   /* r = 第几轮：退回重做的格子每开始一次加一。操作带着它那一轮的号，上一轮的操作晚到不会算到这一轮头上 */
   function start(c, lim, own, at){
@@ -96,7 +96,8 @@ const NCF=(()=>{
     if(me.role==="admin") return true;
     const c=cell(t,k); if(!c || !c.s) return false;
     if(qcKey(t,k)) return me.role==="qc";
-    return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");      /* 还没配负责人：QC 先顶上 */
+    if(!c.who && !c.dep && k!=="s2") return false;      /* 没设负责人：只有管理员，品质负责人要先改派给人 */
+    return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");
   }
   /* 评论（用户 2026-12-22：「每个处理人员应该可以添加评论」）：QC、管理员、品质负责人，以及这张单上和流程设置里
      排到的负责人 / 代理人、做过其中一步的人。跟轮到谁无关；锁定后不能写 */
@@ -266,7 +267,7 @@ const NCF=(()=>{
     if(op.k==="lane" && k!==ENG && !LANES.includes(k)) return "bad";
     const c=cell(t,k);
     if(!isOpen(t,k) || (c.r||0)!==(+op.r||0)) return "taken";
-    if(!may(t,k,me)) return "no";
+    if(op.k!=="re" && !may(t,k,me)) return "no";      /* 改派有自己的判断（见下） */
     const at=Math.max(at0, c.s||0);      /* 两台设备的钟差几秒：完成时间不早于开始时间 */
     if(op.k==="step") return doStep(rec,op,cfg,me,log,at);
     if(op.k==="lane") return doLane(rec,op,cfg,me,log,at);

@@ -18249,7 +18249,7 @@ const NCF=(()=>{
   const isKey=k=>/^s[1-5]$/.test(k)||k===ENG||LANES.includes(k);
   const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
   /* 检验员的格子：登记、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做。
-     隔离标识（s2）2026-12-22 起可以设负责人 / 代理人（用户定）；没设的话跟别的步骤一样 QC 先顶上，即任何 QC 都能做 */
+     隔离标识（s2）2026-12-22 起可以设负责人 / 代理人（用户定）；没设的话任何 QC 都能做。别的步骤没设负责人时只有管理员能做（用户 2026-12-22，原来是 QC 先顶上） */
   const qcKey=(t,k)=>k==="s1"||(k==="s5"&&!isIqc(t))||k==="a4";
   /* r = 第几轮：退回重做的格子每开始一次加一。操作带着它那一轮的号，上一轮的操作晚到不会算到这一轮头上 */
   function start(c, lim, own, at){
@@ -18293,7 +18293,8 @@ const NCF=(()=>{
     if(me.role==="admin") return true;
     const c=cell(t,k); if(!c || !c.s) return false;
     if(qcKey(t,k)) return me.role==="qc";
-    return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");      /* 还没配负责人：QC 先顶上 */
+    if(!c.who && !c.dep && k!=="s2") return false;      /* 没设负责人：只有管理员，品质负责人要先改派给人 */
+    return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");
   }
   /* 评论（用户 2026-12-22：「每个处理人员应该可以添加评论」）：QC、管理员、品质负责人，以及这张单上和流程设置里
      排到的负责人 / 代理人、做过其中一步的人。跟轮到谁无关；锁定后不能写 */
@@ -18463,7 +18464,7 @@ const NCF=(()=>{
     if(op.k==="lane" && k!==ENG && !LANES.includes(k)) return "bad";
     const c=cell(t,k);
     if(!isOpen(t,k) || (c.r||0)!==(+op.r||0)) return "taken";
-    if(!may(t,k,me)) return "no";
+    if(op.k!=="re" && !may(t,k,me)) return "no";      /* 改派有自己的判断（见下） */
     const at=Math.max(at0, c.s||0);      /* 两台设备的钟差几秒：完成时间不早于开始时间 */
     if(op.k==="step") return doStep(rec,op,cfg,me,log,at);
     if(op.k==="lane") return doLane(rec,op,cfg,me,log,at);
@@ -18555,7 +18556,7 @@ const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
 /* 一个「格子」：主流程第 n 步（key s1~s5）或某条线的一格（a1~b4） */
 function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
 const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : (NC_LANE_JOB[key]||"sys");
-/* 任何 QC 都能做的格子：检验员的步骤。隔离标识（s2）不算：它有负责人 / 代理人，没设的时候跟别的步骤一样 QC 先顶上（跟 NCF.may 一致） */
+/* 任何 QC 都能做的格子：检验员的步骤。隔离标识（s2）不算：它可以设负责人 / 代理人，没设才是任何 QC 都能做（跟 NCF.may 一致） */
 const ncAnyQc=(t,key)=>key!=="s2" && ncCellJob(t,key)==="qc";
 const ncNoOwner=c=>!c || (!c.who && !c.dep);
 const ncCellName=(t,key)=>key[0]==="s" ? ncStepName(t,+key[1]) : ncT(key);
@@ -18579,6 +18580,7 @@ function ncIsMineCell(t,key){
   const finder=ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me);
   if(ncAnyQc(t,key)) return finder || (ROLE==="qc" && c.who===me);
   if(key==="s2" && ncNoOwner(c) && finder) return true;      /* 隔离标识没设负责人：发现人自己做 */
+  if(key!=="s2" && ncNoOwner(c)) return isAdmin() || (NCCFG.mgr===me && ncEsc(c));      /* 别的步骤没设负责人：等管理员处理；升级后品质负责人也算（由他改派给人） */
   if(c.who===me) return true;
   if(c.dep===me && (!c.who || ncLate(c))) return true;      /* 代理人：超时了才算「待我处理」；只设了代理人的直接算 */
   if(NCCFG.mgr===me && ncEsc(c)) return true;       /* 品质负责人：升级了 */
@@ -18595,9 +18597,10 @@ function ncCanCell(t,key){
   const me=ME();
   if(ncAnyQc(t,key)) return ROLE==="qc";
   if(key==="a4") return ROLE==="qc";
+  if(ncNoOwner(c) && key!=="s2") return false;      /* 隔离以外的步骤没设负责人：只有管理员（上面已放行） */
   if(me && (c.who===me || c.dep===me)) return true;
   if(me && NCCFG.mgr===me && ncEsc(c)) return true;
-  if(!c.who && !c.dep && ROLE==="qc") return true;  /* 还没配负责人：QC 先顶上 */
+  if(ncNoOwner(c) && ROLE==="qc") return true;
   return false;
 }
 /* 照片 / 附件：没锁、我能写；格子已经开始过 */
@@ -18611,8 +18614,9 @@ function ncCanFile(t,key){
      （服务端 ncrGatePhoto 同一套规则） */
   const me=ME();
   if(ncAnyQc(t,key) || key==="a4") return ROLE==="qc";
+  if(ncNoOwner(c) && key!=="s2") return false;
   if(me && (c.who===me || c.dep===me || NCCFG.mgr===me)) return true;
-  return !c.who && !c.dep && ROLE==="qc";   /* 还没配负责人：QC 先顶上 */
+  return ncNoOwner(c) && ROLE==="qc";
 }
 const ncDebitN=t=>!t.lanes ? 0 : NC_LANE_B.filter(k=>t.lanes[k] && t.lanes[k].e).length;
 const ncHasB=t=>!!(t.lanes && t.lanes.b1 && t.lanes.b1.s);
@@ -19026,7 +19030,7 @@ function ncListHtml(){
   return '<div class="nc-wrap nc-lwrap">'+
     '<section class="nc-card"><div class="nc-head nc-lhead"><h2>'+esc(ncT("ncr"))+'<small>'+rows.length+' '+esc(ncT("zhang"))+'</small></h2>'+
     /* 按钮紧跟标题，跟其他板块的记录表一样（用户 2026-12-22） */
-    (canNew?'<button type="button" class="recnew" data-ncact="new">'+esc(ncT("newNcr"))+'</button>':'')+'<button type="button" class="recbtn" data-ncact="csv">'+esc(ncT("exportCsv"))+'</button></div>'+
+    (canNew?'<button type="button" class="recnew" data-ncact="new">'+esc(ncT("newNcr"))+'</button>':'')+(isAdmin()?'<button type="button" class="recbtn" data-ncact="csv">'+esc(ncT("exportCsv"))+'</button>':'')+'</div>'+
     '<div class="nc-bar"><label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncfsrc">'+[["","all"]].concat(NC_SRC_ALL.map(k=>[k,"src_"+k])).map(o=>'<option value="'+o[0]+'"'+(NC_F.src===o[0]?' selected':'')+'>'+esc(ncT(o[1]))+'</option>').join("")+'</select></label><label class="nc-f"><span>'+esc(tr("范围"))+'</span><select id="ncfrange">'+NC_RANGES.map(o=>'<option value="'+o[0]+'"'+(NC_F.range===o[0]?' selected':'')+'>'+esc(tr(o[1]))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("f_open"))+'</span><input type="date" id="ncfdate" value="'+esc(NC_F.date||toDateInput(today()))+'"></label><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("curStep"))+'</span><select id="ncfstep"><option value="">'+esc(ncT("all"))+'</option>'+[1,2,3,4,5].map(i=>'<option value="'+i+'"'+(NC_F.step===String(i)?' selected':'')+'>'+i+' '+esc(ncT("s"+i))+'</option>').join("")+'</select></label>'+
@@ -19751,6 +19755,7 @@ $("#ncfilepick").addEventListener("change",e=>{ const fs=[...e.target.files]; if
 
 /* 导出明细：当前筛选下的处理单，一张一行 */
 function ncCsv(){
+  if(!isAdmin()) return;      /* 导出明细只给管理员（用户 2026-12-22） */
   const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")); return; }
   const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
               ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claim"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
