@@ -18058,7 +18058,9 @@ const NCT={
   shufu:["数夫扣款单号","No. nota di Shufu","Debit note no. (Shufu)"], amt:["金额（Rp）","Nilai (Rp)","Amount (Rp)"], qtyC:["数量","Jumlah","Qty"], payRun:["付款批次","Batch bayar","Payment run"],
   monthEnd:["随月结","Ikut tutup buku","At month-end"], lots:["批","lot","lots"], sys:["系统","Sistem","System"],
   // 日志
-  L_reg:["开单：{w}","Tiket dibuka: {w}","Opened: {w}"], L_auto:["检验判 NG，自动开单","NG dari inspeksi, tiket otomatis","Inspection NG; opened automatically"], L_manual:["手动开单","Tiket manual","Opened by hand"],
+  L_reg:["开单：{w}","Tiket dibuka: {w}","Opened: {w}"], L_auto:["检验判 NG，自动开单","NG dari inspeksi, tiket otomatis","Inspection NG; opened automatically"], L_manual:["手动开单","Tiket manual","Opened by hand"], L_reopen:["{n} 作废后重新开单","dibuka ulang setelah {n} dibatalkan","reopened after {n} was voided"],
+  reopenB:["重新开单","Buka tiket ulang","Reopen"], reopenT:["重新开单？","Buka tiket ulang?","Reopen this ticket?"], reopenP:["将生成一张新单，从「隔离标识」重新开始；原单保留为「已作废」。","Tiket baru dibuat dan mulai lagi dari \"Isolasi & label\"; tiket lama tetap berstatus dibatalkan.","A new ticket starts again from \"Isolate & tag\"; the old one stays voided."],
+  prevT:["原单（已作废）","Tiket lama (dibatalkan)","Previous ticket (voided)"], nextT:["重新开的新单","Tiket pengganti","Replacement ticket"],
   L_tag:["已挂红色不合格标签，移到{loc}","Label merah dipasang, dipindah ke {loc}","Red tag on, moved to {loc}"],
   L_rev:["处置：{d}","Disposisi: {d}","Disposition: {d}"], L_cause:["原因（{c}）：{t}","Penyebab ({c}): {t}","Cause ({c}): {t}"], L_fix:["纠正措施：{t}","Koreksi: {t}","Fix: {t}"],
   L_ver:["验证有效，关闭","Efektif, ditutup","Effective; closed"], L_back4:["验证无效，退回第 4 步","Tidak efektif, kembali ke langkah 4","Not effective; back to step 4"],
@@ -18257,10 +18259,12 @@ const NCF=(()=>{
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
+    /* 作废后重新开的单（用户 2026-12-22：「错了就作废重来」）：记下原单，两张单互相能打开。发现人照旧，谁重开的写在操作记录里 */
+    if(o.prev){ t.prev=str(o.prev,64); t.prevNo=str(o.prevNo,40); }
     start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
     start(t.steps[1], cfg.lim[1], rule(cfg,t).s2, at);
     /* 存「自动 / 手动」这个事实，不存拼好的句子：跟界面语言无关 */
-    t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
+    t.log.push({ t:at, by:t.prev ? str(o.prevBy,80) : t.by.n||t.by.u||"", k:"reg", step:1, x:Object.assign({ a:o.auto?1:0 }, t.prev?{ p:t.prevNo }:{}) });
     return t;
   }
 
@@ -18695,7 +18699,8 @@ async function ncLoadAll(){
 }
 function ncIndex(){
   NC_BY_SRC=new Map();
-  NC_ALL.forEach(r=>{ const t=r.ncr; if(t.srcId) NC_BY_SRC.set(t.srcId, { id:r.id, t }); });
+  /* 作废后重新开过的，一条检验记录会有几张单：认最后开的那张 */
+  NC_ALL.forEach(r=>{ const t=r.ncr, p=t.srcId && NC_BY_SRC.get(t.srcId); if(t.srcId && (!p || (p.t.at||0)<=(t.at||0))) NC_BY_SRC.set(t.srcId, { id:r.id, t }); });
   NC_SIDE_LATE=NC_ALL.filter(r=>r.ncr.status==="open" && ncTLate(r.ncr)).length;
   ncPaintPills();
 }
@@ -19027,7 +19032,7 @@ const ncDispTx=(d,claim)=>["rework","conc","ret","scrap"].filter(k=>d&&d[k]).map
 function ncLogText(l){
   const x=l.x||{};
   switch(l.k){
-    case "reg": return esc(ncT("L_reg",{w:x.w || (x.a ? ncT("L_auto") : ncT("L_manual"))}));
+    case "reg": return esc(ncT("L_reg",{w:x.w || (x.p ? ncT("L_reopen",{n:x.p}) : x.a ? ncT("L_auto") : ncT("L_manual"))}));
     case "tag": return esc(ncT("L_tag",{loc:ncT(x.loc||"loc1")}));
     case "rev": return esc(ncT("L_rev",{d:ncDispTx(x.disp,x.claim)})+(x.sev ? " · "+ncT("sev")+(LATIN?": ":"：")+(x.sev0?ncT("sev_"+x.sev0)+" → ":"")+ncT("sev_"+x.sev) : ""));
     case "cause": return esc(ncT("L_cause",{c:ncCauseName(x.c),t:x.t||""}));
@@ -19209,6 +19214,7 @@ function ncEngBox(t,n){
     '<div data-ncfbox="e1">'+ncFilesHtml(t,"e1")+'</div>'+(cut?'':ncEscLine(t,"e1"))+
     (can?'<div class="nc-act"><span class="nc-sp"></span><button type="button" class="nc-btn nc-pri" data-ncact="engdo">'+esc(ncT("engDo"))+'</button></div>':'')+'</div>';
 }
+const ncNextOf=id=>NC_ALL.find(r=>r.ncr.prev===id);
 /* 步骤卡片最下面一排（用户 2026-12-22）：改派、作废在左，「提交并锁定」在右，不单独占一张卡片 */
 function ncActs(t){
   const n=t.cur, key="s"+n, left=[]; let right="";
@@ -19218,7 +19224,10 @@ function ncActs(t){
   if(ncReassignable(t).length) left.push('<button type="button" class="nc-btn" data-ncact="re">'+ncSvg("swap",1.6)+esc(ncT("reassign"))+'</button>');
   if(!NC.locked && ncCanWrite() && NCF.mayEng(t,ncMe())) left.push('<button type="button" class="nc-btn" data-ncact="eng">'+ncSvg("eng",1.6)+esc(ncT("engB"))+'</button>');
   if(isAdmin() && t.status!=="void" && t.status!=="closed") left.push('<button type="button" class="nc-btn nc-danger" data-ncact="void">'+esc(ncT("voidB"))+'</button>');
-  if(isAdmin() && NC.locked) left.push('<button type="button" class="nc-btn" data-ncact="unlock">'+ncSvg("lock",1.6)+esc(ncT("unlockB"))+'</button>');
+  /* 作废的单：重新开一张从头来；已经重开过的不再给按钮，也不能再解除锁定（不然同一件事有两张单在走） */
+  const redone=t.status==="void" && ncNextOf(NC.id);
+  if(isAdmin() && t.status==="void" && !redone) right='<button type="button" class="nc-btn nc-pri" data-ncact="reopen">'+esc(ncT("reopenB"))+'</button>';
+  if(isAdmin() && NC.locked && !redone) left.push('<button type="button" class="nc-btn" data-ncact="unlock">'+ncSvg("lock",1.6)+esc(ncT("unlockB"))+'</button>');
   if(t.status==="open" && !ncLaneDrivenStep(t,n) && ncCanCell(t,key) && n>=2)
     right='<button type="button" class="nc-btn nc-pri" data-ncact="step">'+esc(ncT("doStep"))+'</button>';
   return left.length||right ? '<div class="nc-act">'+left.join("")+'<span class="nc-sp"></span>'+right+'</div>' : "";
@@ -19255,6 +19264,8 @@ function ncDetHtml(){
     : '<span class="nc-pill'+(ncTLate(t)?' nc-red':'')+'">'+esc(ncT("inProg",{a:t.cur}))+'</span>';
   const banner = t.status==="void" ? ncT("voidMsg",{w:t.voidWhy||""}) : "";
   const src=t.srcId ? '<button type="button" class="nc-link" data-ncsrc-open="'+esc(t.srcId)+'"><span class="nc-lic">'+ncSvg("link",1.6)+'</span><span><b>'+esc(ncT("linked"))+'</b><small>'+esc(tr((moduleById(t.srcType)||{}).zh||t.srcType||""))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>' : '';
+  const nx=ncNextOf(NC.id), go=(id,no,k)=>'<div class="nc-gap"></div><button type="button" class="nc-link" data-ncopen="'+esc(id)+'"><span class="nc-lic">'+ncSvg("ncr",1.6)+'</span><span><b>'+esc(no)+'</b><small>'+esc(ncT(k))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>';
+  const rel=(t.prev?go(t.prev,t.prevNo,"prevT"):"")+(nx?go(nx.id,nx.ncr.no,"nextT"):"");
   const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],["f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",t.def],
             ["f_qty",(t.qty||"—")+""],["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
@@ -19269,7 +19280,7 @@ function ncDetHtml(){
         ncStepper(t)+'</section>'+
       ncStepPanel(t)+ncLanesCard(t)+
     '</div><div class="nc-col">'+
-      '<section class="nc-card"><h3>'+esc(ncT("ncInfo"))+'</h3><dl class="nc-kv">'+kv.map(([k,v])=>'<dt>'+esc(ncT(k))+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl>'+(src?'<div class="nc-gap"></div>'+src:'')+'</section>'+
+      '<section class="nc-card"><h3>'+esc(ncT("ncInfo"))+'</h3><dl class="nc-kv">'+kv.map(([k,v])=>'<dt>'+esc(ncT(k))+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl>'+(src?'<div class="nc-gap"></div>'+src:'')+rel+'</section>'+
       dispCard+
       '<section class="nc-card"><h3>'+esc(ncT("hist"))+'</h3>'+ncCmtForm(t)+'<ul class="nc-hist">'+(t.log||[]).slice().reverse().map(l=>{ const tx=ncLogText(l); return tx?'<li><time>'+ncFmtT(l.t)+'</time><span>'+tx+' <small>· '+esc(l.by||ncT("sys"))+'</small></span></li>':''; }).join("")+'</ul></section>'+
     '</div></div></div>';
@@ -19514,6 +19525,26 @@ function ncDlgVoid(){
     await ncAct({ k:"void", w }); ncRender();
   });
 }
+/* 作废后重新开单（用户 2026-12-22：中途不回退，「错了就作废重来」）：登记内容取检验记录现在的样子（可能改过了），
+   记录找不到、手动开的单就照抄原单。编号由原单推出来：两个人同时点，开出来的是同一张 */
+function ncDlgReopen(){
+  const rid=NC.id;
+  ncDlg('<h4>'+esc(ncT("reopenT"))+'</h4><p>'+esc(ncT("reopenP"))+'</p>'+
+    '<div class="nc-drow"><button type="button" class="nc-btn" data-ncx>'+esc(ncT("cancel"))+'</button><button class="nc-btn nc-pri">'+esc(ncT("reopenB"))+'</button></div>', async()=>{
+    const old=await dbGet(rid); if(!old || !old.ncr || old.ncr.status!=="void") return;
+    const o=old.ncr, m=/^(.*)_re(\d+)$/.exec(rid); let id=(m?m[1]:rid).slice(0,58)+"_re"+(m?+m[2]+1:2);
+    let has=await dbGet(id).catch(()=>null);
+    if(has && (has.ncr||{}).prev!==rid){ has=null; id="ncm"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }   /* 编号太长被截断后跟别的单撞上 */
+    if(!has){
+      const src=o.srcId ? await dbGet(o.srcId).catch(()=>null) : null;
+      const base={ src:o.src, where:o.where, proc:o.proc, model:o.model, def:o.def, qty:o.qty, lot:o.lot };
+      const rec=ncMake(Object.assign(base, src?ncSrcInfo(src):{}, { id, srcId:o.srcId, srcType:o.srcType, sev:o.sev, by:o.by, at:Date.now(), auto:0, prev:rid, prevNo:o.no, prevBy:ncMe().n||ME() }));
+      try{ await dbPut(rec); }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
+      scheduleSync(300); toast(ncT("opened",{n:rec.ncr.no}));
+    }
+    await ncLoadAll(); ncOpen(id);
+  });
+}
 /* 添加工艺处理：负责人默认取流程设置里的，也可以当场换人 */
 function ncDlgEng(){
   const t=NC.ncr, rid=NC.id, def=NCF.engOwner(t,NCCFG), r=((t.lanes||{}).e1||{}).r||0;
@@ -19655,6 +19686,7 @@ $("#ncr").addEventListener("click",async e=>{
   if(act==="dclr"){ NC_D=Object.assign({},NC_D0); ncRender(); return; }
   if(act==="re"){ ncDlgReassign(); return; }
   if(act==="void"){ ncDlgVoid(); return; }
+  if(act==="reopen"){ if(isAdmin() && NC) ncDlgReopen(); return; }
   if(act==="cmt"){ ncCmtSend(a); return; }
   if(act==="unlock"){
     if(!isAdmin() || !NC) return;

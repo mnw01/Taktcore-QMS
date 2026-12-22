@@ -83,10 +83,12 @@ const NCF=(()=>{
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
+    /* 作废后重新开的单（用户 2026-12-22：「错了就作废重来」）：记下原单，两张单互相能打开。发现人照旧，谁重开的写在操作记录里 */
+    if(o.prev){ t.prev=str(o.prev,64); t.prevNo=str(o.prevNo,40); }
     start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
     start(t.steps[1], cfg.lim[1], rule(cfg,t).s2, at);
     /* 存「自动 / 手动」这个事实，不存拼好的句子：跟界面语言无关 */
-    t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
+    t.log.push({ t:at, by:t.prev ? str(o.prevBy,80) : t.by.n||t.by.u||"", k:"reg", step:1, x:Object.assign({ a:o.auto?1:0 }, t.prev?{ p:t.prevNo }:{}) });
     return t;
   }
 

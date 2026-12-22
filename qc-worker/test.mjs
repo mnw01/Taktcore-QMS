@@ -1079,6 +1079,11 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("管理员解除锁定 → 执行", !(await send(AD, "nc_t1", [{ k: "unlock" }])).locked);
   r = await send(AD, "nc_t1", [{ k: "void", w: "测试" }]);
   ok("管理员作废 → 执行并锁定", r.ncr.status === "void" && r.locked > 0 && r.ncr.voidWhy === "测试");
+  /* 作废后重新开单：新单从第 2 步开始、记着原单；原单不动 */
+  { const b = birth(), r2 = await send(AD, "nc_t1_re2", [], { ...b, ncr: { ...b.ncr, srcId: "t1", prev: "nc_t1", prevNo: r.ncr.no, prevBy: "重开的人" } });
+    ok("作废后重新开单 → 新单号、从第 2 步开始、记着原单和检验记录", r2.ncr.no !== r.ncr.no && r2.ncr.cur === 2 && r2.ncr.status === "open" && !r2.locked && r2.ncr.prev === "nc_t1" && r2.ncr.prevNo === r.ncr.no && r2.ncr.srcId === "t1" && !r2.ncr.disp, JSON.stringify(r2).slice(0, 300));
+    ok("  发现人照旧，操作记录写重开的人", r2.ncr.by.n === r.ncr.by.n && r2.ncr.log[0].by === "重开的人" && r2.ncr.log[0].x.p === r.ncr.no, JSON.stringify([r2.ncr.by, r2.ncr.log[0]]));
+    ok("  原单还是已作废；没重开过的单不带原单字段", saved("nc_t1").ncr.status === "void" && !("prev" in saved("nc_t1").ncr)); }
 
   /* 制程单：离线连做几步一次推上来；验证无效退回第 4 步 */
   r = await send(QC, "nc_ip1", [S(2, { tag: true, qty: 5 }), S(3, { rework: 5, ret: 5 })], birth({ src: "ipqc", where: "车间", qty: 5 }));
