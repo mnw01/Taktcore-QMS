@@ -1067,8 +1067,13 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   /* 真的同时到：财务开扣款单和系统数满 3 批一起跑，都得留下 */
   const [r1, r2] = await Promise.all([send(VF, "nc_t1", [L("b3", { n: "K-1", a: 4000 })]), send(QC, "nc_t1", [{ k: "lots", lots: ["a", "b", "c"], l: ["1", "2", "3"] }])]);
   const now = saved("nc_t1").ncr;
-  ok("两个请求同时到 → 都执行了", r1.st === 200 && r2.st === 200 && !!now.lanes.b3.e && !!now.lanes.a4.e && now.lanes.b3.d.n === "K-1", JSON.stringify([r1.st, r2.st, r1.why, r2.why]));
-  ok("  品质完成、扣款没完 → 品质已关单，没锁", now.status === "qclosed" && !saved("nc_t1").locked);
+  ok("两个请求同时到 → 都执行了", r1.st === 200 && r2.st === 200 && !!now.lanes.b3.e && now.lanes.a4.d.lots.length === 3 && now.lanes.b3.d.n === "K-1", JSON.stringify([r1.st, r2.st, r1.why, r2.why]));
+  /* 满 3 批不自动关（用户 2026-12-22）：待确认，检验员点「验证通过」才关，记下是谁、什么时候 */
+  ok("  满 3 批 → 待确认，不自动关单", now.status === "open" && now.cur === 5 && !now.lanes.a4.e && !now.steps[4].e && now.log.some((l) => l.k === "a4w" && !l.by));
+  ok("  观察者（SQE）确认 → no", (await send(VP, "nc_t1", [L("a4", {}, "man")])).why === "no");
+  r = await send(QC2, "nc_t1", [L("a4", { note: "包装完好" }, "man")]);
+  { const lg = r.ncr.log.filter((l) => l.k === "a4").pop() || {};
+    ok("  检验员点「验证通过」→ 品质已关单、没锁，记下确认人和时间", !r.why && r.ncr.status === "qclosed" && !r.locked && !!lg.by && lg.t > 0 && r.ncr.lanes.a4.e > 0 && !!r.ncr.lanes.a4.by && r.ncr.log.some((l) => l.k === "note" && l.step === "a4" && l.x.t === "包装完好"), JSON.stringify(lg)); }
   r = await send(VF, "nc_t1", [L("b4", { p: "12 月" })]);
   ok("财务完成最后一步 → 全部结案并锁定", r.ncr.status === "closed" && r.locked > 0 && db.prepare("SELECT locked FROM reports WHERE id='nc_t1'").get().locked === 1);
   ok("锁定后个人观察者账号改 → 403", (await send(VP, "nc_t1", [Fi("nfa1_9")])).st === 403);
@@ -1084,6 +1089,36 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     ok("作废后重新开单 → 新单号、从第 2 步开始、记着原单和检验记录", r2.ncr.no !== r.ncr.no && r2.ncr.cur === 2 && r2.ncr.status === "open" && !r2.locked && r2.ncr.prev === "nc_t1" && r2.ncr.prevNo === r.ncr.no && r2.ncr.srcId === "t1" && !r2.ncr.disp, JSON.stringify(r2).slice(0, 300));
     ok("  发现人照旧，操作记录写重开的人", r2.ncr.by.n === r.ncr.by.n && r2.ncr.log[0].by === "重开的人" && r2.ncr.log[0].x.p === r.ncr.no, JSON.stringify([r2.ncr.by, r2.ncr.log[0]]));
     ok("  原单还是已作废；没重开过的单不带原单字段", saved("nc_t1").ncr.status === "void" && !("prev" in saved("nc_t1").ncr)); }
+
+  /* 来料效果验证：没满 3 批不能判无效；待确认时来了一批不合格从头数；验证无效退回供应商重做 8D */
+  {
+    const lots = (a) => ({ k: "lots", lots: a, l: a });
+    await send(QC, "nc_v1", [], birth({ qty: 10 }));
+    await send(AD, "nc_v1", [S(2, { tag: true, qty: 10 }), S(3, { conc: 10 }), L("a1"), Fi("nfa2_1"), L("a2"), L("a3")]);
+    r = await send(QC, "nc_v1", [lots(["a", "b"])]);
+    ok("才 2 批 → 不能判验证无效（bad）", !r.why && (await send(QC, "nc_v1", [L("a4", {}, "no")])).why === "bad");
+    r = await send(QC, "nc_v1", [lots(["a", "b", "c"])]);
+    ok("  满 3 批、待确认，单还开着", r.ncr.status === "open" && !r.ncr.lanes.a4.e);
+    r = await send(QC, "nc_v1", [lots([])]);
+    ok("  待确认时来了一批不合格 → 从头数，不能再点验证无效", r.ncr.lanes.a4.d.lots.length === 0 && r.ncr.log.some((l) => l.k === "lotng") && (await send(QC, "nc_v1", [L("a4", {}, "no")])).why === "bad");
+    await send(QC, "nc_v1", [lots(["d", "e", "f"])]);
+    /* 几台设备进度不一样：拿旧的数提交的不收，不然 2/3、3/3 来回改、记录刷屏 */
+    { const n0 = saved("nc_v1").ncr.log.length;
+      r = await send(QC2, "nc_v1", [{ ...lots(["d", "e"]), from: JSON.stringify([["d"], ""]) }]);
+      ok("  别的设备拿旧的数提交 → 不收，记录不增加", r.st === 200 && r.ncr.lanes.a4.d.lots.length === 3 && r.ncr.log.length === n0, JSON.stringify([r.st, r.why, r.ncr.lanes.a4.d]));
+      r = await send(QC, "nc_v1", [{ ...lots(["h", "i", "j"]), ng: "g", nl: "20/12/2026", from: JSON.stringify([["d", "e", "f"], ""]) }]);
+      ok("  中间夹一批不合格、又满 3 批 → 先记不合格再重新数", !r.why && r.ncr.lanes.a4.d.ng === "g" && r.ncr.log.slice(n0).map((l) => l.k).join() === "lotng,lot,lot,lot,a4w" && r.ncr.log[n0].x.l === "20/12/2026", JSON.stringify(r.ncr.log.slice(n0))); }
+    ok("  观察者判无效 → no", (await send(VP, "nc_v1", [L("a4", {}, "no")])).why === "no");
+    r = await send(QC, "nc_v1", [L("a4", { note: "包装仍破损" }, "no")]);
+    const n1 = r.ncr;
+    ok("验证无效 → 退回第 4 步、供应商重新回复 8D", !r.why && n1.cur === 4 && n1.status === "open" && !n1.steps[3].e && n1.steps[3].r === 2 && !n1.steps[4].s && n1.lanes.a2.s > 0 && !n1.lanes.a2.e && n1.lanes.a2.r === 2 && !n1.lanes.a3.s && !n1.lanes.a4.s && n1.log.some((l) => l.k === "a4n" && l.by), JSON.stringify([r.why, n1.cur, n1.lanes]));
+    ok("  上一轮的「验证通过」晚到 → taken", (await send(QC2, "nc_v1", [L("a4", {}, "man", { r: 1 })])).why === "taken");
+    r = await send(AD, "nc_v1", [L("a2", {}, "ok", { r: 2 }), L("a3", {}, "ok", { r: 2 })]);
+    ok("  重新审核通过 → 第 2 轮从 0 批数起", r.ncr.cur === 5 && r.ncr.lanes.a4.r === 2 && r.ncr.lanes.a4.d.lots.length === 0, r.why);
+    await send(QC, "nc_v1", [{ ...lots(["g", "h", "i"]), r: 2 }]);
+    r = await send(QC, "nc_v1", [L("a4", {}, "man", { r: 2 })]);
+    ok("  第 2 轮验证通过（没有扣款）→ 全部结案并锁定", !r.why && r.ncr.status === "closed" && r.locked > 0, r.why);
+  }
 
   /* 制程单：离线连做几步一次推上来；验证无效退回第 4 步 */
   r = await send(QC, "nc_ip1", [S(2, { tag: true, qty: 5 }), S(3, { rework: 5, ret: 5 })], birth({ src: "ipqc", where: "车间", qty: 5 }));

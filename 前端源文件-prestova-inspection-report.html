@@ -18048,6 +18048,7 @@ const NCT={
   
   a1do:["已发给供应商","Sudah dikirim","Sent to supplier"], a2do:["8D 已收到","8D diterima","8D received"], a2need:["请先把供应商的 8D 报告传在这一格","Unggah dulu laporan 8D pemasok","Upload the supplier's 8D report here first"], a2nudge:["催供应商","Ingatkan pemasok","Chase supplier"],
   a3ok:["8D 通过","8D disetujui","Approve 8D"], a3no:["退回重写","Kembalikan","Send back"], a4man:["人工确认验证通过","Konfirmasi manual","Confirm by hand"],
+  a4wait:["待确认","Menunggu konfirmasi","To confirm"], a4ok:["验证通过","Verifikasi lolos","Verified"], a4no:["验证无效","Tidak efektif","Not effective"],
   
   b1do:["已退货出库","Sudah keluar","Shipped out"], b2do:["确认","Konfirmasi","Confirm"], b3do:["保存扣款单","Simpan nota","Save debit note"], b4do:["已在付款中扣除","Sudah dipotong","Deducted"],
   shufu:["数夫扣款单号","No. nota di Shufu","Debit note no. (Shufu)"], amt:["金额（Rp）","Nilai (Rp)","Amount (Rp)"], qtyC:["数量","Jumlah","Qty"], payRun:["付款批次","Batch bayar","Payment run"],
@@ -18064,6 +18065,7 @@ const NCT={
   L_a1:["不合格通知已发给供应商","Notifikasi NG dikirim ke pemasok","NG notice sent to supplier"], L_a2:["收到供应商 8D 报告","Laporan 8D pemasok diterima","Supplier 8D report received"],
   L_a2n:["已催供应商回复 8D","Pemasok diingatkan soal 8D","Chased supplier for the 8D"], L_a3:["8D 审核通过","8D disetujui","8D approved"], L_a3n:["8D 退回供应商重写","8D dikembalikan ke pemasok","8D sent back to supplier"],
   L_a4:["效果验证通过（连续 3 批合格）","Verifikasi lolos (3 lot berturut)","Effect check passed (3 lots in a row)"], L_a4m:["人工确认效果验证通过","Verifikasi dikonfirmasi manual","Effect check confirmed by hand"],
+  L_a4w:["连续 3 批合格，待确认","3 lot berturut lolos, menunggu konfirmasi","3 lots in a row passed; to be confirmed"], L_a4n:["效果验证无效，退回供应商重新回复 8D","Verifikasi tidak efektif, 8D diminta ulang ke pemasok","Not effective; supplier must redo the 8D"],
   L_lot:["到货批 {l} IQC 合格（{n}/3）","Lot {l} lolos IQC ({n}/3)","Lot {l} passed IQC ({n}/3)"], L_lotng:["到货批 {l} IQC 不合格，重新计数","Lot {l} NG, hitungan ulang","Lot {l} NG; count restarted"],
   L_b1:["退货 {q} 件已出库","{q} pcs retur keluar gudang","{q} pcs returned and shipped"], L_b2:["与供应商确认：{q} 件，{a}","Dikonfirmasi pemasok: {q} pcs, {a}","Agreed with supplier: {q} pcs, {a}"],
   L_b3:["数夫扣款单 {n}，{a}","Nota Shufu {n}, {a}","Shufu debit note {n}, {a}"], L_b4:["已在 {p} 付款中扣除","Dipotong pada pembayaran {p}","Deducted in payment run {p}"],
@@ -18310,6 +18312,8 @@ const NCF=(()=>{
     if(!t.steps[4].e || engOpen(t)) return;
     setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
   }
+  const lotsKey=c=>JSON.stringify([(c.d||{}).lots||[], (c.d||{}).ng||""]);
+  const lotsFull=t=>((((t.lanes||{}).a4||{}).d||{}).lots||[]).length>=3;
   function a4Done(rec,log,at){
     const t=rec.ncr, L=t.lanes;
     L.a4.e=at; t.steps[4].e=at;
@@ -18366,17 +18370,25 @@ const NCF=(()=>{
       return "";
     }
     if(op.act==="nudge"){ if(k!=="a2") return "bad"; log("a2n",k); return ""; }
+    if(op.act==="no" && k==="a4"){
+      /* 满 3 批、检验员核对下来原来的问题还在：退回供应商重新回复 8D，第 4 步重开，批次以后从头数 */
+      if(!lotsFull(t)) return "bad";
+      log("a4n",k); if(str(d.note)) log("note",k,{ t:str(d.note) });
+      ["a3","a4"].forEach(x=>{ L[x]=Object.assign(blankCell(),{ r:L[x].r||0 }); });
+      t.steps[4]=Object.assign(blankCell(),{ r:t.steps[4].r||0 });
+      t.cur=4; beginStep(t,cfg,4,at); beginLane(t,cfg,"a2",at); return "";
+    }
     if(op.act==="no"){
       if(k!=="a3") return "bad";
       c.e=at; c.by=me.u; log("a3n",k);
       beginLane(t,cfg,"a2",at); L.a3=Object.assign(blankCell(),{ r:c.r||0 }); return "";
     }
-    /* 8D 报告没传不能算收到；效果验证的「自动打勾」走 lots，这里只有人工确认 */
+    /* 8D 报告没传不能算收到；效果验证由检验员确认（系统只数批，见 lots）：满 3 批记「验证通过」，没满记「人工确认」 */
     if(k==="a2" && !Object.keys(t.files||{}).some(s=>t.files[s].key==="a2")) return "bad";
     if(k==="a4" && op.act!=="man") return "bad";
     const x = k==="b1" ? { q:pos(d.q) } : k==="b2" ? { q:pos(d.q), a:pos(d.a) } : k==="b3" ? { n:str(d.n,100), a:pos(d.a) } : k==="b4" ? { p:str(d.p,200) } : {};
     c.e=at; c.by=me.u; c.d=Object.assign({}, c.d, x);
-    log(k==="a4"?"a4m":k, k, Object.assign({},x));
+    log(k==="a4"&&!lotsFull(t)?"a4m":k, k, Object.assign({},x)); if(k==="a4" && str(d.note)) log("note",k,{ t:str(d.note) });
     if(k==="a1") beginLane(t,cfg,"a2",at);
     if(k==="a2") beginLane(t,cfg,"a3",at);
     if(k==="a3"){ t.steps[3].e=at; t.steps[3].by=me.u; t.cur=5; beginStep(t,cfg,5,at); beginLane(t,cfg,"a4",at); }
@@ -18445,14 +18457,18 @@ const NCF=(()=>{
     if(op.k==="step") return doStep(rec,op,cfg,me,log,at);
     if(op.k==="lane") return doLane(rec,op,cfg,me,log,at);
     if(op.k==="lots"){
-      /* 系统数批：连续 3 批合格自动打勾；中间一批不合格从头数 */
+      /* 系统只数批：连续 3 批合格 → 待确认，由检验员核对原来的问题没有再出现、点「验证通过」才关单
+         （用户 2026-12-22，原来是自动打勾）；中间一批不合格从头数，待确认期间来了不合格的也一样 */
       const lots=(Array.isArray(op.lots)?op.lots:[]).slice(0,3).map(x=>str(x,64)), l=Array.isArray(op.l)?op.l:[];
-      const prev=(c.d||{}).lots||[];
-      if(JSON.stringify(lots)===JSON.stringify(prev)) return "same";
-      c.d=Object.assign({}, c.d, { lots });
+      const prev=(c.d||{}).lots||[], ng=str(op.ng,64), png=(c.d||{}).ng||"";      /* ng = 最近一批不合格的记录 id */
+      if(JSON.stringify(lots)===JSON.stringify(prev) && ng===png) return "same";
+      /* 几台设备都在数：提交的人是在旧的数上算的（from 对不上）→ 不收，等他同步到最新再数，不然 2/3、3/3 来回改 */
+      if(op.from!=null && op.from!==lotsKey(c)) return "same";
+      c.d=Object.assign({}, c.d, { lots, ng });
+      const cut=lots.length<prev.length || (ng!==png && prev.length>0);
+      if(cut) sys("lotng","a4",{ l:str(op.nl,40) });
       lots.forEach((id,i)=>{ if(prev[i]!==id) sys("lot","a4",{ l:str(l[i],40)||id, n:i+1 }); });
-      if(lots.length<prev.length) sys("lotng","a4",{ l:"" });
-      if(lots.length>=3){ sys("a4","a4"); a4Done(rec,sys,at); }
+      if(lots.length>=3 && (prev.length<3 || cut)) sys("a4w","a4");
       return "";
     }
     if(op.k==="re"){
@@ -18474,7 +18490,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 
@@ -18527,11 +18543,12 @@ const ncCanWrite=()=>isAdmin() || ROLE==="qc" || (isViewer() && !!WHO);
 /* ── 一张单的推导 ── */
 const ncIsIqc=t=>t.src==="iqc";
 const ncStepName=(t,n)=>ncIsIqc(t)&&n>=4 ? ncT("s"+n+"i") : ncT("s"+n);
-const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"sqe":"shop") : "sys";      /* 原因与纠正归车间（用户 2026-12-22），工艺另有「添加工艺处理」 */
+const ncA4Rdy=t=>ncIsIqc(t) && NCF.lotsFull(t);      /* 来料效果验证：满 3 批了，等检验员确认 */
+const ncStepJob=(t,n)=>n<=2||(n===5&&ncA4Rdy(t))||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"sqe":"shop") : "sys";      /* 原因与纠正归车间（用户 2026-12-22），工艺另有「添加工艺处理」 */
 const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
 /* 一个「格子」：主流程第 n 步（key s1~s5）或某条线的一格（a1~b4） */
 function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
-const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : (NC_LANE_JOB[key]||"sys");
+const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : key==="a4"&&ncA4Rdy(t) ? "qc" : (NC_LANE_JOB[key]||"sys");
 /* 任何 QC 都能做的格子：检验员的步骤。隔离标识（s2）不算：它可以设负责人 / 代理人，没设才是任何 QC 都能做（跟 NCF.may 一致） */
 const ncAnyQc=(t,key)=>key!=="s2" && ncCellJob(t,key)==="qc";
 const ncNoOwner=c=>!c || (!c.who && !c.dep);
@@ -18544,7 +18561,7 @@ function ncOpenCells(t){
   if(!t || (t.status!=="open" && t.status!=="qclosed")) return [];
   const out=[];
   if(t.status==="open" && !ncLaneDrivenStep(t,t.cur)) out.push("s"+t.cur);
-  if(t.lanes) NC_LANE_A.concat(NC_LANE_B).forEach(k=>{ const c=t.lanes[k]; if(c && c.s && !c.e && k!=="a4") out.push(k); });
+  if(t.lanes) NC_LANE_A.concat(NC_LANE_B).forEach(k=>{ const c=t.lanes[k]; if(c && c.s && !c.e && (k!=="a4" || (t.status==="open" && ncA4Rdy(t)))) out.push(k); });
   if(t.status==="open" && ncEngOpen(t)) out.push("e1");
   return out;
 }
@@ -18601,6 +18618,7 @@ function ncCurOwner(t){
   if(t.status==="open" && ncLaneDrivenStep(t,t.cur)){
     const k=NC_LANE_A.find(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e);
     if(!k && ncEngOpen(t)) return { who:t.lanes.e1.who, job:"eng" };
+    if(k==="a4" && ncA4Rdy(t)) return { who:(t.by||{}).u||"", job:"qc" };
     if(k==="a4" || !k) return { who:"", job:"sys" };
     return { who:t.lanes[k].who, job:NC_LANE_JOB[k] };
   }
@@ -18782,7 +18800,7 @@ async function ncDoStep(n, d){
   if(await ncAct({ k:"step", step:n, d })){ delete NC_DRAFT[id+"|s"+n]; toast(ncT("stepDone",{a:n})); }
   NC_SEL=null; ncRender();
 }
-/* 来料的两条线：k 这一格做完（act 区分 a2 催 / a3 退回 / a4 人工） */
+/* 来料的两条线：k 这一格做完（act 区分 a2 催 / a3 退回 / a4 确认、无效） */
 async function ncLaneDo(k, act, d){
   const id=NC.id;
   if(await ncAct({ k:"lane", key:k, act, d:d||{} }) && act!=="nudge") delete NC_DRAFT[id+"|"+k];
@@ -18868,7 +18886,7 @@ async function ncReconcile(){
       }
     }
     /* 2) 来料效果验证：同一供应商、同一物料（品号，没有就名称），a4 开始以后提交的 IQC 记录，
-          连续 3 批合格就打勾；中间一批不合格从头算。只在 QC / 管理员设备上写。 */
+          连续 3 批合格 → 待确认，由检验员点「验证通过」才关；中间一批不合格从头算。只在 QC / 管理员设备上写。 */
     if(!isViewer()){
       const iqcs=metas.filter(m=>m.type==="iqc" && m.locked);
       const open=metas.filter(m=>m.type==="ncr");
@@ -18880,14 +18898,16 @@ async function ncReconcile(){
         if(!sup || !(code||name)) continue;
         const lots=iqcs.filter(m=>m.id!==t.srcId && (m.po||"").trim()===sup && (code ? (m.itemNo||"").trim()===code : (m.name||"").trim()===name) &&
                                (m.updatedAt||0)>t.lanes.a4.s).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
-        let run=[];
-        lots.forEach(m=>{ if(metaIsNg(m)) run=[]; else run.push(m.id); });
-        const before=JSON.stringify((t.lanes.a4.d||{}).lots||[]);
-        const now3=run.slice(0,3);
-        if(JSON.stringify(now3)===before) continue;
+        let run=[], ng="";
+        lots.forEach(m=>{ if(metaIsNg(m)){ run=[]; ng=m.id; } else if(m.verdict==="accept") run.push(m.id); });      /* 没有判定结果的批次（一项检查都没勾）不算合格，跳过 */
+        const now3=run.slice(0,3), a4=t.lanes.a4, from=NCF.lotsKey(a4);
+        if(NCF.lotsKey({ d:{ lots:now3, ng } })===from) continue;
+        /* 单子上已经记了的批次，这台设备还没同步到 → 数出来的不作数，等同步齐了再说 */
+        const old=(a4.d||{}).lots||[], has=id=>metas.some(m=>m.id===id);
+        if(!old.concat((a4.d||{}).ng||[]).every(has)) continue;
         await recQueue(r.id, async()=>{
           const rec=await dbGet(r.id), c=rec && rec.ncr && ((rec.ncr.lanes||{}).a4); if(!c) return;
-          const op={ id:uid(), at:Date.now(), n:"", k:"lots", r:c.r||0, lots:now3, l:now3.map(id=>(iqcs.find(m=>m.id===id)||{}).date||id) };
+          const op={ id:uid(), at:Date.now(), n:"", k:"lots", r:c.r||0, from, ng, nl:(iqcs.find(m=>m.id===ng)||{}).date||"", lots:now3, l:now3.map(id=>(iqcs.find(m=>m.id===id)||{}).date||id) };
           if(NCF.apply(rec, op, cfg, ncMe())) return;
           rec.ncOps=(rec.ncOps||[]).concat(op);
           rec.updatedAt=Math.max(Date.now(), (rec.updatedAt||0)+1);
@@ -18952,7 +18972,7 @@ function ncMini(t){
   if(t.status==="void") return '<div class="nc-mini"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb">'+esc(ncT("voided"))+'</div></div>';
   if(t.status==="closed") return '<div class="nc-mini nc-mdone"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb">'+esc(ncT("done5"))+' · '+esc(ncDur(ncTotal(t)))+'</div></div>';
   if(t.status==="qclosed") return '<div class="nc-mini nc-mdone"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb">'+esc(ncT("qdone"))+' · <span class="nc-am">'+esc(ncT("debitN",{a:ncDebitN(t)}))+'</span></div></div>';
-  return '<div class="nc-mini"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb"><b>'+t.cur+'/5</b>'+esc(ncStepName(t,t.cur))+(ncEngOpen(t)?' · <span class="nc-am">'+esc(ncT("e1"))+'</span>':'')+(ncHasB(t)?' · <span class="nc-am">'+esc(ncT("debitN",{a:ncDebitN(t)}))+'</span>':'')+'</div></div>';
+  return '<div class="nc-mini"><div class="nc-mbars">'+bars+'</div><div class="nc-mlb"><b>'+t.cur+'/5</b>'+esc(ncStepName(t,t.cur))+(t.cur===5&&ncA4Rdy(t)?' · <span class="nc-am">'+esc(ncT("a4wait"))+'</span>':'')+(ncEngOpen(t)?' · <span class="nc-am">'+esc(ncT("e1"))+'</span>':'')+(ncHasB(t)?' · <span class="nc-am">'+esc(ncT("debitN",{a:ncDebitN(t)}))+'</span>':'')+'</div></div>';
 }
 function ncElCell(t){
   if(t.status!=="open") return '<span class="nc-el">—</span>';
@@ -18960,7 +18980,7 @@ function ncElCell(t){
   if(ncLaneDrivenStep(t,t.cur)){
     const k=NC_LANE_A.find(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e);
     if(!k && !ncEngOpen(t)) return '<span class="nc-el">—</span>';
-    if(k==="a4") return '<span class="nc-el">'+(((t.lanes.a4.d||{}).lots||[]).length)+'/3<small>'+esc(ncT("a4"))+'</small></span>';
+    if(k==="a4") return '<span class="nc-el">'+(((t.lanes.a4.d||{}).lots||[]).length)+'/3<small>'+esc(ncT(ncA4Rdy(t)?"a4wait":"a4"))+'</small></span>';
     c=t.lanes[k||"e1"];
   } else c=t.steps[t.cur-1];
   if(!c || !c.s) return '<span class="nc-el">—</span>';
@@ -19051,10 +19071,10 @@ function ncLogText(l){
     default: return NCT["L_"+l.k] ? esc(ncT("L_"+l.k)) : esc(l.k);
   }
 }
-const NC_LOG_IC={reg:"doc",tag:"tag",rev:"gavel",cause:"search",fix:"pen",ver:"shield",back4:"tri",file:"clip",delf:"x",re:"swap",void:"x",a1:"mail",a2:"doc",a2n:"bell",a3:"shield",a3n:"tri",a4:"check",a4m:"check",lot:"check",lotng:"tri",b1:"truck",b2:"calc",b3:"coin",b4:"coin",closed:"check",qclosed:"check",note:"pen",eng:"eng",e1:"check",unlock:"lock"};
+const NC_LOG_IC={reg:"doc",tag:"tag",rev:"gavel",cause:"search",fix:"pen",ver:"shield",back4:"tri",file:"clip",delf:"x",re:"swap",void:"x",a1:"mail",a2:"doc",a2n:"bell",a3:"shield",a3n:"tri",a4:"check",a4m:"check",a4w:"bell",a4n:"tri",lot:"check",lotng:"tri",b1:"truck",b2:"calc",b3:"coin",b4:"coin",closed:"check",qclosed:"check",note:"pen",eng:"eng",e1:"check",unlock:"lock"};
 function ncLogLi(l){
   const tx=ncLogText(l); if(!tx) return "";
-  const bad=/^(back4|a3n|lotng|void)$/.test(l.k);
+  const bad=/^(back4|a3n|a4n|lotng|void)$/.test(l.k);
   return '<li class="'+(bad?"nc-lbad":"")+'"><span class="nc-li">'+ncSvg(NC_LOG_IC[l.k]||"doc",1.6)+'</span><span class="nc-ltx">'+tx+'<small>'+esc(l.by||ncT("sys"))+'</small></span><time class="nc-ltt">'+ncFmtT(l.t)+'</time></li>';
 }
 
@@ -19122,6 +19142,7 @@ function ncWaitTx(t,n){
   if(!ncLaneDrivenStep(t,n)) return ncT("waiting",{r:ncJobName(ncStepJob(t,n))});
   const k=NC_LANE_A.find(k=>{ const c=(t.lanes||{})[k]; return c && c.s && !c.e; });
   if(!k) return ncEngOpen(t) ? ncT("e1")+" · "+ncT("waiting",{r:ncJobName("eng")}) : ncStepName(t,n);
+  if(k==="a4" && ncA4Rdy(t)) return ncT("a4wait")+" · "+ncT("waiting",{r:ncJobName("qc")});
   return k==="a4" ? ncT("a4")+" "+(((t.lanes.a4.d||{}).lots||[]).length)+"/3" : ncT(k)+" · "+ncT("waiting",{r:ncJobName(NC_LANE_JOB[k])});
 }
 function ncStepPanel(t){
@@ -19134,6 +19155,8 @@ function ncStepPanel(t){
     (cls==="p" ? '<li class="nc-lwait"><span class="nc-li"></span><span class="nc-ltx">'+esc(ncT("notStarted"))+'</span><span></span></li>' : '')+'</ul>';
   body+=ncEngBox(t,n);
   const canDo=ncCanCell(t,key);
+  const a4do=n===5 && ncA4Rdy(t) && ncCanCell(t,"a4");
+  if(a4do) body+='<div class="nc-form" data-ncform="a4"><label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(ncDraft("a4").note||"")+'</textarea></label></div>';
   if(canDo && n>=2) body+=ncStepForm(t,n);
   else if((cls==="c"||cls==="x") && !ncLaneDrivenStep(t,n) && !s.who && !s.dep && ncStepJob(t,n)!=="qc") body+='<p class="nc-note">'+esc(ncT("noOwner"))+'</p>';
   if(s.s) body+='<div data-ncfbox="'+key+'">'+ncFilesHtml(t,key)+'</div>';
@@ -19146,8 +19169,8 @@ function ncLaneCell(t,k){
   const c=(t.lanes||{})[k]||ncBlankCell();
   const cls=c.e ? "d" : c.s ? (k!=="a4"&&ncLate(c)?"x":"c") : "p";
   const tm=c.s ? (k==="a4"&&!c.e ? (((c.d||{}).lots||[]).length)+"/3" : ncDurS((c.e||Date.now())-c.s)) : "";
-  const lim=k==="a4" ? "3 "+ncT("lots") : k==="b4" ? ncT("monthEnd") : ncT("limit",{h:ncLimTx(c.lim||NCCFG.laneLim[k])});
-  const who=k==="a4" ? ncT("job_sys") : (c.who ? ncName(c.who)+" · " : "")+ncJobName(NC_LANE_JOB[k]);
+  const lim=k==="a4" ? (c.s&&!c.e&&ncA4Rdy(t) ? ncT("a4wait") : "3 "+ncT("lots")) : k==="b4" ? ncT("monthEnd") : ncT("limit",{h:ncLimTx(c.lim||NCCFG.laneLim[k])});
+  const who=k==="a4" ? ncJobName(ncCellJob(t,k)) : (c.who ? ncName(c.who)+" · " : "")+ncJobName(NC_LANE_JOB[k]);
   const d=c.d||{};
   let inf="";
   if(k==="b1"&&d.q) inf=d.q+" "+ncT("pcs");
@@ -19177,13 +19200,14 @@ function ncLaneForm(t,k){
 function ncLanePanel(t,k){
   const c=(t.lanes||{})[k]; if(!c || !c.s) return "";
   const logs=(t.log||[]).filter(l=>l.step===k);
-  let h='<div class="nc-lpanel"><div class="nc-sdtop"><b>'+esc(ncT(k))+'</b><span class="nc-who">'+(k==="a4"?esc(ncT("job_sys")):ncOwnerLine(t,k))+'</span></div>';
+  let h='<div class="nc-lpanel"><div class="nc-sdtop"><b>'+esc(ncT(k))+'</b><span class="nc-who">'+ncOwnerLine(t,k)+'</span></div>';
   if(logs.length) h+='<ul class="nc-log">'+logs.map(ncLogLi).join("")+'</ul>';
   if(k==="a4"){
     const lots=(c.d||{}).lots||[];
     h+='<div class="nc-lots">'+[0,1,2].map(i=>'<span class="nc-lot'+(i<lots.length?' nc-ok':'')+'">'+(i<lots.length?ncSvg("check",2.2):(i+1))+'</span>').join("")+'</div>';
   }
-  if(ncCanCell(t,k)) h+=ncLaneForm(t,k);
+  if(k==="a4" && ncA4Rdy(t)){}      /* 满 3 批：「验证通过 / 验证无效」在上面第 5 步的卡片里，见 ncActs */
+  else if(ncCanCell(t,k)) h+=ncLaneForm(t,k);
   else if(!c.e && k!=="a4" && !c.who && !c.dep) h+='<p class="nc-note">'+esc(ncT("noOwner"))+'</p>';
   h+='<div data-ncfbox="'+k+'">'+ncFilesHtml(t,k)+'</div>';
   if(!c.e && k!=="a4") h+=ncEscLine(t,k);
@@ -19224,6 +19248,8 @@ function ncActs(t){
   const redone=t.status==="void" && ncNextOf(NC.id);
   if(isAdmin() && t.status==="void" && !redone) right='<button type="button" class="nc-btn nc-pri" data-ncact="reopen">'+esc(ncT("reopenB"))+'</button>';
   if(isAdmin() && NC.locked && !redone) left.push('<button type="button" class="nc-btn" data-ncact="unlock">'+ncSvg("lock",1.6)+esc(ncT("unlockB"))+'</button>');
+  if(n===5 && ncA4Rdy(t) && ncCanCell(t,"a4"))
+    right='<button type="button" class="nc-btn nc-danger" data-nclanedo="a4" data-ncla="no">'+esc(ncT("a4no"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a4" data-ncla="man">'+esc(ncT("a4ok"))+'</button>';
   if(t.status==="open" && !ncLaneDrivenStep(t,n) && ncCanCell(t,key) && n>=2)
     right='<button type="button" class="nc-btn nc-pri" data-ncact="step">'+esc(ncT("doStep"))+'</button>';
   return left.length||right ? '<div class="nc-act">'+left.join("")+'<span class="nc-sp"></span>'+right+'</div>' : "";
@@ -19792,7 +19818,7 @@ function ncRecPill(id){
   const x=NC_BY_SRC.get(id); if(!x) return "";
   const t=x.t, late=t.status==="open"&&ncTLate(t);
   const cls=t.status==="closed"?" ok":t.status==="void"?"":late?" no":" wait";
-  const tx=t.status==="closed"?ncT("done5"):t.status==="qclosed"?ncT("qdone"):t.status==="void"?ncT("voided"):ncStepName(t,t.cur)+" "+t.cur+"/5";
+  const tx=t.status==="closed"?ncT("done5"):t.status==="qclosed"?ncT("qdone"):t.status==="void"?ncT("voided"):ncStepName(t,t.cur)+" "+(t.cur===5&&ncA4Rdy(t)?ncT("a4wait"):t.cur+"/5");
   return '<button type="button" class="recst-p'+cls+'" data-ncgo="'+esc(x.id)+'" title="'+esc(t.no)+'">'+esc(tx)+(late?'<i> · </i><span>'+esc(ncT("kLate"))+'</span>':'')+'</button>';
 }
 /* 处理单有变化：只换记录表里那几个小标签，不重画整张表（重画会丢滚动位置和选中行） */

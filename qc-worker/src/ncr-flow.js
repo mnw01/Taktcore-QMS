@@ -139,6 +139,8 @@ const NCF=(()=>{
     if(!t.steps[4].e || engOpen(t)) return;
     setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
   }
+  const lotsKey=c=>JSON.stringify([(c.d||{}).lots||[], (c.d||{}).ng||""]);
+  const lotsFull=t=>((((t.lanes||{}).a4||{}).d||{}).lots||[]).length>=3;
   function a4Done(rec,log,at){
     const t=rec.ncr, L=t.lanes;
     L.a4.e=at; t.steps[4].e=at;
@@ -195,17 +197,25 @@ const NCF=(()=>{
       return "";
     }
     if(op.act==="nudge"){ if(k!=="a2") return "bad"; log("a2n",k); return ""; }
+    if(op.act==="no" && k==="a4"){
+      /* 满 3 批、检验员核对下来原来的问题还在：退回供应商重新回复 8D，第 4 步重开，批次以后从头数 */
+      if(!lotsFull(t)) return "bad";
+      log("a4n",k); if(str(d.note)) log("note",k,{ t:str(d.note) });
+      ["a3","a4"].forEach(x=>{ L[x]=Object.assign(blankCell(),{ r:L[x].r||0 }); });
+      t.steps[4]=Object.assign(blankCell(),{ r:t.steps[4].r||0 });
+      t.cur=4; beginStep(t,cfg,4,at); beginLane(t,cfg,"a2",at); return "";
+    }
     if(op.act==="no"){
       if(k!=="a3") return "bad";
       c.e=at; c.by=me.u; log("a3n",k);
       beginLane(t,cfg,"a2",at); L.a3=Object.assign(blankCell(),{ r:c.r||0 }); return "";
     }
-    /* 8D 报告没传不能算收到；效果验证的「自动打勾」走 lots，这里只有人工确认 */
+    /* 8D 报告没传不能算收到；效果验证由检验员确认（系统只数批，见 lots）：满 3 批记「验证通过」，没满记「人工确认」 */
     if(k==="a2" && !Object.keys(t.files||{}).some(s=>t.files[s].key==="a2")) return "bad";
     if(k==="a4" && op.act!=="man") return "bad";
     const x = k==="b1" ? { q:pos(d.q) } : k==="b2" ? { q:pos(d.q), a:pos(d.a) } : k==="b3" ? { n:str(d.n,100), a:pos(d.a) } : k==="b4" ? { p:str(d.p,200) } : {};
     c.e=at; c.by=me.u; c.d=Object.assign({}, c.d, x);
-    log(k==="a4"?"a4m":k, k, Object.assign({},x));
+    log(k==="a4"&&!lotsFull(t)?"a4m":k, k, Object.assign({},x)); if(k==="a4" && str(d.note)) log("note",k,{ t:str(d.note) });
     if(k==="a1") beginLane(t,cfg,"a2",at);
     if(k==="a2") beginLane(t,cfg,"a3",at);
     if(k==="a3"){ t.steps[3].e=at; t.steps[3].by=me.u; t.cur=5; beginStep(t,cfg,5,at); beginLane(t,cfg,"a4",at); }
@@ -274,14 +284,18 @@ const NCF=(()=>{
     if(op.k==="step") return doStep(rec,op,cfg,me,log,at);
     if(op.k==="lane") return doLane(rec,op,cfg,me,log,at);
     if(op.k==="lots"){
-      /* 系统数批：连续 3 批合格自动打勾；中间一批不合格从头数 */
+      /* 系统只数批：连续 3 批合格 → 待确认，由检验员核对原来的问题没有再出现、点「验证通过」才关单
+         （用户 2026-12-22，原来是自动打勾）；中间一批不合格从头数，待确认期间来了不合格的也一样 */
       const lots=(Array.isArray(op.lots)?op.lots:[]).slice(0,3).map(x=>str(x,64)), l=Array.isArray(op.l)?op.l:[];
-      const prev=(c.d||{}).lots||[];
-      if(JSON.stringify(lots)===JSON.stringify(prev)) return "same";
-      c.d=Object.assign({}, c.d, { lots });
+      const prev=(c.d||{}).lots||[], ng=str(op.ng,64), png=(c.d||{}).ng||"";      /* ng = 最近一批不合格的记录 id */
+      if(JSON.stringify(lots)===JSON.stringify(prev) && ng===png) return "same";
+      /* 几台设备都在数：提交的人是在旧的数上算的（from 对不上）→ 不收，等他同步到最新再数，不然 2/3、3/3 来回改 */
+      if(op.from!=null && op.from!==lotsKey(c)) return "same";
+      c.d=Object.assign({}, c.d, { lots, ng });
+      const cut=lots.length<prev.length || (ng!==png && prev.length>0);
+      if(cut) sys("lotng","a4",{ l:str(op.nl,40) });
       lots.forEach((id,i)=>{ if(prev[i]!==id) sys("lot","a4",{ l:str(l[i],40)||id, n:i+1 }); });
-      if(lots.length<prev.length) sys("lotng","a4",{ l:"" });
-      if(lots.length>=3){ sys("a4","a4"); a4Done(rec,sys,at); }
+      if(lots.length>=3 && (prev.length<3 || cut)) sys("a4w","a4");
       return "";
     }
     if(op.k==="re"){
@@ -303,7 +317,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };
