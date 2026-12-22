@@ -3170,6 +3170,13 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncrdlg h4{margin:0;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink)}
 #ncrdlg p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.65}
 #ncrdlg .nc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+#ncrdlg .nc-wide{grid-column:1/-1}
+#ncrdlg .nc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#ncrdlg .nc-opt{position:relative;display:block;cursor:pointer}
+#ncrdlg .nc-opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#ncrdlg .nc-opt span{display:flex;align-items:center;justify-content:center;height:36px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink-2);font-size:13.5px;font-weight:500;box-sizing:border-box}
+#ncrdlg .nc-opt input:checked + span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+#ncrdlg .nc-opt input:focus-visible + span{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
 #ncrdlg .nc-drow{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 #ncrdlg .nc-drow .nc-btn{min-width:76px}
 #ncrdlg .nc-dimg{position:relative;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}
@@ -8746,6 +8753,7 @@ function pmSourceFor(inp){
 }
 const pmBrowsable = inp => inp.dataset.pm==="dept" || inp.dataset.pm==="retain";
 function pmFilter(inp){
+  if(/^nc/.test(inp.dataset.pm)) return ncPmRows(inp.dataset.pm, inp.value); 
   const q=(PM_FRESH && pmBrowsable(inp)) ? "" : String(inp.value||"").trim().toLowerCase();
   const src=pmSourceFor(inp), out=[];
   for(const m of src){
@@ -8758,7 +8766,7 @@ function pmFilter(inp){
 }
 function pmClose(){
   PM_HOST=null; PM_ROWS=[]; PM_AT=-1;
-  const p=$("#pmpop"); if(p){ p.hidden=true; p.innerHTML=""; }
+  const p=$("#pmpop"); if(p){ p.hidden=true; p.innerHTML=""; if(p.parentNode!==document.body) document.body.appendChild(p); }
 }
 function pmPlace(inp){
   const p=$("#pmpop"), r=inp.getBoundingClientRect();
@@ -8774,15 +8782,17 @@ function pmOpen(inp){
   if(!String(inp.value||"").trim() && !pmBrowsable(inp)){
     PM_ROWS=[]; p.hidden=true; p.innerHTML=""; return;
   }
+  const box=inp.closest("dialog[open]")||document.body; if(p.parentNode!==box) box.appendChild(p);
   PM_ROWS=pmFilter(inp);
+  if(inp.dataset.pm==="ncsup" && !PM_ROWS.length){ p.hidden=true; p.innerHTML=""; return; } 
   if(inp.dataset.pm==="retain" && !RT.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（做过阻燃的不能再选）"))+'</div>';
-  }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain"){
+  }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^nc/.test(inp.dataset.pm)){
     p.innerHTML='<div class="pmsugg-empty">尚未导入产品基础资料，请在「制程检验」工具栏点击「产品基础资料」导入</div>';
   }else if(!PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">无匹配项，可直接手动填写</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("无匹配项，可直接手动填写"))+'</div>';
   }else{
     p.innerHTML=PM_ROWS.map((m,i)=>
       '<div class="pmsugg-row" data-pmi="'+i+'"><b>'+esc(m[0])+'</b>'+
@@ -8833,7 +8843,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowDown"){ e.preventDefault(); pmMove(1); }
   else if(e.key==="ArrowUp"){ e.preventDefault(); pmMove(-1); }
   else if(e.key==="Enter" && PM_AT>=0){ e.preventDefault(); pmPick(PM_AT); }
-  else if(e.key==="Escape"){ pmClose(); }
+  else if(e.key==="Escape"){ if(PM_HOST.closest("dialog")) e.preventDefault(); pmClose(); } 
 });
 window.addEventListener("resize",()=>{ if(PM_HOST) pmClose(); });
 window.addEventListener("scroll",e=>{
@@ -14397,6 +14407,7 @@ const NC_JOBS=["sup","eng","sqe","pur","fin","wh","mgr"];
 const NC_LANE_A=["a1","a2","a3","a4"], NC_LANE_B=["b1","b2","b3","b4"];
 const NC_LANE_JOB={a1:"sqe",a2:"sqe",a3:"sup",a4:"",b1:"wh",b2:"pur",b3:"fin",b4:"fin",e1:"eng"};
 const NC_SRC_TYPES=["iqc","ipqc","fqc","lab","oqc","cfr1633"]; 
+const NC_LOT={"抽检":"lot_s","全检":"lot_f"}; 
 const NC_SRC_ALL=NC_SRC_TYPES.concat("other"); 
 const NC_CAUSES=["man","mac","mat","met","env","mea"];
 let NCCFG=null; 
@@ -14472,6 +14483,8 @@ const NCT={
   close:["关闭","Tutup","Close"], ncInfo:["不合格信息","Info ketidaksesuaian","Nonconformance"],
   f_found:["发现时间","Ditemukan","Found"], f_by:["发现人","Oleh","Found by"], f_qty:["不合格数量","Jml NG","NG qty"], f_lot:["批量 / 抽检","Lot / sampel","Lot / sample"],
   f_where:["车间 / 供应商","Area / Pemasok","Area / Supplier"], f_proc:["工序","Proses","Process"], f_model:["型号 / 物料","Model / Material","Model / Material"], f_def:["不合格内容","Masalah","Issue"],
+  f_ws:["车间","Area","Workshop"], f_sup:["供应商","Pemasok","Supplier"], f_mat:["物料","Material","Material"],
+  f_chk:["检验方式","Cara pemeriksaan","Inspection type"], lot_s:["抽检","Sampling","Sampling"], lot_f:["全检","Periksa 100%","100% inspection"],
   f_src:["来源","Sumber","Source"], linked:["关联检验记录","Catatan inspeksi terkait","Linked inspection record"], openRec:["打开","Buka","Open"],
   dispT:["处置数量","Jumlah disposisi","Disposition qty"], hist:["操作记录","Riwayat","History"],
   d_rework:["返工","Perbaikan","Rework"], d_conc:["让步接收","Terima bersyarat","Concession"], d_ret:["退货","Retur","Return"], d_scrap:["报废","Afkir","Scrap"],
@@ -15808,7 +15821,7 @@ function ncDetHtml(){
   const nx=ncNextOf(NC.id), go=(id,no,k)=>'<div class="nc-gap"></div><button type="button" class="nc-link" data-ncopen="'+esc(id)+'"><span class="nc-lic">'+ncSvg("ncr",1.6)+'</span><span><b>'+esc(no)+'</b><small>'+esc(ncT(k))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>';
   const rel=(t.prev?go(t.prev,t.prevNo,"prevT"):"")+(nx?go(nx.id,nx.ncr.no,"nextT"):"");
   const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],["f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
-            ["f_qty",(t.qty||"—")+""],["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
+            ["f_qty",(t.qty||"—")+""],NC_LOT[t.lot]?["f_chk",ncT(NC_LOT[t.lot])]:["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
       const v=t.disp[k]||0, w=t.qty?Math.round(v/t.qty*100):0;
       return '<div class="nc-br"><span class="nc-bk">'+esc(ncT("d_"+k))+'</span><span class="nc-btr"><i class="nc-v'+NC_DISP_C[k]+'" style="width:'+w+'%"></i></span><span class="nc-bv">'+v+'</span></div>'; }).join("")+
@@ -15892,9 +15905,20 @@ function ncMonDraw(still){
 addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonDraw(true); });
 const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,oqc:5,cfr1633:6,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
+function ncDashWhere(every, inD){
+  const G={f_ws:new Set(),f_sup:new Set(),po:new Set()}, cur=NC_D.where;
+  const grp=t=>t.src==="iqc" ? "f_sup" : (t.src==="fqc"||t.src==="oqc") && t.srcId ? "po" : "f_ws";
+  let seen=!cur;
+  every.forEach(t=>{ const w=(t.where||"").trim(); if(!w || (NC_D.src && ncSrcOf(t)!==NC_D.src)) return;
+    const c=ncClosedAt(t); if(inD(t.at||0) || (c && inD(c))){ G[grp(t)].add(w); if(w===cur) seen=true; } });
+  const opt=w=>'<option value="'+esc(w)+'"'+(w===cur?' selected':'')+'>'+esc(tr(w))+'</option>';
+  return '<option value="">'+esc(ncT("all"))+'</option>'+(seen?'':opt(cur))+Object.keys(G).map(k=>{
+    const a=[...G[k]].sort((x,y)=>x.localeCompare(y,"zh",{numeric:true}));
+    return a.length ? '<optgroup label="'+esc(k==="po"?"PO":ncT(k))+'">'+a.map(opt).join("")+'</optgroup>' : ""; }).join("");
+}
 function ncDashHtml(){
-  const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), wq=NC_D.where.trim().toLowerCase();
-  const base=every.filter(t=>(!NC_D.src||ncSrcOf(t)===NC_D.src) && (!wq||((t.where||"")+" "+tr(t.where||"")).toLowerCase().includes(wq)));
+  const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), wq=NC_D.where;
+  const base=every.filter(t=>(!NC_D.src||ncSrcOf(t)===NC_D.src) && (!wq||(t.where||"").trim()===wq));
   const [from,to]=ncRangeWin(NC_D.range,NC_D.date), inD=x=>x>=from&&x<to;
   const all=base.filter(t=>inD(t.at||0));
   const closed=base.filter(t=>{ const x=ncClosedAt(t); return x && inD(x); });
@@ -15920,7 +15944,7 @@ function ncDashHtml(){
   const lg='<span class="nc-lg"><i class="nc-lo"></i>'+esc(ncT("a_o"))+'<i class="nc-lc"></i>'+esc(ncT("a_c"))+'</span>';
   const bar='<h2 class="nc-dh">'+esc(ncT("ncr"))+'</h2><div class="nc-bar"><label class="nc-f"><span>'+esc(tr("区间"))+'</span><select id="ncdrange">'+NC_DRANGES.map(o=>'<option value="'+o[0]+'"'+(NC_D.range===o[0]?' selected':'')+'>'+esc(tr(o[1]))+'</option>').join("")+'</select></label><label class="nc-f"><span>'+esc(tr("基准日期"))+'</span><input type="date" id="ncddate" value="'+esc(NC_D.date||toDateInput(today()))+'"></label>'+
     '<label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncdsrc"><option value="">'+esc(ncT("all"))+'</option>'+NC_SRC_ALL.map(k=>'<option value="'+k+'"'+(NC_D.src===k?' selected':'')+'>'+esc(ncT("src_"+k))+'</option>').join("")+'</select></label>'+
-    '<label class="nc-f"><span>'+esc(ncT("f_where"))+'</span><input type="text" id="ncdwhere" placeholder="'+esc(ncT("all"))+'" value="'+esc(NC_D.where)+'" autocomplete="off"></label><button type="button" class="recbtn" data-ncact="dclr">'+esc(tr("清除筛选"))+'</button></div>';
+    '<label class="nc-f"><span>'+esc(ncT("f_where"))+'</span><select id="ncdwhere">'+ncDashWhere(every, inD)+'</select></label><button type="button" class="recbtn" data-ncact="dclr">'+esc(tr("清除筛选"))+'</button></div>';
   return '<div class="nc-wrap"><section class="nc-card">'+bar+'<div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
     kpi("a_opened",all.length)+kpi("a_closed",closed.length)+'</div></section>'+
     '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg,tr("近 12 个月"))+ncPanel("pie",ncT("a_srcT"),box(all.length?srcHtml:none))+'</div>'+
@@ -15959,7 +15983,7 @@ function ncSupScores(all, now){
   }).sort((a,b)=>(!a.gr)-(!b.gr) || a.tot-b.tot || b.lots-a.lots);
 }
 function ncSupCard(all, q){
-  const rows=ncSupScores(all).filter(s=>!q || s.w.toLowerCase().includes(q));
+  const rows=ncSupScores(all).filter(s=>!q || s.w===q);
   const n1=v=>Math.round(v*10)/10;
   const cell=(main,pts,max)=>'<td class="nc-num">'+main+'<small class="nc-sub">'+n1(pts)+' / '+max+'</small></td>';
   const grTag=s=>s.gr?'<span class="nc-tag nc-gr'+s.gr+'">'+s.gr+'</span>':'<span class="nc-tag" title="'+esc(ncT("sc_naT"))+'">'+esc(ncT("sc_na"))+'</span>';
@@ -16031,8 +16055,10 @@ function ncSetField(path, el){
 }
 
 function ncDlgShow(d){ if(typeof d.showModal==="function"){ if(!d.open) d.showModal(); } else { d.classList.add("nc-old"); d.setAttribute("open",""); } }
+$("#ncrdlg").addEventListener("close",()=>pmClose());
 function ncDlgHide(d){ if(typeof d.close==="function") d.close(); else d.removeAttribute("open"); }
 function ncDlg(html, onOk){
+  pmClose(); 
   const d=$("#ncrdlg"); d.innerHTML='<form method="dialog" class="nc-dbox">'+html+'</form>';
   const f=$("form",d); let busy=false;
   f.onsubmit=async e=>{ e.preventDefault(); if(busy) return; busy=true;
@@ -16041,7 +16067,8 @@ function ncDlg(html, onOk){
     catch(err){ console.error("ncDlg", err); toast(tr("保存失败，存储空间可能已满")); }
     finally{ busy=false; if(ok) ok.disabled=false; } };
   f.querySelectorAll("[data-ncx]").forEach(b=>b.onclick=()=>ncDlgHide(d));
-  d.onclick=e=>{ if(e.target===d) ncDlgHide(d); };
+  let down=false; d.onmousedown=e=>{ down=e.target===d; }; 
+  d.onclick=e=>{ if(e.target===d && down) ncDlgHide(d); };
   ncDlgShow(d);
   const first=f.querySelector("input,select,textarea"); if(first) first.focus();
 }
@@ -16112,24 +16139,57 @@ function ncDlgReassign(){
   });
   const f=$("#ncrdlg form"); if(f.k.tagName==="SELECT") f.k.onchange=()=>paint(f); paint(f);
 }
-function ncDlgNew(){
-  const ws=ncWhereList();
+const ncMatLabel=m=>[m[2],m[0]].filter(Boolean).join(" · "); 
+const ncPmHit=(q,a)=>{ const t=a.filter(Boolean).join(" ").toLowerCase(); return q.every(w=>t.includes(w)); };
+function ncSupNames(){
+  const m=new Map(), add=w=>{ w=String(w||"").trim(); if(w) m.set(w,(m.get(w)||0)+1); };
+  NC_IQC_METAS.forEach(x=>add(x.po)); NC_ALL.forEach(r=>{ if(r.ncr.src==="iqc") add(r.ncr.where); });
+  return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+function ncPmRows(kind, val){
+  const q=String(val||"").trim().toLowerCase().split(/\s+/).filter(Boolean), out=[]; if(!q.length) return out;
+  const take=(list,row)=>{ for(const m of list){ if(out.length>=PM_LIMIT) return; const r=row(m); if(ncPmHit(q,r)) out.push(r); } };
+  if(kind==="ncsup") take(ncSupNames(), w=>[w]);
+  else{
+    if(kind==="ncmodel") take(PMAT, m=>m);
+    take(IQC_MAT, m=>[ncMatLabel(m),m[1],m[3]]);
+  }
+  return out;
+}
+function ncMatOf(v){ const m=IQC_MAT_BY_CODE[v.split(" · ").pop()]; return m && (v===m[0] || v===ncMatLabel(m)) ? m : null; }
+async function ncDlgNew(){
+  await Promise.all([pmLoad(), loadIqcMat()]);
+  const OTHER='<option value="__other">'+esc(tr("其它…（手动输入）"))+'</option>', NONE='<option value="">—</option>';
+  const sups=ncSupNames();
+  const extra=[...new Set((NCCFG.rules||[]).filter(r=>r.src!=="iqc" && r.where && r.where!=="*").map(r=>r.where))].filter(w=>!IPQC_WS.some(x=>x.zh===w) && !sups.includes(w));
+  const fld=(k,name,body,wide)=>'<label class="nc-fld'+(wide?' nc-wide':'')+'" data-ncn="'+name+'"><span>'+esc(ncT(k))+'</span>'+body+'</label>';
+  const inp=(name,pm)=>'<input class="nc-in" name="'+name+'"'+(pm?' data-pm="'+pm+'"':'')+' autocomplete="off">';
   ncDlg('<h4>'+esc(ncT("dlgNewT"))+'</h4>'+
     '<div class="nc-grid2"><label class="nc-fld"><span>'+esc(ncT("f_src"))+'</span><select class="nc-in" name="src">'+NC_SRC_ALL.map(s=>'<option value="'+s+'">'+esc(ncT("src_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-fld"><span>'+esc(ncT("sev"))+'</span><select class="nc-in" name="sev"><option value="minor">'+esc(ncT("sev_minor"))+'</option><option value="major">'+esc(ncT("sev_major"))+'</option></select></label>'+
-    '<label class="nc-fld"><span>'+esc(ncT("f_where"))+'</span><input class="nc-in" name="where" list="ncnewwhere" autocomplete="off"></label>'+
-    '<label class="nc-fld"><span>'+esc(ncT("f_proc"))+'</span><input class="nc-in" name="proc" autocomplete="off"></label>'+
-    '<label class="nc-fld"><span>'+esc(ncT("f_model"))+'</span><input class="nc-in" name="model" autocomplete="off"></label>'+
+    fld("f_sup","sup",inp("sup","ncsup"),true)+
+    fld("f_ws","ws",'<select class="nc-in" name="ws">'+NONE+IPQC_WS.map(w=>'<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join("")+extra.map(w=>'<option value="'+esc(w)+'">'+esc(tr(w))+'</option>').join("")+OTHER+'</select>'+inp("wsx"))+
+    fld("f_proc","pr",'<select class="nc-in" name="pr"></select>'+inp("prx"))+
+    fld("f_mat","mat",inp("mat","ncmat"))+
+    fld("f_model","model",inp("model","ncmodel"))+
     '<label class="nc-fld"><span>'+esc(ncT("f_qty"))+'</span><input class="nc-in" name="qty" type="number" min="0" step="any" inputmode="decimal"></label></div>'+
     '<label class="nc-fld"><span>'+esc(ncT("f_def"))+'</span><textarea name="def"></textarea></label>'+
-    '<label class="nc-fld"><span>'+esc(ncT("f_lot"))+'</span><input class="nc-in" name="lot" autocomplete="off"></label>'+
-    '<datalist id="ncnewwhere">'+ws.map(w=>'<option value="'+esc(w)+'">').join("")+'</datalist>'+
+    '<div class="nc-fld" role="radiogroup" aria-label="'+esc(ncT("f_chk"))+'"><span>'+esc(ncT("f_chk"))+'</span><div class="nc-two">'+
+      Object.keys(NC_LOT).map(k=>'<label class="nc-opt"><input type="radio" name="lot" value="'+k+'"><span>'+esc(ncT(NC_LOT[k]))+'</span></label>').join("")+'</div></div>'+
     '<div class="nc-drow"><button type="button" class="nc-btn" data-ncx>'+esc(ncT("cancel"))+'</button><button class="nc-btn nc-pri">'+esc(ncT("dlgNewOk"))+'</button></div>', async f=>{
-    const where=f.where.value.trim(), def=f.def.value.trim(), qty=ncNum(f.qty.value);
+    const v=n=>f[n].value.trim(), def=v("def"), qty=ncNum(f.qty.value), src=f.src.value;
+    let where, proc, model;
+    if(src==="iqc"){
+      const w=v("sup"), m=ncMatOf(v("mat")); where=ncSupNames().find(x=>x.toLowerCase()===w.toLowerCase())||w;
+      model=m?ncMatLabel(m):v("mat"); proc=m?m[1]||"":"";
+    }else{
+      const ox=f.ws.value==="__other"; where=ox?v("wsx"):f.ws.value;
+      proc=ox||f.pr.value==="__other" ? v("prx") : f.pr.value; model=v("model");
+    }
     if(!where || !def || !qty){ toast(ncT("needNew")); return false; }
     const now=Date.now();
     const id="ncm"+now.toString(36)+Math.random().toString(36).slice(2,6);
-    const rec=ncMake({ id, src:f.src.value, where, proc:f.proc.value.trim(), model:f.model.value.trim(), def, qty, lot:f.lot.value.trim(), sev:f.sev.value,
+    const rec=ncMake({ id, src, where, proc, model, def, qty, lot:f.lot.value||"", sev:f.sev.value,
                        by:{ u:ME(), n:(WHO&&(WHO.name||WHO.username))||"" }, at:now, auto:0 });
     rec.ncBy=ncWho();
     await dbPut(rec); scheduleSync(300);
@@ -16137,6 +16197,16 @@ function ncDlgNew(){
     toast(ncT("opened",{n:rec.ncr.no}));
     ncOpen(id);
   });
+  const f=$("#ncrdlg form"), cell=n=>f.querySelector('[data-ncn="'+n+'"]');
+  const procs=()=>{ const w=IPQC_WS.find(x=>x.zh===f.ws.value), old=f.pr.value;
+    f.pr.innerHTML=NONE+(w?w.procs.map(p=>'<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join(""):"")+(f.ws.value?OTHER:"");
+    f.pr.value=[...f.pr.options].some(o=>o.value===old)?old:""; };
+  const paint=()=>{ const q=f.src.value==="iqc", ox=f.ws.value==="__other";
+    ["sup","mat"].forEach(n=>{ cell(n).hidden=!q; }); ["ws","pr","model"].forEach(n=>{ cell(n).hidden=q; });
+    f.wsx.hidden=!ox; f.pr.hidden=ox; f.prx.hidden=!(ox||f.pr.value==="__other"); };
+  f.src.onchange=paint; f.ws.onchange=()=>{ procs(); paint(); if(f.ws.value==="__other") f.wsx.focus(); };
+  f.pr.onchange=()=>{ paint(); if(f.pr.value==="__other") f.prx.focus(); };
+  procs(); paint();
 }
 
 async function enterNcr(){
@@ -16256,7 +16326,7 @@ $("#ncr").addEventListener("click",e=>{
 });
 $("#ncr").addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="ncfq"||t.id==="ncdwhere"){ if(t.id==="ncfq") NC_F.q=t.value; else NC_D.where=t.value; clearTimeout(ncr_qTimer); ncr_qTimer=setTimeout(()=>{ if(!document.contains(t)) return; const pos=t.selectionStart; ncRender(); const n=$("#"+t.id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } },250); return; }
+  if(t.id==="ncfq"){ NC_F.q=t.value; clearTimeout(ncr_qTimer); ncr_qTimer=setTimeout(()=>{ if(!document.contains(t)) return; const pos=t.selectionStart; ncRender(); const n=$("#"+t.id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } },250); return; }
   if(t.dataset.ncat && NC){ ncDraft("s4").cat=ncCatPick(t.closest("[data-ncform]")); return; }
   const nd=t.closest("[data-nd]");
   if(nd && NC){
@@ -16282,6 +16352,7 @@ $("#ncr").addEventListener("change",e=>{
   if(t.id==="ncdrange"){ NC_D.range=t.value; ncRender(); return; }
   if(t.id==="ncddate"){ NC_D.date=t.value; ncRender(); return; }
   if(t.id==="ncdsrc"){ NC_D.src=t.value; ncRender(); return; }
+  if(t.id==="ncdwhere"){ NC_D.where=t.value; ncRender(); return; }
   if(t.id==="ncfst"){ NC_F.st=t.value; ncRender(); return; }
   if(t.id==="ncfstep"){ NC_F.step=t.value; ncRender(); return; }
   if(t.id==="ncfmine"){ NC_F.mine=t.checked; ncRender(); return; }
@@ -18572,7 +18643,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="db9ba331a185ed08", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="6681d8840a422d02", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20409,6 +20480,7 @@ const I18N_ID={
   "关闭": "Tutup",
   "其他 / 无标准…": "Lainnya / Tanpa standar…",
   "其它…（手动输入）": "Lainnya… (ketik manual)",
+  "无匹配项，可直接手动填写": "Tidak ada yang cocok; bisa diketik manual",
   "内外布套是否太松太大？": "Apakah sarung dalam/luar terlalu longgar atau kebesaran?",
   "请说明与自动判定不一致的原因": "Tulis alasan kenapa berbeda dari hasil otomatis",
   "净重": "Berat Bersih",

@@ -732,10 +732,23 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     ok("  两个人先后登录 → 两步都到服务器", !k.ncOps.length && srv.cur === 4 && k.updatedAt === k.syncedAt, JSON.stringify([k.ncOps.length, srv.cur])); }
   { /* 弹窗：连点两次只提交一次；提交失败能再点 */
     const f = { querySelector: () => null, querySelectorAll: () => [] }, dlg = {}; let n = 0, go, hid = 0;
-    const cx = vm.createContext({ console: { error() {} }, $: (x) => x === "form" ? f : dlg, toast: () => {}, tr: (x) => x, ncDlgShow: () => {}, ncDlgHide: () => { hid++; } });
+    const cx = vm.createContext({ console: { error() {} }, $: (x) => x === "form" ? f : dlg, toast: () => {}, tr: (x) => x, ncDlgShow: () => {}, pmClose: () => {}, ncDlgHide: () => { hid++; } });
     vm.runInContext(grab("function ncDlg(html, onOk){", "function ncDlgImg(") + "globalThis.dlg=ncDlg;", cx);
     cx.dlg("", () => { n++; return new Promise((r) => { go = r; }); }); const e = { preventDefault() {} }, p1 = f.onsubmit(e); await f.onsubmit(e); go(false); await p1; const a = [n, hid]; const p2 = f.onsubmit(e); go(true); await p2;
     ok("弹窗连点两次只提交一次；没通过的可以再提交", a.join() === "1,0" && n === 2 && hid === 1, JSON.stringify([a, n, hid])); }
+  { /* 手动开单的候选；数据分析的「车间 / 供应商」下拉 */
+    const cx = vm.createContext({ PM_LIMIT: 50, tr: (x) => x, esc: (x) => x, ncT: (x) => x, ncClosedAt: (t) => t.end || 0, ncSrcOf: (t) => t.src, 
+      PMAT: [["N-2503M02055-14-Q-GJ", "182*213*35cm", "弹簧床垫"], ["A-2503M02801-10-Q-GJ", "", ""]], IQC_MAT: [["1M0965", "低值易耗品", "左下可动压板", "lower left", "个"], ["1G02055", "商标类", "防火标", "9.5*10.2cm", "个"]],
+      IQC_MAT_BY_CODE: {}, NC_IQC_METAS: [{ po: "CY" }, { po: "BKD " }, { po: "BKD" }, { po: "" }], NC_ALL: [{ ncr: { src: "iqc", where: "XYZ" } }, { ncr: { src: "ipqc", where: "弹簧床垫车间" } }], NC_D: { src: "", where: "" } });
+    cx.IQC_MAT.forEach((m) => { cx.IQC_MAT_BY_CODE[m[0]] = m; });
+    vm.runInContext(grab("const ncMatLabel=", "async function ncDlgNew(){") + grab("function ncDashWhere(", "function ncDashHtml(){") + "globalThis.X={ncPmRows,ncMatOf,ncSupNames,ncDashWhere};", cx);
+    const X = cx.X, L = (k, q) => X.ncPmRows(k, q).map((r) => r[0]).join();
+    ok("手动开单：供应商提示用过的，常用的在前，车间不混进来", X.ncSupNames().join() === "BKD,CY,XYZ" && L("ncsup", "y") === "CY,XYZ" && L("ncsup", "") === "", X.ncSupNames().join());
+    ok("  物料按品号 / 品名 / 规格找；型号按几段拆开找，型号在前、物料在后", L("ncmat", "1m09") === "左下可动压板 · 1M0965" && L("ncmat", "10.2") === "防火标 · 1G02055" && L("ncmat", "a-2503") === "" && L("ncmodel", "gj 2055 14") === "N-2503M02055-14-Q-GJ" && L("ncmodel", "2055") === "N-2503M02055-14-Q-GJ,防火标 · 1G02055", L("ncmodel", "2055"));
+    ok("  选出来的、只打品号的认得是哪一项；自己写的不认", X.ncMatOf("左下可动压板 · 1M0965")[0] === "1M0965" && X.ncMatOf("1M0965")[0] === "1M0965" && !X.ncMatOf("别的 · 1M0965") && !X.ncMatOf(""));
+    const ts = [{ src: "iqc", where: "CY", at: 5 }, { src: "iqc", where: "OLD", at: 1 }, { src: "iqc", where: "BKD", at: 1, end: 6 }, { src: "ipqc", where: "弹簧床垫车间", at: 5 }, { src: "fqc", where: "PO-1", at: 5, srcId: "r1" }, { src: "oqc", where: "仓库", at: 5 }, { src: "fqc", where: "海绵床垫车间", at: 5 }, { src: "lab", where: "", at: 5 }], D = () => X.ncDashWhere(ts, (x) => x >= 5 && x < 9).replace(/<option value="[^"]*"( selected)?>|<\/opt\w+>/g, "$1,");
+    const a0 = D(); cx.NC_D.where = "OLD"; const a1 = D(); cx.NC_D.where = "CY"; cx.NC_D.src = "ipqc"; const a2 = D();
+    ok("数据分析「车间 / 供应商」：只列区间里开单或关单的，分车间 / 供应商 / PO；选中的不在区间里也留着；跟着来源变", /f_ws">,仓库,,弹簧床垫车间,,海绵床垫车间/.test(a0) && /f_sup">,BKD,,CY,/.test(a0) && /label="PO">,PO-1/.test(a0) && !a0.includes("OLD") && a1.includes(" selected,OLD") && a2.includes(" selected,CY") && !a2.includes("BKD") && a2.includes("弹簧床垫车间"), JSON.stringify([a0, a1, a2])); }
   { /* 整张换成服务端那份时，别人没上传的操作和文件留着 */
     const cx = vm.createContext({ Object, Date, Math, blank: () => ({}), photosOf: (x) => x || {}, payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: ["ncr"], ncOpMine: (o) => o.u === "ani" });
     vm.runInContext(grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);

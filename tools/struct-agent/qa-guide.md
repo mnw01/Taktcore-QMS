@@ -64,7 +64,7 @@
 一张处理单一行，跟踪一单不合格品从登记到关闭。**它不是检验记录**：统计检验份数、合格率、不良数时要排除（`type NOT IN ('ncr','ncrcfg')`）。
 day、verdict、inspector 为空，时间都在 payload.ncr 里，单位是毫秒（`date(json_extract(payload,'$.ncr.at')/1000,'unixepoch','+7 hours')`）。
 item_no = 处理单号（NCR-…），po = 供应商 / 车间 / 订单。payload.ncr：
-- no 单号、src 来源（iqc / ipqc / fqc / oqc / lab / cfr1633）、srcId 来源检验记录的 id、where 供应商或车间、proc、model、def 不合格内容、qty 不合格数量、
+- no 单号、src 来源（iqc / ipqc / fqc / oqc / lab / cfr1633）、srcId 来源检验记录的 id、where 供应商或车间、proc、model、def 不合格内容、qty 不合格数量、lot 批量（手动开的单这里是检验方式：抽检 / 全检）、
   sev 严重程度（minor 一般 / major 严重）、by {u,n} 发现人、at 开单时间、auto 1 = 自动开单。
 - status：open 处理中 / qclosed 品质已关单，出库或扣款还没完 / closed 全部结案 / void 已作废（voidWhy 原因）。
 - cur 当前第几步（1 登记、2 隔离标识、3 评审处置、4 原因与纠正（来料是供应商 8D）、5 验证关闭（来料是效果验证））。
