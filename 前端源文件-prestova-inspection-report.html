@@ -18586,18 +18586,23 @@ function ncOpenCells(t){
   if(t.status==="open" && ncEngOpen(t)) out.push("e1");
   return out;
 }
-const ncTLate=t=>ncOpenCells(t).some(k=>ncLate(ncCell(t,k)));
-const ncTEsc=t=>ncOpenCells(t).some(k=>ncEsc(ncCell(t,k)));
+/* 来料第 4 步（供应商 8D）：正在做的那一小步超时，或者整个第 4 步超过总时限，都算超时（用户 2026-12-22）。
+   圈、记录表、侧边栏、「待我处理」都按这个；供应商跟进里每个小圈只看自己那一小步 */
+const ncStep4=t=>t.status==="open" && ncIsIqc(t) && t.cur===4 ? t.steps[3] : null;
+const ncTLate=t=>ncLate(ncStep4(t)) || ncOpenCells(t).some(k=>ncLate(ncCell(t,k)));
+const ncTEsc=t=>ncEsc(ncStep4(t)) || ncOpenCells(t).some(k=>ncEsc(ncCell(t,k)));
+const ncKLate=(t,k)=>ncLate(ncCell(t,k)) || (/^a[123]$/.test(k) && ncLate(ncStep4(t)));
+const ncKEsc=(t,k)=>ncEsc(ncCell(t,k)) || (/^a[123]$/.test(k) && ncEsc(ncStep4(t)));
 function ncIsMineCell(t,key){
   const me=ME(); if(!me) return false;
   const c=ncCell(t,key); if(!c) return false;
   const finder=ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me);
   if(ncAnyQc(t,key)) return finder || (ROLE==="qc" && c.who===me);
   if(key==="s2" && ncNoOwner(c) && finder) return true;      /* 隔离标识没设负责人：发现人自己做 */
-  if(key!=="s2" && ncNoOwner(c)) return isAdmin() || (NCCFG.mgr===me && ncEsc(c));      /* 别的步骤没设负责人：等管理员处理；升级后品质负责人也算（由他改派给人） */
+  if(key!=="s2" && ncNoOwner(c)) return isAdmin() || (NCCFG.mgr===me && ncKEsc(t,key));      /* 别的步骤没设负责人：等管理员处理；升级后品质负责人也算（由他改派给人） */
   if(c.who===me) return true;
-  if(c.dep===me && (!c.who || ncLate(c))) return true;      /* 代理人：超时了才算「待我处理」；只设了代理人的直接算 */
-  if(NCCFG.mgr===me && ncEsc(c)) return true;       /* 品质负责人：升级了 */
+  if(c.dep===me && (!c.who || ncKLate(t,key))) return true;      /* 代理人：超时了才算「待我处理」；只设了代理人的直接算 */
+  if(NCCFG.mgr===me && ncKEsc(t,key)) return true;       /* 品质负责人：升级了 */
   return false;
 }
 const ncMine=t=>ncOpenCells(t).some(k=>ncIsMineCell(t,k));
@@ -18613,7 +18618,7 @@ function ncCanCell(t,key){
   if(key==="a4") return ROLE==="qc";
   if(ncNoOwner(c) && key!=="s2") return false;      /* 隔离以外的步骤没设负责人：只有管理员（上面已放行） */
   if(me && (c.who===me || c.dep===me)) return true;
-  if(me && NCCFG.mgr===me && ncEsc(c)) return true;
+  if(me && NCCFG.mgr===me && ncKEsc(t,key)) return true;
   if(ncNoOwner(c) && ROLE==="qc") return true;
   return false;
 }
@@ -18653,7 +18658,7 @@ function ncStepCls(t,n){
   if(t.status!=="open" || n<t.cur) return "d";
   if(n>t.cur) return "p";
   const cells=ncLaneDrivenStep(t,n) ? NC_LANE_A.filter(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e).map(k=>t.lanes[k]) : [s];
-  return cells.some(ncLate) ? "x" : "c";
+  return cells.some(ncLate) || ncLate(s) ? "x" : "c";
 }
 const ncTotal=t=>{ const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
 
@@ -19016,6 +19021,7 @@ function ncElCell(t){
     if(!k && !ncEngOpen(t)) return '<span class="nc-el">—</span>';
     if(k==="a4") return '<span class="nc-el">'+(((t.lanes.a4.d||{}).lots||[]).length)+'/3<small>'+esc(ncT(ncA4Rdy(t)?"a4wait":"a4"))+'</small></span>';
     c=t.lanes[k||"e1"];
+    if(!ncLate(c) && ncLate(ncStep4(t))) c=ncStep4(t);      /* 小步没超、整步超了：显示整步的，不然整行标红却看不出超了多少 */
   } else c=t.steps[t.cur-1];
   if(!c || !c.s) return '<span class="nc-el">—</span>';
   const el=Date.now()-c.s, lim=(c.lim||0)*NC_H, late=lim && el>lim;

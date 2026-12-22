@@ -487,8 +487,9 @@ console.log("\n— 不合格处理 —");
   const ctx = vm.createContext({ console });
   vm.runInContext(grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/")
     + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
-    + "const ncIsIqc=t=>t.src==='iqc';" + grab("const ncDefKey=", "/* 面板：图标") + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
-    + "globalThis.X={ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
+    + "const ncIsIqc=t=>t.src==='iqc'; const NC_LANE_A=['a1','a2','a3','a4'], NC_LANE_B=['b1','b2','b3','b4']; const ncA4Rdy=t=>NCF.lotsFull(t);" + grab("const ncLaneDrivenStep=", "const ncCellJob=") + grab("const ncLate=", "function ncIsMineCell(") + grab("function ncStepCls(", "const ncTotal=")
+    + grab("const ncDefKey=", "/* 面板：图标") + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
+    + "globalThis.X={ncTLate,ncTEsc,ncKLate,ncKEsc,ncStepCls,ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
   const { X } = ctx, now = +new Date(2026, 11, 22, 10);
   const m = (date, v = "accept") => ({ po: "甲", locked: 1, date, verdict: v, updatedAt: now });
   X.metas([m("01/12/2026"), m("09/11/2026", "reject"), m("22/09/2026"), m("20/12/2026"), m("31/10/2026"),
@@ -512,6 +513,15 @@ console.log("\n— 不合格处理 —");
     ok("每月开单 / 关单：固定 12 个月，按开单月、关单月分别数", M.length === 12 && M[10].o === 1 && M[10].c === 0 && M[11].o === 1 && M[11].c === 1);
     M = X.ncMonStats([tk(2025, 0, 5, new Date(2025, 2, 1)), tk(2026, 0, 31)], now);
     ok("  最多 12 个月，更早的不画", M.length === 12 && M.reduce((n, m) => n + m.o, 0) === 1 && M[0].o === 1);
+    /* 来料第 4 步：小步超时、整步超时都算；小步的圈不受整步影响 */
+    const ago = (hr) => Date.now() - hr * H, open = (hr, lim) => ({ s: ago(hr), e: 0, lim }), dn = { s: 1, e: 2 };
+    const t4 = (whole, small, o = {}) => ({ src: "iqc", status: "open", cur: 4, steps: [dn, dn, dn, open(whole, 168), {}], lanes: { a1: dn, a2: open(small, 120) }, ...o });
+    const rl = (t) => [X.ncTLate(t), X.ncTEsc(t), X.ncStepCls(t, 4), X.ncKLate(t, "a2"), X.ncKEsc(t, "a2")].join();
+    ok("来料第 4 步：都没超 → 不算超时", rl(t4(100, 50)) === "false,false,c,false,false", rl(t4(100, 50)));
+    ok("  整步超、小步没超 → 算超时；超 2 倍 → 升级", rl(t4(200, 1)) === "true,false,x,true,false" && rl(t4(340, 1)) === "true,true,x,true,true", rl(t4(340, 1)));
+    ok("  小步超、整步没超 → 照旧算超时", rl(t4(150, 130)) === "true,false,x,true,false", rl(t4(150, 130)));
+    ok("  品质关闭、作废、已到第 5 步的不看第 4 步", !X.ncTLate(t4(999, 1, { status: "qclosed" })) && !X.ncTLate(t4(999, 1, { status: "void" })) && !X.ncTLate(t4(999, 1, { cur: 5 })));
+    ok("  退货扣款那条线不受 8D 总时限影响", !X.ncKLate(t4(999, 1, { lanes: { a2: open(1, 120), b1: open(1, 24) } }), "b1"));
     const dk = (src, def) => X.ncDefKey({ src, def });
     ok("不合格内容归类：阻燃不看实测数，装柜不看备注，其他照旧", dk("cfr1633", "PHRR 231,5 kW（≤ 200）；THR 18 MJ（≤ 15）") === "PHRR > 200 kW" && dk("cfr1633", "THR 18 MJ（≤ 15）") === "THR > 15 MJ"
       && dk("oqc", "纸箱破损/严重变形（两箱；压扁）；柜内未放干燥剂") === "纸箱破损/严重变形" && dk("oqc", "（急）返工") === "（急）返工" && dk("ipqc", "跳线（左） ×3；脏污 ×1") === "跳线（左）");

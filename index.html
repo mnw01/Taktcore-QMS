@@ -14954,18 +14954,21 @@ function ncOpenCells(t){
   if(t.status==="open" && ncEngOpen(t)) out.push("e1");
   return out;
 }
-const ncTLate=t=>ncOpenCells(t).some(k=>ncLate(ncCell(t,k)));
-const ncTEsc=t=>ncOpenCells(t).some(k=>ncEsc(ncCell(t,k)));
+const ncStep4=t=>t.status==="open" && ncIsIqc(t) && t.cur===4 ? t.steps[3] : null;
+const ncTLate=t=>ncLate(ncStep4(t)) || ncOpenCells(t).some(k=>ncLate(ncCell(t,k)));
+const ncTEsc=t=>ncEsc(ncStep4(t)) || ncOpenCells(t).some(k=>ncEsc(ncCell(t,k)));
+const ncKLate=(t,k)=>ncLate(ncCell(t,k)) || (/^a[123]$/.test(k) && ncLate(ncStep4(t)));
+const ncKEsc=(t,k)=>ncEsc(ncCell(t,k)) || (/^a[123]$/.test(k) && ncEsc(ncStep4(t)));
 function ncIsMineCell(t,key){
   const me=ME(); if(!me) return false;
   const c=ncCell(t,key); if(!c) return false;
   const finder=ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me);
   if(ncAnyQc(t,key)) return finder || (ROLE==="qc" && c.who===me);
   if(key==="s2" && ncNoOwner(c) && finder) return true; 
-  if(key!=="s2" && ncNoOwner(c)) return isAdmin() || (NCCFG.mgr===me && ncEsc(c)); 
+  if(key!=="s2" && ncNoOwner(c)) return isAdmin() || (NCCFG.mgr===me && ncKEsc(t,key)); 
   if(c.who===me) return true;
-  if(c.dep===me && (!c.who || ncLate(c))) return true; 
-  if(NCCFG.mgr===me && ncEsc(c)) return true; 
+  if(c.dep===me && (!c.who || ncKLate(t,key))) return true; 
+  if(NCCFG.mgr===me && ncKEsc(t,key)) return true; 
   return false;
 }
 const ncMine=t=>ncOpenCells(t).some(k=>ncIsMineCell(t,k));
@@ -14980,7 +14983,7 @@ function ncCanCell(t,key){
   if(key==="a4") return ROLE==="qc";
   if(ncNoOwner(c) && key!=="s2") return false; 
   if(me && (c.who===me || c.dep===me)) return true;
-  if(me && NCCFG.mgr===me && ncEsc(c)) return true;
+  if(me && NCCFG.mgr===me && ncKEsc(t,key)) return true;
   if(ncNoOwner(c) && ROLE==="qc") return true;
   return false;
 }
@@ -15016,7 +15019,7 @@ function ncStepCls(t,n){
   if(t.status!=="open" || n<t.cur) return "d";
   if(n>t.cur) return "p";
   const cells=ncLaneDrivenStep(t,n) ? NC_LANE_A.filter(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e).map(k=>t.lanes[k]) : [s];
-  return cells.some(ncLate) ? "x" : "c";
+  return cells.some(ncLate) || ncLate(s) ? "x" : "c";
 }
 const ncTotal=t=>{ const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
 
@@ -15334,6 +15337,7 @@ function ncElCell(t){
     if(!k && !ncEngOpen(t)) return '<span class="nc-el">—</span>';
     if(k==="a4") return '<span class="nc-el">'+(((t.lanes.a4.d||{}).lots||[]).length)+'/3<small>'+esc(ncT(ncA4Rdy(t)?"a4wait":"a4"))+'</small></span>';
     c=t.lanes[k||"e1"];
+    if(!ncLate(c) && ncLate(ncStep4(t))) c=ncStep4(t); 
   } else c=t.steps[t.cur-1];
   if(!c || !c.s) return '<span class="nc-el">—</span>';
   const el=Date.now()-c.s, lim=(c.lim||0)*NC_H, late=lim && el>lim;
@@ -18357,7 +18361,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d43396ceea006676", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="83703aa4b38ca73c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
