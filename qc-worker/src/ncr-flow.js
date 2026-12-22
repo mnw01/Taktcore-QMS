@@ -53,7 +53,7 @@ const NCF=(()=>{
   const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
   /* 检验员的格子：登记、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做。
      隔离标识（s2）2026-12-22 起可以设负责人 / 代理人（用户定）；没设的话任何 QC 都能做。别的步骤没设负责人时只有管理员能做（用户 2026-12-22，原来是 QC 先顶上） */
-  const qcKey=(t,k)=>k==="s1"||(k==="s5"&&!isIqc(t))||k==="a4";
+  const qcKey=(t,k)=>k==="s1"||(k==="s5"&&(!isIqc(t)||a4Rdy(t)))||k==="a4";
   /* r = 第几轮：退回重做的格子每开始一次加一。操作带着它那一轮的号，上一轮的操作晚到不会算到这一轮头上 */
   function start(c, lim, own, at){
     c.s=at; c.e=0; c.lim=lim||0; c.who=(own&&own[0])||""; c.dep=(own&&own[1])||""; c.by=""; c.d=c.d||{}; c.r=(c.r||0)+1;
@@ -101,6 +101,11 @@ const NCF=(()=>{
     if(!c.who && !c.dep && k!=="s2") return false;      /* 没设负责人：只有管理员，品质负责人要先改派给人 */
     return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");
   }
+  /* 删附件：这一步提交以后、上一轮留下的，只有管理员能删（用户 2026-12-22）—— 那是已经提交的依据 */
+  function mayDel(t,f,me){
+    if(me.role==="admin") return true;
+    const c=cell(t,f.key); return !!c && !c.e && fileR(f)===(c.r||1) && may(t,f.key,me);
+  }
   /* 评论（用户 2026-12-22：「每个处理人员应该可以添加评论」）：QC、管理员、品质负责人，以及这张单上和流程设置里
      排到的负责人 / 代理人、做过其中一步的人。跟轮到谁无关；锁定后不能写 */
   function mayCmt(t,me,cfg){
@@ -147,8 +152,12 @@ const NCF=(()=>{
     at=Math.max(at, t.steps[4].e, ...["b1","b4",ENG].map(k=>(cell(t,k)||{}).e||0));
     setStatus(rec, log, debitOpen(t) ? "qclosed" : "closed", at);
   }
+  /* 附件是第几轮传的 */
+  const fileR=f=>(f&&f.r)||1;
   const lotsKey=c=>JSON.stringify([(c.d||{}).lots||[], (c.d||{}).ng||""]);
   const lotsFull=t=>((((t.lanes||{}).a4||{}).d||{}).lots||[]).length>=3;
+  /* 等检验员确认：满 3 批，或者解锁后重新确认（原来已经验证通过过，不用再等 3 批） */
+  const a4Rdy=t=>lotsFull(t)||!!t.end0;
   function a4Done(rec,log,at){
     const t=rec.ncr, L=t.lanes;
     L.a4.e=at; t.steps[4].e=at;
@@ -208,8 +217,9 @@ const NCF=(()=>{
     if(op.act==="nudge"){ if(k!=="a2") return "bad"; log("a2n",k); return ""; }
     if(op.act==="no" && k==="a4"){
       /* 满 3 批、检验员核对下来原来的问题还在：退回供应商重新回复 8D，第 4 步重开，批次以后从头数 */
-      if(!lotsFull(t)) return "bad";
+      if(!a4Rdy(t)) return "bad";
       log("a4n",k); if(str(d.note)) log("note",k,{ t:str(d.note) });
+      delete t.end0;      /* 解锁后判了无效：原来那次关单不算数，以后按新的日期 */
       ["a3","a4"].forEach(x=>{ L[x]=Object.assign(blankCell(),{ r:L[x].r||0 }); });
       t.steps[4]=Object.assign(blankCell(),{ r:t.steps[4].r||0 });
       t.cur=4; beginStep(t,cfg,4,at); beginLane(t,cfg,"a2",at); return "";
@@ -219,10 +229,12 @@ const NCF=(()=>{
       c.e=at; c.by=me.u; log("a3n",k);
       beginLane(t,cfg,"a2",at); L.a3=Object.assign(blankCell(),{ r:c.r||0 }); return "";
     }
-    /* 8D 报告没传不能算收到；效果验证由检验员确认（系统只数批，见 lots）：满 3 批记「验证通过」，没满记「人工确认」 */
-    if(k==="a2" && !Object.keys(t.files||{}).some(s=>t.files[s].key==="a2")) return "bad";
+    /* 8D 报告没传不能算收到（退回重写后要传新的，上一轮的不算）；效果验证由检验员确认（系统只数批，见 lots）：满 3 批记「验证通过」，没满记「人工确认」 */
+    if(k==="a2" && !Object.keys(t.files||{}).some(s=>t.files[s].key==="a2" && fileR(t.files[s])===(c.r||1))) return "bad";
     if(k==="a4" && op.act!=="man") return "bad";
     const x = k==="b1" ? { q:pos(d.q) } : k==="b2" ? { q:pos(d.q), a:pos(d.a) } : k==="b3" ? { n:str(d.n,100), a:pos(d.a) } : k==="b4" ? { p:str(d.p,200) } : {};
+    /* 数量、金额要大于 0，扣款单号必填（用户 2026-12-22） */
+    if(("q" in x && !x.q) || ("a" in x && !x.a) || ("n" in x && !x.n)) return "bad";
     c.e=at; c.by=me.u; c.d=Object.assign({}, c.d, x);
     log(k==="a4"&&!lotsFull(t)?"a4m":k, k, Object.assign({},x)); if(k==="a4" && str(d.note)) log("note",k,{ t:str(d.note) });
     if(k==="a1") beginLane(t,cfg,"a2",at);
@@ -244,7 +256,13 @@ const NCF=(()=>{
       if(!rec.locked) return "same";
       if(t.status==="closed"||t.status==="void"){
         t.status = t.status==="void" ? "open" : (debitOpen(t) ? "qclosed" : "open");
-        if(t.status==="open" && t.cur===5 && t.steps[4].e && !isIqc(t)) t.steps[4].e=0;
+        if(t.status==="open" && t.cur===5 && t.steps[4].e){
+          /* 重新打开的是最后一步：再确认一次就能结案。来料单已数的批次留着，关单日期仍算原来那天（end0，用户 2026-12-22）；
+             轮次加一，解锁之前没送到的旧操作不会算到这一轮 */
+          if(isIqc(t)){ const a=t.lanes.a4; if(!t.end0 && t.log.some(l=>l.k==="closed"||l.k==="qclosed")) t.end0=Math.max(t.steps[4].e,(cell(t,ENG)||{}).e||0);
+            a.e=0; a.by=""; a.r=(a.r||0)+1; t.steps[4].e=0; t.steps[4].r=(t.steps[4].r||0)+1; }
+          else beginStep(t,cfg,5,at0);
+        }
       }
       rec.locked=0; log("unlock",0); return "";
     }
@@ -264,12 +282,13 @@ const NCF=(()=>{
       if(!k || !isKey(k) || slot.length>40) return "bad";
       if(!may(t,k,me)) return "no";
       t.files=t.files||{}; if(t.files[slot]) return "same";
-      t.files[slot]={ n:str(f.n,200)||"file", key:k, by:me.u, at:at0, sz:pos(f.sz), img:m[1]==="p"?1:0 };
+      const cr=(cell(t,k)||{}).r||1, r=op.r>0&&op.r<cr ? Math.floor(op.r) : cr;      /* 记下是第几轮传的；上一轮传的晚到，仍算上一轮 */
+      t.files[slot]={ n:str(f.n,200)||"file", key:k, by:me.u, at:at0, sz:pos(f.sz), img:m[1]==="p"?1:0, r };
       t.fseq=(t.fseq||0)+1; log("file",k,{ n:str(f.n,200) }); return "";
     }
     if(op.k==="delf"){
       const f=(t.files||{})[op.slot]; if(!f) return "same";
-      if(!may(t,f.key,me)) return "no";
+      if(!mayDel(t,f,me)) return "no";
       delete t.files[op.slot]; log("delf",f.key,{ n:f.n||"" }); return "";
     }
     if(op.k==="eng"){
@@ -301,7 +320,8 @@ const NCF=(()=>{
       if(op.from!=null && op.from!==lotsKey(c)) return "same";
       c.d=Object.assign({}, c.d, { lots, ng });
       const cut=lots.length<prev.length || (ng!==png && prev.length>0);
-      if(cut) sys("lotng","a4",{ l:str(op.nl,40) });
+      /* 新来了不合格批 / 已经数过的批次后来被改过、删掉：两种写法，别把后一种说成来了不合格批 */
+      if(cut) sys(ng&&ng!==png ? "lotng" : "lotre","a4",ng&&ng!==png ? { l:str(op.nl,40) } : {});
       lots.forEach((id,i)=>{ if(prev[i]!==id) sys("lot","a4",{ l:str(l[i],40)||id, n:i+1 }); });
       if(lots.length>=3 && (prev.length<3 || cut)) sys("a4w","a4");
       return "";
@@ -318,14 +338,14 @@ const NCF=(()=>{
   /* rec: { locked, ncr }。操作编号记在它写的第一条日志上（o），同一个操作重发不会执行两次 */
   function apply(rec,op,cfg,me){
     const t=rec&&rec.ncr;
-    if(!t || !Array.isArray(t.steps) || !op || !op.id || typeof op.id!=="string") return "bad";
+    if(!t || !Array.isArray(t.steps) || !op || typeof op.id!=="string" || !/^[A-Za-z0-9_-]{1,64}$/.test(op.id)) return "bad";
     t.log=t.log||[];
     if(t.log.some(l=>l.o===op.id)) return "dup";
     const n0=t.log.length, why=run(rec,t,op,cfg,me);
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, a4Rdy, lotsKey, make, may, mayDel, fileR, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };

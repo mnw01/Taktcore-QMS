@@ -1118,8 +1118,14 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   if (role !== "admin" && isConfigRecord(id, type)) {
     return json({ error: "forbidden", need: "admin" }, 403);
   }
-  /* 不合格处理单：带着操作来的，由服务端在最新的那张单上执行，不收整张覆盖 */
-  if (type === NCR_TYPE && Array.isArray(body.ops)) return apiPutNcr(body, env, id, role, who, ctx);
+  /* 不合格处理单：带着操作来的，由服务端在最新的那张单上执行。整张覆盖谁都不收，管理员也一样 ——
+     没刷新的旧页面不认识这个类型，推上来的是一张空单，会把流程、负责人、附件清单全冲掉（2026-12-22 审查实测） */
+  /* 同一个毛病的另一条：旧页面推上来的流程设置是空的，收下就等于把负责人、时限全清了 */
+  if (type === "ncrcfg" && !(payload.ncrcfg && typeof payload.ncrcfg === "object")) return json({ error: "forbidden", reason: "ncrcfg_empty" }, 403);
+  if (type === NCR_TYPE) {
+    if (!Array.isArray(body.ops)) return json({ error: "forbidden", reason: "ncr_ops" }, 403);
+    return apiPutNcr(body, env, id, role, who, ctx);
+  }
 
   // 同一句里把 locked 一起取出来 —— 多一个字段，不多读一行
   const cur = await env.DB.prepare("SELECT updated_at, locked, created_by FROM reports WHERE id=?").bind(id).first();
@@ -1323,7 +1329,8 @@ async function viewerAskWrite(request, env, seg, m, who) {
      · 已锁定（全部结案 / 作废）的不行（本人锁定前加的照片补传除外）—— 下面 apiPutReport / photoGate 那两道照常拦；
      · 照片 / 附件同理：只能往已有、没锁的处理单上传 / 删。
    2026-12-21 用户选「收紧」：哪一步归谁服务端也核（见下面 apiPutNcr / ncrGatePhoto），不再只靠页面。 */
-const NCR_TYPE = "ncr";
+const NCR_TYPE = "ncr", NCR_MAX = 1.5e6;      /* 字节：汉字一个占 3 字节，D1 的一行上限按字节算 */
+const byteLen = (s) => new TextEncoder().encode(String(s || "")).length;
 async function viewerNcrWrite(request, env, seg, m, who) {
   if (!who || who === "@viewer") return false;
   let id = ""; try { id = decodeURIComponent(seg[2] || ""); } catch (_) { return false; }
@@ -1366,7 +1373,7 @@ const ncrPayload = (row) => { try { return JSON.parse(row && row.payload || "{}"
 const ncrOf = (row) => ncrPayload(row).ncr || {};
 const ncrUser = (who) => (who && who[0] !== "@" ? String(who) : "");
 function ncrGateReport(cur, body, role) {
-  if (role === "admin") return null;
+  if (role === "admin") return null;      /* 不带操作的管理员也不收，见 apiPutReport */
   if (!cur && role !== "qc") return json({ error: "forbidden", reason: "ncr_new" }, 403);     /* 开单：QC / 管理员 */
   if (!Array.isArray(body && body.ops)) return json({ error: "forbidden", reason: "ncr_ops" }, 403);
   return null;
@@ -1384,19 +1391,41 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
   const cfg = await ncrCfg(env), u = ncrUser(who);
   const ur = u ? await env.DB.prepare("SELECT name FROM users WHERE username=?").bind(u).first() : null;
   const me = { role, u, n: String((ur && ur.name) || u), mgr: cfg.mgr };
+  /* 开单的登记信息。发现人记的是登录的这个人，不听请求里自报的；检验判 NG 自动开的（编号由检验记录推出来）
+     只有检验员姓名，没有账号；作废后重开的，发现人照旧，重开的人记登录的这个人 */
+  const prevId = String(((body.payload || {}).ncr || {}).prev || "");
+  const prevBy0 = prevId ? ncrOf(await env.DB.prepare("SELECT payload FROM reports WHERE id=? AND type=?").bind(prevId, NCR_TYPE).first()).by : null;
+  const birth = () => {
+    const o = { ...((body.payload || {}).ncr || {}) };
+    const auto = !!o.auto && !!o.srcId && id === ("nc_" + o.srcId).slice(0, 64);
+    o.auto = auto ? 1 : 0;
+    if (auto) o.by = { u: "", n: String((o.by || {}).n || "") };
+    else if (o.prev) { if (prevBy0) o.by = prevBy0; if (u) o.prevBy = me.n; }
+    else if (u) o.by = { u, n: me.n };
+    return o;
+  };
   /* 读 → 执行 → 只有库里还是刚才那一版才写；期间被别人抢先写了就拿新的再执行一遍 */
   for (let i = 0; i < 8; i++) {
     const cur = await env.DB.prepare("SELECT type, updated_at, locked, deleted, payload, created_by FROM reports WHERE id=?").bind(id).first();
     if (cur && cur.type !== NCR_TYPE) return json({ error: "forbidden", reason: "type_change" }, 403);
-    const fresh = !cur || !!cur.deleted;
+    /* 库里那张没有内容（只剩个空壳）：当成还没开，由手上有内容的设备补回来 */
+    const p0 = ncrPayload(cur), hollow = !!cur && !cur.deleted && !(p0.ncr && Array.isArray(p0.ncr.steps));
+    const fresh = !cur || !!cur.deleted || hollow;
     if (fresh && role !== "admin" && role !== "qc") return json({ error: "forbidden", reason: "ncr_new" }, 403);
-    const p = fresh ? { ...(body.payload || {}) } : ncrPayload(cur);
-    const rec = fresh ? { locked: 0, ncr: NCF.make(id, { ...((body.payload || {}).ncr || {}) }, cfg) }
+    const p = fresh ? { ...(body.payload || {}) } : p0;
+    const rec = fresh ? { locked: 0, ncr: NCF.make(id, birth(), cfg) }
                       : { locked: Number(p.locked) || 0, ncr: p.ncr };
     if (fresh && !(rec.ncr.at > 0)) return json({ error: "bad_ncr" }, 400);
-    const rejected = []; let did = 0;
+    const rejected = []; let did = 0, size = cur ? byteLen(cur.payload) : 0;
     for (const op of ops) {
-      const why = NCF.apply(rec, op, cfg, me);
+      /* 一行最多存 2 MB：快满了就不再收评论、催办、附件，留出地方让流程走完 */
+      if (op && (op.k === "cmt" || op.k === "file" || op.act === "nudge")) {
+        size += op.k === "file" ? 2 * byteLen((op.f || {}).n) + 300 : byteLen(op.w) + 200;
+        if (size > NCR_MAX) { rejected.push({ id: String(op.id || ""), why: "full" }); continue; }
+      }
+      const n0 = rec.ncr.log.length, why = NCF.apply(rec, op, cfg, me);
+      /* 操作时间是设备自己报的（离线做的，联网后才到）：跟收到的时间差一小时以上，把收到的时间也记下，页面上写明 */
+      if (!why && rec.ncr.log.length > n0 && Date.now() - (Number(op.at) || 0) > 3600e3) rec.ncr.log[n0].rt = Date.now();
       if (!why) did++;
       else if (why !== "dup" && why !== "same") rejected.push({ id: String((op && op.id) || ""), why });
     }
@@ -1424,15 +1453,22 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
 }
 /* 照片 / 附件的槽位名里带着它属于哪一格（ps3_…、nfa2_…），按那一格核权限 */
 const ncrSlotKey = (slot) => { const m = /^(?:p|nf)([sabe]\d)_/.exec(String(slot || "")); return m ? m[1] : ""; };
-async function ncrGatePhoto(env, cur, slot, role, who, method) {
+async function ncrGatePhoto(env, id, cur, slot, role, who, method) {
   if (role === "admin") return null;
   const key = ncrSlotKey(slot);
   if (!key) return json({ error: "forbidden", reason: "ncr_bad_slot" }, 403);
   const u = ncrUser(who), t = ncrOf(cur), f = (t.files || {})[slot];
+  /* 单上登记着的文件：不能绕开操作直接删内容（删要先发 delf，由规则判断）；内容已经在的也不能再换
+     （回 kept，页面当作传完），不然已提交的依据可以被悄悄换掉 */
+  if (f && method === "DELETE") return json({ error: "forbidden", reason: "ncr_file_listed" }, 403);
   /* 单上已经收下这个文件、是本人加的：照样让他把内容传完（加了照片马上改派给别人，内容晚一步才到） */
-  if (method === "PUT" && u && f && f.by === u) return null;
-  const me = { role, u, mgr: (await ncrCfg(env)).mgr };
-  return NCF.may(t, key, me) ? null : json({ error: "forbidden", reason: "ncr_not_your_step" }, 403);
+  const mine = method === "PUT" && !!u && !!f && f.by === u;
+  if (!mine && !NCF.may(t, key, { role, u, mgr: (await ncrCfg(env)).mgr })) return json({ error: "forbidden", reason: "ncr_not_your_step" }, 403);
+  if (f) {
+    const have = await env.DB.prepare("SELECT updated_at, size FROM photos WHERE report_id=? AND slot=? AND deleted=0").bind(id, slot).first();
+    if (have) return json({ status: "kept", updatedAt: Number(have.updated_at), size: have.size });
+  }
+  return null;
 }
 async function jobGatePhoto(env, id, slot, role, method, who) {
   if (role === "admin") return null;
@@ -1443,7 +1479,7 @@ async function jobGatePhoto(env, id, slot, role, method, who) {
   /* 问答附图（用户 2026-12-03：「拍照问这个工艺做的对不对」）：提问人往自己那条问答记录里传 / 删图片。
      别人的问答记录、资料（kdoc）照旧只限管理员 */
   if (t === ASK_TYPE) return !!who && cur.created_by === who ? null : no("not_owner");
-  if (t === NCR_TYPE) return ncrGatePhoto(env, cur, slot, role, who, method);
+  if (t === NCR_TYPE) return ncrGatePhoto(env, id, cur, slot, role, who, method);
   if (PRIVATE_TYPES.has(t)) return no("admin_only");
   if (t === AGENT_TYPE) return no("agent_only");
   if (t === JOB_TYPE) {

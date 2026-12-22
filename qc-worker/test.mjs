@@ -949,7 +949,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   const lastU = () => db.prepare("SELECT username FROM users ORDER BY rowid DESC LIMIT 1").get().username;
   const QC = { cookie: await acctCookie(envN, "qc") }, uQC = lastU();
   const QC2 = { cookie: await acctCookie(envN, "qc") }, uQC2 = lastU();     /* 另一个 QC */
-  const AD = { cookie: await acctCookie(envN, "admin") };
+  const AD = { cookie: await acctCookie(envN, "admin") }, uAD = lastU();
   const VP = { cookie: await acctCookie(envN, "viewer") }, uVP = lastU();     /* 个人观察者账号（采购） */
   const VF = { cookie: await acctCookie(envN, "viewer") }, uVF = lastU();     /* 另一个个人观察者账号（财务） */
   const VM = { cookie: await acctCookie(envN, "viewer") }, uVM = lastU();     /* 品质负责人（流程设置里的 mgr） */
@@ -1059,7 +1059,11 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   r = await send(QC, "nc_t1", [L("a3", {}, "no")]);
   ok("品质退回 8D → a2 重开（第 2 轮）", !!r.ncr.lanes.a2.s && !r.ncr.lanes.a2.e && r.ncr.lanes.a2.r === 2 && !r.ncr.lanes.a3.s);
   ok("上一轮的「8D 已收到」晚到 → 不算到这一轮（taken）", (await send(VP, "nc_t1", [L("a2", {}, "ok", { r: 1 })])).why === "taken");
-  await send(VP, "nc_t1", [L("a2", {}, "ok", { r: 2 })]);
+  ok("退回重写后没传新报告就说收到了 → bad（上一轮的不算）", (await send(VP, "nc_t1", [L("a2", {}, "ok", { r: 2 })])).why === "bad");
+  ok("  上一轮的报告不能再删（no），管理员可以", (await send(VP, "nc_t1", [{ k: "delf", slot: "nfa2_3" }])).why === "no");
+  ok("  上一轮传的附件晚到 → 记成上一轮的，不顶这一轮", (await send(VP, "nc_t1", [Fi("nfa2_31")])).ncr.files.nfa2_31.r === 1 && (await send(VP, "nc_t1", [L("a2", {}, "ok", { r: 2 })])).why === "bad");
+  r = await send(VP, "nc_t1", [{ ...Fi("nfa2_4"), r: 2 }, L("a2", {}, "ok", { r: 2 })]);
+  ok("  传了新报告 → 收下", !r.why && r.ncr.files.nfa2_4.r === 2 && !!r.ncr.lanes.a2.e, r.why);
   r = await send(QC, "nc_t1", [L("a3", {}, "ok", { r: 2 })]);
   ok("8D 审核通过 → 效果验证", r.ncr.cur === 5 && !!r.ncr.lanes.a4.s);
   ok("观察者自报数批 → no", (await send(VP, "nc_t1", [{ k: "lots", lots: ["a", "b", "c"], l: [] }])).why === "no");
@@ -1087,7 +1091,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   /* 作废后重新开单：新单从第 2 步开始、记着原单；原单不动 */
   { const b = birth(), r2 = await send(AD, "nc_t1_re2", [], { ...b, ncr: { ...b.ncr, srcId: "t1", prev: "nc_t1", prevNo: r.ncr.no, prevBy: "重开的人" } });
     ok("作废后重新开单 → 新单号、从第 2 步开始、记着原单和检验记录", r2.ncr.no !== r.ncr.no && r2.ncr.cur === 2 && r2.ncr.status === "open" && !r2.locked && r2.ncr.prev === "nc_t1" && r2.ncr.prevNo === r.ncr.no && r2.ncr.srcId === "t1" && !r2.ncr.disp, JSON.stringify(r2).slice(0, 300));
-    ok("  发现人照旧，操作记录写重开的人", r2.ncr.by.n === r.ncr.by.n && r2.ncr.log[0].by === "重开的人" && r2.ncr.log[0].x.p === r.ncr.no, JSON.stringify([r2.ncr.by, r2.ncr.log[0]]));
+    ok("  发现人照旧，操作记录写重开的人", r2.ncr.by.n === r.ncr.by.n && r2.ncr.by.u === uQC && r2.ncr.log[0].by === db.prepare("SELECT name FROM users WHERE username=?").get(uAD).name && r2.ncr.log[0].x.p === r.ncr.no, JSON.stringify([r2.ncr.by, r2.ncr.log[0]]));
     ok("  原单还是已作废；没重开过的单不带原单字段", saved("nc_t1").ncr.status === "void" && !("prev" in saved("nc_t1").ncr)); }
 
   /* 来料效果验证：没满 3 批不能判无效；待确认时来了一批不合格从头数；验证无效退回供应商重做 8D */
@@ -1100,7 +1104,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     r = await send(QC, "nc_v1", [lots(["a", "b", "c"])]);
     ok("  满 3 批、待确认，单还开着", r.ncr.status === "open" && !r.ncr.lanes.a4.e);
     r = await send(QC, "nc_v1", [lots([])]);
-    ok("  待确认时来了一批不合格 → 从头数，不能再点验证无效", r.ncr.lanes.a4.d.lots.length === 0 && r.ncr.log.some((l) => l.k === "lotng") && (await send(QC, "nc_v1", [L("a4", {}, "no")])).why === "bad");
+    ok("  已计数的批次后来有变动 → 从头数，不写成「来了不合格批」，不能再点验证无效", r.ncr.lanes.a4.d.lots.length === 0 && r.ncr.log.some((l) => l.k === "lotre") && !r.ncr.log.some((l) => l.k === "lotng") && (await send(QC, "nc_v1", [L("a4", {}, "no")])).why === "bad");
     await send(QC, "nc_v1", [lots(["d", "e", "f"])]);
     /* 几台设备进度不一样：拿旧的数提交的不收，不然 2/3、3/3 来回改、记录刷屏 */
     { const n0 = saved("nc_v1").ncr.log.length;
@@ -1113,7 +1117,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     const n1 = r.ncr;
     ok("验证无效 → 退回第 4 步、供应商重新回复 8D", !r.why && n1.cur === 4 && n1.status === "open" && !n1.steps[3].e && n1.steps[3].r === 2 && !n1.steps[4].s && n1.lanes.a2.s > 0 && !n1.lanes.a2.e && n1.lanes.a2.r === 2 && !n1.lanes.a3.s && !n1.lanes.a4.s && n1.log.some((l) => l.k === "a4n" && l.by), JSON.stringify([r.why, n1.cur, n1.lanes]));
     ok("  上一轮的「验证通过」晚到 → taken", (await send(QC2, "nc_v1", [L("a4", {}, "man", { r: 1 })])).why === "taken");
-    r = await send(AD, "nc_v1", [L("a2", {}, "ok", { r: 2 }), L("a3", {}, "ok", { r: 2 })]);
+    r = await send(AD, "nc_v1", [{ ...Fi("nfa2_2"), r: 2 }, L("a2", {}, "ok", { r: 2 }), L("a3", {}, "ok", { r: 2 })]);
     ok("  重新审核通过 → 第 2 轮从 0 批数起", r.ncr.cur === 5 && r.ncr.lanes.a4.r === 2 && r.ncr.lanes.a4.d.lots.length === 0, r.why);
     await send(QC, "nc_v1", [{ ...lots(["g", "h", "i"]), r: 2 }]);
     r = await send(QC, "nc_v1", [L("a4", {}, "man", { r: 2 })]);
@@ -1227,7 +1231,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
       r = await send(VW, id, [L("b1", { q: 4 })]);
       ok("  仓库出库 → 结案并锁定，不走扣款", !r.why && r.ncr.status === "closed" && r.locked > 0 && !((r.ncr.lanes.b2 || {}).s), r.why + r.ncr.status);
       r = await send(AD, id, [{ k: "unlock" }]);
-      ok("  解除锁定 → 回到验证关闭，再验证一次就结案", r.ncr.status === "open" && r.ncr.cur === 5 && !r.ncr.steps[4].e && (await send(QC, id, [S(5, { ver: "ok" })])).ncr.status === "closed");
+      ok("  解除锁定 → 回到验证关闭，再验证一次就结案", r.ncr.status === "open" && r.ncr.cur === 5 && !r.ncr.steps[4].e && (await send(QC, id, [S(5, { ver: "ok" }, { r: 2 })])).ncr.status === "closed");
     }
     await send(QC, "nc_in_a", [], birth({ src: "ipqc", qty: 10 }));
     await send(AD, "nc_in_a", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 })]);
@@ -1267,6 +1271,79 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await send(QC, "nc_c_mix", [], birth({ qty: 10 }));
     r = await send(QC, "nc_c_mix", [S(2, { tag: true, qty: 10 }), S(3, { rework: 4, ret: 6, claimOn: true, claim: 1 })]);
     ok("一部分退货、一部分返工 + 扣款 → 仍先退货出库", r.ncr.lanes.b1.s > 0 && !((r.ncr.lanes.b2 || {}).s));
+  }
+
+  /* 审查后补的规则（2026-12-22 用户「全修」） */
+  {
+    /* 旧页面推上来的空单（不带操作）：管理员也不收 */
+    await send(QC, "nc_x1", [], birth({ qty: 10 }));
+    ok("管理员不带操作、整张覆盖 → 403，单子不变", (await put(AD, "nc_x1", "ncr", { fields: {} })).status === 403 && saved("nc_x1").ncr.cur === 2);
+    /* 已经被冲成空壳的：手上有内容的设备能补回来 */
+    db.prepare("UPDATE reports SET payload='{\"fields\":{}}' WHERE id='nc_x1'").run();
+    ok("库里是空壳：没带内容 → 400，不崩", (await send(QC, "nc_x1", [])).st === 400);
+    r = await send(QC, "nc_x1", [S(2, { tag: true, qty: 10 })], birth({ qty: 10 }));
+    ok("  带着内容 → 补回来，操作照常执行", r.st === 200 && !r.why && saved("nc_x1").ncr.cur === 3 && saved("nc_x1").ncr.qty === 10);
+    ok("  观察者不能借空壳开单", (db.prepare("UPDATE reports SET payload='{}' WHERE id='nc_x1'").run(), (await send(VP, "nc_x1", [], birth())).st) === 403);
+    /* 发现人以登录的人为准 */
+    r = await send(QC2, "nc_x2", [], birth({ by: { u: uQC, n: "别人" }, src: "ipqc", qty: 5 }));
+    ok("手动开单冒充别人 → 发现人记登录的人", r.ncr.by.u === uQC2 && r.ncr.by.n !== "别人" && r.ncr.log[0].by === r.ncr.by.n, JSON.stringify(r.ncr.by));
+    r = await send(QC2, "nc_srcA", [], birth({ by: { u: uQC, n: "检验员丙" }, srcId: "srcA", auto: 1 }));
+    ok("检验判 NG 自动开单 → 记检验员姓名，不带账号", r.ncr.auto === 1 && r.ncr.by.u === "" && r.ncr.by.n === "检验员丙");
+    r = await send(QC2, "nc_x3", [], birth({ srcId: "srcB", auto: 1, by: { u: uQC, n: "别人" } }));
+    ok("  编号对不上来源却说是自动开的 → 当手动的记", r.ncr.auto === 0 && r.ncr.by.u === uQC2);
+    /* 操作编号、操作时间 */
+    ok("操作编号乱写 → bad", (await send(QC2, "nc_x2", [{ id: "a b", k: "cmt", w: "x" }, { id: "x".repeat(65), k: "cmt", w: "x" }])).why === "bad,bad");
+    r = await send(QC2, "nc_x2", [{ k: "cmt", w: "两小时前写的", at: Date.now() - 2 * 3600e3 }, { k: "cmt", w: "刚写的" }]);
+    { const [a, b] = r.ncr.log.slice(-2); ok("离线很久才送到的操作 → 记下收到的时间；及时的不记", a.rt > a.t + 3600e3 && !("rt" in b), JSON.stringify([a, b])); }
+    /* 快写满 2 MB：不再收评论、催办，流程还能走 */
+    { const p = saved("nc_x2"), keep = JSON.stringify(p); p.pad = "汉".repeat(5.1e5);      /* 按字节算：51 万个汉字是 1.53 MB */
+      db.prepare("UPDATE reports SET payload=? WHERE id='nc_x2'").run(JSON.stringify(p));
+      r = await send(QC2, "nc_x2", [{ k: "cmt", w: "再写一条" }, Fi("ps1_9"), S(2, { tag: true, qty: 5 })]);
+      ok("单子快写满 → 评论、附件不收（full），步骤照常", r.why === "full,full" && r.ncr.cur === 3, r.why + r.ncr.cur);
+      db.prepare("UPDATE reports SET payload=? WHERE id='nc_x2'").run(keep); }
+    /* 数量、金额、扣款单号 */
+    await send(QC, "nc_x4", [], birth({ qty: 10 }));
+    await send(AD, "nc_x4", [S(2, { tag: true, qty: 10 }), S(3, { ret: 10 })]);
+    ok("出库数量 0 → bad", (await send(VW, "nc_x4", [L("b1", { q: 0 })])).why === "bad");
+    await send(VW, "nc_x4", [L("b1", { q: 10 })]);
+    ok("扣款金额 0 / 不填、数量 0 → bad", (await send(VP, "nc_x4", [L("b2", { q: 10, a: 0 }), L("b2", { q: 10 }), L("b2", { q: 0, a: 5 })])).why === "bad,bad,bad" && !saved("nc_x4").ncr.lanes.b2.e);
+    await send(VP, "nc_x4", [L("b2", { q: 10, a: 900 })]);
+    ok("扣款单号不填 / 金额 0 → bad；都填了 → 执行", (await send(VF, "nc_x4", [L("b3", { n: "  ", a: 900 }), L("b3", { n: "K-9", a: 0 })])).why === "bad,bad" && !(await send(VF, "nc_x4", [L("b3", { n: "K-9", a: 900 })])).why);
+    /* 附件：提交以后只有管理员能删；内容不能绕开操作删、不能换 */
+    await send(VP, "nc_x4", [L("a1"), Fi("nfa2_1")]); await ph(VP, "nc_x4", "nfa2_1");
+    ok("单上登记着的文件：直接删内容 → 403", (await ph(VP, "nc_x4", "nfa2_1", "DELETE")).status === 403);
+    { const q = await ph(VP, "nc_x4", "nfa2_1", "PUT", 9), j = await q.json();
+      ok("  再传一份顶掉 → 不换，留原来那份（kept）", q.status === 200 && j.status === "kept" && db.prepare("SELECT size FROM photos WHERE report_id='nc_x4' AND slot='nfa2_1'").get().size === 2); }
+    await send(VP, "nc_x4", [L("a2")]);
+    ok("提交以后本人删附件 → no", (await send(VP, "nc_x4", [{ k: "delf", slot: "nfa2_1" }])).why === "no" && !!saved("nc_x4").ncr.files.nfa2_1);
+    r = await send(AD, "nc_x4", [{ k: "delf", slot: "nfa2_1" }]);
+    ok("  管理员删 → 可以", !r.why && !r.ncr.files.nfa2_1 && (await ph(AD, "nc_x4", "nfa2_1", "DELETE")).status === 200);
+    /* 来料单解锁：原来确认按钮出不来，单子永远关不上 */
+    r = await send(AD, "nc_x4", [L("a3"), { k: "lots", lots: ["a", "b", "c"], l: [] }, Fi("ps5_7"), L("a4", {}, "man"), L("b4", { p: "1" })]);
+    ok("（来料单走完结案）", r.ncr.status === "closed" && r.locked > 0, r.why);
+    const d0 = r.ncr.steps[4].e; t += 9000;
+    r = await send(AD, "nc_x4", [{ k: "unlock" }]);
+    ok("来料单解锁 → 效果验证重新打开，已数的 3 批还在", r.ncr.status === "open" && r.ncr.cur === 5 && !r.ncr.lanes.a4.e && r.ncr.lanes.a4.d.lots.length === 3 && !r.ncr.steps[4].e && r.ncr.lanes.a4.r === 2);
+    ok("  结案前交的验证照片，解锁后 QC 也删不了", (await send(QC2, "nc_x4", [{ k: "delf", slot: "ps5_7" }])).why === "no" && !!saved("nc_x4").ncr.files.ps5_7);
+    ok("  满 3 批时任何 QC 能往「效果验证」加照片", (await ph(QC2, "nc_x4", "ps5_1")).status === 200);
+    ok("  解锁前没送到的确认 → taken", (await send(QC2, "nc_x4", [L("a4", {}, "man")])).why === "taken");
+    r = await send(QC2, "nc_x4", [L("a4", {}, "man", { r: 2 })]);
+    ok("  QC 再确认一次 → 结案；关单日期还算原来那天", !r.why && r.ncr.status === "closed" && r.locked > 0 && r.ncr.end0 === d0 && r.ncr.steps[4].e > d0, JSON.stringify([r.why, r.ncr.status, r.ncr.end0, d0]));
+    await send(AD, "nc_x4", [{ k: "unlock" }]);
+    r = await send(QC2, "nc_x4", [L("a4", { note: "又出现" }, "no", { r: 3 })]);
+    ok("  再解锁、判无效 → 退回供应商，原来的关单日期作废", !r.why && r.ncr.cur === 4 && !("end0" in r.ncr), r.why);
+  }
+  /* 真的交错：第一个写之前，另一个先写进去 —— 第一个必须读新的重来，两边都留下 */
+  {
+    await send(QC, "nc_race", [], birth({ src: "ipqc", qty: 5 }));
+    let hits = 0, inside = null;
+    const DB0 = envN.DB, slow = { ...envN, DB: { ...DB0, prepare: (q) => {
+      const p = DB0.prepare(q); if (!/^\s*UPDATE reports SET item_no/.test(q)) return p;
+      return { bind: (...a) => { const b = p.bind(...a); return { run: async () => { if (!hits++) inside = await send(QC2, "nc_race", [{ k: "cmt", w: "先到" }]); return b.run(); } }; } }; } } };
+    const res = await worker.fetch(new Request("https://qc.example.com/api/report/nc_race", { method: "PUT", headers: { "content-type": "application/json", ...QC },
+      body: JSON.stringify({ type: "ncr", updatedAt: ++t, payload: {}, ops: [{ id: "race-1", at: t, r: 1, k: "cmt", w: "后到" }] }) }), slow);
+    const j = await res.json(), w = saved("nc_race").ncr.log.filter((l) => l.k === "cmt").map((l) => l.x.t).join();
+    ok("写之前被别人抢先 → 重读再执行，两边都在", res.status === 200 && inside.st === 200 && hits === 2 && w === "先到,后到" && j.ncr.log.length === 3, JSON.stringify([hits, w]));
   }
 
   /* 隔离标识（s2）的负责人 / 代理人（用户 2026-12-22） */
@@ -1326,6 +1403,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("QC 写流程设置 → 403", (await put(QC, "__ncrcfg", "ncrcfg", { ncrcfg: {} })).status === 403);
   ok("个人观察者账号写流程设置 → 403", (await put(VP, "__ncrcfg", "ncrcfg", { ncrcfg: {} })).status === 403);
   ok("管理员写流程设置 → 200", (await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { lim: [1, 4, 24, 72, 24] } })).status === 200);
+  ok("旧页面推上来的空设置 → 403，原来的不变", (await put(AD, "__ncrcfg", "ncrcfg", {})).status === 403 && saved("__ncrcfg").ncrcfg.lim[1] === 4);
   ok("流程设置谁都不许删", (await hitN("/api/report/__ncrcfg", { method: "DELETE", headers: AD })).status === 403);
   /* 选人用的账号名单：所有登录的人都能读，只有用户名 + 姓名 */
   {
@@ -1333,6 +1411,9 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     const pj = await pr.json();
     ok("观察者读账号名单 → 200", pr.status === 200 && Array.isArray(pj.people) && pj.people.length > 0);
     ok("  只有 u / n 两个字段（不给角色、密码、登录信息）", pj.people.every((p) => Object.keys(p).sort().join() === "n,u"));
+    db.prepare("UPDATE users SET disabled=1 WHERE username=?").run(uQC2);
+    ok("  停用的账号不在名单里", pj.people.some((p) => p.u === uQC2) && !(await (await hitN("/api/people", { headers: VP })).json()).people.some((p) => p.u === uQC2));
+    db.prepare("UPDATE users SET disabled=0 WHERE username=?").run(uQC2);
     ok("QC 读账号名单 → 200", (await hitN("/api/people", { headers: QC })).status === 200);
     ok("没登录读账号名单 → 401", (await hitN("/api/people")).status === 401);
     ok("共用观察者口令读账号名单 → 200", (await hitN("/api/people", { headers: VS })).status === 200);

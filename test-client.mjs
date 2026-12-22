@@ -256,7 +256,7 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, fields: { ...r.fields } });
   const run = async (store, open, reply, during) => {
-    const ctx = vm.createContext({ SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, OR: open,
+    const ctx = vm.createContext({ SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: () => ({}), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
       $: () => ({ hidden: true }), adoptServer: () => ({}),
       api: async (p, o) => { if (during) during(p, o); const r = reply(p, o); if (r.status) { const e = new Error("x"); e.status = r.status; throw e; } return { json: async () => r }; },
@@ -367,7 +367,7 @@ console.log("\n— 实验室标准表种子 —");
   ok("能切出 loadLabStd / saveLabStd", a > 0 && b > a);
   const mk = (o = {}) => {
     const puts = [], toasts = [];
-    const ctx = vm.createContext({ Date, Array, LAB_STD: [], LAB_STD_ID: "__labstd", LAB_SEED: [["M1", 25, 50, 40, 110, 7]],
+    const ctx = vm.createContext({ Date, Array, LAB_STD: [], NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_SEED: [["M1", 25, 50, 40, 110, 7]],
       SYNC: Object.assign({ enabled: true, at: 0 }, o.sync || {}), isAdmin: () => o.admin !== false,
       dbGet: async () => o.local || null, dbPut: async (r) => { puts.push(r); }, scheduleSync: () => {},
       toast: (m) => toasts.push(m), tr: (x) => x });
@@ -487,8 +487,8 @@ console.log("\n— 不合格处理 —");
   const ctx = vm.createContext({ console });
   vm.runInContext(grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/")
     + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
-    + "const ncIsIqc=t=>t.src==='iqc'; const NC_LANE_A=['a1','a2','a3','a4'], NC_LANE_B=['b1','b2','b3','b4']; const ncA4Rdy=t=>NCF.lotsFull(t);" + grab("const ncLaneDrivenStep=", "const ncCellJob=") + grab("const ncLate=", "function ncIsMineCell(") + grab("function ncStepCls(", "const ncTotal=")
-    + grab("const ncDefKey=", "/* 面板：图标") + grab("const ncEndAt=", "\n") + "\n" + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
+    + "const ncIsIqc=t=>t.src==='iqc'; const NC_LANE_A=['a1','a2','a3','a4'], NC_LANE_B=['b1','b2','b3','b4']; const ncA4Rdy=t=>NCF.a4Rdy(t);" + grab("const ncLaneDrivenStep=", "const ncCellJob=") + grab("const ncLate=", "function ncIsMineCell(") + grab("function ncStepCls(", "const ncTotal=")
+    + grab("const NC_DEF_NONE=", "/* 面板：图标") + grab("const ncEndAt=", "\n") + "\n" + grab("const ncEngLate=", "\n") + "\n" + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all, q){") + "const ncOpMe=()=>ncMe();" + grab("function ncTakeServer(", "async function ncLoadAll(){")
     + "globalThis.X={ncTLate,ncTEsc,ncKLate,ncKEsc,ncStepCls,ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncLateB,ncClosedAt,ncEndAt,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
   const { X } = ctx, now = +new Date(2026, 11, 22, 10);
   {
@@ -552,6 +552,50 @@ console.log("\n— 不合格处理 —");
     ok("自动开单默认打开、六个来源都收", X.NCF.cfgNorm().auto.on === true && X.NCF.cfgNorm().auto.srcs.length === 6 && X.NCF.cfgNorm({ auto: { on: false } }).auto.on === false);
   }
 
+  /* 2026-12-22 审查后补的（清单第 6、18、19、20、31、38 条） */
+  {
+    const H = 3600e3, D = 24 * H, T = +new Date(2026, 10, 10, 10), c0 = X.NCF.cfgNorm(), ad = { role: "admin", u: "ad", n: "AD", mgr: "" };
+    const mk = () => ({ locked: 0, ncr: X.NCF.make("z", { src: "iqc", where: "乙", qty: 10, at: T, by: { u: "q", n: "Q" } }, c0) }); let n = 0;
+    const go = (rec, o) => { const w = X.NCF.apply(rec, { id: "x" + (++n), r: 1, ...o }, c0, ad); if (w) throw new Error(w + JSON.stringify(o)); return rec; };
+    const ln = (key, at, r = 1, act = "ok", d = {}) => ({ k: "lane", key, act, at, r, d }), fl = (at, r = 1) => ({ k: "file", slot: "nfa2_" + (++n), at, r, f: { n: "8d" } });
+    const to3 = (rec) => { go(rec, { k: "step", step: 2, at: T, d: { tag: true, qty: 10 } }); go(rec, { k: "step", step: 3, at: T, d: { sev: "minor", rework: 10 } }); return go(rec, ln("a1", T)); };
+    X.metas([]);
+    /* 首次第 7 天才交（限 5 天），退回后 1 天就重交：仍算迟交 */
+    let r = to3(mk()); go(r, fl(T + 7 * D)); go(r, ln("a2", T + 7 * D)); go(r, ln("a3", T + 7 * D, 1, "no")); go(r, fl(T + 8 * D, 2)); go(r, ln("a2", T + 8 * D, 2));
+    let sc = X.ncSupScores([r.ncr], T + 20 * D)[0];
+    ok("8D 按时：首次迟交，退回重交再快也算迟交", sc.d8 === 1 && sc.d8ok === 0, JSON.stringify([sc.d8, sc.d8ok]));
+    r = to3(mk()); go(r, fl(T + D)); go(r, ln("a2", T + D)); go(r, ln("a3", T + D, 1, "no"));
+    sc = X.ncSupScores([r.ncr], T + 20 * D)[0];
+    ok("  首次按时、退回后还没重交 → 仍算按时，不重复计", sc.d8 === 1 && sc.d8ok === 1, JSON.stringify([sc.d8, sc.d8ok]));
+    sc = X.ncSupScores([to3(mk()).ncr], T + 20 * D)[0];
+    ok("  一直没交、超过时限 → 算一次没按时", sc.d8 === 1 && sc.d8ok === 0);
+    ok("  还没到时限 → 不计", X.ncSupScores([to3(mk()).ncr], T + D)[0].d8 === 0);
+    /* 没有判定的批次不计入 */
+    X.metas([{ po: "乙", locked: 1, date: "01/11/2026", verdict: "", updatedAt: T }, { po: "乙", locked: 1, date: "01/11/2026", verdict: "accept", updatedAt: T }]);
+    ok("评分：没有判定的来料批次不算", X.ncSupScores([], T)[0].lots === 1);
+    /* 月末：5 月 31 日往前三个月从 2 月 28 日算起 */
+    X.metas([{ po: "乙", locked: 1, date: "28/02/2026", verdict: "accept", updatedAt: T }, { po: "乙", locked: 1, date: "27/02/2026", verdict: "accept", updatedAt: T }]);
+    ok("评分：月末往前三个月不少算", X.ncSupScores([], +new Date(2026, 4, 31, 9))[0].lots === 1);
+    /* 正在超时的、扣款各步都进超时率 */
+    const c = (h, lim, e) => ({ s: T - h * H, e: e ? T : 0, lim }), S = Object.fromEntries(X.ncStepStats([
+      { src: "iqc", status: "open", steps: [{}, c(10, 4, 1), c(30, 24), {}, {}], lanes: { b1: c(90, 24), b2: c(5, 72) } },
+      { src: "iqc", status: "void", steps: [{}, c(900, 4), {}, {}, {}], lanes: {} } ], T).map((x) => [x.k, x]));
+    ok("超时率：正在超时的步骤和出库 / 扣款都算，没到时限的、作废的不算", S.s3.od === 1 && S.s3.late === 1 && S.s3.n === 0 && S.b1.od === 1 && S.b2.od === 0 && S.s2.n === 1 && S.s2.od === 0, JSON.stringify([S.s3, S.b1, S.b2, S.s2]));
+    /* 解锁后再结案：关单日期不变 */
+    r = to3(mk()); go(r, fl(T)); go(r, ln("a2", T)); go(r, ln("a3", T)); go(r, ln("a4", T + 2 * D, 1, "man"));
+    const day = X.ncClosedAt(r.ncr); go(r, { k: "unlock", at: T + 40 * D });
+    ok("来料解锁后没再确认：不算已关单", r.ncr.status === "open" && X.ncClosedAt(r.ncr) === 0);
+    go(r, ln("a4", T + 41 * D, 2, "man"));
+    ok("  再确认一次就结案，关单日期保留原来那天", r.ncr.status === "closed" && !!r.locked && X.ncClosedAt(r.ncr) === day && X.ncEndAt(r.ncr) === day, JSON.stringify([r.ncr.status, day, X.ncClosedAt(r.ncr), X.ncEndAt(r.ncr)]));
+    /* 工艺处理比效果验证晚做完：关单日期是工艺处理那天，解锁再结案也不能退回效果验证那天 */
+    r = to3(mk()); go(r, fl(T)); go(r, ln("a2", T)); go(r, ln("a3", T)); go(r, { k: "eng", to: "te", w: "看", at: T, r: 0 }); go(r, ln("a4", T + 2 * D, 1, "man")); go(r, ln("e1", T + 9 * D, 1, "ok", { t: "好" }));
+    const day2 = X.ncClosedAt(r.ncr); go(r, { k: "unlock", at: T + 40 * D }); go(r, ln("a4", T + 41 * D, 2, "man"));
+    ok("  工艺处理比效果验证晚做完的，解锁再结案日期也不变", day2 === T + 9 * D && X.ncClosedAt(r.ncr) === day2 && X.ncEndAt(r.ncr) === day2, JSON.stringify([day2 - T, X.ncClosedAt(r.ncr) - T]));
+    const dk = (def) => X.ncDefKey({ src: "iqc", def });
+    ok("  多个检查项时，外观照样连反馈一起比", dk("外观；厚度（发霉）") === "外观（发霉）" && dk("外观；厚度（破损）") !== dk("外观；厚度（发霉）"));
+    ok("重复问题：默认文字不算；按检查项归类，外观连反馈一起比", dk("来料检验 NG") === "" && dk("尺寸；外观（破损）") === "尺寸" && dk("尺寸（偏小 3mm）") === "尺寸" && dk("外观（破损）") === "外观（破损）");
+  }
+
   /* 发送途中又做了一个操作：换上服务端的单之后它还在、还待发；没通过的文件不再上传 */
   const at = now - 9e6, base = { locked: 0, ncr: X.NCF.make("t", { src: "iqc", where: "甲", qty: 10, at }, X.cfg) }, me = { role: "admin", u: "ad", n: "AD", mgr: "" };
   const run = (r, o) => X.NCF.apply(r, { at: at + 1000, r: 1, ...o }, X.cfg, me), clone = (o) => JSON.parse(JSON.stringify(o));
@@ -565,6 +609,154 @@ console.log("\n— 不合格处理 —");
   ok("没通过的文件：不再上传", !mine.photoOps.ps2_1x && !mine.photos.ps2_1x);
   X.ncTakeServer(mine, { ncr: srv.ncr, locked: 0, updatedAt: now + 5, rejected: [] }, new Set(["4"]));
   ok("都发完了 → 不再待同步", mine.ncOps.length === 0 && mine.updatedAt === mine.syncedAt);
+}
+
+/* ── 不合格处理：自动开单、数批、登记信息、换人登录、流程设置合并（2026-12-22 审查后补）── */
+console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
+{
+  const grab = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const H = 3600e3, D = 24 * H, NOW = Date.now(), dmy = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
+  const mk = (o = {}) => {
+    const db = new Map(), gone = new Set(o.gone || []);
+    const ctx = vm.createContext({ console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
+      db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_SKEW: 0, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
+      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PHOTO_LIST_AT: new Map(),
+      tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
+      IQC_ITEMS: [{ k: "s", zh: "尺寸" }, { k: "ap", zh: "外观" }], IQC: 0,
+      dbGet: async (id) => db.has(id) ? structuredClone(db.get(id)) : undefined, dbGetMany: async (ids) => ids.map((i) => db.get(i) && structuredClone(db.get(i))), dbPut: async (r) => { db.set(r.id, structuredClone(r)); },
+      recQueue: (id, fn) => fn(), structuredClone,
+      api: async (p, q) => { const rid = decodeURIComponent(p.split("/").pop()); ctx.calls.push([p, q]); if (o.api) return { json: async () => o.api(p, q, ctx) }; if (gone.has(rid)) { const e = new Error("x"); e.status = 404; throw e; } throw new Error("net"); }, calls: [] });
+    vm.runInContext("const isViewer=()=>role==='viewer', isAdmin=()=>role==='admin'; Object.defineProperty(globalThis,'WHO',{get:()=>who}); const uid=()=>'u'+(++uidN);"
+      + "const metaIsNg=m=>m.verdict==='reject'; const metaAll=async()=>[...db.values()].map(r=>({id:r.id,type:r.type,updatedAt:r.updatedAt,syncedAt:r.syncedAt,locked:r.locked?1:0,verdict:r.v,date:(r.fields||{}).date,po:(r.fields||{}).supplier,itemNo:(r.fields||{}).code,name:(r.fields||{}).name}));"
+      + grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/") + grab("const ncCfgNorm=", "/* ── 人 ── */") + "const ncName=u=>u;"
+      + grab("const NC_H=", "\n") + "\n" + grab("const NC_SRC_TYPES=", "\n") + "\n" + grab("const ncNum=", "const ncDefTx=") + "const ME=()=>who?who.username:'';" + grab("const ncIsIqc=", "\n") + "\n"
+      + grab("function ncMake(o){", "/* 日志里存的是") + grab("const ncMe=", "\n") + "\n" + grab("const ncWho=", "async function ncAct(") + grab("function ncTakeServer(", "async function ncLoadAll(){")
+      + grab("function ncSrcInfo(rec){", "/* runSync 跑完一轮调") + "const PAYLOAD_KEYS=['iqc','ncr','ncrcfg'];" + grab("function payloadOf(r){", "/* write straight")
+      + "const patchRec=async(id,fn)=>{const c=db.get(id);fn(c);return c;}; const adoptServer=()=>({});" + grab("async function pushOne(rec){", "\n}\n") + "\n}\n"
+      + "globalThis.X={ncReconcile,ncRecDay,ncSrcInfo,pushOne,ncCfgMerge,ncCfgNorm,ncCfgLoad,ncMayPush,NCF,ncRpNum,ncDefTr,ncEq,ncSum,ncMake,held:()=>[...NC_HELD]};", ctx);
+    return ctx;
+  };
+  const iq = (id, o = {}) => ({ id, type: "iqc", v: "reject", locked: NOW - H, updatedAt: NOW - H, syncedAt: NOW - H, photos: {}, photoOps: {},
+    fields: { supplier: "甲", code: "M1", name: "布", date: dmy(NOW - H), qty: "10", unit: "卷", inspector: "Ani", ...(o.f || {}) },
+    iqc: { fb: "偏小", items: { s: { on: true, rows: [{ result: "accept" }, { result: "reject" }] }, ap: { on: false, rows: [{ result: "reject" }] } }, ...(o.i || {}) }, ...(o.r || {}) });
+
+  /* 登记信息 */
+  let c = mk(); const inf = (o) => c.X.ncSrcInfo(iq("a", o));
+  ok("来料登记：不合格项 + 结论 / 反馈（反馈存在 iqc.fb）；没勾的不算", inf().def === "尺寸（偏小）", inf().def);
+  ok("  只有反馈 / 只有改判理由 / 都没有", inf({ i: { items: {} } }).def === "偏小" && inf({ i: { items: {}, fb: "", why: "色差" } }).def === "色差" && inf({ i: { items: {}, fb: "" } }).def === "来料检验 NG");
+  ok("  数量：1.500.000 是一百五十万；1,500 分不清，留给隔离那一步填，批量照抄", inf({ f: { qty: "1.500.000" } }).qty === 1500000 && inf({ f: { qty: "1,500" } }).qty === 0 && inf({ f: { qty: "1,500" } }).lot === "1,500 卷" && inf({ f: { qty: "3,5" } }).qty === 3.5);
+  ok("  数量：两种符号都有的，后面那个是小数点；带单位的照样认", [["1,500.5", 1500.5], ["1.500,5", 1500.5], ["1.500.000,5", 1500000.5], ["1,500 kg", 0], ["12,500pcs", 0], ["250", 250], ["", 0]].every(([a, b]) => inf({ f: { qty: a } }).qty === b));
+  ok("金额：点和逗号都是千分位；小数合计按误差比", c.X.ncRpNum("1.500.000") === 1500000 && c.X.ncRpNum("1,500,000.00") === 1500000 && c.X.ncRpNum("abc") === 0 && c.X.ncEq(c.X.ncSum([1.1, 2.2]), 3.3));
+
+  /* 自动开单 */
+  const recon = async (c, ...rs) => { rs.forEach((r) => c.db.set(r.id, r)); await c.X.ncReconcile(); return [...c.db.values()].filter((r) => r.type === "ncr"); };
+  let t = await recon(mk(), iq("a"), iq("b", { r: { v: "accept" } }), iq("d", { r: { locked: 0 } }));
+  ok("自动开单：只有已提交的不合格记录开", t.length === 1 && t[0].id === "nc_a" && t[0].ncr.auto === 1 && t[0].ncr.def === "尺寸（偏小）");
+  c = mk(); await recon(c, iq("a")); const n1 = (await recon(c)).length;
+  ok("  再跑一遍不重复开", n1 === 1);
+  t = await recon(mk(), iq("old", { r: { locked: NOW - 9 * D, updatedAt: NOW - 9 * D } }), iq("re", { f: { date: dmy(NOW - 30 * D) } }), iq("nd", { f: { date: "" } }));
+  ok("  上线前提交的不开；上线前检验、现在重新提交的也不开；没填日期的照开", t.map((x) => x.id).join() === "nc_nd", t.map((x) => x.id).join());
+  c = mk(); c.role = "viewer"; const v0 = (await recon(c, iq("a"))).length; c = mk(); c.NC_SINCE_OK = false; const v1 = (await recon(c, iq("a"))).length;
+  c = mk(); const v2 = (await recon(c, iq("a"), { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1 })).length;
+  const v3 = (await recon(mk(), iq("a"), { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: false } } })).length;
+  ok("  观察者、没跟服务器对过时间、流程设置只剩空壳、关了自动开单 → 都不开", !v0 && !v1 && !v2 && !v3, [v0, v1, v2, v3].join());
+
+  { /* 实验室：看测试日期，不看批号里的发泡日期（发泡通常早一天）。起点之后第一天测的、上线前发的泡，照样开 */
+    const c = mk(), lab = (id, ymd, td) => ({ id, type: "lab", ymd, testDate: td }), d = (m) => { const x = c.X.ncRecDay(m); return x && dmy(+x); };
+    ok("  实验室按测试日期判断，没填才用批号日期", d(lab("a", "261219", "22/12/2026")) === "22/12/2026" && d(lab("a", "261219", "")) === "19/12/2026" && d(lab("a", "20261219", "")) === "19/12/2026" && d(lab("a", "", "")) === null); }
+
+  /* 数批 */
+  const a4 = async (c, lots = [], ng = "") => {
+    const src0 = iq("src", { r: { locked: NOW - 4 * D, updatedAt: NOW - 4 * D }, f: { date: dmy(NOW - 4 * D) } }); await recon(c, src0);
+    const r = c.db.get("nc_src"), s = NOW - 3 * D, ad = { role: "admin", u: "ad", n: "AD", mgr: "" }; let n = 0;
+    const go = (o) => { const w = c.X.NCF.apply(r, { id: "s" + (++n), at: s, r: 1, ...o }, c.NCCFG, ad); if (w) throw new Error(w); };
+    go({ k: "step", step: 2, d: { tag: true, qty: 10 } }); go({ k: "step", step: 3, d: { sev: "minor", rework: 10 } }); go({ k: "lane", key: "a1", act: "ok" });
+    go({ k: "file", slot: "nfa2_1", f: { n: "8d" } }); go({ k: "lane", key: "a2", act: "ok" }); go({ k: "lane", key: "a3", act: "ok" });
+    r.ncr.lanes.a4.d = { lots, ng }; r.syncedAt = r.updatedAt; return r;
+  };
+  const lot = (id, d, v = "accept", f = {}) => iq(id, { r: { v, locked: NOW - d * D, updatedAt: NOW - d * D, syncedAt: NOW - d * D }, f: { date: dmy(NOW - d * D), ...f } }), lots = (c) => c.db.get("nc_src").ncr.lanes.a4.d.lots.join();
+  c = mk(); await a4(c); await recon(c, lot("l1", 2), lot("l2", 1), lot("x1", 1, "accept", { supplier: "乙" }), lot("x2", 1, "accept", { code: "M2" }), lot("x3", 1, ""));
+  ok("数批：同供应商同物料才算，没有判定的不算", lots(c) === "l1,l2", lots(c));
+  await recon(c, lot("l3", 0.5)); ok("  满 3 批 → 待确认，不自动关单", lots(c) === "l1,l2,l3" && c.db.get("nc_src").ncr.status === "open" && c.X.NCF.lotsFull(c.db.get("nc_src").ncr));
+  c = mk(); await a4(c); await recon(c, lot("l1", 2), lot("bad", 1.5, "reject"), lot("l2", 1)); ok("  中间一批不合格 → 从头数", lots(c) === "l2", lots(c));
+  c = mk(); await a4(c); await recon(c, lot("l1", 2), iq("ancient", { r: { v: "accept", locked: NOW - H, updatedAt: NOW - H }, f: { date: dmy(NOW - 90 * D) } })); ok("  几个月前的旧批次重新提交 → 不算", lots(c) === "l1", lots(c));
+  c = mk({ gone: ["l0"] }); await a4(c, ["l0", "l1"]); await recon(c, lot("l1", 2), lot("l2", 1)); ok("  已计入的批次被删 → 重新数，不再卡住", lots(c) === "l1,l2", lots(c));
+  c = mk(); await a4(c, ["l0", "l1"]); await recon(c, lot("l1", 2), lot("l2", 1)); ok("  问不到服务器（可能只是还没同步到）→ 先不动", lots(c) === "l0,l1", lots(c));
+
+  c = mk(); const tr0 = await a4(c, ["l1", "l2", "l3"]); tr0.ncr.end0 = NOW - 2 * D; await recon(c, lot("l1", 2), lot("l2", 1.5), lot("l3", 1), lot("ng9", 0.2, "reject"));
+  ok("  解锁后等重新确认的：后来的不合格批次不冲掉已数的", lots(c) === "l1,l2,l3" && c.X.NCF.a4Rdy(c.db.get("nc_src").ncr), lots(c));
+  c = mk(); const tr1 = await a4(c); tr1.ncOps = [{ id: "h", k: "cmt", w: "x", at: NOW, n: "budi", u: "budi", ro: "qc" }]; await recon(c, lot("l1", 2));
+  ok("  本机还有别人没上传的操作 → 先不数（不会来回不停地发）", lots(c) === "" && tr1.ncOps.length === 1, lots(c));
+
+  c = mk(); await a4(c); await recon(c, lot("l1", 2), { ...lot("l2", 1), syncedAt: 0 });
+  ok("  还没传上去的批次先不数", lots(c) === "l1", lots(c));
+  { /* 别的设备手上的批次不一样，把数改了回去：这台只提一次，不来回改；批次有变化才再提 */
+    const c = mk(); await a4(c); await recon(c, lot("l1", 2)); const back = () => { const r = c.db.get("nc_src"); r.ncr.lanes.a4.d = { lots: [], ng: "" }; r.ncOps = []; };
+    const n = []; for (let i = 0; i < 3; i++) { back(); await recon(c); n.push(lots(c)); }
+    back(); await recon(c, lot("l2", 1)); ok("  两台设备数得不一样 → 不会没完没了地互相改", n.join("/") === "//" && lots(c) === "l1,l2", JSON.stringify([n, lots(c)])); }
+
+  /* 换人登录：各人的操作只由本人上传 */
+  const reply = (p, q, x) => { if (q && q.method === "PUT" && p.startsWith("/api/report/")) { const b = JSON.parse(q.body); x.sent = b; const r = { locked: 0, ncr: structuredClone(x.srv) }; b.ops.forEach((o) => x.X.NCF.apply(r, o, x.NCCFG, { role: "qc", u: x.who.username, n: x.who.name, mgr: "" })); return { status: "saved", updatedAt: NOW + 5, ncr: r.ncr, locked: 0, rejected: [] }; } x.ph.push(p); return { updatedAt: 9 }; };
+  c = mk({ api: reply }); await recon(c, iq("a")); c.ph = []; const tk = c.db.get("nc_a"); c.srv = structuredClone(tk.ncr); tk.syncedAt = tk.updatedAt;
+  const add = (o, u, ro = "qc") => { const op = { id: "p" + (c.uidN++), at: NOW, n: u, u, ro, ...o }; const w = c.X.NCF.apply(tk, op, c.NCCFG, { role: ro, u, n: u, mgr: "" }); if (w) throw new Error(w); tk.ncOps.push(op); tk.updatedAt = NOW; };
+  add({ k: "cmt", w: "前一个人写的" }, "budi"); add({ k: "file", slot: "ps2_1", f: { n: "x" }, r: 1 }, "budi"); tk.photos.ps2_1 = { size: 3 }; tk.photoOps.ps2_1 = "put"; add({ k: "cmt", w: "我写的" }, "ani");
+  await c.X.pushOne(structuredClone(tk));
+  ok("换人登录：只发自己的操作，不带内部标记", c.sent.ops.length === 1 && c.sent.ops[0].w === "我写的" && !("u" in c.sent.ops[0]) && !("ro" in c.sent.ops[0]), JSON.stringify(c.sent.ops));
+  ok("  前一个人的操作、照片原样留在本机，界面上也还在", tk.ncOps.length === 2 && tk.photoOps.ps2_1 === "put" && !c.ph.length && !!tk.ncr.files.ps2_1 && tk.ncr.log.filter((l) => l.k === "cmt").length === 2 && tk.updatedAt !== tk.syncedAt, JSON.stringify([tk.ncOps.length, tk.photoOps, c.ph]));
+  ok("  并提示是谁的", c.X.held().join() === "budi", c.X.held().join());
+  c.who = { username: "budi", name: "Budi" }; c.srv = structuredClone(tk.ncr); c.srv.files = {}; c.srv.log = c.srv.log.filter((l) => l.k !== "cmt" && l.k !== "file"); await c.X.pushOne(structuredClone(tk));
+  ok("  本人登录后补传，照片也传", c.sent.ops.length === 2 && c.ph.length === 1 && tk.ncOps.length === 0 && !tk.photoOps.ps2_1 && tk.updatedAt === tk.syncedAt, JSON.stringify([c.sent.ops.length, c.ph, tk.photoOps]));
+  { /* 前一个人断网做完第 2 步，后一个人接着做第 3 步：第 3 步接不上，留着、不报「没保存」；前一个人登录后两步都传得上去 */
+    let srv; const rp = (p, q, x) => { if (q && q.method === "PUT") { const b = JSON.parse(q.body), r = { locked: 0, ncr: srv }, rej = []; b.ops.forEach((o) => { const w = x.X.NCF.apply(r, o, x.NCCFG, { role: "admin", u: x.who.username, n: x.who.name, mgr: "" }); if (w) rej.push({ id: o.id, why: w }); }); return { status: "saved", updatedAt: Date.now(), ncr: structuredClone(srv), locked: 0, rejected: rej }; } return { updatedAt: 9 }; };
+    const c = mk({ api: rp }); c.role = "admin"; await recon(c, iq("a")); const k = c.db.get("nc_a"); srv = structuredClone(k.ncr); k.syncedAt = k.updatedAt;
+    const put = (o, u) => { const op = { id: "q" + (c.uidN++), at: NOW, r: 1, n: u, u, ro: "admin", ...o }; const w = c.X.NCF.apply(k, op, c.NCCFG, { role: "admin", u, n: u, mgr: "" }); if (w) throw new Error(w); k.ncOps.push(op); k.updatedAt = Date.now(); };
+    put({ k: "step", step: 2, d: { tag: true, qty: 10 } }, "budi"); put({ k: "step", step: 3, d: { sev: "minor", rework: 10 } }, "ani");
+    await c.X.pushOne(structuredClone(k));
+    ok("接在别人没上传的步骤后面做的：留着，不丢、不误报", k.ncOps.length === 2 && k.ncr.cur === 4 && srv.cur === 2 && !c.LOST.length, JSON.stringify([k.ncOps.length, k.ncr.cur, srv.cur, c.LOST]));
+    c.who = { username: "budi", name: "Budi" }; await c.X.pushOne(structuredClone(k)); c.who = { username: "ani", name: "Ani" }; await c.X.pushOne(structuredClone(k));
+    ok("  两个人先后登录 → 两步都到服务器", !k.ncOps.length && srv.cur === 4 && k.updatedAt === k.syncedAt, JSON.stringify([k.ncOps.length, srv.cur])); }
+  { /* 弹窗：连点两次只提交一次；提交失败能再点 */
+    const f = { querySelector: () => null, querySelectorAll: () => [] }, dlg = {}; let n = 0, go, hid = 0;
+    const cx = vm.createContext({ console: { error() {} }, $: (x) => x === "form" ? f : dlg, toast: () => {}, tr: (x) => x, ncDlgShow: () => {}, ncDlgHide: () => { hid++; } });
+    vm.runInContext(grab("function ncDlg(html, onOk){", "function ncDlgImg(") + "globalThis.dlg=ncDlg;", cx);
+    cx.dlg("", () => { n++; return new Promise((r) => { go = r; }); }); const e = { preventDefault() {} }, p1 = f.onsubmit(e); await f.onsubmit(e); go(false); await p1; const a = [n, hid]; const p2 = f.onsubmit(e); go(true); await p2;
+    ok("弹窗连点两次只提交一次；没通过的可以再提交", a.join() === "1,0" && n === 2 && hid === 1, JSON.stringify([a, n, hid])); }
+  { /* 整张换成服务端那份时，别人没上传的操作和文件留着 */
+    const cx = vm.createContext({ Object, Date, Math, blank: () => ({}), photosOf: (x) => x || {}, payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: ["ncr"], ncOpMine: (o) => o.u === "ani" });
+    vm.runInContext(grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);
+    const b = { id: "n", type: "ncr", updatedAt: 9, syncedAt: 5, photos: { ps2_1: 1, ps2_2: 1 }, photoOps: { ps2_1: "put", ps2_2: "put" }, ncOps: [{ k: "file", slot: "ps2_1", u: "budi" }, { k: "file", slot: "ps2_2", u: "ani" }] };
+    const o = cx.f({ type: "ncr", updatedAt: 20, payload: { ncr: { files: {} } } }, structuredClone(b), "n"), o2 = cx.f({ type: "ncr", updatedAt: 20, payload: { ncr: { files: {} } } }, { ...structuredClone(b), ncOps: [] }, "n");
+    ok("服务端那份盖下来：别人没上传的留着，自己的作废", o.ncOps.length === 1 && o.ncOps[0].u === "budi" && o.photoOps.ps2_1 === "put" && !o.photoOps.ps2_2 && o.photos.ps2_1 && o.updatedAt > o.syncedAt && o2.updatedAt === o2.syncedAt, JSON.stringify([o.ncOps, o.photoOps])); }
+  { /* 附件带上是第几轮；别人没上传的文件删不了 */
+    const c = mk(); await recon(c, iq("a")); Object.assign(c, { ncSameNg: (w) => !w, NC_ALL: [], ncIndex: () => {}, msgs: [], ncCell: (t, k) => c.X.NCF.cell(t, k) }); c.toast = (x) => c.msgs.push(x);
+    vm.runInContext(grab("async function ncAct(op, put){", "/* 服务端执行完的结果换进") + "globalThis.act=ncAct;", c);
+    const k = c.db.get("nc_a"); k.ncr.steps[1].r = 2; k.ncOps = [{ id: "z", k: "file", slot: "ps2_8", f: { n: "a" }, u: "budi", n: "Budi", ro: "qc", at: NOW, r: 2 }]; k.ncr.files = { ps2_8: { n: "a", key: "s2", by: "budi", r: 2 } }; k.photos = { ps2_8: 1 }; k.photoOps = { ps2_8: "put" }; c.NC = structuredClone(k);
+    await c.act({ k: "file", slot: "ps2_1", f: { n: "b.jpg", t: "image/jpeg", s: 1 } }, { ps2_1: 1 }); const k1 = c.db.get("nc_a"), op = k1.ncOps.find((o) => o.slot === "ps2_1");
+    ok("加附件的操作带上当时是第几轮", !!op && op.r === 2, JSON.stringify([op, c.msgs]));
+    const w = await c.act({ k: "delf", slot: "ps2_8" }), k2 = c.db.get("nc_a");
+    ok("  别人加的、还没上传的文件：不让删，提示等本人", w === false && k2.photoOps.ps2_8 === "put" && k2.photos.ps2_8 === 1 && c.msgs.join() === "heldOps", JSON.stringify(c.msgs)); }
+  { /* 不合格内容译文：换行、括号里有分号、查不到的都不能出错 */
+    const c = mk(); c.LANG = "id"; c.LATIN = true; c.tr = (x) => ({ "尺寸": "Dimensi", "外观": "Penampilan" })[x] || x;
+    ok("不合格内容译文：换行的不报错，件数照抄，查不到的原样", c.X.ncDefTr("尺寸 ×3；外观") === "Dimensi ×3; Penampilan" && c.X.ncDefTr("边角破损\n发霉") === "边角破损\n发霉" && c.X.ncDefTr("外观（两箱；压扁）") === "Penampilan (两箱；压扁)" && c.X.ncDefTr("") === "", JSON.stringify(c.X.ncDefTr("边角破损\n发霉"))); }
+  { /* 起点按服务器时间校准：钟慢 30 天的设备 */
+    const st = {}, cx = vm.createContext({ Date, Math, String, localStorage: { getItem: (k) => st[k] ?? null, setItem: (k, v) => { st[k] = v; } } });
+    st["qc-nc-since"] = String(NOW - 30 * D); vm.runInContext(grab('const NC_SINCE_KEY=', "\n}\n") + "\n}\nglobalThis.get=()=>[NC_SINCE,NC_SINCE_OK]; globalThis.fix=ncSinceFix;", cx);
+    const a = cx.get(); cx.fix(NOW + 30 * D); const b = cx.get(); cx.fix(NOW + 90 * D);
+    ok("自动开单起点：没校准过不开；校准一次后不再动", a[1] === false && b[1] === true && Math.abs(b[0] - NOW) < 5000 && cx.get()[0] === b[0] && st["qc-nc-since-ok"] === "1", JSON.stringify([a, b])); }
+  const nw = { type: "ncr", syncedAt: 0, ncBy: "budi" }; c.who = { username: "ani", name: "Ani" };
+  ok("  别人手动开的、还没上传的单不代传；自动开的谁都能传，观察者除外", !c.X.ncMayPush(nw) && c.X.ncMayPush({ syncedAt: 0 }) && c.X.ncMayPush({ syncedAt: 5, ncBy: "budi" }) && (c.role = "viewer", !c.X.ncMayPush({ syncedAt: 0 })));
+  /* 手机时间快过几天，后来校准：按现在的时间发 */
+  c = mk({ api: reply }); await recon(c, iq("a")); c.ph = []; const f = c.db.get("nc_a"); c.srv = structuredClone(f.ncr); f.syncedAt = f.updatedAt; f.ncOps = [{ id: "fut", k: "cmt", w: "x", at: NOW + 3 * D, n: "Ani", u: "ani", ro: "qc" }]; f.updatedAt = NOW + 3 * D;
+  await c.X.pushOne(structuredClone(f));
+  ok("手机时间快过几天、校准以后：照样传得上去", c.sent.updatedAt <= Date.now() && c.sent.ops[0].at <= Date.now() && f.updatedAt === f.syncedAt, JSON.stringify([c.sent.updatedAt - NOW, f.updatedAt - f.syncedAt]));
+
+  /* 两个管理员同时改流程设置 */
+  const base = c.X.ncCfgNorm({ mgr: "m0", rules: [{ src: "*", where: "*", s3: ["a", ""] }, { src: "ipqc", where: "一车间", s3: ["b", ""] }] }), A = structuredClone(base), B = structuredClone(base);
+  A.lim[1] = 8; A.rules[1].s3[0] = "bb"; A.rules.push(c.X.ncCfgNorm({ rules: [{ src: "fqc", where: "*" }] }).rules[0]); A.auto.srcs = A.auto.srcs.filter((x) => x !== "lab");
+  B.lim[2] = 12; B.mgr = "m1"; B.rules[0].s3[0] = "aa"; B.sup.a1[0] = "sq";
+  const M = c.X.ncCfgMerge(base, B, A);
+  ok("两个管理员同时改流程设置：各自改的都留下", M.lim[1] === 8 && M.lim[2] === 12 && M.mgr === "m1" && M.sup.a1[0] === "sq" && M.rules.length === 3 && M.rules[0].s3[0] === "aa" && M.rules[1].s3[0] === "bb" && !M.auto.srcs.includes("lab"), JSON.stringify(M.rules));
+  const Bd = structuredClone(base); Bd.rules.splice(1, 1); ok("  删掉的那行不会被带回来", c.X.ncCfgMerge(base, Bd, base).rules.length === 1);
 }
 
 console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑一轮（2026-12-22）—");
