@@ -952,7 +952,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   const AD = { cookie: await acctCookie(envN, "admin") };
   const VP = { cookie: await acctCookie(envN, "viewer") }, uVP = lastU();     /* 个人观察者账号（采购） */
   const VF = { cookie: await acctCookie(envN, "viewer") }, uVF = lastU();     /* 另一个个人观察者账号（财务） */
-  const VM = { cookie: await acctCookie(envN, "viewer") }, uVM = lastU();     /* 品质部长（流程设置里的 mgr） */
+  const VM = { cookie: await acctCookie(envN, "viewer") }, uVM = lastU();     /* 品质负责人（流程设置里的 mgr） */
   const lr = await hitN("/api/login", { method: "POST", headers: { "content-type": "application/json" },
                                         body: JSON.stringify({ passcode: "look5555", role: "viewer" }) });
   const VS = { cookie: "qc_session=" + (lr.headers.getSetCookie ? lr.headers.getSetCookie() : []).map(c => /qc_session=([^;]+)/.exec(c)).find(Boolean)[1] };
@@ -975,7 +975,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   const L = (key, d, act = "ok", x = {}) => ({ k: "lane", key, act, d: d || {}, ...x });
   const Fi = (slot) => ({ k: "file", slot, f: { n: slot + ".pdf", sz: 3 } });
   const saved = (id) => JSON.parse(db.prepare("SELECT payload FROM reports WHERE id=?").get(id).payload);
-  /* 负责人：评审 = uQC，8D / 确认金额 = uVP（采购），开扣款单 = uVF（财务），退货出库 = uVW（仓库），品质部长 = uVM */
+  /* 负责人：评审 = uQC，8D / 确认金额 = uVP（采购），开扣款单 = uVF（财务），退货出库 = uVW（仓库），品质负责人 = uVM */
   const VW = { cookie: await acctCookie(envN, "viewer") }, uVW = lastU();
   const VX = { cookie: await acctCookie(envN, "viewer") };          /* 跟这些单无关的观察者 */
   await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM, rules: [{ src: "*", where: "*", s3: [uQC, ""], s4: [uVP, ""] }],
@@ -1030,7 +1030,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
 
   /* 改派 */
   r = await send(VM, "nc_t1", [{ k: "re", key: "a2", to: uVF, w: "休假" }]);
-  ok("品质部长改派 8D → 执行，原负责人变代理人", !r.why && r.ncr.lanes.a2.who === uVF && r.ncr.lanes.a2.dep === uVP);
+  ok("品质负责人改派 8D → 执行，原负责人变代理人", !r.why && r.ncr.lanes.a2.who === uVF && r.ncr.lanes.a2.dep === uVP);
 
   /* 附件：照片通道和处理单里的清单都按格子核 */
   ok("无关的观察者传附件（a2）→ 403", (await ph(VX, "nc_t1", "nfa2_9")).status === 403);
@@ -1091,6 +1091,10 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("再验证有效 → 结案", (await send(QC2, "nc_ip1", [S(5, { ver: "ok" }, { r: 2 })])).ncr.status === "closed");
   ok("时钟快一小时的设备 → 拒收", (await send(QC, "nc_t4", [], birth({ at: Date.now() + 3600e3 }))).status === "clock_skew");
   ok("操作不是数组元素该有的样子 → 不崩", (await send(QC, "nc_ip1", [{ id: 5 }, { k: "step" }, { k: "lane", key: "__proto__" }])).st === 200);
+
+  r = await send(QC, "nc_eng1", [], birth({ src: "eng", where: "工艺部", qty: 3 }));
+  ok("来源「工艺」手动开单 → 存成工艺，走制程那套步骤", r.ncr.src === "eng" && !r.ncr.lanes);
+  ok("工艺没有检验记录 → 不进自动开单的来源", (await import("./src/ncr-flow.js")).NCF.cfgNorm({ auto: { srcs: ["iqc", "eng"] } }).auto.srcs.join() === "iqc");
 
   /* 两份规则一字不差 */
   {

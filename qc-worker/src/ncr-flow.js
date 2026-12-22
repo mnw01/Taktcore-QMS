@@ -4,14 +4,15 @@
 /* 处理单怎么往下走，只在这里定义。页面和服务端都用它：
      · 页面上每个动作（完成一步、传附件、改派……）记成一个「操作」op，先在本机执行，同时排进待发队列；
      · 同步时把操作发给服务端，服务端在**库里最新的那张单**上按同一套规则再执行一遍，核对权限，回最新的整张单。
-   所以两个人同时处理同一张单（采购走 8D、仓库走退货）互不覆盖；谁也改不了不归自己的格子。
+   所以两个人同时处理同一张单（SQE 走 8D、仓库走退货）互不覆盖；谁也改不了不归自己的格子。
    op: { id, at, n（姓名）, k（种类）, r（第几轮）, … }
      step{step,d} lane{key,act,d} lots{lots,l} file{slot,f} delf{slot} re{key,to,w} cmt{w} void{w} unlock{}
    apply 返回 "" = 执行了；"dup" = 早就执行过；"same" = 没有变化；"locked" / "taken" / "no" / "bad" = 没执行。 */
 const NCF=(()=>{
   const H7=7*3600e3;
   const A=["a1","a2","a3","a4"], B=["b1","b2","b3","b4"], LANES=A.concat(B);
-  const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  /* SRC：能自动开单的来源；工艺（eng）没有检验记录，只能手动开（用户 2026-12-22 加） */
+  const SRC=["iqc","ipqc","fqc"], SRC_ALL=SRC.concat("eng"), CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
   const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
   const pos=v=>Math.max(0,num(v));
   const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);
@@ -75,7 +76,7 @@ const NCF=(()=>{
   /* 全部由传进来的值算出，不取当前时间：自动开单几台设备同时开，写出来的要一模一样 */
   function make(id, o, cfg){
     const at=+o.at||0, by=o.by||{};
-    const t={ no:no(id,at), src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
+    const t={ no:no(id,at), src:SRC_ALL.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
@@ -86,7 +87,7 @@ const NCF=(()=>{
     return t;
   }
 
-  /* ── 权限 ── me: { role: admin|qc|viewer, u: 用户名, mgr: 品质部长的用户名 } */
+  /* ── 权限 ── me: { role: admin|qc|viewer, u: 用户名, mgr: 品质负责人的用户名 } */
   const isOwner=(c,me)=>!!me.u && (c.who===me.u || c.dep===me.u || me.mgr===me.u);
   function may(t,k,me){
     if(me.role==="admin") return true;
@@ -94,7 +95,7 @@ const NCF=(()=>{
     if(qcKey(t,k)) return me.role==="qc";
     return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");      /* 还没配负责人：QC 先顶上 */
   }
-  /* 评论（用户 2026-12-22：「每个处理人员应该可以添加评论」）：QC、管理员、品质部长，以及这张单上和流程设置里
+  /* 评论（用户 2026-12-22：「每个处理人员应该可以添加评论」）：QC、管理员、品质负责人，以及这张单上和流程设置里
      排到的负责人 / 代理人、做过其中一步的人。跟轮到谁无关；锁定后不能写 */
   function mayCmt(t,me,cfg){
     if(me.role==="admin"||me.role==="qc") return true;
