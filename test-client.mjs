@@ -489,8 +489,22 @@ console.log("\n— 不合格处理 —");
     + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
     + "const ncIsIqc=t=>t.src==='iqc'; const NC_LANE_A=['a1','a2','a3','a4'], NC_LANE_B=['b1','b2','b3','b4']; const ncA4Rdy=t=>NCF.lotsFull(t);" + grab("const ncLaneDrivenStep=", "const ncCellJob=") + grab("const ncLate=", "function ncIsMineCell(") + grab("function ncStepCls(", "const ncTotal=")
     + grab("const ncDefKey=", "/* 面板：图标") + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
-    + "globalThis.X={ncTLate,ncTEsc,ncKLate,ncKEsc,ncStepCls,ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
+    + "globalThis.X={ncTLate,ncTEsc,ncKLate,ncKEsc,ncStepCls,ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncLateB,ncClosedAt,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
   const { X } = ctx, now = +new Date(2026, 11, 22, 10);
+  {
+    /* 工厂内部的报废（2026-12-22）：只有出库超时，要认得出是哪一格；等出库的不算关单，关单时间取真正结案那一刻 */
+    const H = 3600e3, T = Date.now(), c0 = X.NCF.cfgNorm({ rules: [{ src: "*", where: "*", s3: ["x", ""], s4: ["x", ""] }], sup: { b1: ["wh", ""] } }), ad = { role: "admin", u: "ad", n: "AD", mgr: "" };
+    const run = (src, at, ...ops) => { const rec = { locked: 0, ncr: X.NCF.make("z", { src, qty: 10, at, by: { u: "q", n: "Q" } }, c0) }; ops.forEach((o, i) => { const w = X.NCF.apply(rec, { id: "o" + i, r: 1, ...o }, c0, ad); if (w) throw new Error(w + i); }); return rec.ncr; };
+    const s2 = { k: "step", step: 2, at: T - 40 * H, d: { tag: true, qty: 10 } }, s3 = (d) => ({ k: "step", step: 3, at: T - 30 * H, d: { sev: "minor", ...d } }), s4 = { k: "step", step: 4, at: T - 5 * H, d: { cat: ["man"], cause: "a", fix: "b" } }, s5 = { k: "step", step: 5, at: T - 4 * H, d: { ver: "ok" } };
+    let k = run("ipqc", T - 41 * H, s2, s3({ scrap: 10 }));
+    ok("制程报废：只有出库超时 → 认得出是出库那一格", X.ncTLate(k) && X.ncLateB(k) === "b1");
+    k = run("ipqc", T - 41 * H, s2, s3({ scrap: 10 }), s4, s5);
+    ok("  验证完、等出库 → 仍算超时，不算关单", k.status === "qclosed" && X.ncLateB(k) === "b1" && X.ncClosedAt(k) === 0);
+    k = run("ipqc", T - 41 * H, s2, s3({ scrap: 10 }), s4, s5, { k: "lane", key: "b1", act: "ok", at: T - H, d: { q: 10 } });
+    ok("  出库后 → 关单时间是出库那一刻，不再超时", k.status === "closed" && X.ncClosedAt(k) === T - H && !X.ncTLate(k) && X.ncLateB(k) === "");
+    k = run("ipqc", T - 41 * H, s2, s3({ rework: 10 }));
+    ok("  只返工 → 不受影响", !X.ncTLate(k) && X.ncLateB(k) === "");
+  }
   const m = (date, v = "accept") => ({ po: "甲", locked: 1, date, verdict: v, updatedAt: now });
   X.metas([m("01/12/2026"), m("09/11/2026", "reject"), m("22/09/2026"), m("20/12/2026"), m("31/10/2026"),
            m("21/09/2026"), m("25/01/2026"), m("30/08/2026"), m("28/12/2025")]);

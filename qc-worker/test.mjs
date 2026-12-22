@@ -1210,6 +1210,57 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await send(QC, "nc_c_s1", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 })]);
     r = await send(AD, "nc_c_s1", [L("b1", { q: 10 })]);
     ok("  先出库、品质没完 → 单还开着；品质完 → 结案", r.ncr.status === "open" && (await send(AD, "nc_c_s1", Q8)).ncr.status === "closed");
+    /* 来料退货必须扣款；别的来源是工厂内部的，不涉及扣款，报废只走出库（用户 2026-12-22） */
+    await send(QC, "nc_c_rt", [], birth({ qty: 10 }));
+    r = await send(QC, "nc_c_rt", [S(2, { tag: true, qty: 10 }), S(3, { ret: 10, claimOn: false, claim: 500 })]);
+    ok("来料退货、传来「不扣款」→ 照样记成扣款，金额也留着", !r.why && r.ncr.steps[2].d.claimOn === true && r.ncr.claim === 500 && r.ncr.lanes.b1.s > 0);
+    r = await send(AD, "nc_c_rt", [L("b1", { q: 10 }), ...Q8]);
+    ok("  退货出库后接着走扣款，品质先完也不结案", r.ncr.lanes.b2.s > 0 && r.ncr.status === "qclosed");
+    const S4 = S(4, { cat: ["man"], cause: "a", fix: "b" });
+    for (const src of ["ipqc", "fqc", "lab", "oqc", "cfr1633", "other"]) {
+      const id = "nc_in_" + src;
+      await send(QC, id, [], birth({ src, qty: 10 }));
+      r = await send(AD, id, [S(2, { tag: true, qty: 10 }), S(3, { scrap: 4, rework: 6, claimOn: true, claim: 99 })]);
+      ok(src + " 报废 → 只开「报废出库」（仓库），不扣款、没有 8D", !r.why && r.ncr.lanes.b1.s > 0 && r.ncr.lanes.b1.who === uVW && !((r.ncr.lanes.a1 || {}).s) && !((r.ncr.lanes.b2 || {}).s) && r.ncr.claim === 0 && !r.ncr.steps[2].d.claimOn, JSON.stringify(r.ncr.lanes));
+      r = await send(AD, id, [S4, S(5, { ver: "ok" })]);
+      ok("  验证完、货没出库 → 不结案", !r.why && r.ncr.status === "qclosed" && !r.locked, r.why + r.ncr.status);
+      r = await send(VW, id, [L("b1", { q: 4 })]);
+      ok("  仓库出库 → 结案并锁定，不走扣款", !r.why && r.ncr.status === "closed" && r.locked > 0 && !((r.ncr.lanes.b2 || {}).s), r.why + r.ncr.status);
+      r = await send(AD, id, [{ k: "unlock" }]);
+      ok("  解除锁定 → 回到验证关闭，再验证一次就结案", r.ncr.status === "open" && r.ncr.cur === 5 && !r.ncr.steps[4].e && (await send(QC, id, [S(5, { ver: "ok" })])).ncr.status === "closed");
+    }
+    await send(QC, "nc_in_a", [], birth({ src: "ipqc", qty: 10 }));
+    await send(AD, "nc_in_a", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 })]);
+    ok("制程报废：QC、别的部门不能代仓库出库", (await send(QC, "nc_in_a", [L("b1", { q: 10 })])).why === "no" && (await send(VF, "nc_in_a", [L("b1", { q: 10 })])).why === "no");
+    r = await send(VW, "nc_in_a", [L("b1", { q: 10 })]);
+    ok("  仓库先出库、后面没做完 → 单还开着", !r.why && r.ncr.status === "open" && r.ncr.cur === 4);
+    r = await send(AD, "nc_in_a", [S4, S(5, { ver: "no" })]);
+    ok("  验证不通过退回第 4 步 → 不会重开出库", r.ncr.cur === 4 && r.ncr.lanes.b1.e > 0 && r.ncr.lanes.b1.r === 1);
+    r = await send(AD, "nc_in_a", [S(4, { cat: ["man"], cause: "a", fix: "b" }, { r: 2 }), S(5, { ver: "ok" }, { r: 2 })]);
+    ok("  再做一遍、验证通过 → 直接结案", !r.why && r.ncr.status === "closed" && r.locked > 0, r.why + r.ncr.status);
+    await send(QC, "nc_in_v", [], birth({ src: "ipqc", qty: 10 }));
+    await send(AD, "nc_in_v", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 }), S4, S(5, { ver: "ok" })]);
+    r = await send(AD, "nc_in_v", [{ k: "void", w: "x" }, { k: "unlock" }]);
+    ok("  等出库时作废再解除锁定 → 回到验证关闭，出库还在等", r.ncr.status === "open" && r.ncr.cur === 5 && !r.ncr.steps[4].e && !r.ncr.lanes.b1.e, JSON.stringify([r.why, r.ncr.status, r.ncr.cur]));
+    /* 仓库是最后一步：照片和「已报废出库」同一批发出，单子先锁、照片内容后到 */
+    await send(QC, "nc_in_p", [], birth({ src: "ipqc", qty: 10 }));
+    await send(AD, "nc_in_p", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 }), S4, S(5, { ver: "ok" })]);
+    r = await send(VW, "nc_in_p", [Fi("pb1_1"), L("b1", { q: 10 })]);
+    const at1 = { "x-updated-at": String(r.updatedAt) };      /* 页面发的是这条记录提交那一刻的时间 */
+    ok("  锁定以后才拍的不收", (await ph(VW, "nc_in_p", "pb1_1")).status === 403);
+    ok("出库照片和出库同一批 → 结案锁定后照片内容还能补传", r.ncr.status === "closed" && r.locked > 0 && (await ph({ ...VF, ...at1 }, "nc_in_p", "pb1_1")).status === 403 && (await ph({ ...VW, ...at1 }, "nc_in_p", "pb1_1")).status === 200
+      && db.prepare("SELECT COUNT(*) c FROM photos WHERE report_id='nc_in_p' AND slot='pb1_1' AND deleted=0").get().c === 1);
+    ok("  锁定后不能加新的、不能删、不能改单；共用口令不行", (await ph({ ...VW, ...at1 }, "nc_in_p", "pb1_2")).status === 403 && (await ph(VW, "nc_in_p", "pb1_1", "DELETE")).status === 403 && (await send(VW, "nc_in_p", [Fi("pb1_3")])).st === 403 && (await ph(VS, "nc_in_p", "pb1_1")).status === 403);
+    /* 仓库离线先出的库、晚同步到：结案时间不能早于验证 */
+    await send(QC, "nc_in_t", [], birth({ src: "ipqc", qty: 10 }));
+    await send(AD, "nc_in_t", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 }), S4]);
+    const off = t + 1; t += 5000;
+    r = await send(AD, "nc_in_t", [S(5, { ver: "ok" })]); const vt = r.ncr.steps[4].e;
+    r = await send(VW, "nc_in_t", [L("b1", { q: 10 }, "ok", { at: off })]);
+    ok("离线做的出库晚到 → 结案时间不早于验证", r.ncr.status === "closed" && r.ncr.lanes.b1.e < vt && r.ncr.log.filter((l) => l.k === "closed").pop().t === vt && r.locked === vt, JSON.stringify([vt, r.locked, r.ncr.lanes.b1.e, r.ncr.log.filter((l) => l.k === "closed")]));
+    await send(QC, "nc_in_n", [], birth({ src: "ipqc", qty: 10 }));
+    r = await send(AD, "nc_in_n", [S(2, { tag: true, qty: 10 }), S(3, { rework: 10 }), S4, S(5, { ver: "ok" })]);
+    ok("制程只返工 → 没有出库这一步，验证完直接结案", !r.why && !((r.ncr.lanes || {}).b1 || {}).s && r.ncr.status === "closed");
     await send(QC, "nc_c_no", [], birth({ qty: 10 }));
     r = await send(QC, "nc_c_no", [S(2, { tag: true, qty: 10 }), S(3, { rework: 10 })]);
     ok("返工、没勾扣款 → 不开扣款那条线", !((r.ncr.lanes.b1 || {}).s) && !((r.ncr.lanes.b2 || {}).s));

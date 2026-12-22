@@ -119,7 +119,7 @@ const NCF=(()=>{
   }
 
   /* 出库 / 扣款那条线：退货、报废的货要从仓库出去，从出库（b1）开始；返工 / 让步接收扣款没有货要出，直接从「确认数量金额」（b2）开始。
-     报废没勾扣款的，出库完就结束；退货的一直走到扣款 */
+     来料退货一律扣款，报废没勾扣款的出库完就结束；别的来源是工厂内部的，不涉及扣款，报废只走出库（用户 2026-12-22） */
   const hasB=t=>["b1","b2"].some(k=>((t.lanes||{})[k]||{}).s);
   const needDebit=t=>!!((t.disp||{}).ret || ((t.steps[2]||{}).d||{}).claimOn);
   const debitOpen=t=>hasB(t) && !((t.lanes[needDebit(t)?"b4":"b1"]||{}).e);
@@ -137,11 +137,14 @@ const NCF=(()=>{
     rec.ncr.status=st;
     if(st==="closed"||st==="void"){ rec.locked=at; log(st==="closed"?"closed":"void0",0); }
     if(st==="qclosed") log("qclosed",0);
+    if(st==="closed"||st==="qclosed") rec.ncr.log[rec.ncr.log.length-1].t=at;
   }
-  /* 主流程走完了：工艺还没处理完就先不关；退货扣款没走完是「品质关闭」，都完了才结案 */
+  /* 主流程走完了：工艺还没处理完就先不关；出库 / 扣款没走完是「品质关闭」，都完了才结案 */
   function settle(rec,log,at){
     const t=rec.ncr;
     if(!t.steps[4].e || engOpen(t)) return;
+    /* 几条线并行、离线做的可能晚到：关单时间取各条线里最晚完成的那一刻，不会早于验证 */
+    at=Math.max(at, t.steps[4].e, ...["b1","b4",ENG].map(k=>(cell(t,k)||{}).e||0));
     setStatus(rec, log, debitOpen(t) ? "qclosed" : "closed", at);
   }
   const lotsKey=c=>JSON.stringify([(c.d||{}).lots||[], (c.d||{}).ng||""]);
@@ -166,11 +169,12 @@ const NCF=(()=>{
       if(Math.abs(disp.rework+disp.conc+disp.ret+disp.scrap-(t.qty||0))>1e-6) return "bad";
       /* 严重程度由评审负责人在这一步定（用户 2026-12-22），必选；开单时填的只是初判（自动开的单一律先按一般） */
       const sev=d.sev, sev0=t.sev; if(sev!=="major" && sev!=="minor") return "bad";
-      const claimOn=isIqc(t)&&!!d.claimOn, claim=claimOn?pos(d.claim):0;
+      const claimOn=isIqc(t)&&(disp.ret>0||!!d.claimOn), claim=claimOn?pos(d.claim):0;
       done(Object.assign({ claimOn, claim, sev }, disp)); t.disp=disp; t.claim=claim; t.sev=sev;
       log("rev",3,Object.assign({ disp:Object.assign({},disp), claim, sev }, sev0!==sev?{ sev0 }:{})); if(note) log("note",3,{ t:note });
       t.cur=4; beginStep(t,cfg,4,at);
-      if(isIqc(t)){ beginLane(t,cfg,"a1",at); const out=disp.ret||disp.scrap; if(out||claimOn) beginLane(t,cfg,out?"b1":"b2",at); }
+      if(isIqc(t)) beginLane(t,cfg,"a1",at);
+      const out=disp.ret||disp.scrap; if(out||claimOn) beginLane(t,cfg,out?"b1":"b2",at);
       return "";
     }
     if(n===4){
@@ -189,7 +193,7 @@ const NCF=(()=>{
       }
       if(engOpen(t)) return "eng";
       done({ ver:"ok" }); log("ver",5); if(note) log("note",5,{ t:note });
-      setStatus(rec,log,"closed",at); return "";
+      settle(rec,log,at); return "";
     }
     return "bad";
   }

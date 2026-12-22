@@ -1320,7 +1320,7 @@ async function viewerAskWrite(request, env, seg, m, who) {
    口子太大；所以只放行**处理单**：
      · 必须是个人账号（共用的观察者口令 "@viewer" 不算 —— 不记名，填了谁也查不到是谁）；
      · 只能改**已经有**的处理单（开单是 QC / 管理员的事），类型不许变；
-     · 已锁定（全部结案 / 作废）的不行 —— 下面 apiPutReport / photoGate 那两道照常拦；
+     · 已锁定（全部结案 / 作废）的不行（本人锁定前加的照片补传除外）—— 下面 apiPutReport / photoGate 那两道照常拦；
      · 照片 / 附件同理：只能往已有、没锁的处理单上传 / 删。
    2026-12-21 用户选「收紧」：哪一步归谁服务端也核（见下面 apiPutNcr / ncrGatePhoto），不再只靠页面。 */
 const NCR_TYPE = "ncr";
@@ -1329,7 +1329,15 @@ async function viewerNcrWrite(request, env, seg, m, who) {
   let id = ""; try { id = decodeURIComponent(seg[2] || ""); } catch (_) { return false; }
   if (!id) return false;
   const c = await env.DB.prepare("SELECT type, locked, deleted FROM reports WHERE id=?").bind(id).first();
-  if (!c || c.type !== NCR_TYPE || c.deleted || c.locked) return false;
+  if (!c || c.type !== NCR_TYPE || c.deleted) return false;
+  if (c.locked) {
+    /* 最后一步往往是仓库 / 财务做的：操作先到、单子当场结案锁定，同一批加的照片后到。单上已经收下、是本人加的
+       文件让他把内容传完；能不能写还要过 ncrGatePhoto 和 photoGate（只补空格子、只收锁定前加的） */
+    if (seg[1] !== "photo" || !seg[3] || m !== "PUT") return false;
+    let slot = ""; try { slot = decodeURIComponent(seg[3]); } catch (_) { return false; }
+    const f = (ncrOf(await env.DB.prepare("SELECT payload FROM reports WHERE id=?").bind(id).first()).files || {})[slot];
+    return !!f && f.by === ncrUser(who);
+  }
   if (seg[1] === "photo" && seg[3] && (m === "PUT" || m === "DELETE")) return true;
   if (seg[1] === "report" && !seg[3] && m === "PUT") {
     let b = null; try { b = await request.clone().json(); } catch (_) {}
