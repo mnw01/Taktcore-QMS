@@ -118,9 +118,11 @@ const NCF=(()=>{
     return t.status==="open" || (t.status==="qclosed" && k[0]==="b");
   }
 
-  /* 扣款那条线：有退货的从「退货出库」（b1）开始，返工 / 让步接收 / 报废扣款没有货要退，直接从「确认数量金额」（b2）开始 */
+  /* 出库 / 扣款那条线：退货、报废的货要从仓库出去，从出库（b1）开始；返工 / 让步接收扣款没有货要出，直接从「确认数量金额」（b2）开始。
+     报废没勾扣款的，出库完就结束；退货的一直走到扣款 */
   const hasB=t=>["b1","b2"].some(k=>((t.lanes||{})[k]||{}).s);
-  const debitOpen=t=>hasB(t) && !((t.lanes.b4||{}).e);
+  const needDebit=t=>!!((t.disp||{}).ret || ((t.steps[2]||{}).d||{}).claimOn);
+  const debitOpen=t=>hasB(t) && !((t.lanes[needDebit(t)?"b4":"b1"]||{}).e);
   const engOwner=(t,cfg)=>rule(cfg,t).eng[0];
   const engOpen=t=>{ const c=cell(t,ENG); return !!(c && c.s && !c.e); };
   /* 谁能添加工艺处理：QC、管理员，以及现在轮到的那几格的负责人 / 代理人 / 品质负责人；已经添加、还没处理完的不能再加 */
@@ -168,7 +170,7 @@ const NCF=(()=>{
       done(Object.assign({ claimOn, claim, sev }, disp)); t.disp=disp; t.claim=claim; t.sev=sev;
       log("rev",3,Object.assign({ disp:Object.assign({},disp), claim, sev }, sev0!==sev?{ sev0 }:{})); if(note) log("note",3,{ t:note });
       t.cur=4; beginStep(t,cfg,4,at);
-      if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,disp.ret?"b1":"b2",at); }
+      if(isIqc(t)){ beginLane(t,cfg,"a1",at); const out=disp.ret||disp.scrap; if(out||claimOn) beginLane(t,cfg,out?"b1":"b2",at); }
       return "";
     }
     if(n===4){
@@ -223,7 +225,7 @@ const NCF=(()=>{
     if(k==="a2") beginLane(t,cfg,"a3",at);
     if(k==="a3"){ t.steps[3].e=at; t.steps[3].by=me.u; t.cur=5; beginStep(t,cfg,5,at); beginLane(t,cfg,"a4",at); }
     if(k==="a4") a4Done(rec,log,at);
-    if(k==="b1") beginLane(t,cfg,"b2",at);
+    if(k==="b1"){ if(needDebit(t)) beginLane(t,cfg,"b2",at); else settle(rec,log,at); }
     if(k==="b2") beginLane(t,cfg,"b3",at);
     if(k==="b3") beginLane(t,cfg,"b4",at);
     if(k==="b4") settle(rec,log,at);
@@ -319,7 +321,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, hasB, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };

@@ -1179,8 +1179,8 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await send(AD, "nc_e3", [L("a1"), Fi("nfa2_1"), L("a2"), L("a3"), L("a4", {}, "man"), L("b1", { q: 10 }), L("b2", { q: 10, a: 1 }), L("b3", { n: "1", a: 1 }), L("b4", { p: "1" })]);
     ok("扣款先走完、工艺没完 → 单还开着", saved("nc_e3").ncr.status === "open" && !!saved("nc_e3").ncr.lanes.b4.e);
     ok("  工艺处理完 → 自动结案", (await send(VE, "nc_e3", [D("已改")])).ncr.status === "closed");
-    /* 返工 / 让步接收 / 报废也能扣款：没有货要退，不走「退货出库」（用户 2026-12-22） */
-    for (const [w, d] of [["返工", { rework: 10 }], ["让步接收", { conc: 10 }], ["报废", { scrap: 10 }]]) {
+    /* 返工 / 让步接收也能扣款：没有货要出，不走出库；报废要「报废出库」（用户 2026-12-22） */
+    for (const [w, d] of [["返工", { rework: 10 }], ["让步接收", { conc: 10 }]]) {
       const id = "nc_c_" + Object.keys(d)[0];
       await send(QC, id, [], birth({ qty: 10 }));
       r = await send(QC, id, [S(2, { tag: true, qty: 10 }), S(3, { ...d, claimOn: true, claim: 700 })]);
@@ -1191,6 +1191,25 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
       r = await send(AD, id, [L("b2", { q: 10, a: 600 }), L("b3", { n: "1", a: 600 }), L("b4", { p: "1" })]);
       ok("  扣款走完 → 自动结案；解除锁定后仍是未关闭", r.ncr.status === "closed" && r.locked > 0 && (await send(AD, id, [{ k: "unlock" }])).ncr.status === "open");
     }
+    const Q8 = [L("a1"), Fi("nfa2_1"), L("a2"), L("a3"), L("a4", {}, "man")];
+    await send(QC, "nc_c_sc", [], birth({ qty: 10 }));
+    r = await send(QC, "nc_c_sc", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10, claimOn: true, claim: 700 })]);
+    ok("报废 + 扣款 → 先「报废出库」（仓库）", r.ncr.lanes.b1.s > 0 && r.ncr.lanes.b1.who === uVW && !((r.ncr.lanes.b2 || {}).s));
+    r = await send(VW, "nc_c_sc", [L("b1", { q: 10 })]);
+    ok("  出库后接着确认数量金额", !r.why && r.ncr.lanes.b2.s > 0);
+    r = await send(AD, "nc_c_sc", [...Q8, L("b2", { q: 10, a: 1 }), L("b3", { n: "1", a: 1 }), L("b4", { p: "1" })]);
+    ok("  走完 → 结案", r.ncr.status === "closed");
+    await send(QC, "nc_c_s0", [], birth({ qty: 10 }));
+    r = await send(QC, "nc_c_s0", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 4, rework: 6 })]);
+    ok("报废没勾扣款 → 也要「报废出库」", r.ncr.lanes.b1.s > 0);
+    r = await send(AD, "nc_c_s0", Q8);
+    ok("  品质先完、货没出库 → 不结案", r.ncr.status === "qclosed" && !r.locked);
+    r = await send(VW, "nc_c_s0", [L("b1", { q: 4 })]);
+    ok("  出库完就结案，不走扣款；解除锁定后是未关闭", !r.why && r.ncr.status === "closed" && r.locked > 0 && !((r.ncr.lanes.b2 || {}).s) && (await send(AD, "nc_c_s0", [{ k: "unlock" }])).ncr.status === "open");
+    await send(QC, "nc_c_s1", [], birth({ qty: 10 }));
+    await send(QC, "nc_c_s1", [S(2, { tag: true, qty: 10 }), S(3, { scrap: 10 })]);
+    r = await send(AD, "nc_c_s1", [L("b1", { q: 10 })]);
+    ok("  先出库、品质没完 → 单还开着；品质完 → 结案", r.ncr.status === "open" && (await send(AD, "nc_c_s1", Q8)).ncr.status === "closed");
     await send(QC, "nc_c_no", [], birth({ qty: 10 }));
     r = await send(QC, "nc_c_no", [S(2, { tag: true, qty: 10 }), S(3, { rework: 10 })]);
     ok("返工、没勾扣款 → 不开扣款那条线", !((r.ncr.lanes.b1 || {}).s) && !((r.ncr.lanes.b2 || {}).s));

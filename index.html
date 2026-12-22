@@ -3018,7 +3018,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-ls{grid-row:1;position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-width:0;padding:10px;border:0;border-radius:10px;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 #ncr .nc-ls::after{content:"";position:absolute;top:26px;left:52px;right:-2px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
 #ncr .nc-ls.nc-d::after{background:var(--ok)}
-#ncr .nc-ls[data-nclane$="4"]::after{display:none}
+#ncr .nc-ls[data-nclane$="4"]::after,#ncr .nc-ls.nc-end::after{display:none}
 #ncr .nc-ls.nc-sel{background:var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent)}
 #ncr .nc-ls[aria-disabled]{cursor:default}
 #ncr .nc-ld{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:var(--sunk);border:1.5px solid var(--card-line);color:var(--ink-3);transition:box-shadow .15s}
@@ -14426,7 +14426,7 @@ const NCT={
   kLate:["超时","Lewat batas","Overdue"], kMine:["待我处理","Menunggu saya","Waiting on me"],
   zhang:["单","tiket","tickets"], all:["全部","Semua","All"],
   src_iqc:["来料","Material masuk","Incoming"], src_ipqc:["制程","Proses","In-process"], src_fqc:["成品","Produk jadi","Finished"], src_lab:["实验室","Lab","Lab"], src_oqc:["装柜","Muat kontainer","Loading"], src_cfr1633:["阻燃","Uji api","Flammability"], src_other:["其他","Lainnya","Other"],
-  status:["状态","Status","Status"], st_open:["未关闭","Belum ditutup","Open"], st_qclosed:["扣款跟踪中","Potongan berjalan","Debit in progress"],
+  status:["状态","Status","Status"], st_open:["未关闭","Belum ditutup","Open"], st_qclosed:["出库 / 扣款跟踪中","Pengeluaran / potongan berjalan","Shipping / debit in progress"],
   st_closed:["全部结案","Selesai","Fully closed"], st_void:["已作废","Dibatalkan","Voided"], st_all:["全部","Semua","All"],
   curStep:["当前步骤","Langkah saat ini","Current step"], search:["搜索","Cari","Search"], searchPh:["单号、型号、问题","No., model, masalah","No., model, issue"],
   onlyMine:["只看待我处理","Hanya untuk saya","Only mine"], exportCsv:["导出明细","Ekspor","Export"], newNcr:["+ 手动开单","+ Tiket manual","+ New ticket"],
@@ -14479,13 +14479,13 @@ const NCT={
   stepDone:["第 {a} 步完成","Langkah {a} selesai","Step {a} done"], saved:["已保存","Tersimpan","Saved"],
   noOwner:["未设负责人","Belum ada PIC","No owner set"],
   laneT:["供应商跟进","Tindak lanjut pemasok","Supplier follow-up"],
-  laneA:["供应商 8D","8D pemasok","Supplier 8D"], laneB:["退货扣款","Retur & potongan","Return & debit"], laneB2:["{d}扣款","Potongan ({d})","Debit ({d})"],
+  laneA:["供应商 8D","8D pemasok","Supplier 8D"], laneB:["退货扣款","Retur & potongan","Return & debit"], laneB2:["{d}扣款","Potongan ({d})","Debit ({d})"], outN:["{d}出库","{d} keluar gudang","{d} shipped out"], outDo:["已{d}出库","{d} sudah keluar","{d} shipped out"],
   e1:["工艺处理","Penanganan teknik","Process engineering"], engB:["添加工艺处理","Tambah teknik","Add process eng."], engDo:["提交工艺处理","Kirim hasil teknik","Submit process eng."], engW:["需要工艺处理的内容","Yang perlu ditangani teknik","What process engineering should handle"],
   engT:["处理结果","Hasil penanganan","Result"], needEngT:["请填写处理结果","Isi hasil penanganan","Enter the result"], needEngW:["请选择负责人并填写需要工艺处理的内容","Pilih PIC dan isi yang perlu ditangani","Choose an owner and describe what is needed"],
   L_eng:["添加工艺处理（{b}）：{w}","Penanganan teknik ditambahkan ({b}): {w}","Process engineering added ({b}): {w}"], L_e1:["工艺处理完成：{t}","Penanganan teknik selesai: {t}","Process engineering done: {t}"],
   act_eng:["工艺处理尚未完成，不能关闭","Penanganan teknik belum selesai, belum bisa ditutup","Process engineering is not finished, so this cannot be closed"],
   a1:["发出不合格通知","Kirim notifikasi NG","Send NG notice"], a2:["供应商回复 8D","Pemasok balas 8D","Supplier replies with 8D"], a3:["品质审核 8D","QC review 8D","QC reviews the 8D"], a4:["效果验证（连续 3 批）","Verifikasi (3 lot berturut)","Effect check (3 lots in a row)"],
-  b1:["退货出库","Retur keluar gudang","Return shipped out"], b2:["确认数量金额","Konfirmasi jumlah & nilai","Confirm qty & amount"], b3:["开扣款单","Buat nota potongan","Raise debit note"], b4:["付款时扣除","Dipotong saat bayar","Deducted at payment"],
+  b1:["退货 / 报废出库","Retur / afkir keluar gudang","Return / scrap shipped out"], b2:["确认数量金额","Konfirmasi jumlah & nilai","Confirm qty & amount"], b3:["开扣款单","Buat nota potongan","Raise debit note"], b4:["付款时扣除","Dipotong saat bayar","Deducted at payment"],
   
   
   
@@ -14493,7 +14493,7 @@ const NCT={
   a3ok:["8D 通过","8D disetujui","Approve 8D"], a3no:["退回重写","Kembalikan","Send back"], a4man:["人工确认验证通过","Konfirmasi manual","Confirm by hand"],
   a4wait:["待确认","Menunggu konfirmasi","To confirm"], a4ok:["验证通过","Verifikasi lolos","Verified"], a4no:["验证无效","Tidak efektif","Not effective"],
   
-  b1do:["已退货出库","Sudah keluar","Shipped out"], b2do:["确认","Konfirmasi","Confirm"], b3do:["保存扣款单","Simpan nota","Save debit note"], b4do:["已在付款中扣除","Sudah dipotong","Deducted"],
+  b2do:["确认","Konfirmasi","Confirm"], b3do:["保存扣款单","Simpan nota","Save debit note"], b4do:["已在付款中扣除","Sudah dipotong","Deducted"],
   shufu:["数夫扣款单号","No. nota di Shufu","Debit note no. (Shufu)"], amt:["金额（Rp）","Nilai (Rp)","Amount (Rp)"], qtyC:["数量","Jumlah","Qty"], payRun:["付款批次","Batch bayar","Payment run"],
   monthEnd:["随月结","Ikut tutup buku","At month-end"], lots:["批","lot","lots"], sys:["系统","Sistem","System"],
   L_reg:["开单：{w}","Tiket dibuka: {w}","Opened: {w}"], L_auto:["检验判 NG，自动开单","NG dari inspeksi, tiket otomatis","Inspection NG; opened automatically"], L_manual:["手动开单","Tiket manual","Opened by hand"], L_reopen:["{n} 作废后重新开单","dibuka ulang setelah {n} dibatalkan","reopened after {n} was voided"],
@@ -14509,7 +14509,7 @@ const NCT={
   L_a4:["效果验证通过（连续 3 批合格）","Verifikasi lolos (3 lot berturut)","Effect check passed (3 lots in a row)"], L_a4m:["人工确认效果验证通过","Verifikasi dikonfirmasi manual","Effect check confirmed by hand"],
   L_a4w:["连续 3 批合格，待确认","3 lot berturut lolos, menunggu konfirmasi","3 lots in a row passed; to be confirmed"], L_a4n:["效果验证无效，退回供应商重新回复 8D","Verifikasi tidak efektif, 8D diminta ulang ke pemasok","Not effective; supplier must redo the 8D"],
   L_lot:["到货批 {l} IQC 合格（{n}/3）","Lot {l} lolos IQC ({n}/3)","Lot {l} passed IQC ({n}/3)"], L_lotng:["到货批 {l} IQC 不合格，重新计数","Lot {l} NG, hitungan ulang","Lot {l} NG; count restarted"],
-  L_b1:["退货 {q} 件已出库","{q} pcs retur keluar gudang","{q} pcs returned and shipped"], L_b2:["与供应商确认：{q} 件，{a}","Dikonfirmasi pemasok: {q} pcs, {a}","Agreed with supplier: {q} pcs, {a}"],
+  L_b1:["{d} {q} 件已出库","{d}: {q} pcs keluar gudang","{d}: {q} pcs shipped out"], L_b2:["与供应商确认：{q} 件，{a}","Dikonfirmasi pemasok: {q} pcs, {a}","Agreed with supplier: {q} pcs, {a}"],
   L_b3:["数夫扣款单 {n}，{a}","Nota Shufu {n}, {a}","Shufu debit note {n}, {a}"], L_b4:["已在 {p} 付款中扣除","Dipotong pada pembayaran {p}","Deducted in payment run {p}"],
   L_closed:["全部结案","Selesai","Fully closed"], L_qclosed:["品质已关单，扣款继续跟踪","QC ditutup, potongan berlanjut","QC closed; the debit is still tracked"], L_unlock:["管理员解除锁定","Admin membuka kunci","Unlocked by an admin"],
   L_note:["备注：{t}","Catatan: {t}","Note: {t}"], L_cmt:["评论：{t}","Komentar: {t}","Comment: {t}"], cmtPh:["添加评论","Tambah komentar","Add a comment"], cmtB:["发表","Kirim","Post"],
@@ -14703,7 +14703,8 @@ const NCF=(()=>{
   }
 
   const hasB=t=>["b1","b2"].some(k=>((t.lanes||{})[k]||{}).s);
-  const debitOpen=t=>hasB(t) && !((t.lanes.b4||{}).e);
+  const needDebit=t=>!!((t.disp||{}).ret || ((t.steps[2]||{}).d||{}).claimOn);
+  const debitOpen=t=>hasB(t) && !((t.lanes[needDebit(t)?"b4":"b1"]||{}).e);
   const engOwner=(t,cfg)=>rule(cfg,t).eng[0];
   const engOpen=t=>{ const c=cell(t,ENG); return !!(c && c.s && !c.e); };
   function mayEng(t,me){
@@ -14747,7 +14748,7 @@ const NCF=(()=>{
       done(Object.assign({ claimOn, claim, sev }, disp)); t.disp=disp; t.claim=claim; t.sev=sev;
       log("rev",3,Object.assign({ disp:Object.assign({},disp), claim, sev }, sev0!==sev?{ sev0 }:{})); if(note) log("note",3,{ t:note });
       t.cur=4; beginStep(t,cfg,4,at);
-      if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,disp.ret?"b1":"b2",at); }
+      if(isIqc(t)){ beginLane(t,cfg,"a1",at); const out=disp.ret||disp.scrap; if(out||claimOn) beginLane(t,cfg,out?"b1":"b2",at); }
       return "";
     }
     if(n===4){
@@ -14799,7 +14800,7 @@ const NCF=(()=>{
     if(k==="a2") beginLane(t,cfg,"a3",at);
     if(k==="a3"){ t.steps[3].e=at; t.steps[3].by=me.u; t.cur=5; beginStep(t,cfg,5,at); beginLane(t,cfg,"a4",at); }
     if(k==="a4") a4Done(rec,log,at);
-    if(k==="b1") beginLane(t,cfg,"b2",at);
+    if(k==="b1"){ if(needDebit(t)) beginLane(t,cfg,"b2",at); else settle(rec,log,at); }
     if(k==="b2") beginLane(t,cfg,"b3",at);
     if(k==="b3") beginLane(t,cfg,"b4",at);
     if(k==="b4") settle(rec,log,at);
@@ -14890,7 +14891,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, hasB, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 
 const ncCfgNorm=NCF.cfgNorm;
@@ -14943,7 +14944,7 @@ function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})
 const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : key==="a4"&&ncA4Rdy(t) ? "qc" : (NC_LANE_JOB[key]||"sys");
 const ncAnyQc=(t,key)=>key!=="s2" && ncCellJob(t,key)==="qc";
 const ncNoOwner=c=>!c || (!c.who && !c.dep);
-const ncCellName=(t,key)=>key[0]==="s" ? ncStepName(t,+key[1]) : ncT(key);
+const ncCellName=(t,key)=>key[0]==="s" ? ncStepName(t,+key[1]) : ncLaneNm(t,key);
 const ncLate=c=>!!(c && c.s && !c.e && c.lim && Date.now()-c.s > c.lim*NC_H);
 const ncEsc=c=>!!(c && c.s && !c.e && c.lim && Date.now()-c.s > c.lim*NC_H*(NCCFG?NCCFG.escX:2));
 const ncEngOpen=t=>{ const c=(t.lanes||{}).e1; return !!(c && c.s && !c.e); };
@@ -15001,9 +15002,13 @@ function ncCanFile(t,key){
 }
 const ncDebitN=t=>!t.lanes ? 0 : NC_LANE_B.filter(k=>t.lanes[k] && t.lanes[k].e).length;
 const ncHasB=t=>NCF.hasB(t);
-const ncLaneB=t=>t.lanes && t.lanes.b1 && t.lanes.b1.s ? NC_LANE_B : NC_LANE_B.slice(1);
-const ncLaneBName=t=>ncLaneB(t).length===4 ? ncT("laneB") : ncT("laneB2",{ d:["rework","conc","scrap"].filter(k=>(t.disp||{})[k]).map(k=>ncT("d_"+k)).join(LATIN?", ":"、") });
-const ncDebitTx=t=>ncT("debitN",{ a:ncDebitN(t), n:ncLaneB(t).length });
+const ncDispNames=(t,ks)=>ks.filter(k=>(t.disp||{})[k]).map(k=>ncT("d_"+k)).join(LATIN?", ":"、");
+const ncOutNames=t=>ncDispNames(t,["ret","scrap"]);
+const ncLaneB=t=>t.lanes && t.lanes.b1 && t.lanes.b1.s ? (NCF.needDebit(t) ? NC_LANE_B : NC_LANE_B.slice(0,1)) : NC_LANE_B.slice(1);
+const ncLaneBName=t=>{ const d=ncDispNames(t,["rework","conc","ret","scrap"]);
+  return !NCF.needDebit(t) ? ncOutNames(t) : d===ncT("d_ret") ? ncT("laneB") : ncT("laneB2",{d}); };
+const ncLaneNm=(t,k)=>k==="b1" && ncOutNames(t) ? ncT("outN",{d:ncOutNames(t)}) : ncT(k);
+const ncDebitTx=t=>NCF.needDebit(t) ? ncT("debitN",{ a:ncDebitN(t), n:ncLaneB(t).length }) : ncLaneNm(t,"b1")+" "+ncDebitN(t)+"/1";
 function ncCurOwner(t){
   const cells=ncOpenCells(t);
   if(t.status==="open" && ncLaneDrivenStep(t,t.cur)){
@@ -15420,7 +15425,7 @@ function ncLogText(l){
     case "void0": return "";
     case "lot": return esc(ncT("L_lot",{l:x.l||"",n:x.n||""}));
     case "lotng": return esc(ncT("L_lotng",{l:x.l||""}));
-    case "b1": return esc(ncT("L_b1",{q:x.q||0}));
+    case "b1": return esc(ncT("L_b1",{q:x.q||0,d:(NC&&NC.ncr&&ncOutNames(NC.ncr))||ncT("d_ret")}));
     case "b2": return esc(ncT("L_b2",{q:x.q||0,a:ncRp(x.a)}));
     case "b3": return esc(ncT("L_b3",{n:x.n||"",a:ncRp(x.a)}));
     case "b4": return esc(ncT("L_b4",{p:x.p||""}));
@@ -15540,8 +15545,8 @@ function ncLaneCell(t,k){
   if(k==="b3"&&d.n) inf=d.n+" · "+ncRp(d.a);
   if(k==="b4"&&d.p) inf=d.p;
   const nf=ncFilesOf(t,k).length;
-  return '<button type="button" class="nc-ls nc-'+cls+(sel?' nc-sel':'')+'" data-nclane="'+k+'"'+(c.s?' aria-expanded="'+sel+'"':' aria-disabled="true"')+'><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):(cls==="p"?"":ncRing(cls==="x"?1:ncLaneFrac(k,c,Date.now())))+ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
-    '<span class="nc-lt"><b>'+esc(ncT(k))+'</b><small>'+esc(who)+'</small>'+(inf?'<small class="nc-inf">'+esc(inf)+'</small>':'')+'</span>'+
+  return '<button type="button" class="nc-ls nc-'+cls+(sel?' nc-sel':'')+(k==="b1"&&ncLaneB(t).length===1?' nc-end':'')+'" data-nclane="'+k+'"'+(c.s?' aria-expanded="'+sel+'"':' aria-disabled="true"')+'><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):(cls==="p"?"":ncRing(cls==="x"?1:ncLaneFrac(k,c,Date.now())))+ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
+    '<span class="nc-lt"><b>'+esc(ncLaneNm(t,k))+'</b><small>'+esc(who)+'</small>'+(inf?'<small class="nc-inf">'+esc(inf)+'</small>':'')+'</span>'+
     '<span class="nc-lm'+(cls==="x"?' nc-late':'')+'">'+esc(tm)+'<small>'+esc(lim)+'</small>'+(nf?'<small class="nc-lf">'+ncSvg("clip",1.6)+nf+'</small>':'')+'</span></button>';
 }
 function ncLaneForm(t,k){
@@ -15552,8 +15557,8 @@ function ncLaneForm(t,k){
   if(k==="a2") f='<button type="button" class="nc-btn" data-nclanedo="a2" data-ncla="nudge">'+ncSvg("bell",1.6)+esc(ncT("a2nudge"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a2">'+esc(ncT("a2do"))+'</button>';
   if(k==="a3") f='<button type="button" class="nc-btn nc-danger" data-nclanedo="a3" data-ncla="no">'+esc(ncT("a3no"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a3">'+esc(ncT("a3ok"))+'</button>';
   if(k==="a4") f='<button type="button" class="nc-btn" data-nclanedo="a4" data-ncla="man">'+esc(ncT("a4man"))+'</button>';
-  if(k==="b1") f=fld("q","qtyC","number",(t.disp&&t.disp.ret)||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b1">'+esc(ncT("b1do"))+'</button>';
-  if(k==="b2") f=fld("q","qtyC","number",((t.lanes.b1||{}).d||{}).q||(t.disp&&t.disp.ret)||t.qty||"")+fld("a","amt","number",t.claim||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b2">'+esc(ncT("b2do"))+'</button>';
+  if(k==="b1") f=fld("q","qtyC","number",((t.disp||{}).ret||0)+((t.disp||{}).scrap||0)||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b1">'+esc(ncT("outDo",{d:ncOutNames(t)}))+'</button>';
+  if(k==="b2") f=fld("q","qtyC","number",(((t.lanes.b1||{}).d||{}).q||0)+((t.disp||{}).rework||0)+((t.disp||{}).conc||0)||"")+fld("a","amt","number",t.claim||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b2">'+esc(ncT("b2do"))+'</button>';
   if(k==="b3") f=fld("n","shufu","text","")+fld("a","amt","number",(t.lanes.b2.d||{}).a||t.claim||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b3">'+esc(ncT("b3do"))+'</button>';
   if(k==="b4") f=fld("p","payRun","text","")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b4">'+esc(ncT("b4do"))+'</button>';
   void c;
@@ -15563,7 +15568,7 @@ function ncLanePanel(t,k){
   const c=(t.lanes||{})[k]; if(!c || !c.s) return "";
   const logs=(t.log||[]).filter(l=>l.step===k);
   const i=(k[0]==="b" ? ncLaneB(t) : NC_LANE_A).indexOf(k);
-  let h='<div class="nc-lpanel'+(c.e?' nc-d':'')+(k[1]==="4"?' nc-last':'')+'" style="--i:'+i+'"><div class="nc-sdtop"><b>'+esc(ncT(k))+'</b><span class="nc-who">'+ncOwnerLine(t,k)+'</span></div>';
+  let h='<div class="nc-lpanel'+(c.e?' nc-d':'')+(k[1]==="4"||(k==="b1"&&ncLaneB(t).length===1)?' nc-last':'')+'" style="--i:'+i+'"><div class="nc-sdtop"><b>'+esc(ncLaneNm(t,k))+'</b><span class="nc-who">'+ncOwnerLine(t,k)+'</span></div>';
   if(logs.length) h+='<ul class="nc-log">'+logs.map(ncLogLi).join("")+'</ul>';
   if(k==="a4"){
     const lots=(c.d||{}).lots||[];
@@ -15581,7 +15586,7 @@ function ncLanesCard(t){
   const sel=NC_SEL && /^[ab]/.test(String(NC_SEL)) ? NC_SEL : null;
   const lane=(ks,nm,ic)=>'<div class="nc-trk"><div class="nc-lh">'+ncSvg(ic,1.6)+'<b>'+esc(nm)+'</b></div><div class="nc-lsteps">'+ks.map(k=>ncLaneCell(t,k)+(k===sel ? ncLanePanel(t,k) : "")).join("")+'</div></div>';
   return '<section class="nc-card"><h3>'+esc(ncT("laneT"))+'</h3>'+lane(NC_LANE_A,ncT("laneA"),"doc")+
-    (ncHasB(t) ? lane(ncLaneB(t),ncLaneBName(t),"coin") : '')+'</section>';
+    (ncHasB(t) ? lane(ncLaneB(t),ncLaneBName(t),NCF.needDebit(t)?"coin":"truck") : '')+'</section>';
 }
 function ncEngBox(t,n){
   const c=(t.lanes||{}).e1; if(!c || !c.s) return "";
@@ -18365,7 +18370,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="644c3347bac55412", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="dadcf6553d6aaca9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
