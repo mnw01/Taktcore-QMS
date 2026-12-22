@@ -15035,7 +15035,7 @@ function ncStepCls(t,n){
   const cells=ncLaneDrivenStep(t,n) ? NC_LANE_A.filter(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e).map(k=>t.lanes[k]) : [s];
   return cells.some(ncLate) || ncLate(s) ? "x" : "c";
 }
-const ncTotal=t=>{ if(t.status==="closed") return ncClosedAt(t)-(t.at||0); const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
+const ncTotal=t=>{ if(t.status==="closed") return ncEndAt(t)-(t.at||0); const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
 
 const ncBlankCell=NCF.blankCell;
 function ncMake(o){
@@ -15408,7 +15408,8 @@ function ncListHtml(){
     '<div class="nc-bar2">'+(WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'<button type="button" class="recbtn" data-ncact="clr">'+esc(tr("清除筛选"))+'</button></div></div>'+
     tbl+cards+'</section></div>';
 }
-function ncClosedAt(t){ if(t.status==="qclosed") return ncIsIqc(t) ? t.steps[4].e||0 : 0; if(t.status!=="closed") return 0; const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); }
+const ncEndAt=t=>{ const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); };
+function ncClosedAt(t){ if(t.status!=="closed" && !(t.status==="qclosed" && ncIsIqc(t))) return 0; return ncIsIqc(t) ? Math.max(t.steps[4].e||0, ((t.lanes||{}).e1||{}).e||0) : ncEndAt(t); }
 
 const ncCats=v=>NC_CAUSES.filter(c=>[].concat(v||[]).includes(c));
 const ncCauseName=v=>ncCats(v).map(c=>ncT("c_"+c)).join(LATIN?", ":"、") || "—";
@@ -18381,7 +18382,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="657224e7971d8a5e", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="63808bef585a30d0", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

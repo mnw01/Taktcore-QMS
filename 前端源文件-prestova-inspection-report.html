@@ -18681,7 +18681,7 @@ function ncStepCls(t,n){
   const cells=ncLaneDrivenStep(t,n) ? NC_LANE_A.filter(k=>t.lanes&&t.lanes[k]&&t.lanes[k].s&&!t.lanes[k].e).map(k=>t.lanes[k]) : [s];
   return cells.some(ncLate) || ncLate(s) ? "x" : "c";
 }
-const ncTotal=t=>{ if(t.status==="closed") return ncClosedAt(t)-(t.at||0); const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
+const ncTotal=t=>{ if(t.status==="closed") return ncEndAt(t)-(t.at||0); const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
 
 /* ── 建单 ── */
 const ncBlankCell=NCF.blankCell;
@@ -19101,8 +19101,11 @@ function ncListHtml(){
     '<div class="nc-bar2">'+(WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'<button type="button" class="recbtn" data-ncact="clr">'+esc(tr("清除筛选"))+'</button></div></div>'+
     tbl+cards+'</section></div>';
 }
-/* 关单时间，没关的回 0。来料单品质关单就算关；工厂内部的单要等报废出库、真正结案才算 */
-function ncClosedAt(t){ if(t.status==="qclosed") return ncIsIqc(t) ? t.steps[4].e||0 : 0; if(t.status!=="closed") return 0; const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); }
+/* 真正结案的那一刻（「全部结案」后面的用时） */
+const ncEndAt=t=>{ const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); };
+/* 统计用的关单时间，没关的回 0。来料单固定算品质关单那天，扣款拖多久都不变（用户 2026-12-22）—— 原来扣款走完会改算到
+   那个月，已经报出去的数会变；有工艺处理的，工艺做完才算品质关单。工厂内部的单要等报废出库、真正结案才算 */
+function ncClosedAt(t){ if(t.status!=="closed" && !(t.status==="qclosed" && ncIsIqc(t))) return 0; return ncIsIqc(t) ? Math.max(t.steps[4].e||0, ((t.lanes||{}).e1||{}).e||0) : ncEndAt(t); }
 
 /* 日志文字 */
 /* 原因分类：一张单可以有几个（数组）；早先存的单个值也认 */

@@ -488,8 +488,8 @@ console.log("\n— 不合格处理 —");
   vm.runInContext(grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/")
     + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
     + "const ncIsIqc=t=>t.src==='iqc'; const NC_LANE_A=['a1','a2','a3','a4'], NC_LANE_B=['b1','b2','b3','b4']; const ncA4Rdy=t=>NCF.lotsFull(t);" + grab("const ncLaneDrivenStep=", "const ncCellJob=") + grab("const ncLate=", "function ncIsMineCell(") + grab("function ncStepCls(", "const ncTotal=")
-    + grab("const ncDefKey=", "/* 面板：图标") + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
-    + "globalThis.X={ncTLate,ncTEsc,ncKLate,ncKEsc,ncStepCls,ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncLateB,ncClosedAt,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
+    + grab("const ncDefKey=", "/* 面板：图标") + grab("const ncEndAt=", "\n") + "\n" + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
+    + "globalThis.X={ncTLate,ncTEsc,ncKLate,ncKEsc,ncStepCls,ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncLateB,ncClosedAt,ncEndAt,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
   const { X } = ctx, now = +new Date(2026, 11, 22, 10);
   {
     /* 工厂内部的报废（2026-12-22）：只有出库超时，要认得出是哪一格；等出库的不算关单，关单时间取真正结案那一刻 */
@@ -502,6 +502,16 @@ console.log("\n— 不合格处理 —");
     ok("  验证完、等出库 → 仍算超时，不算关单", k.status === "qclosed" && X.ncLateB(k) === "b1" && X.ncClosedAt(k) === 0);
     k = run("ipqc", T - 41 * H, s2, s3({ scrap: 10 }), s4, s5, { k: "lane", key: "b1", act: "ok", at: T - H, d: { q: 10 } });
     ok("  出库后 → 关单时间是出库那一刻，不再超时", k.status === "closed" && X.ncClosedAt(k) === T - H && !X.ncTLate(k) && X.ncLateB(k) === "");
+    /* 来料：关单统计固定按品质关单那天，扣款走完不改（用户 2026-12-22）；「全部结案」的用时仍算到真正结案 */
+    const D = 24 * H, i0 = +new Date(2026, 9, 28, 10), ln = (key, at, d, act = "ok") => ({ k: "lane", key, act, at, d: d || {} });
+    const q = [{ ...s2, at: i0 }, { ...s3({ ret: 10, claim: 5 }), at: i0 }, ln("a1", i0), { k: "file", slot: "nfa2_1", at: i0, f: { n: "8d.pdf", sz: 3 } }, ln("a2", i0), ln("a3", i0), ln("b1", i0, { q: 10 }), ln("a4", i0 + 2 * D, {}, "man")];
+    const debit = [ln("b2", i0 + 9 * D, { q: 10, a: 5 }), ln("b3", i0 + 9 * D, { n: "1", a: 5 }), ln("b4", i0 + 33 * D, { p: "11 月" })];
+    const k1 = run("iqc", i0, ...q), k2 = run("iqc", i0, ...q, ...debit), mon = (k) => X.ncMonStats([k], now).map((x, i, a) => x.c ? x.d.getMonth() + 1 : 0).filter(Boolean).join();
+    ok("来料品质关单、扣款还没完 → 计入品质关单那个月", k1.status === "qclosed" && X.ncClosedAt(k1) === i0 + 2 * D && mon(k1) === "10", mon(k1));
+    ok("  扣款次月走完 → 还是原来那个月，不改", k2.status === "closed" && X.ncClosedAt(k2) === X.ncClosedAt(k1) && mon(k2) === "10", mon(k2));
+    ok("  「全部结案」的用时算到扣款完成", X.ncEndAt(k2) === i0 + 33 * D);
+    const eng = { k: "eng", r: 0, to: "te", w: "看一下", at: i0 }, k3 = run("iqc", i0, ...q.slice(0, 2), eng, ...q.slice(2)), k4 = run("iqc", i0, ...q.slice(0, 2), eng, ...q.slice(2), ln("e1", i0 + 5 * D, { t: "好了" })), k5 = run("iqc", i0, ...q.slice(0, 2), eng, ...q.slice(2), ln("e1", i0 + 5 * D, { t: "好了" }), ...debit);
+    ok("  工艺处理后做完 → 没完不算，完了算那天，扣款走完也不改", X.ncClosedAt(k3) === 0 && k4.status === "qclosed" && X.ncClosedAt(k4) === i0 + 5 * D && X.ncClosedAt(k5) === i0 + 5 * D, JSON.stringify([k3.status, k4.status]));
     k = run("ipqc", T - 41 * H, s2, s3({ rework: 10 }));
     ok("  只返工 → 不受影响", !X.ncTLate(k) && X.ncLateB(k) === "");
   }
