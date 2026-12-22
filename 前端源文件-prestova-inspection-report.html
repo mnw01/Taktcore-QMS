@@ -18006,7 +18006,7 @@ const NCT={
   s1:["登记","Registrasi","Register"], s2:["隔离标识","Isolasi & label","Isolate & tag"], s3:["评审处置","Review & disposisi","Review & disposition"],
   s4:["原因与纠正","Penyebab & koreksi","Root cause & fix"], s5:["验证关闭","Verifikasi & tutup","Verify & close"],
   s4i:["供应商 8D","8D pemasok","Supplier 8D"], s5i:["效果验证","Verifikasi efek","Effect check"],
-  job_qc:["检验员 QC","QC","QC inspector"], job_sup:["主管","Supervisor","Supervisor"], job_eng:["工艺","Teknik","Process eng."], job_pur:["采购","Pembelian","Purchasing"], job_sqe:["SQE","SQE","SQE"],
+  job_qc:["检验员 QC","QC","QC inspector"], job_sup:["主管","Supervisor","Supervisor"], job_eng:["工艺","Teknik","Process eng."], job_shop:["车间","Produksi","Workshop"], job_pur:["采购","Pembelian","Purchasing"], job_sqe:["SQE","SQE","SQE"],
   job_fin:["财务","Keuangan","Finance"], job_wh:["仓库","Gudang","Warehouse"], job_mgr:["品质负责人","Penanggung jawab mutu","Quality lead"], job_sys:["系统自动","Otomatis","Automatic"],
   waiting:["等待 {r} 处理","Menunggu {r}","Waiting on {r}"], notStarted:["未开始","Belum mulai","Not started"],
   close:["关闭","Tutup","Close"], ncInfo:["不合格信息","Info ketidaksesuaian","Nonconformance"],
@@ -18529,7 +18529,7 @@ const ncCanWrite=()=>isAdmin() || ROLE==="qc" || (isViewer() && !!WHO);
 /* ── 一张单的推导 ── */
 const ncIsIqc=t=>t.src==="iqc";
 const ncStepName=(t,n)=>ncIsIqc(t)&&n>=4 ? ncT("s"+n+"i") : ncT("s"+n);
-const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"sqe":"eng") : "sys";
+const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"sqe":"shop") : "sys";      /* 原因与纠正归车间（用户 2026-12-22），工艺另有「添加工艺处理」 */
 const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
 /* 一个「格子」：主流程第 n 步（key s1~s5）或某条线的一格（a1~b4） */
 function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
@@ -18662,8 +18662,7 @@ async function ncAct(op, put){
   }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
   if(out && NC && NC.id===id) NC=out;
   if(!ncSameNg(why)) toast(ncT(why==="no"||why==="locked"||why==="bad"||why==="eng" ? "act_"+why : "act_taken"), 6000);
-  /* 正好有一轮同步在跑：它开始时还没有这一步，等它跑完马上再发一轮，不然要等到下一次同步（连着通道时定时同步是 10 分钟一次） */
-  if(!why){ scheduleSync(300); if(syncInflight) syncInflight.then(()=>scheduleSync(300)); }
+  if(!why) scheduleSync(300);
   return !why;
 }
 /* 服务端执行完的结果换进本机那份 cur。sent = 这次发出去的操作编号；发送途中新做的操作还没发，
@@ -23426,7 +23425,7 @@ function scheduleSync(delay=1600){
   clearTimeout(syncTimer);
   /* 触发后要置空：切走时那个"有没有待推的同步"判断读的就是它，
      不置空的话第一次排过之后它永远是真，每次切后台都会白打一枪全量拉取。 */
-  syncTimer=setTimeout(()=>{ syncTimer=null; syncNow(); }, delay);
+  syncTimer=setTimeout(()=>{ syncTimer=null; syncSoon(); }, delay);
 }
 
 /* 推送输掉的记录：本地这次改动已经被服务端那份覆盖掉了。先收集，等这轮同步
@@ -23487,6 +23486,18 @@ function syncNow(){
   if(syncInflight) return syncInflight;
   syncInflight = runSync().finally(()=>{ syncInflight=null; moveMaybe().catch(()=>{}); });
   return syncInflight;
+}
+/* 本机有改动要传时用这个，不直接用 syncNow。正在跑的那一轮在开始时就把待推列表读完了，不含刚才这次改动，
+   syncNow 又只会把那一轮原样返回 —— 改动就停在「1 条待同步」，要等下一次同步才发（连着通道时定时同步
+   是 10 分钟一次，2026-12-22 实测 78 秒后仍没发）。所以等它结束马上再跑一轮；等的时候再来几次也只补一轮。
+   结束后可能又被通知通道那边的拉取占住（它只拉不推），所以是再问一次自己，不是直接 syncNow。 */
+let syncAgain=false;
+function syncSoon(){
+  if(!syncInflight){ syncNow(); return; }
+  if(syncAgain) return;
+  syncAgain=true;
+  const next=()=>{ syncAgain=false; syncSoon(); };
+  syncInflight.then(next,next);
 }
 
 /* ── 换域名（用户 2026-12-20：系统换到 https://prestova.app，见 worker.js「换域名」）──────────
@@ -23724,12 +23735,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     if(syncTimer){
       clearTimeout(syncTimer); syncTimer=null;
-      /* 正在跑的那一轮在开始时就把待推列表读完了，不含刚才这次改动。而
-         syncNow() 撞上在跑的一轮只会把那个 Promise 原样返回、不新开一轮 ——
-         直接调它就等于什么也没做，偏偏计时器已经被清掉，这次改动就谁也不管
-         了，比不加这个分支还差。所以要等在跑的那轮结束再补一轮。 */
-      if(syncInflight) syncInflight.catch(()=>{}).then(()=>syncNow());
-      else syncNow();
+      syncSoon();      /* 有一轮正在跑的话，等它结束再跑一轮（见 syncSoon） */
     }
     return;
   }

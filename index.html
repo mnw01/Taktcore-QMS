@@ -14433,7 +14433,7 @@ const NCT={
   s1:["登记","Registrasi","Register"], s2:["隔离标识","Isolasi & label","Isolate & tag"], s3:["评审处置","Review & disposisi","Review & disposition"],
   s4:["原因与纠正","Penyebab & koreksi","Root cause & fix"], s5:["验证关闭","Verifikasi & tutup","Verify & close"],
   s4i:["供应商 8D","8D pemasok","Supplier 8D"], s5i:["效果验证","Verifikasi efek","Effect check"],
-  job_qc:["检验员 QC","QC","QC inspector"], job_sup:["主管","Supervisor","Supervisor"], job_eng:["工艺","Teknik","Process eng."], job_pur:["采购","Pembelian","Purchasing"], job_sqe:["SQE","SQE","SQE"],
+  job_qc:["检验员 QC","QC","QC inspector"], job_sup:["主管","Supervisor","Supervisor"], job_eng:["工艺","Teknik","Process eng."], job_shop:["车间","Produksi","Workshop"], job_pur:["采购","Pembelian","Purchasing"], job_sqe:["SQE","SQE","SQE"],
   job_fin:["财务","Keuangan","Finance"], job_wh:["仓库","Gudang","Warehouse"], job_mgr:["品质负责人","Penanggung jawab mutu","Quality lead"], job_sys:["系统自动","Otomatis","Automatic"],
   waiting:["等待 {r} 处理","Menunggu {r}","Waiting on {r}"], notStarted:["未开始","Belum mulai","Not started"],
   close:["关闭","Tutup","Close"], ncInfo:["不合格信息","Info ketidaksesuaian","Nonconformance"],
@@ -14910,7 +14910,7 @@ const ncCanWrite=()=>isAdmin() || ROLE==="qc" || (isViewer() && !!WHO);
 
 const ncIsIqc=t=>t.src==="iqc";
 const ncStepName=(t,n)=>ncIsIqc(t)&&n>=4 ? ncT("s"+n+"i") : ncT("s"+n);
-const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"sqe":"eng") : "sys";
+const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"sqe":"shop") : "sys"; 
 const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
 function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
 const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : (NC_LANE_JOB[key]||"sys");
@@ -15023,7 +15023,7 @@ async function ncAct(op, put){
   }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
   if(out && NC && NC.id===id) NC=out;
   if(!ncSameNg(why)) toast(ncT(why==="no"||why==="locked"||why==="bad"||why==="eng" ? "act_"+why : "act_taken"), 6000);
-  if(!why){ scheduleSync(300); if(syncInflight) syncInflight.then(()=>scheduleSync(300)); }
+  if(!why) scheduleSync(300);
   return !why;
 }
 function ncTakeServer(cur, res, sent){
@@ -18205,7 +18205,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d7246eb3c8950a26", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e545f589023e99bd", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -18759,7 +18759,7 @@ let syncTimer=null;
 function scheduleSync(delay=1600){
   if(!SYNC.enabled) return;
   clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{ syncTimer=null; syncNow(); }, delay);
+  syncTimer=setTimeout(()=>{ syncTimer=null; syncSoon(); }, delay);
 }
 
 let LOST=[];
@@ -18806,6 +18806,14 @@ function syncNow(){
   if(syncInflight) return syncInflight;
   syncInflight = runSync().finally(()=>{ syncInflight=null; moveMaybe().catch(()=>{}); });
   return syncInflight;
+}
+let syncAgain=false;
+function syncSoon(){
+  if(!syncInflight){ syncNow(); return; }
+  if(syncAgain) return;
+  syncAgain=true;
+  const next=()=>{ syncAgain=false; syncSoon(); };
+  syncInflight.then(next,next);
 }
 
 const MOVE_FROM="qc.prestova.workers.dev", MOVE_TO="https://prestova.app";
@@ -18963,8 +18971,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     if(syncTimer){
       clearTimeout(syncTimer); syncTimer=null;
-      if(syncInflight) syncInflight.catch(()=>{}).then(()=>syncNow());
-      else syncNow();
+      syncSoon(); 
     }
     return;
   }

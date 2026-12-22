@@ -530,5 +530,39 @@ console.log("\n— 不合格处理 —");
   ok("都发完了 → 不再待同步", mine.ncOps.length === 0 && mine.updatedAt === mine.syncedAt);
 }
 
+console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑一轮（2026-12-22）—");
+{
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); return i < 0 || j < 0 ? "" : src.slice(i, j + b.length); };
+  const code = cut("let syncTimer=null;", "\n") + cut("function scheduleSync(delay=1600){", "\n}\n") +
+               cut("let syncInflight=null;", "\n") + cut("function syncNow(){", "\n}\n") +
+               cut("let syncAgain=false;", "\n") + cut("function syncSoon(){", "\n}\n");
+  const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+  const mkS = () => {
+    const runs = [], timers = [];
+    const ctx = vm.createContext({ Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
+      runSync: () => new Promise((res, rej) => runs.push({ res, rej })),
+      setTimeout: (fn) => timers.push(fn), clearTimeout: () => {} });
+    vm.runInContext(code, ctx);
+    return { runs, fire: () => { vm.runInContext("scheduleSync(300)", ctx); timers.pop()(); }, ev: (x) => vm.runInContext(x, ctx) };
+  };
+  let m = mkS(); m.fire(); await flush();
+  ok("没有同步在跑 → 跑一轮", m.runs.length === 1);
+  m.runs[0].res(); await flush();
+  ok("  期间没有新改动 → 不多跑", m.runs.length === 1);
+  m = mkS(); m.fire(); m.fire(); m.fire(); m.fire(); await flush();
+  ok("正在跑时又改了几处 → 先不插队", m.runs.length === 1);
+  m.runs[0].res(); await flush();
+  ok("  结束后马上补一轮，只补一轮", m.runs.length === 2, m.runs.length);
+  m.runs[1].res(); await flush();
+  ok("  补完就停，不会一直循环", m.runs.length === 2, m.runs.length);
+  m = mkS(); m.fire(); m.fire(); m.runs[0].rej(new Error("x")); await flush();
+  ok("那一轮失败了 → 照样补一轮", m.runs.length === 2, m.runs.length);
+  m = mkS(); m.ev("var pull; syncInflight=new Promise(r=>{pull=r}).finally(()=>{syncInflight=null})"); m.fire(); await flush();
+  ok("通知通道正在拉别人的改动 → 等它", m.runs.length === 0);
+  m.ev("syncInflight.then(()=>{ syncInflight=new Promise(r=>{pull=r}).finally(()=>{syncInflight=null}) }); pull()"); await flush();
+  m.ev("pull()"); await flush();
+  ok("  拉完（哪怕接着又拉一次）→ 自己的改动照样发出去", m.runs.length === 1, m.runs.length);
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);
