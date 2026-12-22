@@ -133,9 +133,11 @@ const NCF=(()=>{
       return "";
     }
     if(n===4){
-      const cause=str(d.cause), fix=str(d.fix); if(!CAUSES.includes(d.cat) || !cause || !fix) return "bad";
-      done({ cat:d.cat, cause, fix, due:str(d.due,10) });
-      log("cause",4,{ c:d.cat, t:cause }); log("fix",4,{ t:fix });
+      /* 人机料法环测可以多选（用户 2026-12-22），按固定顺序存成数组 */
+      const cat=CAUSES.filter(x=>[].concat(d.cat||[]).includes(x));
+      const cause=str(d.cause), fix=str(d.fix); if(!cat.length || !cause || !fix) return "bad";
+      done({ cat, cause, fix, due:str(d.due,10) });
+      log("cause",4,{ c:cat, t:cause }); log("fix",4,{ t:fix });
       t.cur=5; beginStep(t,cfg,5,at); return "";
     }
     if(n===5){

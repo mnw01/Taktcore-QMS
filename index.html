@@ -2957,6 +2957,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-radios{display:flex;gap:8px;flex-wrap:wrap}
 #ncr .nc-radios label{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);font-size:13px;cursor:pointer}
 #ncr .nc-radios input{accent-color:var(--accent);margin:0}
+#ncr .nc-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #ncr .nc-esc{display:flex;align-items:center;gap:6px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--hairline);font-size:12px;color:var(--ink-3)}
 #ncr .nc-esc svg{width:14px;height:14px;flex:none}
 #ncr .nc-esc.nc-escbad{color:var(--no);font-weight:600}
@@ -3112,6 +3113,7 @@ table.frec-table tbody tr.draft .lockdot,
   #ncr .nc-limrow{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ncr .nc-hd{flex-wrap:wrap}
   #ncr .nc-act{gap:8px}
+  #ncr .nc-cats{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ncr .nc-act > .nc-sp{display:none}
   #ncr .nc-act .nc-btn.nc-pri{margin-left:auto;padding:0 14px}
   #ncr .nc-pills{width:100%;justify-content:flex-start}
@@ -14680,9 +14682,10 @@ const NCF=(()=>{
       return "";
     }
     if(n===4){
-      const cause=str(d.cause), fix=str(d.fix); if(!CAUSES.includes(d.cat) || !cause || !fix) return "bad";
-      done({ cat:d.cat, cause, fix, due:str(d.due,10) });
-      log("cause",4,{ c:d.cat, t:cause }); log("fix",4,{ t:fix });
+      const cat=CAUSES.filter(x=>[].concat(d.cat||[]).includes(x));
+      const cause=str(d.cause), fix=str(d.fix); if(!cat.length || !cause || !fix) return "bad";
+      done({ cat, cause, fix, due:str(d.due,10) });
+      log("cause",4,{ c:cat, t:cause }); log("fix",4,{ t:fix });
       t.cur=5; beginStep(t,cfg,5,at); return "";
     }
     if(n===5){
@@ -15234,7 +15237,8 @@ function ncListHtml(){
 }
 function ncClosedAt(t){ if(t.status==="qclosed") return t.steps[4].e||0; const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); }
 
-const ncCauseName=c=>c ? ncT("c_"+c) : "—";
+const ncCats=v=>NC_CAUSES.filter(c=>[].concat(v||[]).includes(c));
+const ncCauseName=v=>ncCats(v).map(c=>ncT("c_"+c)).join(LATIN?", ":"、") || "—";
 const ncDispTx=(d,claim)=>["rework","conc","ret","scrap"].filter(k=>d&&d[k]).map(k=>ncT("d_"+k)+" "+d[k]).join(" · ")+(claim?" · "+ncT("claim")+" "+ncRp(claim):"");
 function ncLogText(l){
   const x=l.x||{};
@@ -15301,8 +15305,8 @@ function ncStepForm(t,n){
         '<label class="nc-fld"><span>'+esc(ncT("claimAmt"))+'</span><input class="nc-in" type="number" min="0" inputmode="numeric" data-nd="claim" value="'+esc(d.claim||"")+'" placeholder="0"></label></div>' : '')+
       '<label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(d.note||"")+'</textarea></label></div>';
   }
-  if(n===4) return '<div class="nc-form" data-ncform="s4"><div class="nc-grid2">'+
-    '<label class="nc-fld"><span>'+esc(ncT("causeCat"))+'</span><select class="nc-in" data-nd="cat"><option value="">—</option>'+NC_CAUSES.map(c=>'<option value="'+c+'"'+(d.cat===c?' selected':'')+'>'+esc(ncCauseName(c))+'</option>').join("")+'</select></label>'+
+  if(n===4) return '<div class="nc-form" data-ncform="s4"><div class="nc-lbl">'+esc(ncT("causeCat"))+'</div><div class="nc-radios nc-cats">'+
+    NC_CAUSES.map(c=>'<label><input type="checkbox" data-ncat="'+c+'"'+(ncCats(d.cat).includes(c)?' checked':'')+'>'+esc(ncCauseName(c))+'</label>').join("")+'</div><div class="nc-grid2">'+
     '<label class="nc-fld"><span>'+esc(ncT("due"))+'</span><input class="nc-in" type="date" data-nd="due" value="'+esc(d.due||ncFmtD(Date.now()+3*86400e3))+'"></label></div>'+
     '<label class="nc-fld"><span>'+esc(ncT("causeTx"))+'</span><textarea data-nd="cause">'+esc(d.cause||"")+'</textarea></label>'+
     '<label class="nc-fld"><span>'+esc(ncT("fixTx"))+'</span><textarea data-nd="fix">'+esc(d.fix||"")+'</textarea></label></div>';
@@ -15510,8 +15514,8 @@ function ncDashHtml(){
   const srcHtml=big(all.length,ncT("zhang"))+'<div class="qmix">'+src.map((x,i)=>x[1]?'<i class="nc-mx'+i+'" style="flex:'+x[1]+'"></i>':'').join("")+'</div><div class="qmix-leg">'+
     src.map((x,i)=>'<div><span class="qmix-d nc-mx'+i+'"></span><span>'+esc(x[0])+'</span><b>'+x[1]+'</b><em>'+pct(x[1],all.length)+'</em></div>').join("")+'</div>';
   const disp=["rework","conc","ret","scrap"].map(k=>[ncT("d_"+k),all.reduce((a,t)=>a+((t.disp||{})[k]||0),0)]), dSum=disp.reduce((a,r)=>a+r[1],0);
-  const cause=all.map(t=>(t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c).filter(Boolean);
-  const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(x=>x===c).length]).sort((a,b)=>b[1]-a[1]);
+  const cause=all.map(t=>ncCats((t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c)).filter(a=>a.length);
+  const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(a=>a.includes(c)).length]).sort((a,b)=>b[1]-a[1]);
   const top=cnt(all,ncDefKey).slice(0,5);
   const lg='<span class="nc-lg"><i class="nc-lo"></i>'+esc(ncT("a_o"))+'<i class="nc-lc"></i>'+esc(ncT("a_c"))+'</span>';
   return '<div class="nc-wrap"><section class="nc-card"><div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
@@ -15779,6 +15783,7 @@ $("#ncr").addEventListener("click",e=>{
 $("#ncr").addEventListener("input",e=>{
   const t=e.target;
   if(t.id==="ncfq"){ NC_F.q=t.value; clearTimeout(ncr_qTimer); ncr_qTimer=setTimeout(()=>{ const pos=t.selectionStart; ncRender(); const n=$("#ncfq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } },250); return; }
+  if(t.dataset.ncat && NC){ ncDraft("s4").cat=ncCatPick(t.closest("[data-ncform]")); return; }
   const nd=t.closest("[data-nd]");
   if(nd && NC){
     const box=nd.closest("[data-ncform]"); if(!box) return;
@@ -15802,6 +15807,7 @@ $("#ncr").addEventListener("change",e=>{
   const nd=t.closest("[data-nd]");
   if(nd && NC){ const box=nd.closest("[data-ncform]"); if(box){ const d=ncDraft(box.dataset.ncform); d[nd.dataset.nd]=nd.type==="checkbox"?nd.checked:nd.value; } }
 });
+const ncCatPick=box=>[...box.querySelectorAll("[data-ncat]:checked")].map(i=>i.dataset.ncat);
 function ncSubmitStep(){
   const t=NC.ncr, n=t.cur;
   const box=document.querySelector('#ncr [data-ncform="s'+n+'"]');
@@ -15815,7 +15821,7 @@ function ncSubmitStep(){
     if(d.rework+d.conc+d.ret+d.scrap!==(t.qty||0)){ toast(ncT("needSum")); return; }
     d.claimOn=!!d.claimOn; d.claim=ncNum(d.claim);
   }
-  if(n===4){ if(!d.cat || !String(d.cause||"").trim() || !String(d.fix||"").trim()){ toast(ncT("needCause")); return; } d.cause=d.cause.trim(); d.fix=d.fix.trim(); }
+  if(n===4){ d.cat=ncCatPick(box); if(!d.cat.length || !String(d.cause||"").trim() || !String(d.fix||"").trim()){ toast(ncT("needCause")); return; } d.cause=d.cause.trim(); d.fix=d.fix.trim(); }
   if(n===5){ d.ver=d.ver||"ok"; }
   if(d.note) d.note=String(d.note).trim();
   ncDoStep(n,d);
@@ -15829,7 +15835,7 @@ function ncCsv(){
               ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claim"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
   const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
     return [t.no,ncT("src_"+(NCT["src_"+t.src]?t.src:"other")),t.where,t.proc,t.model,t.def,t.qty,ncT(t.sev==="major"?"sev_major":"sev_minor"),ncT("st_"+t.status),t.status==="open"?t.cur+" "+ncStepName(t,t.cur):"",
-            ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,s4.cat?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));
+            ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,ncCats(s4.cat).length?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));
   const csv=out.map(r=>r.map(c=>{ const v=String(c==null?"":c); return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n");
   const a=el("a"); a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
   a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+".csv"; document.body.appendChild(a); a.click();
@@ -18062,7 +18068,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="fe03bab0808ceccd", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="4298f6ee8fdb8bac", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
