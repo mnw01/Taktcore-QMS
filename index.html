@@ -3012,29 +3012,33 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-lh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 #ncr .nc-lh svg{width:16px;height:16px;color:var(--ink-2)}
 #ncr .nc-lh b{font-size:13.5px;font-weight:600}
-#ncr .nc-lsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#ncr .nc-ls{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;padding:8px;border-radius:var(--r-ctl);background:var(--sunk);border:0;border-top:3px solid var(--seg-bg);min-width:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-#ncr .nc-ls.nc-sel{outline:2px solid var(--accent);outline-offset:1px}
-#ncr .nc-ls.nc-d{border-top-color:var(--ok)}
-#ncr .nc-ls.nc-c{border-top-color:var(--accent);background:var(--accent-soft)}
-#ncr .nc-ls.nc-x{border-top-color:var(--no);background:var(--nobg)}
-#ncr .nc-ls.nc-p{cursor:default}
-#ncr .nc-ld{grid-row:1 / span 2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink-3);border:1px solid var(--card-line);box-sizing:border-box}
-#ncr .nc-ls.nc-d .nc-ld{color:var(--ok);background:var(--okbg);border-color:transparent}
-#ncr .nc-ls.nc-c .nc-ld{color:var(--accent);border-color:var(--accent)}
-#ncr .nc-ls.nc-x .nc-ld{color:var(--no);border-color:var(--no)}
-#ncr .nc-ld svg{width:14px;height:14px}
-#ncr .nc-lt{min-width:0;display:flex;flex-direction:column}
-#ncr .nc-lt b{font-size:12.5px;font-weight:600;line-height:1.3}
+#ncr .nc-trk{padding-top:4px}
+#ncr .nc-trk + .nc-trk{margin-top:16px;padding-top:16px;border-top:1px solid var(--hairline)}
+#ncr .nc-lsteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-left:-10px} 
+#ncr .nc-ls{grid-row:1;position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-width:0;padding:10px;border:0;border-radius:10px;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+#ncr .nc-ls::after{content:"";position:absolute;top:26px;left:52px;right:-2px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+#ncr .nc-ls.nc-d::after{background:var(--ok)}
+#ncr .nc-ls[data-nclane$="4"]::after{display:none}
+#ncr .nc-ls.nc-sel{background:var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent)}
+#ncr .nc-ls[aria-disabled]{cursor:default}
+#ncr .nc-ld{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;background:var(--sunk);border:1.5px solid var(--card-line);color:var(--ink-3);transition:box-shadow .15s}
+#ncr .nc-ls:not(.nc-p):not(.nc-x):hover .nc-ld{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+#ncr .nc-ls.nc-d .nc-ld{color:var(--ok);background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+#ncr .nc-ls.nc-c .nc-ld{color:var(--accent);background:var(--card);border:2px solid var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+#ncr .nc-ls.nc-x .nc-ld{color:var(--no);background:var(--card);border:2px solid var(--no);box-shadow:0 0 0 4px color-mix(in srgb,var(--no) 14%,transparent)}
+#ncr .nc-ld svg{width:16px;height:16px}
+#ncr .nc-lt{min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+#ncr .nc-lt b{font-size:13px;font-weight:600;line-height:1.3}
 #ncr .nc-ls.nc-p .nc-lt b{color:var(--ink-3);font-weight:500}
-#ncr .nc-lt small{font-size:11.5px;color:var(--ink-3);line-height:1.35}
+#ncr .nc-lt small{font-size:12px;color:var(--ink-3);line-height:1.35}
 #ncr .nc-lt small.nc-inf{color:var(--ink-2);font-weight:500}
-#ncr .nc-lm{grid-column:2;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
-#ncr .nc-lm small{font-weight:400;color:var(--ink-3);margin-left:6px}
+#ncr .nc-lm{margin-top:auto;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+#ncr .nc-lm small{font-size:11.5px;font-weight:400;color:var(--ink-3)}
 #ncr .nc-lm small.nc-lf{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 #ncr .nc-lm small.nc-lf svg{width:11px;height:11px;display:inline-block}
 #ncr .nc-lm.nc-late{color:var(--no)}
-#ncr .nc-lpanel{margin-top:12px;padding:12px;border-radius:var(--r-ctl);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--card)}
+#ncr .nc-lpanel{grid-row:2;grid-column:1 / -1;position:relative;margin:10px 0 0 10px;padding:14px;border-radius:var(--r-ctl);border:1px solid color-mix(in srgb,var(--accent) 38%,var(--card));background:var(--card);min-width:0}
+#ncr .nc-lpanel::before{content:"";position:absolute;top:-7px;left:calc((25% + 2.5px) * var(--i) + 10px);width:12px;height:12px;transform:rotate(45deg);background:var(--card);border:1px solid;border-color:color-mix(in srgb,var(--accent) 38%,var(--card)) transparent transparent color-mix(in srgb,var(--accent) 38%,var(--card));box-sizing:border-box}
 #ncr .nc-lact{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
 #ncr .nc-lact .nc-fld{flex:1 1 160px;max-width:240px}
 #ncr .nc-lact .nc-note{flex-basis:100%}
@@ -3101,7 +3105,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-card > .nc-radios + .nc-note{margin-top:10px}
 @media (max-width:1279.98px){ #ncr .nc-wrap{padding:12px 14px 40px} }
 @media (max-width:1100px){ #ncr .nc-det{grid-template-columns:minmax(0,1fr)} }
-@media (max-width:900px){ #ncr .nc-lsteps{grid-template-columns:repeat(2,minmax(0,1fr))} #ncr .nc-limrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:900px){ #ncr .nc-limrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @media (max-width:760px){
   #ncr .nc-wrap{padding:10px 10px 40px;gap:12px}
   #ncr .nc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -3125,6 +3129,18 @@ table.frec-table tbody tr.draft .lockdot,
   #ncr .nc-act .nc-btn.nc-pri{margin-left:auto}
   #ncr .nc-pills{width:100%;justify-content:flex-start}
   #ncr .nc-sdtm{margin-left:0;width:100%}
+  #ncr .nc-lsteps{grid-template-columns:minmax(0,1fr);margin-left:-8px}
+  #ncr .nc-ls{grid-row:auto;display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 12px;padding:8px 8px 14px}
+  #ncr .nc-ld{grid-row:1 / span 2}
+  #ncr .nc-lm{grid-column:2;margin-top:0}
+  #ncr .nc-ls::after{top:48px;bottom:-2px;left:24px;right:auto;width:3px;height:auto}
+  #ncr .nc-lpanel{grid-row:auto;margin:10px 0 12px 50px;padding:12px}
+  #ncr .nc-lpanel .nc-fi,#ncr .nc-lpanel .nc-fdoc,#ncr .nc-lpanel .nc-fdoc > span{min-width:0;max-width:100%} 
+  #ncr .nc-lpanel .nc-fdoc b{max-width:100%}
+  #ncr .nc-lpanel::before{left:18px}
+  #ncr .nc-lpanel::after{content:"";position:absolute;left:-27px;top:-9px;bottom:-14px;width:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+  #ncr .nc-lpanel.nc-d::after{background:var(--ok)}
+  #ncr .nc-lpanel.nc-last::after{display:none}
 }
 @media (max-width:560px){
   #ncr .nc-dot{width:34px;height:34px}
@@ -3135,7 +3151,6 @@ table.frec-table tbody tr.draft .lockdot,
   #ncr .nc-lim{display:none}
   #ncr .nc-dot svg{width:15px;height:15px}
 }
-@media (max-width:420px){ #ncr .nc-lsteps{grid-template-columns:minmax(0,1fr)} }
 #ncrdlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;color:var(--ink)}
 #ncrdlg::backdrop{background:rgba(12,16,22,.42)}
 #ncrdlg .nc-dbox{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--card-line);border-radius:12px;box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px;margin:0}
@@ -14572,7 +14587,7 @@ const NC_IC={
 };
 const ncSvg=(k,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.6)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NC_IC[k]+'</svg>';
 const NC_STEP_IC=["doc","tag","gavel","search","shield"];
-const NC_LANE_IC={a1:"mail",a2:"doc",a3:"shield",a4:"check",b1:"truck",b2:"calc",b3:"coin",b4:"coin",e1:"eng"};
+const NC_LANE_IC={a1:"mail",a2:"doc",a3:"search",a4:"shield",b1:"truck",b2:"calc",b3:"coin",b4:"coin",e1:"eng"};
 
 const ncPad=n=>String(n).padStart(2,"0");
 const ncFmtT=ms=>{ if(!ms) return "—"; const d=new Date(ms); return ncPad(d.getMonth()+1)+"-"+ncPad(d.getDate())+" "+ncPad(d.getHours())+":"+ncPad(d.getMinutes()); };
@@ -15144,7 +15159,7 @@ async function ncDoStep(n, d){
 }
 async function ncLaneDo(k, act, d){
   const id=NC.id;
-  if(await ncAct({ k:"lane", key:k, act, d:d||{} }) && act!=="nudge") delete NC_DRAFT[id+"|"+k];
+  if(await ncAct({ k:"lane", key:k, act, d:d||{} }) && act!=="nudge"){ delete NC_DRAFT[id+"|"+k]; if(act==="no" && NC_SEL===k) NC_SEL="a2"; } 
   ncRender();
 }
 
@@ -15483,8 +15498,9 @@ function ncStepPanel(t){
 }
 function ncLaneCell(t,k){
   const c=(t.lanes||{})[k]||ncBlankCell();
-  const cls=c.e ? "d" : c.s ? (k!=="a4"&&ncLate(c)?"x":"c") : "p";
-  const tm=c.s ? (k==="a4"&&!c.e ? (((c.d||{}).lots||[]).length)+"/3" : ncDurS((c.e||Date.now())-c.s)) : "";
+  const cut=t.status==="void" && !c.e, sel=!!c.s && NC_SEL===k; 
+  const cls=c.e ? "d" : c.s && !cut ? (k!=="a4"&&ncLate(c)?"x":"c") : "p";
+  const tm=c.s && !cut ? (k==="a4"&&!c.e ? (((c.d||{}).lots||[]).length)+"/3" : ncDurS((c.e||Date.now())-c.s)) : "";
   const lim=k==="a4" ? (c.s&&!c.e&&ncA4Rdy(t) ? ncT("a4wait") : "3 "+ncT("lots")) : k==="b4" ? ncT("monthEnd") : ncT("limit",{h:ncLimTx(c.lim||NCCFG.laneLim[k])});
   const who=k==="a4" ? ncJobName(ncCellJob(t,k)) : (c.who ? ncName(c.who)+" · " : "")+ncJobName(NC_LANE_JOB[k]);
   const d=c.d||{};
@@ -15494,9 +15510,9 @@ function ncLaneCell(t,k){
   if(k==="b3"&&d.n) inf=d.n+" · "+ncRp(d.a);
   if(k==="b4"&&d.p) inf=d.p;
   const nf=ncFilesOf(t,k).length;
-  return '<button type="button" class="nc-ls nc-'+cls+(NC_SEL===k?' nc-sel':'')+'" data-nclane="'+k+'"><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
+  return '<button type="button" class="nc-ls nc-'+cls+(sel?' nc-sel':'')+'" data-nclane="'+k+'"'+(c.s?' aria-expanded="'+sel+'"':' aria-disabled="true"')+'><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
     '<span class="nc-lt"><b>'+esc(ncT(k))+'</b><small>'+esc(who)+'</small>'+(inf?'<small class="nc-inf">'+esc(inf)+'</small>':'')+'</span>'+
-    '<span class="nc-lm'+(cls==="x"?' nc-late':'')+'">'+esc(tm||"—")+'<small>'+esc(lim)+'</small>'+(nf?'<small class="nc-lf">'+ncSvg("clip",1.6)+nf+'</small>':'')+'</span></button>';
+    '<span class="nc-lm'+(cls==="x"?' nc-late':'')+'">'+esc(tm)+'<small>'+esc(lim)+'</small>'+(nf?'<small class="nc-lf">'+ncSvg("clip",1.6)+nf+'</small>':'')+'</span></button>';
 }
 function ncLaneForm(t,k){
   const d=ncDraft(k), c=t.lanes[k];
@@ -15516,7 +15532,8 @@ function ncLaneForm(t,k){
 function ncLanePanel(t,k){
   const c=(t.lanes||{})[k]; if(!c || !c.s) return "";
   const logs=(t.log||[]).filter(l=>l.step===k);
-  let h='<div class="nc-lpanel"><div class="nc-sdtop"><b>'+esc(ncT(k))+'</b><span class="nc-who">'+ncOwnerLine(t,k)+'</span></div>';
+  const i=+k[1]-1;
+  let h='<div class="nc-lpanel'+(c.e?' nc-d':'')+(i===3?' nc-last':'')+'" style="--i:'+i+'"><div class="nc-sdtop"><b>'+esc(ncT(k))+'</b><span class="nc-who">'+ncOwnerLine(t,k)+'</span></div>';
   if(logs.length) h+='<ul class="nc-log">'+logs.map(ncLogLi).join("")+'</ul>';
   if(k==="a4"){
     const lots=(c.d||{}).lots||[];
@@ -15526,15 +15543,15 @@ function ncLanePanel(t,k){
   else if(ncCanCell(t,k)) h+=ncLaneForm(t,k);
   else if(!c.e && k!=="a4" && !c.who && !c.dep) h+='<p class="nc-note">'+esc(ncT("noOwner"))+'</p>';
   h+='<div data-ncfbox="'+k+'">'+ncFilesHtml(t,k)+'</div>';
-  if(!c.e && k!=="a4") h+=ncEscLine(t,k);
+  if(!c.e && k!=="a4" && t.status!=="void") h+=ncEscLine(t,k);
   return h+'</div>';
 }
 function ncLanesCard(t){
   if(!ncIsIqc(t) || !t.lanes || !t.lanes.a1) return "";
-  const lane=(ks,nm,ic)=>'<div class="nc-lane"><div class="nc-lh">'+ncSvg(ic,1.6)+'<b>'+esc(ncT(nm))+'</b></div><div class="nc-lsteps">'+ks.map(k=>ncLaneCell(t,k)).join("")+'</div></div>';
   const sel=NC_SEL && /^[ab]/.test(String(NC_SEL)) ? NC_SEL : null;
+  const lane=(ks,nm,ic)=>'<div class="nc-trk"><div class="nc-lh">'+ncSvg(ic,1.6)+'<b>'+esc(ncT(nm))+'</b></div><div class="nc-lsteps">'+ks.map(k=>ncLaneCell(t,k)+(k===sel ? ncLanePanel(t,k) : "")).join("")+'</div></div>';
   return '<section class="nc-card"><h3>'+esc(ncT("laneT"))+'</h3>'+lane(NC_LANE_A,"laneA","doc")+
-    (ncHasB(t) ? lane(NC_LANE_B,"laneB","coin") : '')+(sel ? ncLanePanel(t,sel) : '')+'</section>';
+    (ncHasB(t) ? lane(NC_LANE_B,"laneB","coin") : '')+'</section>';
 }
 function ncEngBox(t,n){
   const c=(t.lanes||{}).e1; if(!c || !c.s) return "";
@@ -15959,7 +15976,9 @@ $("#ncr").addEventListener("click",async e=>{
   if(rw){ NC_MARK=rw.dataset.row; document.querySelectorAll("#ncr tr.nc-row").forEach(x=>x.classList.toggle("nc-cur", x===rw)); return; }
   const so=e.target.closest("[data-ncsrc-open]"); if(so){ ncOpenSrc(so.dataset.ncsrcOpen); return; }
   const st=e.target.closest("[data-ncstep]"); if(st){ const n=+st.dataset.ncstep; NC_SEL = n===NC.ncr.cur ? null : n; ncRender(); return; }
-  const ln=e.target.closest("[data-nclane]"); if(ln){ const k=ln.dataset.nclane; if(NC.ncr.lanes&&NC.ncr.lanes[k]&&NC.ncr.lanes[k].s){ NC_SEL=NC_SEL===k?null:k; ncRender(); } return; }
+  const ln=e.target.closest("[data-nclane]"); if(ln){ const k=ln.dataset.nclane; if(NC.ncr.lanes&&NC.ncr.lanes[k]&&NC.ncr.lanes[k].s){ 
+    const y=ln.getBoundingClientRect().top; NC_SEL=NC_SEL===k?null:k; ncRender();
+    const el=$('#ncr [data-nclane="'+k+'"]'); if(el){ const d=el.getBoundingClientRect().top-y; if(Math.abs(d)>1) window.scrollBy(0,d); el.focus({preventScroll:true}); } } return; }
   const fa=e.target.closest("[data-ncadd]");
   if(fa){ NC_FILE_KEY=fa.dataset.nckey; const p=fa.dataset.ncadd==="img"?$("#ncimgpick"):$("#ncfilepick"); p.value=""; p.click(); return; }
   const fo=e.target.closest("[data-ncfopen]"); if(fo){ ncOpenFile(fo.dataset.ncfopen); return; }
@@ -18313,7 +18332,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="81298f0bd25f8744", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="26a21264cb8a0373", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
