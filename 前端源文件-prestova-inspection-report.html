@@ -4004,6 +4004,13 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr table.nc-t tr.nc-row{cursor:pointer}
 #ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
 #ncr table.nc-t tr.nc-rlate td:first-child{box-shadow:inset 3px 0 0 var(--no)}
+#ncr table.nc-t tr.nc-cur td{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+#ncr table.nc-t tr.nc-cur:hover td{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+#ncr table.nc-t tr.nc-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+#ncr .nc-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:var(--r-ctl);border:1px solid var(--field-line);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap}
+#ncr .nc-open:hover{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent)}
+#ncr .nc-open.nc-lk{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on)}
+#ncr .nc-open.nc-lk:hover{filter:brightness(1.14)}
 #ncr .nc-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--nv4);color:#18181b;font-size:11.5px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}   /* 待我处理的数量：跟单号旁边的点同一种黄色（用户 2026-12-22） */
 #ncr .nc-seq{color:var(--ink-3);font-variant-numeric:tabular-nums} #ncr table.nc-t .nc-seq{width:1%;white-space:nowrap}   /* 序号：当前显示顺序的 1..N，跟其他板块的记录表一样 */
 #ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -18904,6 +18911,7 @@ function ncPaintBar(){
   const on=NC_VIEW==="det" ? "list" : NC_VIEW;
   nav.querySelectorAll("[data-nctab]").forEach(b=>b.classList.toggle("cur", b.dataset.nctab===on));
 }
+let NC_MARK="";                /* 记录表里选中的那一行（重画后高亮还在）*/
 let NC_LTOP={f:"",y:0};      /* 记录表滚到哪了：同步重画、看完单子返回都停在原处，换了筛选才回到顶 */
 function ncRender(){
   if($("#ncr").hidden) return;
@@ -18968,13 +18976,13 @@ function ncFiltered(){
 function ncListHtml(){
   const rows=ncFiltered();
   const mine=NC_ALL.filter(r=>ncMine(r.ncr)).length;
-  const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
+  const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th><th>'+esc(tr("操作"))+'</th></tr></thead><tbody>'+
     (rows.length ? rows.map((r,i)=>{ const t=r.ncr;
-      return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
+      return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+(NC_MARK===r.id?' nc-cur':'')+'" data-row="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
         '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
         '<td class="nc-def">'+esc(t.def||"—")+' '+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?' <span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+'</td>'+
-        '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td></tr>'; }).join("")
-      : '<tr><td colspan="9" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
+        '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td><td><button type="button" class="nc-open'+(t.status==="open"?'':' nc-lk')+'" data-ncopen="'+esc(r.id)+'">'+esc(tr("查看"))+'</button></td></tr>'; }).join("")
+      : '<tr><td colspan="10" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
   const cards='<div class="nc-cards">'+(rows.length ? rows.map((r,i)=>{ const t=r.ncr;
     return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-seq">'+(i+1)+'</span><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
       '<span class="nc-mdf">'+esc(t.def||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
@@ -19532,6 +19540,9 @@ function ncDlgNew(){
 async function enterNcr(){
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#roll"].forEach(s=>{ $(s).hidden=true; });
   $("#ncr").hidden=false;
+  /* 切走再回来：开着的那张单照旧开着；数据分析、流程设置落回记录表，跟其他板块一样（见 LAST_VIEW）。
+     设置里有没保存的改动就留在设置页 */
+  if(NC_VIEW==="dash" || (NC_VIEW==="set" && !NC_CFG_DIRTY)) NC_VIEW="list";
   sideSync("ncr");
   document.title=tr("荣升家居")+" · "+ncT("ncr");
   await ncCfgLoad();
@@ -19547,6 +19558,7 @@ async function enterNcr(){
 async function ncOpen(id){
   const r=await dbGet(id).catch(()=>null);
   if(!r || !r.ncr) return;
+  NC_MARK=id;
   if(location.hash!=="#/ncr"){ NC=r; NC_VIEW="det"; NC_SEL=null; location.hash="#/ncr"; return; }
   NC=r; NC_VIEW="det"; NC_SEL=null; NC_URLS={};
   ncRender(); window.scrollTo(0,0);
@@ -19567,10 +19579,19 @@ async function ncOpenSrc(id){
 }
 
 /* ── 事件（委托在 #ncr 上）── */
+$("#ncr").addEventListener("dblclick",e=>{
+  if(e.target.closest("button,a,input,select,textarea,label")) return;
+  const rw=e.target.closest("tr.nc-row"); if(!rw) return;
+  try{ window.getSelection().removeAllRanges(); }catch(err){}
+  ncOpen(rw.dataset.row);
+});
 $("#ncr").addEventListener("click",async e=>{
   const tab=e.target.closest("[data-nctab]");
   if(tab){ NC_VIEW=tab.dataset.nctab; NC_SEL=null; if(NC_VIEW==="list") await ncLoadAll(); ncRender(); if(NC_VIEW==="set") ncLoadUsers(); return; }
   const op=e.target.closest("[data-ncopen]"); if(op){ ncOpen(op.dataset.ncopen); return; }
+  /* 单击一行只选中，双击或点「查看」才打开 —— 跟其他板块的记录表一样（见 wireRowMark） */
+  const rw=e.target.closest("tr.nc-row");
+  if(rw){ NC_MARK=rw.dataset.row; document.querySelectorAll("#ncr tr.nc-row").forEach(x=>x.classList.toggle("nc-cur", x===rw)); return; }
   const so=e.target.closest("[data-ncsrc-open]"); if(so){ ncOpenSrc(so.dataset.ncsrcOpen); return; }
   const st=e.target.closest("[data-ncstep]"); if(st){ const n=+st.dataset.ncstep; NC_SEL = n===NC.ncr.cur ? null : n; ncRender(); return; }
   const ln=e.target.closest("[data-nclane]"); if(ln){ const k=ln.dataset.nclane; if(NC.ncr.lanes&&NC.ncr.lanes[k]&&NC.ncr.lanes[k].s){ NC_SEL=NC_SEL===k?null:k; ncRender(); } return; }
