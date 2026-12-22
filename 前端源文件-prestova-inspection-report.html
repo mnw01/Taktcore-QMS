@@ -3961,10 +3961,11 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);font-size:13px;font-weight:500;cursor:pointer;user-select:none;box-sizing:border-box}
 #ncr .nc-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 /* 筛选框跟其他板块的记录表一样大：高 32、宽 150（用户 2026-12-22） */
-#ncr .nc-bar > .recbtn{height:32px}
+#ncr .nc-bar .recbtn{height:32px}
 #ncr .nc-dh{margin:0 0 10px;font-size:15px;font-weight:700}
 #ncr .nc-bar .nc-f input,#ncr .nc-bar .nc-f select{height:32px;padding:0 8px;font-size:13px}
 #ncr .nc-bar .nc-chk{min-height:32px;height:32px;padding:0 10px}
+#ncr .nc-bar2{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #ncr .nc-chk.nc-on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 @media(max-width:480px){ #ncr .nc-bar .nc-f{flex:1 1 130px} #ncr .nc-bar .nc-f.nc-wide{flex:1 1 100%} }
 /* 按钮 */
@@ -19019,7 +19020,8 @@ function ncListHtml(){
     '<label class="nc-f"><span>'+esc(ncT("f_open"))+'</span><input type="date" id="ncfdate" value="'+esc(NC_F.date||toDateInput(today()))+'"></label><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("curStep"))+'</span><select id="ncfstep"><option value="">'+esc(ncT("all"))+'</option>'+[1,2,3,4,5].map(i=>'<option value="'+i+'"'+(NC_F.step===String(i)?' selected':'')+'>'+i+' '+esc(ncT("s"+i))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f nc-wide"><span>'+esc(ncT("search"))+'</span><input id="ncfq" type="search" placeholder="'+esc(ncT("searchPh"))+'" value="'+esc(NC_F.q)+'" autocomplete="off"></label>'+
-    (WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'<button type="button" class="recbtn" data-ncact="clr">'+esc(tr("清除筛选"))+'</button></div>'+
+    /* 「只看待我处理」跟「清除筛选」固定在第二行，屏幕多宽都不挤进上面那排（用户 2026-12-22） */
+    '<div class="nc-bar2">'+(WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'<button type="button" class="recbtn" data-ncact="clr">'+esc(tr("清除筛选"))+'</button></div></div>'+
     tbl+cards+'</section></div>';
 }
 function ncClosedAt(t){ if(t.status==="qclosed") return t.steps[4].e||0; const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); }
