@@ -488,7 +488,7 @@ console.log("\n— 不合格处理 —");
   vm.runInContext(grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/")
     + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
     + "const ncIsIqc=t=>t.src==='iqc';" + grab("const ncDefKey=", "/* 面板：图标") + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
-    + "globalThis.X={ncSupScores,ncStepStats,ncMonStats,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
+    + "globalThis.X={ncSupScores,ncDefKey,ncStepStats,ncMonStats,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
   const { X } = ctx, now = +new Date(2026, 11, 22, 10);
   const m = (date, v = "accept") => ({ po: "甲", locked: 1, date, verdict: v, updatedAt: now });
   X.metas([m("01/12/2026"), m("09/11/2026", "reject"), m("22/09/2026"), m("20/12/2026"), m("31/10/2026"),
@@ -512,7 +512,10 @@ console.log("\n— 不合格处理 —");
     ok("每月开单 / 关单：固定 12 个月，按开单月、关单月分别数", M.length === 12 && M[10].o === 1 && M[10].c === 0 && M[11].o === 1 && M[11].c === 1);
     M = X.ncMonStats([tk(2025, 0, 5, new Date(2025, 2, 1)), tk(2026, 0, 31)], now);
     ok("  最多 12 个月，更早的不画", M.length === 12 && M.reduce((n, m) => n + m.o, 0) === 1 && M[0].o === 1);
-    ok("自动开单默认打开、四个来源都收", X.NCF.cfgNorm().auto.on === true && X.NCF.cfgNorm().auto.srcs.length === 4 && X.NCF.cfgNorm({ auto: { on: false } }).auto.on === false);
+    const dk = (src, def) => X.ncDefKey({ src, def });
+    ok("不合格内容归类：阻燃不看实测数，装柜不看备注，其他照旧", dk("cfr1633", "PHRR 231,5 kW（≤ 200）；THR 18 MJ（≤ 15）") === "PHRR > 200 kW" && dk("cfr1633", "THR 18 MJ（≤ 15）") === "THR > 15 MJ"
+      && dk("oqc", "纸箱破损/严重变形（两箱；压扁）；柜内未放干燥剂") === "纸箱破损/严重变形" && dk("oqc", "（急）返工") === "（急）返工" && dk("ipqc", "跳线（左） ×3；脏污 ×1") === "跳线（左）");
+    ok("自动开单默认打开、六个来源都收", X.NCF.cfgNorm().auto.on === true && X.NCF.cfgNorm().auto.srcs.length === 6 && X.NCF.cfgNorm({ auto: { on: false } }).auto.on === false);
   }
 
   /* 发送途中又做了一个操作：换上服务端的单之后它还在、还待发；没通过的文件不再上传 */

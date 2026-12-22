@@ -4232,9 +4232,11 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr{--nv4:#f2a600}
 :where(:root[data-theme="dark"]) #ncr{--nv4:#d28e05}
 #ncr i.nc-v1,#ncr span.nc-v1,#ncr .nc-btr i.nc-vb{background:var(--accent)}
-#ncr i.nc-v2,#ncr span.nc-v2{background:color-mix(in srgb,var(--accent) 74%,var(--card))}
-#ncr i.nc-v3,#ncr span.nc-v3{background:color-mix(in srgb,var(--accent) 50%,var(--card))}
-#ncr i.nc-v4,#ncr span.nc-v4{background:color-mix(in srgb,var(--accent) 30%,var(--card))}
+#ncr i.nc-v2,#ncr span.nc-v2{background:color-mix(in srgb,var(--accent) 82%,var(--card))}
+#ncr i.nc-v3,#ncr span.nc-v3{background:color-mix(in srgb,var(--accent) 65%,var(--card))}
+#ncr i.nc-v4,#ncr span.nc-v4{background:color-mix(in srgb,var(--accent) 49%,var(--card))}
+#ncr i.nc-v5,#ncr span.nc-v5{background:color-mix(in srgb,var(--accent) 34%,var(--card))}
+#ncr i.nc-v6,#ncr span.nc-v6{background:color-mix(in srgb,var(--accent) 20%,var(--card))}
 #ncr i.nc-v0,#ncr span.nc-v0{background:color-mix(in srgb,var(--ink-3) 50%,var(--card))}
 #ncr .nc-btr i.nc-vr{background:var(--no)}
 #ncr .nc-btr i.nc-vr2{background:color-mix(in srgb,var(--no) 60%,var(--card))}
@@ -17952,7 +17954,7 @@ const NC_H=3600e3;
 const NC_JOBS=["sup","eng","sqe","pur","fin","wh","mgr"];
 const NC_LANE_A=["a1","a2","a3","a4"], NC_LANE_B=["b1","b2","b3","b4"];
 const NC_LANE_JOB={a1:"sqe",a2:"sqe",a3:"sup",a4:"",b1:"wh",b2:"pur",b3:"fin",b4:"fin",e1:"eng"};
-const NC_SRC_TYPES=["iqc","ipqc","fqc","lab"];   /* 自动开单认的来源 */
+const NC_SRC_TYPES=["iqc","ipqc","fqc","lab","oqc","cfr1633"];   /* 自动开单认的来源 */
 const NC_SRC_ALL=NC_SRC_TYPES.concat("other");   /* 全部来源：其他只能手动开单 */
 const NC_CAUSES=["man","mac","mat","met","env","mea"];
 let NCCFG=null;          /* 流程设置（ncCfgNorm 过的） */
@@ -18000,7 +18002,7 @@ const NCT={
   list:["记录表","Catatan","Records"], dash:["数据分析","Analisis","Analysis"], set:["流程设置","Pengaturan alur","Workflow setup"],
   kLate:["超时","Lewat batas","Overdue"], kMine:["待我处理","Menunggu saya","Waiting on me"],
   zhang:["单","tiket","tickets"], all:["全部","Semua","All"],
-  src_iqc:["来料","Material masuk","Incoming"], src_ipqc:["制程","Proses","In-process"], src_fqc:["成品","Produk jadi","Finished"], src_lab:["实验室","Lab","Lab"], src_other:["其他","Lainnya","Other"],
+  src_iqc:["来料","Material masuk","Incoming"], src_ipqc:["制程","Proses","In-process"], src_fqc:["成品","Produk jadi","Finished"], src_lab:["实验室","Lab","Lab"], src_oqc:["装柜","Muat kontainer","Loading"], src_cfr1633:["阻燃","Uji api","Flammability"], src_other:["其他","Lainnya","Other"],
   status:["状态","Status","Status"], st_open:["未关闭","Belum ditutup","Open"], st_qclosed:["扣款跟踪中","Potongan berjalan","Debit in progress"],
   st_closed:["全部结案","Selesai","Fully closed"], st_void:["已作废","Dibatalkan","Voided"], st_all:["全部","Semua","All"],
   curStep:["当前步骤","Langkah saat ini","Current step"], search:["搜索","Cari","Search"], searchPh:["单号、型号、问题","No., model, masalah","No., model, issue"],
@@ -18205,7 +18207,7 @@ const NCF=(()=>{
   /* e1 = 添加工艺处理（用户 2026-12-22）：来料、制程、成品单处理途中都可能要工艺处理一环。跟主流程并行，
      不是每张单都有；没处理完单子不能关闭；处理完还可以再加一次（轮次加一） */
   const ENG="e1";
-  const SRC=["iqc","ipqc","fqc","lab"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  const SRC=["iqc","ipqc","fqc","lab","oqc","cfr1633"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
   const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
   const pos=v=>Math.max(0,num(v));
   const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);
@@ -18854,6 +18856,19 @@ function ncSrcInfo(rec){
     return { src:"lab", where:"海绵床垫车间", proc:"发泡", model:[L.model,labBatchNo(L)].filter(Boolean).join(" · "),
              def:bad.join("；") || (L.why||"").trim() || "实验室测试 NG", qty:0, lot:"", by };
   }
+  if(ty==="oqc"){
+    /* 装柜：不合格内容 = 判了 × 的检查项，写了备注的带上；人工改判的没有 × 就写改判理由。数量交给第 2 步填 */
+    const o=rec.oqc||{}, c=o.checks||{};
+    const bad=OQC_CHECKS.map(([k])=>k).filter(k=>(c[k]||{}).r==="ng").map(k=>{ const n=((c[k]||{}).note||"").trim(); return OQC_ITEM_SHORT[k]+(n?"（"+n+"）":""); });
+    return { src:"oqc", where:(f.podi||"").trim(), proc:"", model:(f.container||"").trim(),
+             def:bad.slice(0,3).join("；")+(bad.length>3?" …":"") || (o.why||"").trim() || "装柜检验 NG", qty:0, lot:"", by };
+  }
+  if(ty==="cfr1633"){
+    /* 阻燃：按床垫类型归到做它的车间；不合格内容 = 超标的那几个数（限值同 ftVerdict） */
+    const p=lnum(f.phrr), h=lnum(f.thr), pt=(f.productType||"").trim();
+    return { src:"cfr1633", where:pt ? pt+"车间" : "", proc:"", model:[(f.sku||"").trim(),(f.videoNo||"").trim()].filter(Boolean).join(" · "),
+             def:[p!=null&&p>200?"PHRR "+f.phrr+" kW（≤ 200）":"", h!=null&&h>15?"THR "+f.thr+" MJ（≤ 15）":""].filter(Boolean).join("；") || "阻燃测试 NG", qty:0, lot:"", by };
+  }
   /* 成品：判了拒收的检查项（中文那半）当不合格内容；数量交给第 2 步的检验员填 */
   const ng=FQC_ITEM_KEYS.filter(k=>(rec.checks||{})[k]==="reject");
   const names=ng.map(k=>{ for(const c of CHECKS) for(const r of c[2]) if(r[0]===k) return r[2]; return k; });
@@ -19330,7 +19345,11 @@ function ncDetHtml(){
 }
 
 /* ── 数据分析 ── */
-const ncDefKey=t=>(t.def||"").split("；")[0].replace(/ ×\d+$/,"").trim();
+/* 同类不合格归成一条：阻燃去掉实测数（PHRR 250 kW（≤ 200）→ PHRR > 200 kW），装柜去掉检查项后面的备注 */
+const ncDefKey=t=>{
+  const k=(t.def||"").split("；")[0].replace(/ ×\d+$/,"").trim();
+  return t.src==="cfr1633" ? k.replace(/^(PHRR|THR) .* (kW|MJ)（≤ (\d+)）$/,"$1 > $3 $2") : t.src==="oqc" ? k.replace(/(.)（.*$/,"$1") : k;
+};
 /* 面板：图标 + 标题 + 里面一层框，跟各板块数据分析同一套（.qpanel） */
 const ncPanel=(ic,title,body,extra,sub)=>'<section class="nc-card qpanel"><div class="qph"><span class="qph-ic">'+ncSvg(ic,1.8)+'</span><div class="qph-t"><h3>'+esc(title)+'</h3>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div>'+(extra||"")+'</div>'+body+'</section>';
 /* 各步用时：每一格跟自己当时的时限比，没有时限的（来料效果验证要等 3 批到货）不算超时、不进图。
@@ -19389,7 +19408,7 @@ function ncMonDraw(still){
 }
 addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonDraw(true); });
 /* 类别 → 颜色（样式里的 nc-v*，见「图表配色」） */
-const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
+const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,oqc:5,cfr1633:6,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
 function ncDashHtml(){
   const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), wq=NC_D.where.trim().toLowerCase();
