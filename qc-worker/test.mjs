@@ -1019,6 +1019,15 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("个人观察者账号改检验记录 → 403（口子只开给处理单）", (await put(VP, "nc_p1", "ipqc", { fields: {} })).status === 403);
   ok("个人观察者账号删处理单 → 403", (await hitN("/api/report/nc_t1", { method: "DELETE", headers: VP })).status === 403);
 
+  /* 评论：处理人员都能写，不用等轮到自己 */
+  r = await send(VF, "nc_t1", [{ k: "cmt", w: " 发票已收到 " }]);
+  ok("财务还没轮到，也能评论 → 进操作记录，记名", !r.why && r.ncr.log.at(-1).k === "cmt" && r.ncr.log.at(-1).x.t === "发票已收到" && !!r.ncr.log.at(-1).by);
+  ok("无关的观察者评论 → no", (await send(VX, "nc_t1", [{ k: "cmt", w: "x" }])).why === "no");
+  ok("共用观察者口令评论 → 403", (await send(VS, "nc_t1", [{ k: "cmt", w: "x" }])).st === 403);
+  ok("空评论 → bad", (await send(QC2, "nc_t1", [{ k: "cmt", w: "  " }])).why === "bad");
+  const cm = await Promise.all([send(VP, "nc_t1", [{ k: "cmt", w: "甲" }]), send(VW, "nc_t1", [{ k: "cmt", w: "乙" }])]);
+  ok("两个人同时评论 → 都在", cm.every((x) => !x.why) && saved("nc_t1").ncr.log.filter((l) => l.k === "cmt").length === 3);
+
   /* 改派 */
   r = await send(VM, "nc_t1", [{ k: "re", key: "a2", to: uVF, w: "休假" }]);
   ok("品质部长改派 8D → 执行，原负责人变代理人", !r.why && r.ncr.lanes.a2.who === uVF && r.ncr.lanes.a2.dep === uVP);
@@ -1063,6 +1072,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("锁定后个人观察者账号改 → 403", (await send(VP, "nc_t1", [Fi("nfa1_9")])).st === 403);
   ok("锁定后个人观察者账号传附件 → 403", (await ph(VP, "nc_t1", "nfa2_3")).status === 403);
   ok("锁定后 QC 改 → 没执行（locked）", (await send(QC, "nc_t1", [Fi("nfs2_9")])).why === "locked");
+  ok("锁定后评论 → 没执行（locked）", (await send(QC, "nc_t1", [{ k: "cmt", w: "x" }])).why === "locked");
   ok("QC 解除锁定 → no", (await send(QC, "nc_t1", [{ k: "unlock" }])).why === "no");
   ok("管理员解除锁定 → 执行", !(await send(AD, "nc_t1", [{ k: "unlock" }])).locked);
   r = await send(AD, "nc_t1", [{ k: "void", w: "测试" }]);

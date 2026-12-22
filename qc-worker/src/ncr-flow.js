@@ -6,7 +6,7 @@
      · 同步时把操作发给服务端，服务端在**库里最新的那张单**上按同一套规则再执行一遍，核对权限，回最新的整张单。
    所以两个人同时处理同一张单（采购走 8D、仓库走退货）互不覆盖；谁也改不了不归自己的格子。
    op: { id, at, n（姓名）, k（种类）, r（第几轮）, … }
-     step{step,d} lane{key,act,d} lots{lots,l} file{slot,f} delf{slot} re{key,to,w} void{w} unlock{}
+     step{step,d} lane{key,act,d} lots{lots,l} file{slot,f} delf{slot} re{key,to,w} cmt{w} void{w} unlock{}
    apply 返回 "" = 执行了；"dup" = 早就执行过；"same" = 没有变化；"locked" / "taken" / "no" / "bad" = 没执行。 */
 const NCF=(()=>{
   const H7=7*3600e3;
@@ -93,6 +93,16 @@ const NCF=(()=>{
     const c=cell(t,k); if(!c || !c.s) return false;
     if(qcKey(t,k)) return me.role==="qc";
     return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");      /* 还没配负责人：QC 先顶上 */
+  }
+  /* 评论（用户 2026-12-22：「每个处理人员应该可以添加评论」）：QC、管理员、品质部长，以及这张单上和流程设置里
+     排到的负责人 / 代理人、做过其中一步的人。跟轮到谁无关；锁定后不能写 */
+  function mayCmt(t,me,cfg){
+    if(me.role==="admin"||me.role==="qc") return true;
+    if(!me.u) return false;
+    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s3, isIqc(t)?[]:R.s4);
+    (t.steps||[]).concat(LANES.map(k=>(t.lanes||{})[k])).forEach(c=>{ if(c) own.push(c.who,c.dep,c.by); });
+    if(isIqc(t)) LANES.forEach(k=>own.push(...cfg.sup[k]));
+    return own.includes(me.u);
   }
   /* 这一格现在是不是开着、等人处理 */
   function isOpen(t,k){
@@ -195,6 +205,11 @@ const NCF=(()=>{
       const w=str(op.w); if(!w) return "bad";
       t.voidWhy=w; log("void",0,{ w }); setStatus(rec,log,"void",at0); return "";
     }
+    if(op.k==="cmt"){
+      if(!mayCmt(t,me,cfg)) return "no";
+      const w=str(op.w,500); if(!w) return "bad";
+      log("cmt",0,{ t:w }); return "";
+    }
     if(op.k==="file"){
       const f=op.f||{}, slot=String(op.slot||""), m=/^(p|nf)([sab]\d)_[0-9a-z]+$/.exec(slot), k=m&&m[2];
       if(!k || !isKey(k) || slot.length>40) return "bad";
@@ -248,7 +263,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, make, may, isOpen, apply };
+  return { cfgNorm, blankCell, cell, make, may, mayCmt, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };
