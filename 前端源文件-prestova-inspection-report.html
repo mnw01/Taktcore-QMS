@@ -1862,7 +1862,7 @@ table.frec-table tbody tr.draft .lockdot,
 .qc-bar .lab{color:var(--ink-2);font-variant-numeric:tabular-nums}
 .qc-bar .track{height:17px;border-radius:3px;overflow:hidden;display:flex;background:var(--rule-2)}
 .qc-bar .ok{background:#3f9d67}
-.qc-bar .no{background:#c9483c}
+.qc-bar .no{background:var(--no)}
 .qc-bar .num{color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .qc-bar .num b{color:var(--ink);font-weight:600}
 /* 成品「软硬度分布」：照抄防火「燃烧时间分布」（#cfr1633 .ftan-item）——
@@ -1873,7 +1873,7 @@ table.frec-table tbody tr.draft .lockdot,
 #fdash .fd-dist-item{display:grid;grid-template-columns:minmax(90px,140px) 1fr 150px;gap:10px;align-items:center;font-size:12.5px}
 #fdash .fd-dist-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
 #fdash .fd-dist-item .fill{display:block;height:100%;background:var(--accent)}
-#fdash .fd-dist-item .fill.ng{background:#c9483c}   /* 不合格项：跟装柜那页同一个红 */
+#fdash .fd-dist-item .fill.ng{background:var(--no)}   /* 不合格项：跟装柜那页同一个红 */
 /* 标签列加宽（检查项短名比软硬度档位长）。只在电脑宽度 —— 窄屏有自己那套两行排法，
    这条特异性更高，不圈起来会把手机上的排法顶掉，条子冲出卡片 */
 @media (min-width:561px){ #fdash .fd-items .fd-dist-item{grid-template-columns:minmax(150px,260px) 1fr 150px} }
@@ -2139,7 +2139,7 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .iqan-items{display:flex;flex-direction:column;gap:12px;margin-top:4px}
 #iqc .iqan-item{display:grid;grid-template-columns:80px 1fr 150px;gap:10px;align-items:center;font-size:12.5px}
 #iqc .iqan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-#iqc .iqan-item .fill{display:block;height:100%;background:#c9483c}
+#iqc .iqan-item .fill{display:block;height:100%;background:var(--no)}
 #iqc .iqan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 #iqc .iqan-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
 #iqc .iqan-tblwrap{overflow-x:auto}
@@ -2336,7 +2336,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc .ipan-item{display:grid;grid-template-columns:minmax(90px,140px) 1fr 150px;gap:10px;
   align-items:center;font-size:12.5px}
 #ipqc .ipan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-#ipqc .ipan-item .fill{display:block;height:100%;background:#c9483c}
+#ipqc .ipan-item .fill{display:block;height:100%;background:var(--no)}
 #ipqc .ipan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* ── 16 CFR 1633 防火检测 ───────────────────────────────────────── */
@@ -2462,7 +2462,7 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 .ftan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
 /* 条形图全站就两种颜色，照抄共用 .qc-bar 那一对字面值：
      合格 / 在限值内  #3f9d67
-     不合格 / 超限值  #c9483c
+     不合格 / 超限值  var(--no)（用户 2026-12-22：原来写死 #c9483c，深色下跟「判定分布」的淡红同屏两种红）
    没有限值可言的那种分档（燃烧时间）用中性 --ink-3，不硬套语义。
    **不要写 var(--ok)** —— 那是文字绿（--ok，另一个值），用在 KPI 数字和角标上；
    条形填充这四处历来用的是 #3f9d67 这个字面值。
@@ -2471,14 +2471,14 @@ table.frec-table tbody tr.draft .lockdot,
 /* 看板条形图**只有三种颜色**：
      蓝 var(--accent)  默认 —— 没有合格/不合格语义的一切（燃烧时间各档、未判定）
      绿 #3f9d67        合格 / 在限值内
-     红 #c9483c        不合格 / 超限
+     红 var(--no)      不合格 / 超限，跟着主题走，深色下是淡红
    蓝用的是全站通用的那个 accent（浅 #1f4fa8 / 深 #5b93ea），跟语言切换选中态、
    卡片链接、记录表行高亮同一个 token，跟着主题走。
    **不是 --accent-fill** —— 那个是「主操作」按钮专用的填充（全站 13 处全是
    按钮），拿来当图表色会跟按钮抢语义。 */
 #cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
 #cfr1633 .ftan-item.ok .fill{background:#3f9d67}
-#cfr1633 .ftan-item.over .fill{background:#c9483c}
+#cfr1633 .ftan-item.over .fill{background:var(--no)}
 #cfr1633 .ftan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 #cfr1633 .ftempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 
@@ -2747,7 +2747,7 @@ table.frec-table tbody tr.draft .lockdot,
 #oqc .oqan-item{display:grid;grid-template-columns:minmax(90px,190px) 1fr 150px;gap:10px;
   align-items:center;font-size:12.5px}
 #oqc .oqan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-#oqc .oqan-item .fill{display:block;height:100%;background:#c9483c}
+#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
 #oqc .oqan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 #oqc .oqan-empty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 /* 手机版（≤560）不写在这里 —— 六个板块的分析条是同一个形状，统一收在样式表
@@ -3145,7 +3145,7 @@ table.frec-table tbody tr.draft .lockdot,
 #lab .litem{display:grid;grid-template-columns:110px 1fr 150px;gap:10px;align-items:center;font-size:12.5px}
 #lab .litem .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
 /* block, not the default inline — width/height do nothing on an inline span */
-#lab .litem .fill{display:block;height:100%;background:#c9483c}
+#lab .litem .fill{display:block;height:100%;background:var(--no)}
 #lab .litem .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* by-model table; 偏移 is drawn as a bar centred on the tolerance mid-point */
@@ -3188,7 +3188,7 @@ table.frec-table tbody tr.draft .lockdot,
 #lab .ldoff{position:relative;height:15px;width:96px;background:var(--rule-2);border-radius:2px;
   display:inline-block;vertical-align:middle}
 #lab .ldoff i{position:absolute;top:0;bottom:0;background:#6f7d8c;border-radius:2px}
-#lab .ldoff i.out{background:#c9483c}
+#lab .ldoff i.out{background:var(--no)}
 #lab .ldoff u{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:var(--ink-3);opacity:.55}
 #lab .ldoffv{display:inline-block;min-width:46px;text-align:right;margin-left:7px}
 #lab .lnote{font-size:11.5px;color:var(--ink-3);line-height:1.5;margin-top:8px}
@@ -5414,7 +5414,7 @@ body.sn-on #home .hhead{display:none}
 /* 下层：月份份数柱（绿 = 合格、红 = 不合格，按比例） */
 #home .hd-trend .base{stroke:var(--card-line);stroke-width:1}
 #home .hd-trend .rg{fill:#3f9d67}
-#home .hd-trend .rg.ng{fill:#c9483c}
+#home .hd-trend .rg.ng{fill:var(--no)}
 #home .hd-trend .cnt{fill:var(--ink-2);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 #home .hd-trend .mo{fill:var(--ink-2);font-size:11.5px;font-weight:500}
 #home .hd-trend .hot{fill:var(--sunk)}
@@ -22333,7 +22333,7 @@ async function renderDash(rows){
          写口径 —— 图是给人扫一眼就懂的，不是让人去对轴；
        · 第一次出现时折线画出来、柱子一根根升起（只播一次，60 秒自动刷新不重播；
          系统开了「减少动态效果」就不播）。
-     颜色：折线 --accent，合格档绿 #3f9d67、不合格档红 #c9483c（同数据分析页）。 */
+     颜色：折线 --accent，合格档绿 #3f9d67、不合格档红 --no（同数据分析页）。 */
   const tot=months.map(x=>agg[x.ym]);
   const vals=tot.map(a=>aRate(a));
   const have=vals.filter(v=>v!=null);
