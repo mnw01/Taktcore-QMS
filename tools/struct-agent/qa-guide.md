@@ -25,7 +25,7 @@
 | type | 板块 | 日期字段 | item_no / po | payload 里的主要内容 |
 |---|---|---|---|---|
 | fqc | 成品检验 | fields.inspDate | itemNo = 订单号（PO-10114），po = 发票号（INV-…） | fields.desc = 型号；mattress 床垫类型；sizeW/L/H 尺寸；orderQty 订单数；inspQty 抽检数；checks.verdict 总判定（accept/reject），checks.pk1…fa9 各检查项（accept/reject） |
-| iqc | 来料检验 | fields.date | itemNo = 物料编码，po = 供应商 | fields: supplier 供应商、container 柜号、code 物料编码、cat 类别、name 品名、spec 规格、unit、qty 到货数；iqc.items.<检查项>.rows[] 每包一行 {qty,std 标准,actual 实测,result accept/reject,remark,action}，on=true 才算检了；iqc.override 人工改判 |
+| iqc | 来料检验 | fields.date | itemNo = 物料编码，po = 供应商 | fields: supplier 供应商、container 柜号、code 物料编码、cat 类别、name 品名、spec 规格、unit、qty 到货数；iqc.items.<检查项>.rows[] 每包一行 {qty,std 标准,actual 实测,result accept/reject,remark,action}，on=true 才算检了；iqc.override 人工改判；iqc.fb 结论 / 反馈 |
 | ipqc | 制程检验 | fields.date | itemNo = 车间，po = 工序 | fields: shift 班次、ws 车间、proc 工序、qty 检验数；ipqc.defects[] = {model 型号, spec 规格, desc 不良描述, n 数量} |
 | oqc | 装柜检验 | fields.date | itemNo = 柜号，po = 订单（PO-…） | fields: container 柜号、seal 封号、podi、carrier；oqc.goods[] = 装柜明细 {po, inv 发票, sku 型号, plan 计划数, actual 实装数, dept}；oqc.checks.c1…c10 = {r: 'ok'/'ng', note}；oqc.pn = 各组照片格数；oqc.override 人工改判 |
 | lab | 实验室（海绵物性） | fields.testDate | itemNo = 海绵型号，po = 批号 | lab.model 海绵型号；lab.v.{den 密度, hard 硬度, reb 回弹率, ifd 40% 抗压硬度, cs 永久压缩变形} 各是 [上,中,下] 三支样的读数（字符串）；lab.fat 8 万次疲劳 {on, at 第几支, h 厚度减少%, i 抗压硬度减少 N}；lab.override 人工改判 |
@@ -59,6 +59,21 @@
   欧标 H_0 / H_1 硬度值、Hs_0 / Hs_1 软硬等级；压缩恢复 H_0 压缩前高度、H_<1h|24h|48h|72h>_<0-7> 各点高度、L_ / W_ 长宽；
   basis 判定依据、lim_* 允许值（lim_hmm 是允许高度损失，单位 cm，键名历史原因带 mm）、j_* 各项人选的 OK / NG、ap 外观、remark 备注；
   envT / envRH 测试环境温湿度。
+
+### 不合格处理（type = 'ncr'）
+一张处理单一行，跟踪一单不合格品从登记到关闭。**它不是检验记录**：统计检验份数、合格率、不良数时要排除（`type NOT IN ('ncr','ncrcfg')`）。
+day、verdict、inspector 为空，时间都在 payload.ncr 里，单位是毫秒（`date(json_extract(payload,'$.ncr.at')/1000,'unixepoch','+7 hours')`）。
+item_no = 处理单号（NCR-…），po = 供应商 / 车间 / 订单。payload.ncr：
+- no 单号、src 来源（iqc / ipqc / fqc / oqc / lab / cfr1633）、srcId 来源检验记录的 id、where 供应商或车间、proc、model、def 不合格内容、qty 不合格数量、
+  sev 严重程度（minor 一般 / major 严重）、by {u,n} 发现人、at 开单时间、auto 1 = 自动开单。
+- status：open 处理中 / qclosed 品质已关单，出库或扣款还没完 / closed 全部结案 / void 已作废（voidWhy 原因）。
+- cur 当前第几步（1 登记、2 隔离标识、3 评审处置、4 原因与纠正（来料是供应商 8D）、5 验证关闭（来料是效果验证））。
+- steps[0]…steps[4] 对应五步：s 开始、e 完成（0 = 没完成）、lim 时限（小时，0 = 不设）、who 负责人、dep 代理人、by 完成人（都是用户名）、d 填写内容。超时 = 用时超过 lim 小时。
+- disp 处置数量 {rework 返工, conc 让步接收, ret 退货, scrap 报废}；claim 评审时填的扣款金额（美金，可带小数；b2 / b3 的金额同样是美金，回答时写 US$）。
+- lanes 并行步骤，字段同 steps：a1 发出不合格通知、a2 供应商回复 8D、a3 品质审核 8D、a4 效果验证、b1 出库、b2 确认数量金额、b3 开扣款单、b4 付款时扣除、e1 工艺处理。
+  扣款金额以 lanes.b3.d.a（其次 b2.d.a）为准，b3.d.n 是扣款单号。
+- log[] 操作记录 {t 时间, by 姓名, k 动作, x 内容}。
+算不算已关单看 status：来料单是 qclosed / closed，其他来源只有 closed。关单日期：来料单取 end0，没有 end0 就取 steps[4].e 与 lanes.e1.e 中较晚的；其他来源取 log 里最后一条 k='closed' 的 t。
 
 ### retain —— 留样清单（阻燃检验顶栏「留样清单」，每月导入《留样筛选结果》）
 一件实物一行：id 样品编号（如 2612-05，= 年月 + 序号；同一 SKU 留多件时带 -1、-2 后缀）、ym 留样月份 'YYYY-MM'、sku、
@@ -122,6 +137,7 @@ created_by / created_at 原来谁建的。删除时内容已清空，**删之前
 ## 查询提示
 - 先用 `SELECT type, COUNT(*) FROM reports GROUP BY type` 之类的小查询确认数据在不在，再写大查询。
 - reports 里 id 以 __ 开头的是配置记录（标准表、物料主档、留样清单等），统计记录数时排除；留样清单查 retain 表，不要去拆 __retain。
+- 问「有多少不合格」一般指检验记录（verdict = '不合格'），问「处理单 / 开单 / 关单 / 8D / 扣款」才查 type = 'ncr'。
 - 按月统计用 `substr(day,1,7)`。
 - 展开数组：`SELECT r.id, g.value->>'$.sku' FROM reports r, json_each(r.payload,'$.oqc.goods') g WHERE r.type='oqc'`。
 - 一次最多返回 300 行；要看全貌先 GROUP BY。

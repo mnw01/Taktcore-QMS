@@ -160,6 +160,13 @@ const server = createServer(async (req, res) => {
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
+  /* 灌预览数据用：整条直接写进本机内存库。处理单在真接口上只能一步一步做，而且时间不能倒填，造不出「走了一个月」的单 */
+  if (req.method === "POST" && req.url === "/__put") {
+    const b = JSON.parse(String(body)), p = b.payload || {}, f = p.fields || {};
+    db.prepare(`INSERT OR REPLACE INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by,srv_at)
+      VALUES (?,?,?,?,?,0,?,?,'',?,'',?)`).run(b.id, b.type, f.itemNo || "", f.po || "", b.at, p.locked ? 1 : 0, JSON.stringify(p), b.at, Date.now());
+    return res.end("{}");
+  }
   const request = new Request("http://localhost:" + PORT + req.url, {
     method: req.method,
     headers: req.headers,
