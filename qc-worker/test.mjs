@@ -1092,7 +1092,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("时钟快一小时的设备 → 拒收", (await send(QC, "nc_t4", [], birth({ at: Date.now() + 3600e3 }))).status === "clock_skew");
   ok("操作不是数组元素该有的样子 → 不崩", (await send(QC, "nc_ip1", [{ id: 5 }, { k: "step" }, { k: "lane", key: "__proto__" }])).st === 200);
 
-  /* 转工艺处理（e1）：跟主流程并行，没处理完不能关单 */
+  /* 添加工艺处理（e1）：跟主流程并行，没处理完不能关单 */
   {
     const VE = { cookie: await acctCookie(envN, "viewer") }, uVE = lastU();
     const sup = { a1: [uVP, ""], a2: [uVP, ""], a3: [uQC, ""], b1: [uVW, ""], b2: [uVP, ""], b3: [uVF, ""], b4: [uVF, ""] };
@@ -1103,7 +1103,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     ok("无关的观察者转工艺 → no", (await send(VX, "nc_e1", [E("看一下")])).why === "no");
     ok("不写内容 → bad", (await send(QC, "nc_e1", [E("")])).why === "bad");
     r = await send(QC, "nc_e1", [E("确认裁切公差")]);
-    ok("QC 转工艺 → 给流程设置里的工艺负责人，主流程不动", !r.why && r.ncr.lanes.e1.who === uVE && r.ncr.lanes.e1.lim === 24 && r.ncr.cur === 2);
+    ok("QC 转工艺 → 给流程设置里的工艺负责人，主流程不动", !r.why && r.ncr.lanes.e1.who === uVE && r.ncr.lanes.e1.lim === 24 && r.ncr.lanes.e1.d.n === 2 && r.ncr.cur === 2);
     ok("还没处理完又转一次 → taken", (await send(QC2, "nc_e1", [E("再转")])).why === "taken");
     ok("工艺传附件：本人可以，别人不行", (await ph(VE, "nc_e1", "nfe1_1")).status === 200 && (await ph(VP, "nc_e1", "nfe1_2")).status === 403);
     ok("别人不能替工艺完成", (await send(VP, "nc_e1", [D("好了")])).why === "no" && (await send(QC, "nc_e1", [D("好了")])).why === "no");

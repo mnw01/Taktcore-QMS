@@ -3016,6 +3016,7 @@ table.frec-table tbody tr.draft .lockdot,
 @supports (field-sizing:content){ #ncr .nc-cmt textarea{field-sizing:content;height:auto} }
 #ncr .nc-cmt textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
 #ncr .nc-lane{border:1px solid var(--card-line);border-radius:var(--r-card);padding:12px;margin-top:10px}
+#ncr .nc-eng{margin-top:14px} #ncr .nc-eng .nc-sdtop b{font-size:13.5px} #ncr .nc-eng > .nc-act{margin-top:12px}
 #ncr .nc-lh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 #ncr .nc-lh svg{width:16px;height:16px;color:var(--ink-2)}
 #ncr .nc-lh b{font-size:13.5px;font-weight:600}
@@ -14471,9 +14472,9 @@ const NCT={
   noOwner:["未设负责人","Belum ada PIC","No owner set"],
   laneT:["供应商跟进","Tindak lanjut pemasok","Supplier follow-up"],
   laneA:["供应商 8D","8D pemasok","Supplier 8D"], laneB:["退货扣款","Retur & potongan","Return & debit"],
-  e1:["工艺处理","Penanganan teknik","Process engineering"], engB:["转工艺处理","Ke teknik","To process eng."], engW:["需要工艺处理的内容","Yang perlu ditangani teknik","What process engineering should handle"],
+  e1:["工艺处理","Penanganan teknik","Process engineering"], engB:["添加工艺处理","Tambah teknik","Add process eng."], engDo:["提交工艺处理","Kirim hasil teknik","Submit process eng."], engW:["需要工艺处理的内容","Yang perlu ditangani teknik","What process engineering should handle"],
   engT:["处理结果","Hasil penanganan","Result"], needEngT:["请填写处理结果","Isi hasil penanganan","Enter the result"], needEngW:["请选择负责人并填写需要工艺处理的内容","Pilih PIC dan isi yang perlu ditangani","Choose an owner and describe what is needed"],
-  L_eng:["转工艺处理（{b}）：{w}","Diteruskan ke teknik ({b}): {w}","Sent to process engineering ({b}): {w}"], L_e1:["工艺处理完成：{t}","Penanganan teknik selesai: {t}","Process engineering done: {t}"],
+  L_eng:["添加工艺处理（{b}）：{w}","Penanganan teknik ditambahkan ({b}): {w}","Process engineering added ({b}): {w}"], L_e1:["工艺处理完成：{t}","Penanganan teknik selesai: {t}","Process engineering done: {t}"],
   act_eng:["工艺处理尚未完成，不能关闭","Penanganan teknik belum selesai, belum bisa ditutup","Process engineering is not finished, so this cannot be closed"],
   a1:["发出不合格通知","Kirim notifikasi NG","Send NG notice"], a2:["供应商回复 8D","Pemasok balas 8D","Supplier replies with 8D"], a3:["品质审核 8D","QC review 8D","QC reviews the 8D"], a4:["效果验证（连续 3 批）","Verifikasi (3 lot berturut)","Effect check (3 lots in a row)"],
   b1:["退货出库","Retur keluar gudang","Return shipped out"], b2:["确认数量金额","Konfirmasi jumlah & nilai","Confirm qty & amount"], b3:["开扣款单","Buat nota potongan","Raise debit note"], b4:["付款时扣除","Dipotong saat bayar","Deducted at payment"],
@@ -14552,6 +14553,8 @@ const NC_IC={
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
   rank:'<path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/>',
   bars:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+  eng:'<circle cx="12" cy="5" r="2"/><path d="m11 6.8-8 14.2M13 6.8 21 21"/><path d="M4.9 12a10 10 0 0 0 14.2 0"/>',
+  medal:'<circle cx="12" cy="8.8" r="5.3"/><path d="m8.7 13-1.4 7.7 4.7-2.6 4.7 2.6-1.4-7.7"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.1-1.2L14 3.5h-4l-.5 2.1a7 7 0 0 0-2.1 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.1 1.2l.5 2.1h4l.5-2.1a7 7 0 0 0 2.1-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
   doc:'<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5A.5.5 0 0 1 6.5 20V4a.5.5 0 0 1 .5-.5Z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/>',
   tag:'<path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-7 7a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.4"/>',
@@ -14574,7 +14577,7 @@ const NC_IC={
 };
 const ncSvg=(k,w)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.6)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NC_IC[k]+'</svg>';
 const NC_STEP_IC=["doc","tag","gavel","search","shield"];
-const NC_LANE_IC={a1:"mail",a2:"doc",a3:"shield",a4:"check",b1:"truck",b2:"calc",b3:"coin",b4:"coin",e1:"gear"};
+const NC_LANE_IC={a1:"mail",a2:"doc",a3:"shield",a4:"check",b1:"truck",b2:"calc",b3:"coin",b4:"coin",e1:"eng"};
 
 const ncPad=n=>String(n).padStart(2,"0");
 const ncFmtT=ms=>{ if(!ms) return "—"; const d=new Date(ms); return ncPad(d.getMonth()+1)+"-"+ncPad(d.getDate())+" "+ncPad(d.getHours())+":"+ncPad(d.getMinutes()); };
@@ -14819,7 +14822,8 @@ const NCF=(()=>{
       if(((old&&old.r)||0)!==(+op.r||0)) return "taken";
       t.lanes=t.lanes||{}; const c=t.lanes[ENG]=old||blankCell();
       start(c, cfg.laneLim[ENG], [to, [o[1],o[0]].find(u=>u&&u!==to)], at0); 
-      c.d={ w }; log("eng",ENG,{ b:to, w }); return "";
+      c.d={ w, n:t.cur }; 
+      log("eng",ENG,{ b:to, w }); return "";
     }
     const k = op.k==="step" ? "s"+op.step : op.k==="lots" ? "a4" : String(op.key||"");
     if(!isKey(k)) return "bad";
@@ -15012,7 +15016,7 @@ async function ncAct(op, put){
   }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
   if(out && NC && NC.id===id) NC=out;
   if(!ncSameNg(why)) toast(ncT(why==="no"||why==="locked"||why==="bad"||why==="eng" ? "act_"+why : "act_taken"), 6000);
-  if(!why) scheduleSync(300);
+  if(!why){ scheduleSync(300); if(syncInflight) syncInflight.then(()=>scheduleSync(300)); }
   return !why;
 }
 function ncTakeServer(cur, res, sent){
@@ -15335,7 +15339,7 @@ function ncLogText(l){
     default: return NCT["L_"+l.k] ? esc(ncT("L_"+l.k)) : esc(l.k);
   }
 }
-const NC_LOG_IC={reg:"doc",tag:"tag",rev:"gavel",cause:"search",fix:"pen",ver:"shield",back4:"tri",file:"clip",delf:"x",re:"swap",void:"x",a1:"mail",a2:"doc",a2n:"bell",a3:"shield",a3n:"tri",a4:"check",a4m:"check",lot:"check",lotng:"tri",b1:"truck",b2:"calc",b3:"coin",b4:"coin",closed:"check",qclosed:"check",note:"pen",eng:"gear",e1:"check",unlock:"lock"};
+const NC_LOG_IC={reg:"doc",tag:"tag",rev:"gavel",cause:"search",fix:"pen",ver:"shield",back4:"tri",file:"clip",delf:"x",re:"swap",void:"x",a1:"mail",a2:"doc",a2n:"bell",a3:"shield",a3n:"tri",a4:"check",a4m:"check",lot:"check",lotng:"tri",b1:"truck",b2:"calc",b3:"coin",b4:"coin",closed:"check",qclosed:"check",note:"pen",eng:"eng",e1:"check",unlock:"lock"};
 function ncLogLi(l){
   const tx=ncLogText(l); if(!tx) return "";
   const bad=/^(back4|a3n|lotng|void)$/.test(l.k);
@@ -15414,6 +15418,7 @@ function ncStepPanel(t){
   let body='<ul class="nc-log">'+logs.map(ncLogLi).join("")+
     (cls==="c"||cls==="x" ? '<li class="nc-lwait"><span class="nc-li"><span class="nc-spin"></span></span><span class="nc-ltx">'+esc(ncWaitTx(t,n))+'</span><span></span></li>' : '')+
     (cls==="p" ? '<li class="nc-lwait"><span class="nc-li"></span><span class="nc-ltx">'+esc(ncT("notStarted"))+'</span><span></span></li>' : '')+'</ul>';
+  body+=ncEngBox(t,n);
   const canDo=ncCanCell(t,key);
   if(canDo && n>=2) body+=ncStepForm(t,n);
   else if((cls==="c"||cls==="x") && !ncLaneDrivenStep(t,n) && !s.who && !s.dep && ncStepJob(t,n)!=="qc") body+='<p class="nc-note">'+esc(ncT("noOwner"))+'</p>';
@@ -15476,21 +15481,22 @@ function ncLanesCard(t){
   return '<section class="nc-card"><h3>'+esc(ncT("laneT"))+'</h3>'+lane(NC_LANE_A,"laneA","doc")+
     (ncHasB(t) ? lane(NC_LANE_B,"laneB","coin") : '')+(sel ? ncLanePanel(t,sel) : '')+'</section>';
 }
-function ncEngCard(t){
+function ncEngBox(t,n){
   const c=(t.lanes||{}).e1; if(!c || !c.s) return "";
+  const at=Math.min(ncEngOpen(t)&&t.status==="open" ? t.cur : ((c.d||{}).n||t.cur),5); if(at!==n) return "";
   const late=ncLate(c), can=ncCanCell(t,"e1"), d=ncDraft("e1"), cut=t.status!=="open"&&!c.e;
-  return '<section class="nc-card nc-sd"><div class="nc-sdtop"><b>'+esc(ncT("e1"))+'</b><span class="nc-who">'+ncOwnerLine(t,"e1")+'</span>'+
+  return '<div class="nc-lane nc-eng"><div class="nc-sdtop"><b>'+esc(ncT("e1"))+'</b><span class="nc-who">'+ncOwnerLine(t,"e1")+'</span>'+
     (cut?'':'<span class="nc-sdtm'+(late?' nc-late':'')+'">'+esc(ncDur((c.e||Date.now())-c.s))+(c.lim&&!c.e?' / '+esc(ncT("limit",{h:ncLimTx(c.lim)})):'')+'</span>')+'</div>'+
     '<ul class="nc-log">'+(t.log||[]).filter(l=>l.step==="e1").map(ncLogLi).join("")+
       (c.e||cut?'':'<li class="nc-lwait"><span class="nc-li"><span class="nc-spin"></span></span><span class="nc-ltx">'+esc(ncT("waiting",{r:ncJobName("eng")}))+'</span><span></span></li>')+'</ul>'+
     (can?'<div class="nc-form" data-ncform="e1"><label class="nc-fld"><span>'+esc(ncT("engT"))+'</span><textarea data-nd="t">'+esc(d.t||"")+'</textarea></label></div>':'')+
     '<div data-ncfbox="e1">'+ncFilesHtml(t,"e1")+'</div>'+(cut?'':ncEscLine(t,"e1"))+
-    (can?'<div class="nc-act"><span class="nc-sp"></span><button type="button" class="nc-btn nc-pri" data-ncact="engdo">'+esc(ncT("doStep"))+'</button></div>':'')+'</section>';
+    (can?'<div class="nc-act"><span class="nc-sp"></span><button type="button" class="nc-btn nc-pri" data-ncact="engdo">'+esc(ncT("engDo"))+'</button></div>':'')+'</div>';
 }
 function ncActs(t){
   const n=t.cur, key="s"+n, left=[]; let right="";
   if(ncReassignable(t).length) left.push('<button type="button" class="nc-btn" data-ncact="re">'+ncSvg("swap",1.6)+esc(ncT("reassign"))+'</button>');
-  if(!NC.locked && ncCanWrite() && NCF.mayEng(t,ncMe())) left.push('<button type="button" class="nc-btn" data-ncact="eng">'+ncSvg("gear",1.6)+esc(ncT("engB"))+'</button>');
+  if(!NC.locked && ncCanWrite() && NCF.mayEng(t,ncMe())) left.push('<button type="button" class="nc-btn" data-ncact="eng">'+ncSvg("eng",1.6)+esc(ncT("engB"))+'</button>');
   if(isAdmin() && t.status!=="void" && t.status!=="closed") left.push('<button type="button" class="nc-btn nc-danger" data-ncact="void">'+esc(ncT("voidB"))+'</button>');
   if(isAdmin() && NC.locked) left.push('<button type="button" class="nc-btn" data-ncact="unlock">'+ncSvg("lock",1.6)+esc(ncT("unlockB"))+'</button>');
   if(t.status==="open" && !ncLaneDrivenStep(t,n) && ncCanCell(t,key) && (typeof NC_SEL!=="number"||NC_SEL===n) && n>=2)
@@ -15539,7 +15545,7 @@ function ncDetHtml(){
         '<span class="nc-pills">'+ncSrcTag(t)+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?'<span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+pill+'</span></div>'+
         (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+
         ncStepper(t)+'</section>'+
-      ncStepPanel(t)+ncEngCard(t)+ncLanesCard(t)+
+      ncStepPanel(t)+ncLanesCard(t)+
     '</div><div class="nc-col">'+
       '<section class="nc-card"><h3>'+esc(ncT("ncInfo"))+'</h3><dl class="nc-kv">'+kv.map(([k,v])=>'<dt>'+esc(ncT(k))+'</dt><dd>'+esc(v)+'</dd>').join("")+'</dl>'+(src?'<div class="nc-gap"></div>'+src:'')+'</section>'+
       dispCard+
@@ -15665,7 +15671,7 @@ function ncSupCard(all){
       cell(s.lots?s.pass+'/'+s.lots:'0',s.q,50)+cell(s.ret+' '+esc(ncT("sc_x")),s.r,20)+cell(s.d8?s.d8ok+'/'+s.d8:'—',s.e,15)+cell(s.repN+' '+esc(ncT("sc_x")),s.p,15)+
       '<td class="nc-num">'+(s.amt?esc(ncRp(s.amt)):'—')+'</td></tr>').join("")+
     '</tbody></table></div>' : '<p class="nc-note">'+esc(ncT("a_none"))+'</p>';
-  return ncPanel("truck",ncT("a_sup"),body,"",ncT("sc_grade"));
+  return ncPanel("medal",ncT("a_sup"),body,"",ncT("sc_grade"));
 }
 
 function ncPersonSel(attr, val, jobs, dis){
@@ -18187,7 +18193,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="122ad82db1168ec6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="d87041ec8db8960c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

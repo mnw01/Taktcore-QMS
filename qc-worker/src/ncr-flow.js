@@ -11,8 +11,8 @@
 const NCF=(()=>{
   const H7=7*3600e3;
   const A=["a1","a2","a3","a4"], B=["b1","b2","b3","b4"], LANES=A.concat(B);
-  /* e1 = 转工艺处理（用户 2026-12-22）：来料、制程、成品单处理途中都可能要工艺处理一环。跟主流程并行，
-     不是每张单都有；没处理完单子不能关闭；处理完还可以再转一次（轮次加一） */
+  /* e1 = 添加工艺处理（用户 2026-12-22）：来料、制程、成品单处理途中都可能要工艺处理一环。跟主流程并行，
+     不是每张单都有；没处理完单子不能关闭；处理完还可以再加一次（轮次加一） */
   const ENG="e1";
   const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
   const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
@@ -45,7 +45,7 @@ const NCF=(()=>{
            R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""],eng:["",""]};
   }
 
-  /* ── 格子：主流程第 n 步（s1~s5）、某条线的一格（a1~b4）、转工艺处理（e1）── */
+  /* ── 格子：主流程第 n 步（s1~s5）、某条线的一格（a1~b4）、添加工艺处理（e1）── */
   const blankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
   const isIqc=t=>t.src==="iqc";
   const laneDriven=(t,n)=>isIqc(t)&&n>=4;      /* 来料单第 4 / 5 步跟着 8D 那条线走 */
@@ -116,7 +116,7 @@ const NCF=(()=>{
 
   const engOwner=(t,cfg)=>rule(cfg,t).eng[0];
   const engOpen=t=>{ const c=cell(t,ENG); return !!(c && c.s && !c.e); };
-  /* 谁能转工艺处理：QC、管理员，以及现在轮到的那几格的负责人 / 代理人 / 品质负责人；已经转了还没处理完不能再转 */
+  /* 谁能添加工艺处理：QC、管理员，以及现在轮到的那几格的负责人 / 代理人 / 品质负责人；已经添加、还没处理完的不能再加 */
   function mayEng(t,me){
     if(t.status!=="open" || engOpen(t)) return false;
     if(me.role==="admin"||me.role==="qc") return true;
@@ -254,7 +254,8 @@ const NCF=(()=>{
       if(((old&&old.r)||0)!==(+op.r||0)) return "taken";
       t.lanes=t.lanes||{}; const c=t.lanes[ENG]=old||blankCell();
       start(c, cfg.laneLim[ENG], [to, [o[1],o[0]].find(u=>u&&u!==to)], at0);      /* 当场换了人：原来的负责人当代理人 */
-      c.d={ w }; log("eng",ENG,{ b:to, w }); return "";
+      c.d={ w, n:t.cur };      /* n = 在第几步加的，处理完以后留在那一步的卡片里 */
+      log("eng",ENG,{ b:to, w }); return "";
     }
     /* 下面几种都针对一个开着的格子 */
     const k = op.k==="step" ? "s"+op.step : op.k==="lots" ? "a4" : String(op.key||"");
