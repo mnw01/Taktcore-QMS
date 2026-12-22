@@ -1781,16 +1781,14 @@ table.frec-table tbody tr.draft .frec-open:hover{
   background:color-mix(in srgb,var(--accent) 16%,transparent);
   border-color:var(--accent);color:var(--accent);
 }
-/* ── 记录表「状态/处理」（用户 2026-12-22）：六个检验板块和三个测试板块共用 ──────────────
-   「已提交 ›」是打开记录的按钮，长得像文字；右边的小标签是处理情况，点开处理单。
-   高 26px 跟原来的「查看」按钮一样，有没有小标签行高都一样。实验室一批占三行、列又窄，
-   小标签放下面，「超时」再折一行。 */
-.recst{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;vertical-align:middle}
-.recst-b{display:inline-flex;align-items:center;height:26px;padding:0 4px 0 0;border:0;background:none;
+/* ── 记录表「状态」「处理」两列（用户 2026-12-22）：六个检验板块；三个测试板块只有「状态」──────────────
+   「已提交 ›」是打开记录的按钮，长得像文字；「处理」列的小标签点开处理单，没有的显示「—」。
+   高 26px 跟原来的「查看」按钮一样，有没有小标签行高都一样。实验室列多、一批占三行，小标签折行放，不占宽度。 */
+.recst-b{display:inline-flex;align-items:center;height:26px;padding:0 4px 0 0;white-space:nowrap;vertical-align:middle;border:0;background:none;
   font:inherit;font-size:12.5px;font-weight:400;color:var(--ink-2);cursor:pointer}
 .recst-a{margin-left:5px;color:var(--ink-3)}
 .recst-b:hover,.recst-b:hover .recst-a{color:var(--accent)}
-.recst-n:empty{display:none}
+.recst-n:empty::before{content:"—";color:var(--ink-3)}
 .recst-p{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;border:1px solid transparent;
   font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--sunk);color:var(--ink-2)}
 .recst-p i{font-style:normal;white-space:pre}
@@ -1798,10 +1796,10 @@ table.frec-table tbody tr.draft .frec-open:hover{
 .recst-p.no{background:var(--nobg);color:var(--no)}
 .recst-p.ok{background:var(--okbg);color:var(--ok)}
 .recst-p:hover{border-color:currentColor}
-#lab table.lrec .recst{flex-direction:column;gap:1px}
 #lab table.lrec .recst-b{height:22px;padding:0}
-#lab table.lrec .recst-p{flex-direction:column;height:auto;padding:2px 8px;border-radius:10px;font-size:11.5px;line-height:1.25}
-#lab table.lrec .recst-p i{display:none}
+#lab table.lrec .recst-p{display:inline-block;height:auto;max-width:76px;padding:2px 6px;border-radius:10px;font-size:11.5px;line-height:1.25;
+  white-space:normal;word-break:keep-all;text-align:center}
+#lab table.lrec .recst-p i{white-space:normal}
 /* ── 记录表的锁状态圆点：已锁绿点，未锁黄点 ────────────────────────
    放在「查看」左边。锁状态原来有两个信号：整行 opacity:.6 压暗，和按钮的
    实心/空心。这两个都得**跟旁边的行比**才读得出来，单看一行说不清；圆点
@@ -3033,7 +3031,7 @@ table.frec-table tbody tr.draft .lockdot,
 #lab .lrecwrap{overflow:auto;max-height:var(--recmaxh);min-height:300px;
   border:1px solid var(--hairline)}
 #lab table.lrec{border-collapse:collapse;font-size:12px;min-width:1000px;width:100%}
-#lab table.lrec th,#lab table.lrec td{border:1px solid var(--hairline);padding:4px 6px;
+#lab table.lrec th,#lab table.lrec td{border:1px solid var(--hairline);padding:4px 5px;
   text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* 两层背景：半透明的 --accent-soft 垫在不透明的 --card 上 —— 直接用
    --accent-soft 会透出下面滚过去的行，但又想保留原来那点淡色 */
@@ -7764,7 +7762,7 @@ function metaOf(r){
   }
   /* 滚压测试：记录表要的品号 / 客户 / 结论等，见 rlMeta */
   if(ROLL_SPEC[type]) rlMeta(m, r);
-  /* 不合格处理单：来源记录（检验记录表「状态/处理」靠它对上）和状态 */
+  /* 不合格处理单：来源记录（检验记录表「处理」列靠它对上）和状态 */
   if(type==="ncr"){
     const t=r.ncr||{};
     m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
@@ -8913,8 +8911,8 @@ async function frecRender(){
   rows = rangeCap(rows,"#frec-range");
   rangeNote("#frec-scope","#frec-range","#frec-date",rows.length,total);
   $("#frec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="frec-empty" colspan="9">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>项目编号</th><th>型号</th><th>床垫类型</th><th>PO</th><th>检查日期</th><th>检验员</th><th>判定</th><th>状态/处理</th></tr></thead>'+
+    ? '<tbody><tr><td class="frec-empty" colspan="10">没有记录。</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>项目编号</th><th>型号</th><th>床垫类型</th><th>PO</th><th>检查日期</th><th>检验员</th><th>判定</th><th>状态</th>'+recHdTh()+'</tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad = r.verdict==="reject";
         /* 未提交的是草稿，压暗；已提交的正常。r.locked 来自轻量索引，
@@ -8929,7 +8927,7 @@ async function frecRender(){
           '<td>'+esc(recDateTxt(r.inspDate))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="frec-badge '+(bad?"no":"ok")+'">'+(bad?"不合格":"合格")+'</span></td>'+
-          '<td>'+recStCell(r.id,r.locked,"data-rpt",bad)+'</td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#frecbtn").addEventListener("click",()=>fqcShow("rec"));
@@ -10332,8 +10330,8 @@ async function irecRender(){
   rows = rangeCap(rows,"#irec-range");
   rangeNote("#irec-scope","#irec-range","#irec-date",rows.length,total);
   $("#irec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="irec-empty" colspan="10">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>供应商</th><th>进料日期</th><th>检验员</th><th>判定</th><th>状态/处理</th></tr></thead>'+
+    ? '<tbody><tr><td class="irec-empty" colspan="9">没有记录。</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>供应商</th><th>进料日期</th><th>检验员</th><th>判定</th><th>状态</th>'+recHdTh()+'</tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad=r.verdict==="reject", pend=!r.verdict;
         /* 未提交的是草稿，压暗；已提交的正常。r.locked 来自轻量索引 */
@@ -10347,7 +10345,7 @@ async function irecRender(){
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="irec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
-          '<td>'+recStCell(r.id,r.locked,"data-rpt",bad)+'</td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 const IQ_LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -12796,8 +12794,8 @@ async function iprecRender(){
   if(note) note.textContent=$("#iprec-from").value+" ~ "+$("#iprec-to").value+
     " · "+rows.length+" "+tr("条")+(total>rows.length?P_LP+tr("共")+" "+total+" "+tr("条")+P_RP:"");
   $("#iprec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="iprec-empty" colspan="10">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>日期</th><th>班次</th><th>车间</th><th>工序</th><th class="num">检查数量</th><th class="num">不良数量</th><th class="num">不良率</th><th>检验员</th><th>状态/处理</th></tr></thead>'+
+    ? '<tbody><tr><td class="iprec-empty" colspan="11">没有记录。</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>日期</th><th>班次</th><th>车间</th><th>工序</th><th class="num">检查数量</th><th class="num">不良数量</th><th class="num">不良率</th><th>检验员</th><th>状态</th>'+recHdTh()+'</tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const q=lnum(r.qty)||0, b=lnum(r.bad)||0, rate=q?pct(b,q):null;
         const cls=(REC_SEEN.ipqc&&PR&&r.id===PR.id?"cur ":"")+(r.locked?"":"draft");
@@ -12810,8 +12808,8 @@ async function iprecRender(){
           '<td class="num">'+ipn(b)+'</td>'+
           '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
-          /* 制程没有「判定」列，开了处理单的就显示处理情况 */
-          '<td>'+recStCell(r.id,r.locked,"data-iprpt",true)+'</td></tr>';
+          /* 制程没有「判定」列，开了处理单的「处理」列就有内容 */
+          '<td>'+recStCell(r.id,r.locked,"data-iprpt")+'</td><td>'+recHdCell(r.id,true)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#precbtn").addEventListener("click",()=>ipqcShow("rec"));
@@ -13774,8 +13772,8 @@ async function orecRender(){
   rows = rangeCap(rows,"#orec-range");
   rangeNote("#orec-scope","#orec-range","#orec-date",rows.length,total);
   $("#orec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="orec-empty" colspan="8">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>PO/DI</th><th>柜号</th><th>封条号</th><th>装柜日期</th><th>检验员</th><th>判定</th><th>状态/处理</th></tr></thead>'+
+    ? '<tbody><tr><td class="orec-empty" colspan="9">没有记录。</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>PO/DI</th><th>柜号</th><th>封条号</th><th>装柜日期</th><th>检验员</th><th>判定</th><th>状态</th>'+recHdTh()+'</tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad=r.verdict==="reject", pend=!r.verdict;
         const cls=(REC_SEEN.oqc&&OR&&r.id===OR.id?"cur ":"")+(r.locked?"":"draft");
@@ -13788,7 +13786,7 @@ async function orecRender(){
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="orec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
-          '<td>'+recStCell(r.id,r.locked,"data-orpt",bad)+'</td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-orpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#orecbtn").addEventListener("click",()=>oqcShow("rec"));
@@ -15559,7 +15557,7 @@ async function ftrecRender(){
     '<th>视频编号</th>'+
     '<th>备注</th>'+
     '<th>判定</th>'+
-    '<th>状态/处理</th>'+
+    '<th>状态</th>'+recHdTh()+
     '</tr></thead>';
   const body=document.createElement("tbody");
   rows.forEach((r,i)=>{
@@ -15585,7 +15583,7 @@ async function ftrecRender(){
       '<td>'+esc(r.videoNo||"")+'</td>'+
       '<td>'+esc(r.remark||"")+'</td>'+
       '<td>'+vbadge+'</td>'+
-      '<td>'+recStCell(r.id,r.locked,"data-rpt",v==="不合格")+'</td>';
+      '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,v==="不合格")+'</td>';
     /* skipPhotos=true：紧接着的 ftShow("entry") 会补拉。不传的话
        ftLoad 拉一遍、ftShow 再拉一遍，同一个槽位请求两次（实测 ft_top /
        ft_report 各发了 2 次）—— 装柜那边的注释专门记过这个坑。 */
@@ -16544,7 +16542,7 @@ async function rlrecRender(){
   tbl.innerHTML='<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("品号 / SKU"))+'</th><th>'+esc(tr("床垫类型"))+'</th><th>'+
     esc(tr("规格（cm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
     esc(tr(cr?"72 小时恢复率 %":eu?"损失率 %":"高度变化率 %"))+'</th><th class="num">'+esc(tr(cr?"软硬度等级":eu?"硬度值变化率 %":"软硬度变化率 %"))+'</th><th>'+
-    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/处理"))+'</th></tr></thead>';
+    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态"))+'</th></tr></thead>';
   const body=document.createElement("tbody");
   rows.forEach((r,i)=>{
     const row=document.createElement("tr");
@@ -16556,7 +16554,7 @@ async function rlrecRender(){
     row.innerHTML='<td class="seq">'+(i+1)+'</td><td>'+esc(r.sku||"")+'</td><td>'+esc(r.mtype?tr(r.mtype):"")+'</td><td>'+esc(r.size||"")+'</td><td>'+
       esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td><td class="num">'+
       esc(r.hPct||"")+'</td><td class="num">'+esc(r.sPct||"")+'</td><td>'+badge+'</td>'+
-      '<td>'+recStCell(r.id,r.locked,"data-rpt",v==="不合格")+'</td>';
+      '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td>';
     $(".recst-b",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
     body.appendChild(row);
   });
@@ -18000,7 +17998,7 @@ let NC_DIR_AT=0;
 let NC_SIDE_SHOWN=0;     /* 侧边栏上现在画着的那个数 */
 let NC_SRC_OK=new Set(); /* 来源检验记录现已判为合格的（来源记录 id），见 ncLoadAll */
 let NC_SIDE_LATE=0;      /* 侧边栏角标：超时的处理单数 */
-let NC_BY_SRC=new Map(); /* 来源记录 id → 处理单摘要（检验记录表「状态/处理」那一格，见 recStCell） */
+let NC_BY_SRC=new Map(); /* 来源记录 id → 处理单摘要（检验记录表「处理」列，见 recHdCell） */
 let NC_FILE_KEY=null;    /* 正在选文件的是哪一步（s1~s5 / a1~b4） */
 let NC_RECON=false;
 /* 自动开单的起点：这台设备第一次跑到带这个板块的版本的时间 */
@@ -18033,6 +18031,7 @@ const NC_IS_PREVIEW=/-qc\.prestova\.workers\.dev$/.test(location.hostname);
    一个词条三种语言写在一行，改的时候不会漏一种。 */
 const NCT={
   ncr:["不合格处理","Penanganan NG","Nonconformance"],
+  thHandle:["处理","Penanganan","Handling"],
   list:["记录表","Catatan","Records"], dash:["数据分析","Analisis","Analysis"], set:["流程设置","Pengaturan alur","Workflow setup"],
   kLate:["超时","Lewat batas","Overdue"], kMine:["待我处理","Menunggu saya","Waiting on me"],
   zhang:["单","tiket","tickets"], all:["全部","Semua","All"],
@@ -20139,16 +20138,19 @@ function ncCsv(){
 }
 
 /* ── 别的页面上的入口 ── */
-/* 检验（六个板块）、测试（三个板块）记录表「状态/处理」那一格（用户 2026-12-22 定，取代原来的「查看」按钮和制程的「不合格单」列）：
-   · 「已提交 ›」/「未提交 ›」点开记录 —— 手机上双击不可靠，这里必须留一个能点的入口；
-   · ng 为真（不合格）才带处理情况，点开处理单；合格的只有状态；没开过单的也只有状态。
+/* 检验（六个板块）、测试（三个板块）记录表的「状态」「处理」两列（用户 2026-12-22 定，取代原来的「查看」按钮和制程的「不合格单」列；
+   先是合在一列，看过之后改成各占一列）：
+   · 状态：「已提交 ›」/「未提交 ›」点开记录 —— 手机上双击不可靠，这里必须留一个能点的入口；
+   · 处理：不合格（ng）并且开过处理单的显示走到哪一步，点开处理单；其余是「—」。测试板块不开处理单，没有这一列。
    attr 是各板块自己认的属性名（data-rpt / data-iprpt / data-orpt），打开逻辑还在各板块原来的监听里 */
-function recStCell(id, locked, attr, ng){
-  /* 后来改判合格、处理单还没关的：标签照样留着，不然看不出还有单在走（ncRecPill 判断） */
-  return '<span class="recst"><button type="button" class="recst-b" '+attr+'="'+esc(id)+'" title="'+esc(tr("查看"))+'"><span class="lockdot" aria-hidden="true"></span>'+
-    esc(tr(locked?"已提交":"未提交"))+'<span class="recst-a" aria-hidden="true">›</span></button>'+
-    '<span class="recst-n" data-nch="'+esc(id)+'"'+(ng?' data-ncng="1"':'')+'>'+ncRecPill(id,ng)+'</span></span>';
+function recStCell(id, locked, attr){
+  return '<button type="button" class="recst-b" '+attr+'="'+esc(id)+'" title="'+esc(tr("查看"))+'"><span class="lockdot" aria-hidden="true"></span>'+
+    esc(tr(locked?"已提交":"未提交"))+'<span class="recst-a" aria-hidden="true">›</span></button>';
 }
+/* 表头走 ncT：词典里的「处理」是报告上另一个意思（Proses / Action） */
+function recHdTh(at){ return '<th'+(at||"")+'>'+esc(ncT("thHandle"))+'</th>'; }
+/* 后来改判合格、处理单还没关的：标签照样留着，不然看不出还有单在走（ncRecPill 判断） */
+function recHdCell(id, ng){ return '<span class="recst-n" data-nch="'+esc(id)+'"'+(ng?' data-ncng="1"':'')+'>'+ncRecPill(id,ng)+'</span>'; }
 function ncRecPill(id, ng){
   const x=NC_BY_SRC.get(id); if(!x || (!ng && !/^(open|qclosed)$/.test(x.t.status))) return "";
   const t=x.t, late=ncTLate(t), b=ncLateB(t);
@@ -25645,7 +25647,6 @@ const I18N_ID={
   "接受": "Terima",
   "提货方": "Pengambil Barang",
   "操作": "Aksi",
-  "状态/处理": "Status/Penanganan",
   "未提交": "Belum dikirim",
   "装柜数量": "Jumlah Kontainer",
   "出货数量": "Jumlah Kirim",
@@ -27067,7 +27068,6 @@ const I18N_EN={
   "接受": "Accept",
   "提货方": "Consignee",
   "操作": "Action",
-  "状态/处理": "Status/Handling",
   "未提交": "Not submitted",
   "装柜数量": "Containers loaded",
   "出货数量": "Qty shipped",
@@ -28861,7 +28861,7 @@ function labRenderRec(){
     '<th rowspan="2">'+esc(tr("测试日期"))+'</th><th rowspan="2">'+esc(tr("测试备注"))+'</th>'+
     LAB_ITEMS.map(it=>'<th colspan="2">'+esc(tr(it.zh))+'<br>'+esc(it.un)+'</th>').join('')+
     (anyFat?'<th colspan="2">'+esc(tr("8 万次疲劳"))+'</th>':'')+
-    '<th rowspan="2">'+esc(tr("判定"))+'</th><th rowspan="2">'+esc(tr("状态/处理"))+'</th></tr><tr>'+
+    '<th rowspan="2">'+esc(tr("判定"))+'</th><th rowspan="2">'+esc(tr("状态"))+'</th>'+recHdTh(' rowspan="2"')+'</tr><tr>'+
     LAB_ITEMS.map(()=>'<th>'+esc(tr("执行标准"))+'</th><th>'+esc(tr("测试结果"))+'</th>').join('')+
     (anyFat?'<th>'+esc(tr("厚度减少%"))+'</th><th>'+esc(tr("抗压减少%"))+'</th>':'')+'</tr></thead>';
 
@@ -28895,8 +28895,8 @@ function labRenderRec(){
       const sv=labSampleVerdict(r,i);
       c.push('<td class="'+(sv==="合格"?"vok":sv==="不合格"?"vno":"")+'">'+esc(sv||"")+'</td>');
       if(i===0) c.push('<td class="act" rowspan="3">'+
-        recStCell(r.id,r.locked,"data-rpt",LAB_POS.some((p,j)=>labSampleVerdict(r,j)==="不合格"))+
-        (r.lab.override?'<span class="lrecmark">人工改判</span>':'')+'</td>');
+        recStCell(r.id,r.locked,"data-rpt")+(r.lab.override?'<span class="lrecmark">人工改判</span>':'')+'</td>'+
+        '<td class="act" rowspan="3">'+recHdCell(r.id,LAB_POS.some((p,j)=>labSampleVerdict(r,j)==="不合格"))+'</td>');
       /* 一批三行，当前打开的那批三行都要标 —— 只标第一行的话，
          视线落在中/下两行时又找不着了。 */
       const cls=(i===0?"top ":"")+(REC_SEEN.lab&&LR&&r.id===LR.id?"cur ":"")+(r.locked?"":"draft");
