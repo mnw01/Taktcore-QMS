@@ -1302,35 +1302,37 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 .frec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
   border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
 .frec-open:hover,
-#iqc .irec-open:hover,
-#ipqc .iprec-open:hover,
-#oqc .orec-open:hover,
 #lab .lrecbtn:hover{
   background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
 }
-table.frec-table tbody tr:not(.draft) .frec-open,
-#iqc table.irec-table tbody tr:not(.draft) .irec-open,
-#ipqc table.iprec-table tbody tr:not(.draft) .iprec-open,
-#oqc table.orec-table tbody tr:not(.draft) .orec-open,
-#lab table.lrec tbody tr:not(.draft) .lrecbtn{
+table.frec-table tbody tr:not(.draft) .frec-open{
   background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
 }
-table.frec-table tbody tr:not(.draft) .frec-open:hover,
-#iqc table.irec-table tbody tr:not(.draft) .irec-open:hover,
-#ipqc table.iprec-table tbody tr:not(.draft) .iprec-open:hover,
-#oqc table.orec-table tbody tr:not(.draft) .orec-open:hover,
-#lab table.lrec tbody tr:not(.draft) .lrecbtn:hover{
+table.frec-table tbody tr:not(.draft) .frec-open:hover{
   background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
   filter:brightness(1.14);
 }
-table.frec-table tbody tr.draft .frec-open:hover,
-#iqc table.irec-table tbody tr.draft .irec-open:hover,
-#ipqc table.iprec-table tbody tr.draft .iprec-open:hover,
-#oqc table.orec-table tbody tr.draft .orec-open:hover,
-#lab table.lrec tbody tr.draft .lrecbtn:hover{
+table.frec-table tbody tr.draft .frec-open:hover{
   background:color-mix(in srgb,var(--accent) 16%,transparent);
   border-color:var(--accent);color:var(--accent);
 }
+.recst{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;vertical-align:middle}
+.recst-b{display:inline-flex;align-items:center;height:26px;padding:0 4px 0 0;border:0;background:none;
+  font:inherit;font-size:12.5px;font-weight:400;color:var(--ink-2);cursor:pointer}
+.recst-a{margin-left:5px;color:var(--ink-3)}
+.recst-b:hover,.recst-b:hover .recst-a{color:var(--accent)}
+.recst-n:empty{display:none}
+.recst-p{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;border:1px solid transparent;
+  font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;background:var(--sunk);color:var(--ink-2)}
+.recst-p i{font-style:normal;white-space:pre}
+.recst-p.wait{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
+.recst-p.no{background:var(--nobg);color:var(--no)}
+.recst-p.ok{background:var(--okbg);color:var(--ok)}
+.recst-p:hover{border-color:currentColor}
+#lab table.lrec .recst{flex-direction:column;gap:1px}
+#lab table.lrec .recst-b{height:22px;padding:0}
+#lab table.lrec .recst-p{flex-direction:column;height:auto;padding:2px 8px;border-radius:10px;font-size:11.5px;line-height:1.25}
+#lab table.lrec .recst-p i{display:none}
 .lockdot{
   display:inline-block;width:6px;height:6px;border-radius:50%;
   margin-right:8px;vertical-align:middle;background:var(--ok);
@@ -1554,8 +1556,6 @@ table.frec-table tbody tr.draft .lockdot,
 #iqc .irec-badge.ok{background:var(--okbg);color:var(--ok)}
 #iqc .irec-badge.no{background:var(--nobg);color:var(--no)}
 #iqc .irec-badge.na{background:var(--accent-soft);color:var(--ink-3)}
-#iqc .irec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
-  border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
 #iqc .irec-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
 
 
@@ -1725,8 +1725,6 @@ table.frec-table tbody tr.draft .lockdot,
 #ipqc table.iprec-table th.num,#ipqc table.iprec-table td.num{text-align:right;
   font-variant-numeric:tabular-nums}
 #ipqc table.iprec-table td.warn{color:var(--no);font-weight:600}
-#ipqc .iprec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
-  border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
 #ipqc .iprec-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
 #ipqc .ipempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 #ipqc .ipan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:4px}
@@ -2031,8 +2029,6 @@ table.frec-table tbody tr.draft .lockdot,
 #oqc table.orec-table th.num,#oqc table.orec-table td.num{
   text-align:right;font-variant-numeric:tabular-nums;
 }
-#oqc .orec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
-  border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
 #oqc .orec-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
 #oqc .oqempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 
@@ -2245,9 +2241,6 @@ table.frec-table tbody tr.draft .lockdot,
   color:var(--ink-2);vertical-align:middle}
 #lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
   border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
-#lab table.lrec .lrecbtn{
-  font-size:12.5px;padding:4px 10px;border-color:var(--field-line);background:var(--field);
-}
 #lab table.lrec tbody tr.cur>td{
   background-image:linear-gradient(color-mix(in srgb,var(--accent) 20%,transparent),
                                    color-mix(in srgb,var(--accent) 20%,transparent));
@@ -2586,28 +2579,19 @@ table.frec-table tbody tr.draft .lockdot,
   #ipqc table.iprec-table tr:hover td,#oqc table.orec-table tr:hover td{
     background:color-mix(in srgb,var(--accent) 15%,transparent);
   }
-  .frec-open,#iqc .irec-open,#ipqc .iprec-open,#oqc .orec-open,
-  #lab table.lrec tbody .lrecbtn{
+  .frec-open{
     border-radius:var(--r-ctl);border-color:var(--field-line);
     background:var(--card);color:var(--accent);
   }
-  table.frec-table tbody tr:not(.draft) .frec-open,
-  #iqc table.irec-table tbody tr:not(.draft) .irec-open,
-  #ipqc table.iprec-table tbody tr:not(.draft) .iprec-open,
-  #oqc table.orec-table tbody tr:not(.draft) .orec-open,
-  #lab table.lrec tbody tr:not(.draft) .lrecbtn{
+  table.frec-table tbody tr:not(.draft) .frec-open{
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
   }
-  table.frec-table tbody tr:not(.draft) .frec-open:hover,
-  #iqc table.irec-table tbody tr:not(.draft) .irec-open:hover,
-  #ipqc table.iprec-table tbody tr:not(.draft) .iprec-open:hover,
-  #oqc table.orec-table tbody tr:not(.draft) .orec-open:hover,
-  #lab table.lrec tbody tr:not(.draft) .lrecbtn:hover{
+  table.frec-table tbody tr:not(.draft) .frec-open:hover{
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
     filter:brightness(1.14);
   }
-  .frec-open:hover,#iqc .irec-open:hover,#ipqc .iprec-open:hover,
-  #oqc .orec-open:hover,#lab .lrecbtn:hover{
+  .frec-open:hover,
+  #lab .lrecbtn:hover{
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
   }
 
@@ -3162,14 +3146,6 @@ table.frec-table tbody tr.draft .lockdot,
 #ncrdlg .nc-dimg{position:relative;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}
 #ncrdlg .nc-dimg img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);border-radius:8px}
 #ncrdlg .nc-dimg .nc-btn{position:absolute;top:8px;right:8px}
-
-#ipqc .nc-entry{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid transparent;background:var(--sunk);color:var(--ink-2)}
-#ipqc .nc-entry svg{width:13px;height:13px}
-#ipqc .nc-entry.nc-amber{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
-#ipqc .nc-entry.nc-red{background:var(--nobg);color:var(--no)}
-#ipqc .nc-entry.nc-green{background:var(--okbg);color:var(--ok)}
-#ipqc .nc-entry:hover{border-color:currentColor}
-#ipqc .nc-ipnone{color:var(--ink-3)}
 
 #struct .stwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
 #struct .stcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
@@ -6731,7 +6707,7 @@ function wireRowMark(sel, loadRec, lockSel){
     try{ window.getSelection().removeAllRanges(); }catch(err){}
     const id=tr.dataset.row;
     const rows=[...tbl.querySelectorAll("tbody tr")].filter(x=>x.dataset.row===id);
-    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.frec-open,.lrecbtn")).find(Boolean);
+    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.recst-b,.frec-open")).find(Boolean);
     if(btn) btn.click();
   });
 }
@@ -6799,7 +6775,7 @@ async function frecRender(){
   rangeNote("#frec-scope","#frec-range","#frec-date",rows.length,total);
   $("#frec-table").innerHTML = !rows.length
     ? '<tbody><tr><td class="frec-empty" colspan="9">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>项目编号</th><th>型号</th><th>床垫类型</th><th>PO</th><th>检查日期</th><th>检验员</th><th>判定</th><th>状态/操作</th></tr></thead>'+
+    : '<thead><tr><th class="seq">序号</th><th>项目编号</th><th>型号</th><th>床垫类型</th><th>PO</th><th>检查日期</th><th>检验员</th><th>判定</th><th>状态/处理</th></tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad = r.verdict==="reject";
         const cls=(REC_SEEN.fqc&&R&&r.id===R.id?"cur ":"")+(r.locked?"":"draft");
@@ -6812,7 +6788,7 @@ async function frecRender(){
           '<td>'+esc(recDateTxt(r.inspDate))+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="frec-badge '+(bad?"no":"ok")+'">'+(bad?"不合格":"合格")+'</span></td>'+
-          '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open" data-rpt="'+esc(r.id)+'">查看</button></td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-rpt",bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#frecbtn").addEventListener("click",()=>fqcShow("rec"));
@@ -7963,7 +7939,7 @@ async function irecRender(){
   rangeNote("#irec-scope","#irec-range","#irec-date",rows.length,total);
   $("#irec-table").innerHTML = !rows.length
     ? '<tbody><tr><td class="irec-empty" colspan="10">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>供应商</th><th>进料日期</th><th>检验员</th><th>判定</th><th>状态/操作</th></tr></thead>'+
+    : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>供应商</th><th>进料日期</th><th>检验员</th><th>判定</th><th>状态/处理</th></tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad=r.verdict==="reject", pend=!r.verdict;
         const cls=(REC_SEEN.iqc&&IR&&r.id===IR.id?"cur ":"")+(r.locked?"":"draft");
@@ -7976,7 +7952,7 @@ async function irecRender(){
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="irec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
-          '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="irec-open" data-rpt="'+esc(r.id)+'">查看</button></td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-rpt",bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 const IQ_LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -10109,8 +10085,8 @@ async function iprecRender(){
   if(note) note.textContent=$("#iprec-from").value+" ~ "+$("#iprec-to").value+
     " · "+rows.length+" "+tr("条")+(total>rows.length?P_LP+tr("共")+" "+total+" "+tr("条")+P_RP:"");
   $("#iprec-table").innerHTML = !rows.length
-    ? '<tbody><tr><td class="iprec-empty" colspan="11">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>日期</th><th>班次</th><th>车间</th><th>工序</th><th class="num">检查数量</th><th class="num">不良数量</th><th class="num">不良率</th><th>检验员</th><th>不合格单</th><th>状态/操作</th></tr></thead>'+
+    ? '<tbody><tr><td class="iprec-empty" colspan="10">没有记录。</td></tr></tbody>'
+    : '<thead><tr><th class="seq">序号</th><th>日期</th><th>班次</th><th>车间</th><th>工序</th><th class="num">检查数量</th><th class="num">不良数量</th><th class="num">不良率</th><th>检验员</th><th>状态/处理</th></tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const q=lnum(r.qty)||0, b=lnum(r.bad)||0, rate=q?pct(b,q):null;
         const cls=(REC_SEEN.ipqc&&PR&&r.id===PR.id?"cur ":"")+(r.locked?"":"draft");
@@ -10123,8 +10099,7 @@ async function iprecRender(){
           '<td class="num">'+ipn(b)+'</td>'+
           '<td class="num'+(rate!=null&&rate>5?' warn':'')+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td>'+
           '<td>'+esc(r.inspector||"—")+'</td>'+
-          '<td>'+ncIpCell(r.id)+'</td>'+
-          '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="iprec-open" data-iprpt="'+esc(r.id)+'">查看</button></td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-iprpt",true)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#precbtn").addEventListener("click",()=>ipqcShow("rec"));
@@ -10934,7 +10909,7 @@ async function orecRender(){
   rangeNote("#orec-scope","#orec-range","#orec-date",rows.length,total);
   $("#orec-table").innerHTML = !rows.length
     ? '<tbody><tr><td class="orec-empty" colspan="8">没有记录。</td></tr></tbody>'
-    : '<thead><tr><th class="seq">序号</th><th>PO/DI</th><th>柜号</th><th>封条号</th><th>装柜日期</th><th>检验员</th><th>判定</th><th>状态/操作</th></tr></thead>'+
+    : '<thead><tr><th class="seq">序号</th><th>PO/DI</th><th>柜号</th><th>封条号</th><th>装柜日期</th><th>检验员</th><th>判定</th><th>状态/处理</th></tr></thead>'+
       '<tbody>'+rows.map((r,i)=>{
         const bad=r.verdict==="reject", pend=!r.verdict;
         const cls=(REC_SEEN.oqc&&OR&&r.id===OR.id?"cur ":"")+(r.locked?"":"draft");
@@ -10947,7 +10922,7 @@ async function orecRender(){
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td><span class="orec-badge '+(pend?"na":bad?"no":"ok")+'">'+(pend?"待检查":bad?"不合格":"合格")+'</span>'+
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
-          '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="orec-open" data-orpt="'+esc(r.id)+'">查看</button></td></tr>';
+          '<td>'+recStCell(r.id,r.locked,"data-orpt",bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
 $("#orecbtn").addEventListener("click",()=>oqcShow("rec"));
@@ -12340,10 +12315,9 @@ async function ftrecRender(){
     '<th>视频编号</th>'+
     '<th>备注</th>'+
     '<th>判定</th>'+
-    '<th>状态/操作</th>'+
+    '<th>状态/处理</th>'+
     '</tr></thead>';
   const body=document.createElement("tbody");
-  const viewLabel=tr("查看");
   rows.forEach((r,i)=>{
     const row=document.createElement("tr");
     row.dataset.row=r.id;
@@ -12365,8 +12339,8 @@ async function ftrecRender(){
       '<td>'+esc(r.videoNo||"")+'</td>'+
       '<td>'+esc(r.remark||"")+'</td>'+
       '<td>'+vbadge+'</td>'+
-      '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open">'+esc(viewLabel)+'</button></td>';
-    $("button",row).addEventListener("click",async()=>{ await ftLoad(r.id,true); ftShow("entry"); });
+      '<td>'+recStCell(r.id,r.locked,"data-rpt",v==="不合格")+'</td>';
+    $(".recst-b",row).addEventListener("click",async()=>{ await ftLoad(r.id,true); ftShow("entry"); });
     body.appendChild(row);
   });
   tbl.appendChild(body);
@@ -14556,7 +14530,7 @@ const NCT={
   sc_grade:["A ≥90 优先供货 · B 70–89 维持 · C 60–69 限期整改 · D <60 淘汰","A ≥90 prioritas · B 70–89 tetap · C 60–69 perbaikan · D <60 dihentikan","A ≥90 preferred · B 70–89 keep · C 60–69 fix by deadline · D <60 drop"],
   a_none:["还没有数据","Belum ada data","No data yet"], 
   
-  inProg:["处理中 {a}/5","Proses {a}/5","In progress {a}/5"], lateEntry:["超时 {a}/5","Lewat {a}/5","Overdue {a}/5"], openT:["打开处理单","Buka tiket","Open ticket"],
+  inProg:["处理中 {a}/5","Proses {a}/5","In progress {a}/5"], openT:["打开处理单","Buka tiket","Open ticket"],
   min:["分","m","m"], hr:["小时","j","h"], dd:["天","h","d"]
 };
 const ncT=(k,v)=>{ const e=NCT[k]; let s=e ? L3(e[0],e[1],e[2]) : k; if(v) for(const x in v) s=s.split("{"+x+"}").join(v[x]); return s; };
@@ -15041,6 +15015,7 @@ async function ncAct(op, put){
     });
   }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
   if(out && NC && NC.id===id) NC=out;
+  if(out){ NC_ALL=NC_ALL.map(r=>r.id===id?out:r); ncIndex(); }
   if(!ncSameNg(why)) toast(ncT(why==="no"||why==="locked"||why==="bad"||why==="eng" ? "act_"+why : "act_taken"), 6000);
   if(!why) scheduleSync(300);
   return !why;
@@ -15071,6 +15046,7 @@ function ncIndex(){
   NC_BY_SRC=new Map();
   NC_ALL.forEach(r=>{ const t=r.ncr; if(t.srcId) NC_BY_SRC.set(t.srcId, { id:r.id, t }); });
   NC_SIDE_LATE=NC_ALL.filter(r=>r.ncr.status==="open" && ncTLate(r.ncr)).length;
+  ncPaintPills();
 }
 
 const ncIsImgSlot=s=>s[0]==="p";
@@ -15264,7 +15240,6 @@ async function ncAfterSync(){
     }
     if(!ncTyping()) ncRender();
   }
-  if(!$("#ipqc").hidden && $("#iprec") && !$("#iprec").hidden) iprecRender().catch(()=>{});
 }
 const ncTyping=()=>{ const a=document.activeElement; return !!(a && a.closest && a.closest("#ncr") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
 
@@ -15551,11 +15526,12 @@ function ncEngBox(t,n){
 }
 function ncActs(t){
   const n=t.cur, key="s"+n, left=[]; let right="";
+  if(typeof NC_SEL==="number" && NC_SEL!==n) return "";
   if(ncReassignable(t).length) left.push('<button type="button" class="nc-btn" data-ncact="re">'+ncSvg("swap",1.6)+esc(ncT("reassign"))+'</button>');
   if(!NC.locked && ncCanWrite() && NCF.mayEng(t,ncMe())) left.push('<button type="button" class="nc-btn" data-ncact="eng">'+ncSvg("eng",1.6)+esc(ncT("engB"))+'</button>');
   if(isAdmin() && t.status!=="void" && t.status!=="closed") left.push('<button type="button" class="nc-btn nc-danger" data-ncact="void">'+esc(ncT("voidB"))+'</button>');
   if(isAdmin() && NC.locked) left.push('<button type="button" class="nc-btn" data-ncact="unlock">'+ncSvg("lock",1.6)+esc(ncT("unlockB"))+'</button>');
-  if(t.status==="open" && !ncLaneDrivenStep(t,n) && ncCanCell(t,key) && (typeof NC_SEL!=="number"||NC_SEL===n) && n>=2)
+  if(t.status==="open" && !ncLaneDrivenStep(t,n) && ncCanCell(t,key) && n>=2)
     right='<button type="button" class="nc-btn nc-pri" data-ncact="step">'+esc(ncT("doStep"))+'</button>';
   return left.length||right ? '<div class="nc-act">'+left.join("")+'<span class="nc-sp"></span>'+right+'</div>' : "";
 }
@@ -16051,12 +16027,23 @@ function ncCsv(){
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
 }
 
-function ncIpCell(id){
-  const x=NC_BY_SRC.get(id); if(!x) return '<span class="nc-ipnone">—</span>';
+function recStCell(id, locked, attr, ng){
+  return '<span class="recst"><button type="button" class="recst-b" '+attr+'="'+esc(id)+'" title="'+esc(tr("查看"))+'"><span class="lockdot" aria-hidden="true"></span>'+
+    esc(tr(locked?"已提交":"未提交"))+'<span class="recst-a" aria-hidden="true">›</span></button>'+
+    (ng ? '<span class="recst-n" data-nch="'+esc(id)+'">'+ncRecPill(id)+'</span>' : '')+'</span>';
+}
+function ncRecPill(id){
+  const x=NC_BY_SRC.get(id); if(!x) return "";
   const t=x.t, late=t.status==="open"&&ncTLate(t);
-  const cls=t.status==="closed"?"nc-green":t.status==="void"?"":late?"nc-red":"nc-amber";
-  const tx=t.status==="closed"?ncT("done5"):t.status==="qclosed"?ncT("qdone"):t.status==="void"?ncT("voided"):late?ncT("lateEntry",{a:t.cur}):ncT("inProg",{a:t.cur});
-  return '<button type="button" class="nc-entry '+cls+'" data-ncgo="'+esc(x.id)+'" title="'+esc(t.no)+'">'+ncSvg("ncr",1.8)+esc(tx)+'</button>';
+  const cls=t.status==="closed"?" ok":t.status==="void"?"":late?" no":" wait";
+  const tx=t.status==="closed"?ncT("done5"):t.status==="qclosed"?ncT("qdone"):t.status==="void"?ncT("voided"):ncStepName(t,t.cur)+" "+t.cur+"/5";
+  return '<button type="button" class="recst-p'+cls+'" data-ncgo="'+esc(x.id)+'" title="'+esc(t.no)+'">'+esc(tx)+(late?'<i> · </i><span>'+esc(ncT("kLate"))+'</span>':'')+'</button>';
+}
+function ncPaintPills(){
+  document.querySelectorAll("[data-nch]").forEach(h=>{
+    const w=document.createElement("span"); w.innerHTML=ncRecPill(h.dataset.nch);
+    if(w.innerHTML!==h.innerHTML) h.innerHTML=w.innerHTML;
+  });
 }
 
 
@@ -18276,7 +18263,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="39a4139e42747974", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="4a7e76f3a5d61456", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20279,6 +20266,8 @@ const I18N_ID={
   "提货方": "Pengambil Barang",
   "操作": "Aksi",
   "状态/操作": "Status/Aksi",
+  "状态/处理": "Status/Penanganan",
+  "未提交": "Belum dikirim",
   "装柜数量": "Jumlah Kontainer",
   "出货数量": "Jumlah Kirim",
   "不合格柜": "Kontainer Tidak Lolos",
@@ -21681,6 +21670,8 @@ const I18N_EN={
   "提货方": "Consignee",
   "操作": "Action",
   "状态/操作": "Status/Action",
+  "状态/处理": "Status/Handling",
+  "未提交": "Not submitted",
   "装柜数量": "Containers loaded",
   "出货数量": "Qty shipped",
   "不合格柜": "NG containers",
@@ -23326,7 +23317,7 @@ function labRenderRec(){
     '<th rowspan="2">'+esc(tr("测试日期"))+'</th><th rowspan="2">'+esc(tr("测试备注"))+'</th>'+
     LAB_ITEMS.map(it=>'<th colspan="2">'+esc(tr(it.zh))+'<br>'+esc(it.un)+'</th>').join('')+
     (anyFat?'<th colspan="2">'+esc(tr("8 万次疲劳"))+'</th>':'')+
-    '<th rowspan="2">'+esc(tr("判定"))+'</th><th rowspan="2">'+esc(tr("状态/操作"))+'</th></tr><tr>'+
+    '<th rowspan="2">'+esc(tr("判定"))+'</th><th rowspan="2">'+esc(tr("状态/处理"))+'</th></tr><tr>'+
     LAB_ITEMS.map(()=>'<th>'+esc(tr("执行标准"))+'</th><th>'+esc(tr("测试结果"))+'</th>').join('')+
     (anyFat?'<th>'+esc(tr("厚度减少%"))+'</th><th>'+esc(tr("抗压减少%"))+'</th>':'')+'</tr></thead>';
 
@@ -23358,8 +23349,7 @@ function labRenderRec(){
       const sv=labSampleVerdict(r,i);
       c.push('<td class="'+(sv==="合格"?"vok":sv==="不合格"?"vno":"")+'">'+esc(sv||"")+'</td>');
       if(i===0) c.push('<td class="act" rowspan="3">'+
-        '<span class="lockdot" aria-hidden="true"></span>'+
-        '<button type="button" class="lrecbtn" data-rpt="'+esc(r.id)+'">查看</button>'+
+        recStCell(r.id,r.locked,"data-rpt",LAB_POS.some((p,j)=>labSampleVerdict(r,j)==="不合格"))+
         (r.lab.override?'<span class="lrecmark">人工改判</span>':'')+'</td>');
       const cls=(i===0?"top ":"")+(REC_SEEN.lab&&LR&&r.id===LR.id?"cur ":"")+(r.locked?"":"draft");
       body.push('<tr data-row="'+esc(r.id)+'"'+(cls.trim()?' class="'+cls.trim()+'"':'')+'>'+c.join('')+'</tr>');
@@ -24102,6 +24092,7 @@ applyRole();
   const fixed=await migrateLabIds(metaRows);
   if(fixed) toast(fixed+" "+tr("条历史记录已修复编号，现在可以同步了"));
   await migrateOqcPodi(metaRows);
+  ncLoadAll().then(sideSafeRender).catch(()=>{});
   sideNgRefresh().catch(()=>{}); 
   route();
   refreshPending();
