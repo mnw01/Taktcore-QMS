@@ -502,10 +502,11 @@ console.log("\n— 不合格处理 —");
     const H = 3600e3, st = (h, lim) => ({ s: 1, e: h ? 1 + h * H : 0, lim });
     const R = Object.fromEntries(X.ncStepStats([
       { src: "iqc", steps: [st(1, 1), st(2, 4), st(10, 24), st(200, 168), st(300, 0)] },
-      { src: "ipqc", steps: [st(1, 1), st(6, 4), st(0, 24), st(36, 72), st(12, 24)] } ]).map((r) => [r.k, r]));
+      { src: "ipqc", lanes: { e1: st(30, 24) }, steps: [st(1, 1), st(6, 4), st(0, 24), st(36, 72), st(12, 24)] } ]).map((r) => [r.k, r]));
     ok("各步用时：来料效果验证没有时限 → 不算超时", R.s5.n === 1 && R.s5.late === 0);
     ok("  供应商 8D 单独一行，不跟原因与纠正混着算", R.s4.n === 1 && R.s4.late === 0 && R.s4i.n === 1 && R.s4i.late === 1);
     ok("  没做完的步骤不进来，超时按各自时限", R.s3.n === 1 && R.s2.n === 2 && R.s2.late === 1);
+    ok("  工艺处理单独一行", R.e1.n === 1 && R.e1.late === 1 && R.s5.n === 1);
     const tk = (y, mo, d, c) => ({ at: +new Date(y, mo, d), status: c ? "closed" : "open", steps: [{}, {}, {}, {}, { e: 0 }], log: c ? [{ k: "closed", t: +c }] : [] });
     let M = X.ncMonStats([tk(2026, 11, 1), tk(2026, 10, 30, new Date(2026, 11, 3))], now);
     ok("每月开单 / 关单：至少 6 个月，按开单月、关单月分别数", M.length === 6 && M[4].o === 1 && M[4].c === 0 && M[5].o === 1 && M[5].c === 1);

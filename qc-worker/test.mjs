@@ -1092,9 +1092,48 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   ok("时钟快一小时的设备 → 拒收", (await send(QC, "nc_t4", [], birth({ at: Date.now() + 3600e3 }))).status === "clock_skew");
   ok("操作不是数组元素该有的样子 → 不崩", (await send(QC, "nc_ip1", [{ id: 5 }, { k: "step" }, { k: "lane", key: "__proto__" }])).st === 200);
 
-  r = await send(QC, "nc_eng1", [], birth({ src: "eng", where: "工艺部", qty: 3 }));
-  ok("来源「工艺」手动开单 → 存成工艺，走制程那套步骤", r.ncr.src === "eng" && !r.ncr.lanes);
-  ok("工艺没有检验记录 → 不进自动开单的来源", (await import("./src/ncr-flow.js")).NCF.cfgNorm({ auto: { srcs: ["iqc", "eng"] } }).auto.srcs.join() === "iqc");
+  /* 转工艺处理（e1）：跟主流程并行，没处理完不能关单 */
+  {
+    const VE = { cookie: await acctCookie(envN, "viewer") }, uVE = lastU();
+    const sup = { a1: [uVP, ""], a2: [uVP, ""], a3: [uQC, ""], b1: [uVW, ""], b2: [uVP, ""], b3: [uVF, ""], b4: [uVF, ""] };
+    await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM, rules: [{ src: "*", where: "*", s3: [uQC, ""], s4: [uVP, ""], eng: [uVE, ""] }], sup } });
+    const E = (w, x = {}) => ({ k: "eng", key: "e1", w, r: 0, ...x }), D = (w, x = {}) => L("e1", { t: w }, "ok", x);
+    ok("「工艺」不是来源 → 归到其他", (await send(QC, "nc_e0", [], birth({ src: "eng" }))).ncr.src === "other");
+    await send(QC, "nc_e1", [], birth({ src: "ipqc", qty: 10 }));
+    ok("无关的观察者转工艺 → no", (await send(VX, "nc_e1", [E("看一下")])).why === "no");
+    ok("不写内容 → bad", (await send(QC, "nc_e1", [E("")])).why === "bad");
+    r = await send(QC, "nc_e1", [E("确认裁切公差")]);
+    ok("QC 转工艺 → 给流程设置里的工艺负责人，主流程不动", !r.why && r.ncr.lanes.e1.who === uVE && r.ncr.lanes.e1.lim === 24 && r.ncr.cur === 2);
+    ok("还没处理完又转一次 → taken", (await send(QC2, "nc_e1", [E("再转")])).why === "taken");
+    ok("工艺传附件：本人可以，别人不行", (await ph(VE, "nc_e1", "nfe1_1")).status === 200 && (await ph(VP, "nc_e1", "nfe1_2")).status === 403);
+    ok("别人不能替工艺完成", (await send(VP, "nc_e1", [D("好了")])).why === "no" && (await send(QC, "nc_e1", [D("好了")])).why === "no");
+    r = await send(QC, "nc_e1", [S(2, { tag: true, qty: 10 }), S(3, { rework: 10 })]);
+    ok("主流程照常往下走", r.ncr.cur === 4 && !r.why);
+    r = await send(VP, "nc_e1", [S(4, { cat: ["met"], cause: "x", fix: "y" })]);
+    ok("工艺没处理完 → 验证关闭不了（eng）", (await send(QC, "nc_e1", [S(5, { ver: "ok" })])).why === "eng" && saved("nc_e1").ncr.status === "open");
+    ok("不写处理结果 → bad", (await send(VE, "nc_e1", [D("")])).why === "bad");
+    r = await send(VE, "nc_e1", [D("公差改为 ±3")]);
+    ok("工艺处理完 → 记下结果", !r.why && !!r.ncr.lanes.e1.e && r.ncr.log.at(-1).x.t === "公差改为 ±3");
+    r = await send(QC, "nc_e1", [E("还有一处", { r: 1, to: uVF })]);
+    ok("处理完可以再转一次，也可以换人", !r.why && r.ncr.lanes.e1.who === uVF && r.ncr.lanes.e1.dep === uVE && r.ncr.lanes.e1.r === 2 && !r.ncr.lanes.e1.e);
+    r = await send(VF, "nc_e1", [D("好了", { r: 2 })]);
+    ok("处理完 → 可以关闭", (await send(QC, "nc_e1", [S(5, { ver: "ok" })])).ncr.status === "closed");
+    /* 来料：效果验证走完了，工艺还没处理完 → 先不关，工艺一处理完就结案 */
+    await send(QC, "nc_e2", [], birth({ qty: 10 }));
+    await send(QC, "nc_e2", [S(2, { tag: true, qty: 10 }), S(3, { conc: 10 })]);
+    r = await send(VP, "nc_e2", [L("a1"), E("改工艺单"), Fi("nfa2_1"), L("a2")]);
+    ok("SQE 也能转工艺（轮到 SQE 的时候）", !r.why && !!r.ncr.lanes.e1.s, r.why);
+    r = await send(QC, "nc_e2", [L("a3"), L("a4", {}, "man")]);
+    ok("来料主流程走完、工艺没完 → 单还开着", r.ncr.status === "open" && !!r.ncr.steps[4].e && !r.locked, r.why);
+    r = await send(VE, "nc_e2", [D("已改")]);
+    ok("  工艺处理完 → 自动结案", r.ncr.status === "closed" && r.locked > 0);
+    /* 有退货扣款的：扣款先走完、工艺后完，也能结案 */
+    await send(QC, "nc_e3", [], birth({ qty: 10 }));
+    await send(QC, "nc_e3", [S(2, { tag: true, qty: 10 }), S(3, { ret: 10 }), E("看一下")]);
+    await send(AD, "nc_e3", [L("a1"), Fi("nfa2_1"), L("a2"), L("a3"), L("a4", {}, "man"), L("b1", { q: 10 }), L("b2", { q: 10, a: 1 }), L("b3", { n: "1", a: 1 }), L("b4", { p: "1" })]);
+    ok("扣款先走完、工艺没完 → 单还开着", saved("nc_e3").ncr.status === "open" && !!saved("nc_e3").ncr.lanes.b4.e);
+    ok("  工艺处理完 → 自动结案", (await send(VE, "nc_e3", [D("已改")])).ncr.status === "closed");
+  }
 
   /* 两份规则一字不差 */
   {

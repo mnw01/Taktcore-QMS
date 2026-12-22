@@ -1415,7 +1415,7 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
   return json({ error: "busy" }, 503);      /* 页面留着操作，下一轮再发 */
 }
 /* 照片 / 附件的槽位名里带着它属于哪一格（ps3_…、nfa2_…），按那一格核权限 */
-const ncrSlotKey = (slot) => { const m = /^(?:p|nf)([sab]\d)_/.exec(String(slot || "")); return m ? m[1] : ""; };
+const ncrSlotKey = (slot) => { const m = /^(?:p|nf)([sabe]\d)_/.exec(String(slot || "")); return m ? m[1] : ""; };
 async function ncrGatePhoto(env, cur, slot, role, who) {
   if (role === "admin") return null;
   const key = ncrSlotKey(slot);

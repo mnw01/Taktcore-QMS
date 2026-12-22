@@ -6,13 +6,15 @@
      · 同步时把操作发给服务端，服务端在**库里最新的那张单**上按同一套规则再执行一遍，核对权限，回最新的整张单。
    所以两个人同时处理同一张单（SQE 走 8D、仓库走退货）互不覆盖；谁也改不了不归自己的格子。
    op: { id, at, n（姓名）, k（种类）, r（第几轮）, … }
-     step{step,d} lane{key,act,d} lots{lots,l} file{slot,f} delf{slot} re{key,to,w} cmt{w} void{w} unlock{}
-   apply 返回 "" = 执行了；"dup" = 早就执行过；"same" = 没有变化；"locked" / "taken" / "no" / "bad" = 没执行。 */
+     step{step,d} lane{key,act,d} eng{key,to,w} lots{lots,l} file{slot,f} delf{slot} re{key,to,w} cmt{w} void{w} unlock{}
+   apply 返回 "" = 执行了；"dup" = 早就执行过；"same" = 没有变化；"locked" / "taken" / "no" / "bad" / "eng" = 没执行。 */
 const NCF=(()=>{
   const H7=7*3600e3;
   const A=["a1","a2","a3","a4"], B=["b1","b2","b3","b4"], LANES=A.concat(B);
-  /* SRC：能自动开单的来源；工艺（eng）没有检验记录，只能手动开（用户 2026-12-22 加） */
-  const SRC=["iqc","ipqc","fqc"], SRC_ALL=SRC.concat("eng"), CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  /* e1 = 转工艺处理（用户 2026-12-22）：来料、制程、成品单处理途中都可能要工艺处理一环。跟主流程并行，
+     不是每张单都有；没处理完单子不能关闭；处理完还可以再转一次（轮次加一） */
+  const ENG="e1";
+  const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
   const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
   const pos=v=>Math.max(0,num(v));
   const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);
@@ -23,7 +25,7 @@ const NCF=(()=>{
     c=Object.assign({}, c||{});
     const lim=Array.isArray(c.lim)?c.lim:[];
     c.lim=[1,4,24,72,24].map((d,i)=>num(lim[i])>0?num(lim[i]):d);
-    const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72};
+    const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72,e1:24};
     c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=num(ll[k])>0?num(ll[k]):dl[k]; });
     c.escX=num(c.escX)>=1?num(c.escX):2;
     const au=c.auto||{};
@@ -31,8 +33,8 @@ const NCF=(()=>{
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
-    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4)}));
-    if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""]}];
+    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4),eng:pair(r.eng)}));
+    if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""],eng:["",""]}];
     const sp=c.sup||{}; c.sup={}; LANES.forEach(k=>{ c.sup[k]=pair(sp[k]); });
     c.mgr=String(c.mgr||"");
     return c;
@@ -40,14 +42,14 @@ const NCF=(()=>{
   function rule(cfg,t){
     const R=cfg.rules, w=String(t.where||"").trim();
     return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
-           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""]};
+           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""],eng:["",""]};
   }
 
-  /* ── 格子：主流程第 n 步（s1~s5）或某条线的一格（a1~b4）── */
+  /* ── 格子：主流程第 n 步（s1~s5）、某条线的一格（a1~b4）、转工艺处理（e1）── */
   const blankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
   const isIqc=t=>t.src==="iqc";
   const laneDriven=(t,n)=>isIqc(t)&&n>=4;      /* 来料单第 4 / 5 步跟着 8D 那条线走 */
-  const isKey=k=>/^s[1-5]$/.test(k)||LANES.includes(k);
+  const isKey=k=>/^s[1-5]$/.test(k)||k===ENG||LANES.includes(k);
   const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
   /* 检验员的格子：登记、隔离标识、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做 */
   const qcKey=(t,k)=>k==="s1"||k==="s2"||(k==="s5"&&!isIqc(t))||k==="a4";
@@ -76,7 +78,7 @@ const NCF=(()=>{
   /* 全部由传进来的值算出，不取当前时间：自动开单几台设备同时开，写出来的要一模一样 */
   function make(id, o, cfg){
     const at=+o.at||0, by=o.by||{};
-    const t={ no:no(id,at), src:SRC_ALL.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
+    const t={ no:no(id,at), src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
@@ -100,8 +102,8 @@ const NCF=(()=>{
   function mayCmt(t,me,cfg){
     if(me.role==="admin"||me.role==="qc") return true;
     if(!me.u) return false;
-    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s3, isIqc(t)?[]:R.s4);
-    (t.steps||[]).concat(LANES.map(k=>(t.lanes||{})[k])).forEach(c=>{ if(c) own.push(c.who,c.dep,c.by); });
+    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s3, R.eng, isIqc(t)?[]:R.s4);
+    (t.steps||[]).concat(LANES.concat(ENG).map(k=>(t.lanes||{})[k])).forEach(c=>{ if(c) own.push(c.who,c.dep,c.by); });
     if(isIqc(t)) LANES.forEach(k=>own.push(...cfg.sup[k]));
     return own.includes(me.u);
   }
@@ -112,16 +114,31 @@ const NCF=(()=>{
     return t.status==="open" || (t.status==="qclosed" && k[0]==="b");
   }
 
+  const engOwner=(t,cfg)=>rule(cfg,t).eng[0];
+  const engOpen=t=>{ const c=cell(t,ENG); return !!(c && c.s && !c.e); };
+  /* 谁能转工艺处理：QC、管理员，以及现在轮到的那几格的负责人 / 代理人 / 品质负责人；已经转了还没处理完不能再转 */
+  function mayEng(t,me){
+    if(t.status!=="open" || engOpen(t)) return false;
+    if(me.role==="admin"||me.role==="qc") return true;
+    return ["s1","s2","s3","s4","s5"].concat(LANES).some(k=>isOpen(t,k)&&may(t,k,me));
+  }
+
   /* ── 执行 ── */
   function setStatus(rec,log,st,at){
     rec.ncr.status=st;
     if(st==="closed"||st==="void"){ rec.locked=at; log(st==="closed"?"closed":"void0",0); }
     if(st==="qclosed") log("qclosed",0);
   }
+  /* 主流程走完了：工艺还没处理完就先不关；退货扣款没走完是「品质关闭」，都完了才结案 */
+  function settle(rec,log,at){
+    const t=rec.ncr, L=t.lanes||{};
+    if(!t.steps[4].e || engOpen(t)) return;
+    setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
+  }
   function a4Done(rec,log,at){
     const t=rec.ncr, L=t.lanes;
     L.a4.e=at; t.steps[4].e=at;
-    setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
+    settle(rec,log,at);
   }
   function doStep(rec,op,cfg,me,log,at){
     const t=rec.ncr, n=t.cur, d=op.d||{}, c=t.steps[n-1], note=str(d.note);
@@ -157,6 +174,7 @@ const NCF=(()=>{
         c.e=0; c.s=0; c.by=""; c.d={ ver:"no" };
         t.cur=4; beginStep(t,cfg,4,at); return "";
       }
+      if(engOpen(t)) return "eng";
       done({ ver:"ok" }); log("ver",5); if(note) log("note",5,{ t:note });
       setStatus(rec,log,"closed",at); return "";
     }
@@ -164,6 +182,12 @@ const NCF=(()=>{
   }
   function doLane(rec,op,cfg,me,log,at){
     const t=rec.ncr, L=t.lanes, k=op.key, c=L[k], d=op.d||{};
+    if(k===ENG){
+      const w=str(d.t); if(op.act!=="ok" || !w) return "bad";
+      c.e=at; c.by=me.u; c.d=Object.assign({}, c.d, { t:w }); log(ENG,ENG,{ t:w });
+      if(isIqc(t)) settle(rec,log,at);
+      return "";
+    }
     if(op.act==="nudge"){ if(k!=="a2") return "bad"; log("a2n",k); return ""; }
     if(op.act==="no"){
       if(k!=="a3") return "bad";
@@ -183,7 +207,7 @@ const NCF=(()=>{
     if(k==="b1") beginLane(t,cfg,"b2",at);
     if(k==="b2") beginLane(t,cfg,"b3",at);
     if(k==="b3") beginLane(t,cfg,"b4",at);
-    if(k==="b4" && t.steps[4].e) setStatus(rec,log,"closed",at);
+    if(k==="b4") settle(rec,log,at);
     return "";
   }
   function run(rec,t,op,cfg,me){
@@ -212,7 +236,7 @@ const NCF=(()=>{
       log("cmt",0,{ t:w }); return "";
     }
     if(op.k==="file"){
-      const f=op.f||{}, slot=String(op.slot||""), m=/^(p|nf)([sab]\d)_[0-9a-z]+$/.exec(slot), k=m&&m[2];
+      const f=op.f||{}, slot=String(op.slot||""), m=/^(p|nf)([sabe]\d)_[0-9a-z]+$/.exec(slot), k=m&&m[2];
       if(!k || !isKey(k) || slot.length>40) return "bad";
       if(!may(t,k,me)) return "no";
       t.files=t.files||{}; if(t.files[slot]) return "same";
@@ -224,10 +248,18 @@ const NCF=(()=>{
       if(!may(t,f.key,me)) return "no";
       delete t.files[op.slot]; log("delf",f.key,{ n:f.n||"" }); return "";
     }
+    if(op.k==="eng"){
+      if(!mayEng(t,me)) return engOpen(t) ? "taken" : "no";
+      const o=rule(cfg,t).eng, to=str(op.to,64)||o[0], w=str(op.w), old=cell(t,ENG); if(!to || !w) return "bad";
+      if(((old&&old.r)||0)!==(+op.r||0)) return "taken";
+      t.lanes=t.lanes||{}; const c=t.lanes[ENG]=old||blankCell();
+      start(c, cfg.laneLim[ENG], [to, [o[1],o[0]].find(u=>u&&u!==to)], at0);      /* 当场换了人：原来的负责人当代理人 */
+      c.d={ w }; log("eng",ENG,{ b:to, w }); return "";
+    }
     /* 下面几种都针对一个开着的格子 */
     const k = op.k==="step" ? "s"+op.step : op.k==="lots" ? "a4" : String(op.key||"");
     if(!isKey(k)) return "bad";
-    if(op.k==="lane" && !LANES.includes(k)) return "bad";
+    if(op.k==="lane" && k!==ENG && !LANES.includes(k)) return "bad";
     const c=cell(t,k);
     if(!isOpen(t,k) || (c.r||0)!==(+op.r||0)) return "taken";
     if(!may(t,k,me)) return "no";
@@ -264,7 +296,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, make, may, mayCmt, isOpen, apply };
+  return { cfgNorm, blankCell, cell, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };
