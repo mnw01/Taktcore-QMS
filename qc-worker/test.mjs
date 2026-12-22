@@ -14,6 +14,8 @@ const { default: worker } = await import(
   process.argv[2] ? pathToFileURL(process.argv[2]).href : "./src/worker.js");
 console.log("测试对象:", process.argv[2] || "src/worker.js（源码）");
 import { schemaSQL } from "./load-schema.mjs";
+import { readFileSync as readSrc } from "node:fs";
+import { NCF } from "./src/ncr-flow.js";
 
 const db = new DatabaseSync(":memory:");
 db.exec(schemaSQL()); // exec takes the whole script, comments included
@@ -960,61 +962,132 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   const ph = (h, id, slot, method = "PUT", bytes = 2) => hitN("/api/photo/" + id + "/" + slot, {
     method, headers: { "content-type": "application/pdf", "x-updated-at": String(++t), ...h },
     body: method === "PUT" ? new Uint8Array(bytes) : undefined });
-  /* 来料单：第 3 步已完成，第 4 步走两条线；a2（8D）归 uVP，b3（扣款）归 uVF，第 2 步（隔离，QC 的步骤）已完成 */
-  const nc = (st, locked = 0, extra = {}) => ({ fields: {}, locked, ncr: Object.assign({ status: st, src: "iqc", cur: 4,
-    steps: [{ s: 1, e: 2 }, { s: 2, e: 3 }, { s: 3, e: 4, who: uQC }, { s: 4 }, { s: 0 }],
-    lanes: { a1: { s: 4, e: 5, who: uVP }, a2: { s: 5, who: uVP, lim: 72 }, b1: { s: 4, e: 5 }, b2: { s: 5, e: 6, who: uVP }, b3: { s: 6, who: uVF, lim: 24 } },
-    files: {} }, extra) });
+  /* ── 处理单按操作执行（2026-12-22）── 页面发 ops，服务端在最新的单上执行、核权限 */
+  let oi = 0;
+  const birth = (o = {}) => ({ fields: {}, ncr: { src: "iqc", srcId: "", where: "供应商甲", def: "幅宽不足", qty: 100, sev: "minor", by: { u: uQC, n: "QC" }, at: t, auto: 0, ...o } });
+  const send = async (h, id, ops, payload = {}) => {
+    const r = await hitN("/api/report/" + id, { method: "PUT", headers: { "content-type": "application/json", ...h },
+      body: JSON.stringify({ type: "ncr", updatedAt: ++t, payload, ops: ops.map((o) => ({ id: "op" + (++oi), at: t, r: 1, ...o })) }) });
+    const j = await r.json().catch(() => ({}));
+    return { st: r.status, why: (j.rejected || []).map((x) => x.why).join(), ...j };
+  };
+  const S = (step, d, x = {}) => ({ k: "step", step, d, ...x });
+  const L = (key, d, act = "ok", x = {}) => ({ k: "lane", key, act, d: d || {}, ...x });
+  const Fi = (slot) => ({ k: "file", slot, f: { n: slot + ".pdf", sz: 3 } });
+  const saved = (id) => JSON.parse(db.prepare("SELECT payload FROM reports WHERE id=?").get(id).payload);
+  /* 负责人：评审 = uQC，8D / 确认金额 = uVP（采购），开扣款单 = uVF（财务），退货出库 = uVW（仓库），品质部长 = uVM */
+  const VW = { cookie: await acctCookie(envN, "viewer") }, uVW = lastU();
+  const VX = { cookie: await acctCookie(envN, "viewer") };          /* 跟这些单无关的观察者 */
+  await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM, rules: [{ src: "*", where: "*", s3: [uQC, ""], s4: [uVP, ""] }],
+    sup: { a1: [uVP, ""], a2: [uVP, ""], a3: [uQC, ""], b1: [uVW, ""], b2: [uVP, ""], b3: [uVF, ""], b4: [uVF, ""] } } });
 
-  ok("QC 开单 → 200", (await put(QC, "nc_t1", "ncr", nc("open"))).status === 200);
-  ok("个人观察者账号改已有的处理单 → 200", (await put(VP, "nc_t1", "ncr", nc("open"))).status === 200);
-  /* ── 逐步权限（2026-12-21 用户选「收紧」）── */
-  await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM } });
-  ok("负责人完成自己那一步（a2 8D）→ 200", (await put(VP, "nc_t1", "ncr", nc("open", 0, { note: "8D 已收" }))).status === 200);
-  ok("财务（b3 未完成那一步的负责人）改 → 200", (await put(VF, "nc_t1", "ncr", nc("open", 0, { note: "b3" }))).status === 200);
-  {
-    const VX = { cookie: await acctCookie(envN, "viewer") };          /* 跟这张单无关的观察者 */
-    ok("跟这张单无关的个人观察者账号改 → 403", (await put(VX, "nc_t1", "ncr", nc("open", 0, { note: "x" }))).status === 403);
-    ok("  它传附件（a2）→ 403", (await ph(VX, "nc_t1", "nfa2_9")).status === 403);
-  }
-  ok("品质部长改（服务端随时放行，改派要用）→ 200", (await put(VM, "nc_t1", "ncr", nc("open", 0, { note: "mgr" }))).status === 200);
+  ok("观察者新建处理单 → 403", (await send(VP, "nc_t1", [], birth())).st === 403);
+  let r = await send(QC, "nc_t1", [], { ...birth(), locked: 5, ncr: { ...birth().ncr, status: "closed", cur: 5, claim: 9 } });
+  ok("QC 开单 → 200", r.st === 200 && r.status === "saved");
+  ok("  开单时自报的状态 / 步骤 / 锁定不算数", r.ncr.status === "open" && r.ncr.cur === 2 && !r.locked && !r.ncr.claim && !db.prepare("SELECT locked FROM reports WHERE id='nc_t1'").get().locked);
+  ok("第二台设备开同一张单 → 200，不覆盖", (await send(QC2, "nc_t1", [], birth({ def: "别的" }))).ncr.def === "幅宽不足");
+  ok("不带操作、整张覆盖（QC / 观察者）→ 403", (await put(QC, "nc_t1", "ncr", { ncr: { status: "closed" } })).status === 403 && (await put(VP, "nc_t1", "ncr", { ncr: { status: "closed" } })).status === 403);
+  ok("观察者做 QC 的步骤（隔离）→ 没执行（no）", (await send(VP, "nc_t1", [S(2, { tag: true, qty: 100 })])).why === "no");
+  ok("另一个 QC 做隔离 → 执行", (await send(QC2, "nc_t1", [S(2, { tag: true, qty: 100, loc: "loc1" })])).ncr.cur === 3);
+  ok("不是评审负责人的 QC 做评审 → no", (await send(QC2, "nc_t1", [S(3, { ret: 100 })])).why === "no");
+  ok("处置数量合计不对 → bad", (await send(QC, "nc_t1", [S(3, { ret: 90 })])).why === "bad");
+  r = await send(QC, "nc_t1", [S(3, { ret: 100, claimOn: true, claim: 5000 })]);
+  ok("评审负责人判退货 + 扣款 → 两条线都开", r.ncr.cur === 4 && r.ncr.lanes.a1.who === uVP && r.ncr.lanes.b1.who === uVW && r.ncr.claim === 5000);
+
+  /* 并行：采购和仓库都拿着评审刚完那一版，前后脚推上来 */
+  r = await send(VP, "nc_t1", [L("a1")]);
+  ok("采购完成「发通知」", r.st === 200 && !r.why && !!r.ncr.lanes.a2);
+  r = await send(VW, "nc_t1", [L("b1", { q: 100 })]);
+  ok("仓库拿着旧单完成「退货出库」→ 采购那一步还在", !r.why && !!r.ncr.lanes.a1.e && !!r.ncr.lanes.a2.s && !!r.ncr.lanes.b1.e && !!r.ncr.lanes.b2.s);
+  ok("  记下是谁做的", r.ncr.lanes.a1.by === uVP && r.ncr.lanes.b1.by === uVW && db.prepare("SELECT updated_by FROM reports WHERE id='nc_t1'").get().updated_by === uVW);
+
+  /* 越权：操作里夹带别的内容、直接发别人的格子 */
+  r = await send(VP, "nc_t1", [L("b2", { q: 100, a: 4000 }, "ok", { status: "closed", ncr: { status: "closed" }, claim: 0 })],
+                 { locked: 9, ncr: { ...saved("nc_t1").ncr, status: "closed", claim: 0, disp: { conc: 100 } } });
+  ok("采购做自己那一步时夹带「结案、扣款清零、改让步」→ 只有那一步生效", !r.why && r.ncr.status === "open" && !r.locked && r.ncr.claim === 5000 && r.ncr.disp.ret === 100 && r.ncr.lanes.b2.d.a === 4000);
+  ok("采购重做评审 → 没执行", (await send(VP, "nc_t1", [S(3, { conc: 100 })])).why === "taken");
+  ok("采购做财务那一步 → no", (await send(VP, "nc_t1", [L("b3", { n: "x", a: 1 })])).why === "no");
+  ok("采购自己审 8D（还没开始）→ 没执行", (await send(VP, "nc_t1", [L("a3")])).why === "taken");
+  ok("采购作废 → no（作废只有管理员）", (await send(VP, "nc_t1", [{ k: "void", w: "x" }])).why === "no");
+  ok("QC 作废 → no", (await send(QC, "nc_t1", [{ k: "void", w: "x" }])).why === "no");
+  ok("无关的观察者改派给自己 → no", (await send(VX, "nc_t1", [{ k: "re", key: "a2", to: "x", w: "y" }])).why === "no");
+  ok("共用观察者口令 → 403（不记名）", (await send(VS, "nc_t1", [L("a2")])).st === 403);
+  ok("个人观察者账号把处理单改成别的类型 → 403", (await put(VP, "nc_t1", "ipqc", { fields: {} })).status === 403);
+  ok("QC 把处理单改成别的类型 → 403", (await put(QC, "nc_t1", "ipqc", { fields: {} })).status === 403);
+  await put(QC, "nc_p1", "ipqc", { fields: {} });
+  ok("把检验记录报成处理单 → 403", (await send(QC, "nc_p1", [])).st === 403 && db.prepare("SELECT type FROM reports WHERE id='nc_p1'").get().type === "ipqc");
+  ok("个人观察者账号改检验记录 → 403（口子只开给处理单）", (await put(VP, "nc_p1", "ipqc", { fields: {} })).status === 403);
+  ok("个人观察者账号删处理单 → 403", (await hitN("/api/report/nc_t1", { method: "DELETE", headers: VP })).status === 403);
+
+  /* 改派 */
+  r = await send(VM, "nc_t1", [{ k: "re", key: "a2", to: uVF, w: "休假" }]);
+  ok("品质部长改派 8D → 执行，原负责人变代理人", !r.why && r.ncr.lanes.a2.who === uVF && r.ncr.lanes.a2.dep === uVP);
+
+  /* 附件：照片通道和处理单里的清单都按格子核 */
+  ok("无关的观察者传附件（a2）→ 403", (await ph(VX, "nc_t1", "nfa2_9")).status === 403);
   ok("QC 往采购那一步（a2）传附件 → 403", (await ph(QC2, "nc_t1", "nfa2_5")).status === 403);
   ok("QC 往 QC 的步骤（s2 隔离）传照片 → 200（任何 QC 都行）", (await ph(QC2, "nc_t1", "ps2_5")).status === 200);
   ok("采购往 QC 的步骤（s2）传附件 → 403", (await ph(VP, "nc_t1", "nfs2_6")).status === 403);
   ok("采购给已完成的自己那一步（a1）补附件 → 200", (await ph(VP, "nc_t1", "nfa1_7")).status === 200);
-  {
-    const withF = (slot, key) => nc("open", 0, { note: "mgr", files: { [slot]: { n: "x.pdf", key, by: "u", at: 1 } } });
-    ok("  处理单里只多了 a1 的附件条目（a1 已完成）→ 200", (await put(VP, "nc_t1", "ncr", withF("nfa1_7", "a1"))).status === 200);
-    ok("  QC 只改附件清单、加的是 a2 的 → 403", (await put(QC2, "nc_t1", "ncr", nc("open", 0, { note: "mgr", files: { nfa1_7: { n: "x.pdf", key: "a1", by: "u", at: 1 }, nfa2_8: { n: "y.pdf", key: "a2", by: "q", at: 2 } } }))).status === 403);
-  }
-  ok("QC 改内容但当前没有 QC 的未完成步骤 → 403", (await put(QC2, "nc_t1", "ncr", nc("open", 0, { note: "qc改" }))).status === 403);
-  ok("采购把单作废 → 403（作废只有管理员）", (await put(VP, "nc_t1", "ncr", nc("void"))).status === 403);
-  ok("管理员随便改 → 200", (await put(AD, "nc_t1", "ncr", nc("open", 0, { note: "ad" }))).status === 200);
-  {
-    /* 制程单停在第 2 步（隔离，QC 的步骤）：任何 QC 都能做 */
-    const ip = { fields: {}, locked: 0, ncr: { status: "open", src: "ipqc", cur: 2, steps: [{ s: 1, e: 2 }, { s: 2 }, {}, {}, {}], files: {} } };
-    await put(QC, "nc_ip1", "ncr", ip);
-    ok("另一个 QC 做制程单第 2 步 → 200", (await put(QC2, "nc_ip1", "ncr", { ...ip, ncr: { ...ip.ncr, note: "q2" } })).status === 200);
-    ok("观察者做制程单第 2 步 → 403", (await put(VP, "nc_ip1", "ncr", { ...ip, ncr: { ...ip.ncr, note: "v" } })).status === 403);
-  }
-  ok("  库里记下是谁改的", db.prepare("SELECT updated_by FROM reports WHERE id='nc_t1'").get().updated_by !== null);
-  ok("个人观察者账号新建处理单 → 403", (await put(VP, "nc_t2", "ncr", nc("open"))).status === 403);
-  ok("共用观察者口令改处理单 → 403（不记名）", (await put(VS, "nc_t1", "ncr", nc("open"))).status === 403);
-  ok("个人观察者账号把处理单改成别的类型 → 403", (await put(VP, "nc_t1", "ipqc", { fields: {} })).status === 403);
-  ok("  类型没被改掉", db.prepare("SELECT type FROM reports WHERE id='nc_t1'").get().type === "ncr");
-  await put(QC, "nc_p1", "ipqc", { fields: {} });
-  ok("个人观察者账号改检验记录 → 403（口子只开给处理单）", (await put(VP, "nc_p1", "ipqc", { fields: {} })).status === 403);
-  ok("个人观察者账号往自己那一步传附件 → 200", (await ph(VP, "nc_t1", "nfa2_1")).status === 200);
-  ok("个人观察者账号删自己那一步的附件 → 200", (await ph(VP, "nc_t1", "nfa2_1", "DELETE")).status === 200);
+  ok("  清单里也加上 → 执行", !(await send(VP, "nc_t1", [Fi("nfa1_7")])).why);
+  ok("  QC 往清单里加 a2 的 → no", (await send(QC2, "nc_t1", [Fi("nfa2_8")])).why === "no");
+  ok("  删别人那一步的附件 → no", (await send(VW, "nc_t1", [{ k: "delf", slot: "nfa1_7" }])).why === "no");
   ok("共用观察者口令往处理单传附件 → 403", (await ph(VS, "nc_t1", "nfa2_2")).status === 403);
   ok("个人观察者账号往检验记录传照片 → 403", (await ph(VP, "nc_p1", "p1")).status === 403);
-  ok("个人观察者账号删处理单 → 403", (await hitN("/api/report/nc_t1", { method: "DELETE", headers: VP })).status === 403);
-  ok("财务完成最后一步、全部结案（锁定）→ 200", (await put(VF, "nc_t1", "ncr", nc("closed", Date.now()))).status === 200);
-  ok("锁定后个人观察者账号改 → 403", (await put(VP, "nc_t1", "ncr", nc("open"))).status === 403);
+  ok("没传 8D 报告就说收到了 → bad", (await send(VP, "nc_t1", [L("a2")])).why === "bad");
+  ok("个人观察者账号往自己那一步传附件 → 200", (await ph(VP, "nc_t1", "nfa2_1")).status === 200);
+  ok("  删自己那一步的附件 → 200", (await ph(VP, "nc_t1", "nfa2_1", "DELETE")).status === 200);
+
+  /* 重发、两个人做同一步、退回重做 */
+  const one = { id: "same-op", ...Fi("nfa2_3") };
+  await send(VP, "nc_t1", [one]); const v1 = db.prepare("SELECT updated_at u FROM reports WHERE id='nc_t1'").get().u;
+  r = await send(VP, "nc_t1", [one]);
+  ok("同一个操作重发 → 不再执行，版本号不变", !r.why && r.updatedAt === v1 && r.ncr.log.filter((l) => l.o === "same-op").length === 1);
+  ok("8D 收到 → 进入品质审核", !!(await send(VP, "nc_t1", [L("a2")])).ncr.lanes.a3.s);
+  ok("代理人晚一步也点「8D 已收到」→ taken", (await send(VF, "nc_t1", [L("a2")])).why === "taken");
+  r = await send(QC, "nc_t1", [L("a3", {}, "no")]);
+  ok("品质退回 8D → a2 重开（第 2 轮）", !!r.ncr.lanes.a2.s && !r.ncr.lanes.a2.e && r.ncr.lanes.a2.r === 2 && !r.ncr.lanes.a3.s);
+  ok("上一轮的「8D 已收到」晚到 → 不算到这一轮（taken）", (await send(VP, "nc_t1", [L("a2", {}, "ok", { r: 1 })])).why === "taken");
+  await send(VP, "nc_t1", [L("a2", {}, "ok", { r: 2 })]);
+  r = await send(QC, "nc_t1", [L("a3", {}, "ok", { r: 2 })]);
+  ok("8D 审核通过 → 效果验证", r.ncr.cur === 5 && !!r.ncr.lanes.a4.s);
+  ok("观察者自报数批 → no", (await send(VP, "nc_t1", [{ k: "lots", lots: ["a", "b", "c"], l: [] }])).why === "no");
+
+  /* 真的同时到：财务开扣款单和系统数满 3 批一起跑，都得留下 */
+  const [r1, r2] = await Promise.all([send(VF, "nc_t1", [L("b3", { n: "K-1", a: 4000 })]), send(QC, "nc_t1", [{ k: "lots", lots: ["a", "b", "c"], l: ["1", "2", "3"] }])]);
+  const now = saved("nc_t1").ncr;
+  ok("两个请求同时到 → 都执行了", r1.st === 200 && r2.st === 200 && !!now.lanes.b3.e && !!now.lanes.a4.e && now.lanes.b3.d.n === "K-1", JSON.stringify([r1.st, r2.st, r1.why, r2.why]));
+  ok("  品质完成、扣款没完 → 品质已关单，没锁", now.status === "qclosed" && !saved("nc_t1").locked);
+  r = await send(VF, "nc_t1", [L("b4", { p: "12 月" })]);
+  ok("财务完成最后一步 → 全部结案并锁定", r.ncr.status === "closed" && r.locked > 0 && db.prepare("SELECT locked FROM reports WHERE id='nc_t1'").get().locked === 1);
+  ok("锁定后个人观察者账号改 → 403", (await send(VP, "nc_t1", [Fi("nfa1_9")])).st === 403);
   ok("锁定后个人观察者账号传附件 → 403", (await ph(VP, "nc_t1", "nfa2_3")).status === 403);
-  ok("锁定后 QC 改 → 403（照旧只有管理员）", (await put(QC, "nc_t1", "ncr", nc("open"))).status === 403);
+  ok("锁定后 QC 改 → 没执行（locked）", (await send(QC, "nc_t1", [Fi("nfs2_9")])).why === "locked");
+  ok("QC 解除锁定 → no", (await send(QC, "nc_t1", [{ k: "unlock" }])).why === "no");
+  ok("管理员解除锁定 → 执行", !(await send(AD, "nc_t1", [{ k: "unlock" }])).locked);
+  r = await send(AD, "nc_t1", [{ k: "void", w: "测试" }]);
+  ok("管理员作废 → 执行并锁定", r.ncr.status === "void" && r.locked > 0 && r.ncr.voidWhy === "测试");
+
+  /* 制程单：离线连做几步一次推上来；验证无效退回第 4 步 */
+  r = await send(QC, "nc_ip1", [S(2, { tag: true, qty: 5 }), S(3, { rework: 5, ret: 5 })], birth({ src: "ipqc", where: "车间", qty: 5 }));
+  ok("离线开单 + 连做两步，一次推上来 → 到第 4 步，制程单不能退货", r.ncr.cur === 4 && r.ncr.disp.ret === 0 && !r.ncr.lanes);
+  await send(VP, "nc_ip1", [S(4, { cat: "man", cause: "a", fix: "b" })]);
+  r = await send(QC2, "nc_ip1", [S(5, { ver: "no" })]);
+  ok("验证无效 → 退回第 4 步", r.ncr.cur === 4 && r.ncr.steps[3].r === 2 && !r.ncr.steps[4].s);
+  await send(VP, "nc_ip1", [S(4, { cat: "man", cause: "a2", fix: "b2" }, { r: 2 })]);
+  ok("再验证有效 → 结案", (await send(QC2, "nc_ip1", [S(5, { ver: "ok" }, { r: 2 })])).ncr.status === "closed");
+  ok("时钟快一小时的设备 → 拒收", (await send(QC, "nc_t4", [], birth({ at: Date.now() + 3600e3 }))).status === "clock_skew");
+  ok("操作不是数组元素该有的样子 → 不崩", (await send(QC, "nc_ip1", [{ id: 5 }, { k: "step" }, { k: "lane", key: "__proto__" }])).st === 200);
+
+  /* 两份规则一字不差 */
+  {
+    const cut = (x) => x.replace(/\r\n/g, "\n").split("/*==ncr-flow:start==*/")[1].split("/*==ncr-flow:end==*/")[0];
+    const root = new URL("../", import.meta.url), here = (f) => readSrc(new URL(f, root), "utf8");
+    ok("页面和服务端的处理单规则一字不差", cut(here("qc-worker/src/ncr-flow.js")) === cut(here("前端源文件-prestova-inspection-report.html")));
+    ok("单号按印尼时间的日期算", NCF.make("x", { at: Date.UTC(2026, 11, 21, 18) }, NCF.cfgNorm()).no.startsWith("NCR-261222-"));
+  }
   /* 附件放宽到 30MB（nf 开头的槽位），照片仍是 8MB */
-  await put(QC, "nc_t3", "ncr", nc("open"));
+  await send(QC, "nc_t3", [], birth());
   ok("附件 12MB → 200", (await ph(QC, "nc_t3", "nfs2_1", "PUT", 12 * 1024 * 1024)).status === 200);
   ok("照片 12MB → 413", (await ph(QC, "nc_t3", "ps2_1", "PUT", 12 * 1024 * 1024)).status === 413);
   ok("附件 31MB → 413", (await ph(QC, "nc_t3", "nfs2_2", "PUT", 31 * 1024 * 1024)).status === 413);

@@ -1,0 +1,252 @@
+/* 不合格处理单的流程规则（2026-12-22）。服务端用这一份，页面（前端源文件）里有一字不差的另一份 ——
+   两个标记之间的内容必须相同，test.mjs 会比对；改一边要把整段抄到另一边。 */
+/*==ncr-flow:start==*/
+/* 处理单怎么往下走，只在这里定义。页面和服务端都用它：
+     · 页面上每个动作（完成一步、传附件、改派……）记成一个「操作」op，先在本机执行，同时排进待发队列；
+     · 同步时把操作发给服务端，服务端在**库里最新的那张单**上按同一套规则再执行一遍，核对权限，回最新的整张单。
+   所以两个人同时处理同一张单（采购走 8D、仓库走退货）互不覆盖；谁也改不了不归自己的格子。
+   op: { id, at, n（姓名）, k（种类）, r（第几轮）, … }
+     step{step,d} lane{key,act,d} lots{lots,l} file{slot,f} delf{slot} re{key,to,w} void{w} unlock{}
+   apply 返回 "" = 执行了；"dup" = 早就执行过；"same" = 没有变化；"locked" / "taken" / "no" / "bad" = 没执行。 */
+const NCF=(()=>{
+  const H7=7*3600e3;
+  const A=["a1","a2","a3","a4"], B=["b1","b2","b3","b4"], LANES=A.concat(B);
+  const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
+  const pos=v=>Math.max(0,num(v));
+  const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);
+  const pad=n=>String(n).padStart(2,"0");
+
+  /* ── 流程设置 ── */
+  function cfgNorm(c){
+    c=Object.assign({}, c||{});
+    const lim=Array.isArray(c.lim)?c.lim:[];
+    c.lim=[1,4,24,72,24].map((d,i)=>num(lim[i])>0?num(lim[i]):d);
+    const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72};
+    c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=num(ll[k])>0?num(ll[k]):dl[k]; });
+    c.escX=num(c.escX)>=1?num(c.escX):2;
+    c.auto=Object.assign({on:false,since:0,srcs:SRC.slice()}, c.auto||{});
+    if(!Array.isArray(c.auto.srcs)) c.auto.srcs=SRC.slice();
+    /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
+    c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
+    const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
+    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4)}));
+    if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""]}];
+    const sp=c.sup||{}; c.sup={}; LANES.forEach(k=>{ c.sup[k]=pair(sp[k]); });
+    c.mgr=String(c.mgr||"");
+    return c;
+  }
+  function rule(cfg,t){
+    const R=cfg.rules, w=String(t.where||"").trim();
+    return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
+           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""]};
+  }
+
+  /* ── 格子：主流程第 n 步（s1~s5）或某条线的一格（a1~b4）── */
+  const blankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
+  const isIqc=t=>t.src==="iqc";
+  const laneDriven=(t,n)=>isIqc(t)&&n>=4;      /* 来料单第 4 / 5 步跟着 8D 那条线走 */
+  const isKey=k=>/^s[1-5]$/.test(k)||LANES.includes(k);
+  const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
+  /* 检验员的格子：登记、隔离标识、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做 */
+  const qcKey=(t,k)=>k==="s1"||k==="s2"||(k==="s5"&&!isIqc(t))||k==="a4";
+  /* r = 第几轮：退回重做的格子每开始一次加一。操作带着它那一轮的号，上一轮的操作晚到不会算到这一轮头上 */
+  function start(c, lim, own, at){
+    c.s=at; c.e=0; c.lim=lim||0; c.who=(own&&own[0])||""; c.dep=(own&&own[1])||""; c.by=""; c.d=c.d||{}; c.r=(c.r||0)+1;
+  }
+  function beginStep(t,cfg,n,at){
+    const c=t.steps[n-1];
+    if(laneDriven(t,n)){ start(c, n===4 ? cfg.laneLim.a1+cfg.laneLim.a2+cfg.laneLim.a3 : 0, ["",""], at); return; }
+    start(c, cfg.lim[n-1], n===3 ? rule(cfg,t).s3 : n===4 ? rule(cfg,t).s4 : [t.by.u||"",""], at);
+  }
+  function beginLane(t,cfg,k,at){
+    t.lanes=t.lanes||{};
+    const c=t.lanes[k]=t.lanes[k]||blankCell();
+    start(c, k==="a4"||k==="b4" ? 0 : cfg.laneLim[k], k==="a4" ? ["",""] : cfg.sup[k], at);
+    if(k==="a4") c.d={ lots:[] };
+  }
+
+  /* ── 建单 ── 编号按印尼西部时间（UTC+7）的日期算，跟设备、服务器在哪个时区无关 */
+  function no(id, at){
+    let h=0; for(const ch of String(id)) h=(h*31+ch.charCodeAt(0))>>>0;
+    const d=new Date((+at||0)+H7);
+    return "NCR-"+String(d.getUTCFullYear()).slice(2)+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"-"+(h%46656).toString(36).toUpperCase().padStart(3,"0");
+  }
+  /* 全部由传进来的值算出，不取当前时间：自动开单几台设备同时开，写出来的要一模一样 */
+  function make(id, o, cfg){
+    const at=+o.at||0, by=o.by||{};
+    const t={ no:no(id,at), src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
+              model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
+              by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
+              steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
+    start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
+    start(t.steps[1], cfg.lim[1], [t.by.u,""], at);
+    /* 存「自动 / 手动」这个事实，不存拼好的句子：跟界面语言无关 */
+    t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
+    return t;
+  }
+
+  /* ── 权限 ── me: { role: admin|qc|viewer, u: 用户名, mgr: 品质部长的用户名 } */
+  const isOwner=(c,me)=>!!me.u && (c.who===me.u || c.dep===me.u || me.mgr===me.u);
+  function may(t,k,me){
+    if(me.role==="admin") return true;
+    const c=cell(t,k); if(!c || !c.s) return false;
+    if(qcKey(t,k)) return me.role==="qc";
+    return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");      /* 还没配负责人：QC 先顶上 */
+  }
+  /* 这一格现在是不是开着、等人处理 */
+  function isOpen(t,k){
+    const c=cell(t,k); if(!c || !c.s || c.e) return false;
+    if(k[0]==="s") return t.status==="open" && +k[1]===t.cur && !laneDriven(t,t.cur);
+    return t.status==="open" || (t.status==="qclosed" && k[0]==="b");
+  }
+
+  /* ── 执行 ── */
+  function setStatus(rec,log,st,at){
+    rec.ncr.status=st;
+    if(st==="closed"||st==="void"){ rec.locked=at; log(st==="closed"?"closed":"void0",0); }
+    if(st==="qclosed") log("qclosed",0);
+  }
+  function a4Done(rec,log,at){
+    const t=rec.ncr, L=t.lanes;
+    L.a4.e=at; t.steps[4].e=at;
+    setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
+  }
+  function doStep(rec,op,cfg,me,log,at){
+    const t=rec.ncr, n=t.cur, d=op.d||{}, c=t.steps[n-1], note=str(d.note);
+    const done=x=>{ c.e=at; c.by=me.u; c.d=Object.assign({}, x, note?{note}:{}); };
+    if(n===2){
+      const qty=pos(d.qty); if(!d.tag || !qty) return "bad";
+      const loc=LOCS.includes(d.loc)?d.loc:"loc1";
+      done({ tag:true, loc, qty }); t.qty=qty;
+      log("tag",2,{ loc }); if(note) log("note",2,{ t:note });
+      t.cur=3; beginStep(t,cfg,3,at); return "";
+    }
+    if(n===3){
+      const disp={ rework:pos(d.rework), conc:pos(d.conc), ret:isIqc(t)?pos(d.ret):0, scrap:pos(d.scrap) };
+      if(Math.abs(disp.rework+disp.conc+disp.ret+disp.scrap-(t.qty||0))>1e-6) return "bad";
+      const claimOn=isIqc(t)&&!!d.claimOn, claim=claimOn?pos(d.claim):0;
+      done(Object.assign({ claimOn, claim }, disp)); t.disp=disp; t.claim=claim;
+      log("rev",3,{ disp:Object.assign({},disp), claim }); if(note) log("note",3,{ t:note });
+      t.cur=4; beginStep(t,cfg,4,at);
+      if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,"b1",at); }
+      return "";
+    }
+    if(n===4){
+      const cause=str(d.cause), fix=str(d.fix); if(!CAUSES.includes(d.cat) || !cause || !fix) return "bad";
+      done({ cat:d.cat, cause, fix, due:str(d.due,10) });
+      log("cause",4,{ c:d.cat, t:cause }); log("fix",4,{ t:fix });
+      t.cur=5; beginStep(t,cfg,5,at); return "";
+    }
+    if(n===5){
+      if(d.ver==="no"){
+        log("back4",5); if(note) log("note",5,{ t:note });
+        c.e=0; c.s=0; c.by=""; c.d={ ver:"no" };
+        t.cur=4; beginStep(t,cfg,4,at); return "";
+      }
+      done({ ver:"ok" }); log("ver",5); if(note) log("note",5,{ t:note });
+      setStatus(rec,log,"closed",at); return "";
+    }
+    return "bad";
+  }
+  function doLane(rec,op,cfg,me,log,at){
+    const t=rec.ncr, L=t.lanes, k=op.key, c=L[k], d=op.d||{};
+    if(op.act==="nudge"){ if(k!=="a2") return "bad"; log("a2n",k); return ""; }
+    if(op.act==="no"){
+      if(k!=="a3") return "bad";
+      c.e=at; c.by=me.u; log("a3n",k);
+      beginLane(t,cfg,"a2",at); L.a3=Object.assign(blankCell(),{ r:c.r||0 }); return "";
+    }
+    /* 8D 报告没传不能算收到；效果验证的「自动打勾」走 lots，这里只有人工确认 */
+    if(k==="a2" && !Object.keys(t.files||{}).some(s=>t.files[s].key==="a2")) return "bad";
+    if(k==="a4" && op.act!=="man") return "bad";
+    const x = k==="b1" ? { q:pos(d.q) } : k==="b2" ? { q:pos(d.q), a:pos(d.a) } : k==="b3" ? { n:str(d.n,100), a:pos(d.a) } : k==="b4" ? { p:str(d.p,200) } : {};
+    c.e=at; c.by=me.u; c.d=Object.assign({}, c.d, x);
+    log(k==="a4"?"a4m":k, k, Object.assign({},x));
+    if(k==="a1") beginLane(t,cfg,"a2",at);
+    if(k==="a2") beginLane(t,cfg,"a3",at);
+    if(k==="a3"){ t.steps[3].e=at; t.steps[3].by=me.u; t.cur=5; beginStep(t,cfg,5,at); beginLane(t,cfg,"a4",at); }
+    if(k==="a4") a4Done(rec,log,at);
+    if(k==="b1") beginLane(t,cfg,"b2",at);
+    if(k==="b2") beginLane(t,cfg,"b3",at);
+    if(k==="b3") beginLane(t,cfg,"b4",at);
+    if(k==="b4" && t.steps[4].e) setStatus(rec,log,"closed",at);
+    return "";
+  }
+  function run(rec,t,op,cfg,me){
+    const at0=+op.at||0;
+    const log=(k,step,x)=>{ t.log.push({ t:at0, by:me.n||me.u||"", k, step, x:x||{} }); };
+    const sys=(k,step,x)=>{ t.log.push({ t:at0, by:"", k, step, x:x||{} }); };
+    if(op.k==="unlock"){
+      if(me.role!=="admin") return "no";
+      if(!rec.locked) return "same";
+      if(t.status==="closed"||t.status==="void"){
+        const L=t.lanes||{};
+        t.status = t.status==="void" ? "open" : (L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "open");
+        if(t.status==="open" && t.cur===5 && t.steps[4].e && !isIqc(t)) t.steps[4].e=0;
+      }
+      rec.locked=0; log("unlock",0); return "";
+    }
+    if(rec.locked || t.status==="void" || t.status==="closed") return "locked";
+    if(op.k==="void"){
+      if(me.role!=="admin") return "no";
+      const w=str(op.w); if(!w) return "bad";
+      t.voidWhy=w; log("void",0,{ w }); setStatus(rec,log,"void",at0); return "";
+    }
+    if(op.k==="file"){
+      const f=op.f||{}, slot=String(op.slot||""), m=/^(p|nf)([sab]\d)_[0-9a-z]+$/.exec(slot), k=m&&m[2];
+      if(!k || !isKey(k) || slot.length>40) return "bad";
+      if(!may(t,k,me)) return "no";
+      t.files=t.files||{}; if(t.files[slot]) return "same";
+      t.files[slot]={ n:str(f.n,200)||"file", key:k, by:me.u, at:at0, sz:pos(f.sz), img:m[1]==="p"?1:0 };
+      t.fseq=(t.fseq||0)+1; log("file",k,{ n:str(f.n,200) }); return "";
+    }
+    if(op.k==="delf"){
+      const f=(t.files||{})[op.slot]; if(!f) return "same";
+      if(!may(t,f.key,me)) return "no";
+      delete t.files[op.slot]; log("delf",f.key,{ n:f.n||"" }); return "";
+    }
+    /* 下面几种都针对一个开着的格子 */
+    const k = op.k==="step" ? "s"+op.step : op.k==="lots" ? "a4" : String(op.key||"");
+    if(!isKey(k)) return "bad";
+    if(op.k==="lane" && !LANES.includes(k)) return "bad";
+    const c=cell(t,k);
+    if(!isOpen(t,k) || (c.r||0)!==(+op.r||0)) return "taken";
+    if(!may(t,k,me)) return "no";
+    const at=Math.max(at0, c.s||0);      /* 两台设备的钟差几秒：完成时间不早于开始时间 */
+    if(op.k==="step") return doStep(rec,op,cfg,me,log,at);
+    if(op.k==="lane") return doLane(rec,op,cfg,me,log,at);
+    if(op.k==="lots"){
+      /* 系统数批：连续 3 批合格自动打勾；中间一批不合格从头数 */
+      const lots=(Array.isArray(op.lots)?op.lots:[]).slice(0,3).map(x=>str(x,64)), l=Array.isArray(op.l)?op.l:[];
+      const prev=(c.d||{}).lots||[];
+      if(JSON.stringify(lots)===JSON.stringify(prev)) return "same";
+      c.d=Object.assign({}, c.d, { lots });
+      lots.forEach((id,i)=>{ if(prev[i]!==id) sys("lot","a4",{ l:str(l[i],40)||id, n:i+1 }); });
+      if(lots.length<prev.length) sys("lotng","a4",{ l:"" });
+      if(lots.length>=3){ sys("a4","a4"); a4Done(rec,sys,at); }
+      return "";
+    }
+    if(op.k==="re"){
+      if(qcKey(t,k)) return "bad";
+      if(me.role!=="admin" && !isOwner(c,me)) return "no";
+      const to=str(op.to,64), w=str(op.w); if(!to || !w || to===c.who) return "bad";
+      const from=c.who; c.dep = c.dep===to ? from : (c.dep||from); c.who=to;
+      log("re",k,{ k, a:from, b:to, w }); return "";
+    }
+    return "bad";
+  }
+  /* rec: { locked, ncr }。操作编号记在它写的第一条日志上（o），同一个操作重发不会执行两次 */
+  function apply(rec,op,cfg,me){
+    const t=rec&&rec.ncr;
+    if(!t || !Array.isArray(t.steps) || !op || !op.id || typeof op.id!=="string") return "bad";
+    t.log=t.log||[];
+    if(t.log.some(l=>l.o===op.id)) return "dup";
+    const n0=t.log.length, why=run(rec,t,op,cfg,me);
+    if(!why && t.log.length>n0) t.log[n0].o=op.id;
+    return why;
+  }
+  return { cfgNorm, blankCell, cell, make, may, isOpen, apply };
+})();
+/*==ncr-flow:end==*/
+export { NCF };

@@ -480,5 +480,37 @@ console.log("\n— 换域名：旧地址先传完再跳（moveMaybe，2026-12-20
   ok("  普通的板块地址不碰", Object.keys(h.st).length === 0 && h.hist.length === 0);
 }
 
+/* ── 不合格处理（2026-12-22）：供应商评分的日期、同步回写 ── */
+console.log("\n— 不合格处理 —");
+{
+  const grab = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const ctx = vm.createContext({ console });
+  vm.runInContext(grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/")
+    + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
+    + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
+    + "globalThis.X={ncSupScores,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
+  const { X } = ctx, now = +new Date(2026, 11, 22, 10);
+  const m = (date, v = "accept") => ({ po: "甲", locked: 1, date, verdict: v, updatedAt: now });
+  X.metas([m("01/12/2026"), m("09/11/2026", "reject"), m("22/09/2026"), m("20/12/2026"), m("31/10/2026"),
+           m("21/09/2026"), m("25/01/2026"), m("30/08/2026"), m("28/12/2025")]);
+  const s = X.ncSupScores([], now)[0];
+  ok("近 3 个月：每月 1~20 号的批次也算，早于 3 个月的不算", s.lots === 5 && s.pass === 4, JSON.stringify([s.lots, s.pass]));
+  ok("  分数 4/5 → 90 分 A", s.tot === 90 && s.gr === "A");
+
+  /* 发送途中又做了一个操作：换上服务端的单之后它还在、还待发；没通过的文件不再上传 */
+  const at = now - 9e6, base = { locked: 0, ncr: X.NCF.make("t", { src: "iqc", where: "甲", qty: 10, at }, X.cfg) }, me = { role: "admin", u: "ad", n: "AD", mgr: "" };
+  const run = (r, o) => X.NCF.apply(r, { at: at + 1000, r: 1, ...o }, X.cfg, me), clone = (o) => JSON.parse(JSON.stringify(o));
+  run(base, { id: "1", k: "step", step: 2, d: { tag: true, qty: 10 } }); run(base, { id: "2", k: "step", step: 3, d: { ret: 10 } });
+  const mine = clone(base), srv = clone(base);
+  const o3 = { id: "3", at, r: 1, k: "lane", key: "a1", act: "ok", d: {} }, of = { id: "f", at, k: "file", slot: "ps2_1x", f: { n: "x" } }, o4 = { id: "4", at, r: 1, k: "lane", key: "b1", act: "ok", d: { q: 10 } };
+  Object.assign(mine, { ncOps: [o3, of, o4], photos: { ps2_1x: 1 }, photoOps: { ps2_1x: "put" }, updatedAt: 9 });
+  run(srv, o3);
+  X.ncTakeServer(mine, { ncr: srv.ncr, locked: 0, updatedAt: now, rejected: [{ id: "f", why: "no" }] }, new Set(["3", "f"]));
+  ok("发送途中做的操作不丢：重放在新单上，留着下一轮发", mine.ncOps.length === 1 && !!mine.ncr.lanes.b1.e && !!mine.ncr.lanes.a1.e && mine.updatedAt > mine.syncedAt);
+  ok("没通过的文件：不再上传", !mine.photoOps.ps2_1x && !mine.photos.ps2_1x);
+  X.ncTakeServer(mine, { ncr: srv.ncr, locked: 0, updatedAt: now + 5, rejected: [] }, new Set(["4"]));
+  ok("都发完了 → 不再待同步", mine.ncOps.length === 0 && mine.updatedAt === mine.syncedAt);
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

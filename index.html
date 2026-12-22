@@ -14460,6 +14460,10 @@ const NCT={
   L_b3:["数夫扣款单 {n}，{a}","Nota Shufu {n}, {a}","Shufu debit note {n}, {a}"], L_b4:["已在 {p} 付款中扣除","Dipotong pada pembayaran {p}","Deducted in payment run {p}"],
   L_closed:["全部结案","Selesai","Fully closed"], L_qclosed:["品质已关单，扣款继续跟踪","QC ditutup, potongan berlanjut","QC closed; the debit is still tracked"], L_unlock:["管理员解除锁定","Admin membuka kunci","Unlocked by an admin"],
   L_note:["备注：{t}","Catatan: {t}","Note: {t}"],
+  act_taken:["这一步已由其他人处理，页面已更新为最新内容","Langkah ini sudah diproses orang lain; halaman sudah diperbarui","Someone else has already handled this step; the page now shows the latest"],
+  act_no:["您没有处理这一步的权限","Anda tidak berwenang memproses langkah ini","You are not allowed to act on this step"],
+  act_locked:["这张单已锁定，不能修改","Tiket ini terkunci dan tidak bisa diubah","This ticket is locked and cannot be changed"],
+  act_bad:["填写内容不完整，未保存","Isian belum lengkap, tidak tersimpan","The form is incomplete; nothing was saved"],
   dlgVoidT:["作废这张处理单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不再计入统计，并锁定。请写明理由。","Tiket tidak dihitung lagi dan dikunci. Tulis alasannya.","It drops out of the stats and is locked. Give a reason."],
   dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
   dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], dlgReP:["改派会记进操作记录，新负责人会在「待我处理」里看到这张单。","Pengalihan dicatat; PIC baru melihatnya di \"Menunggu saya\".","The change is logged and the new owner sees it under \"Waiting on me\"."],
@@ -14544,23 +14548,233 @@ const ncLimTx=h=>!h ? "—" : h<24||h%24 ? h+"h" : (h/24)+"d";
 const ncRp=n=>"Rp "+Math.round(+n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 const ncNum=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
 
-function ncCfgNorm(c){
-  c=Object.assign({}, c||{});
-  const lim=Array.isArray(c.lim)?c.lim:[];
-  c.lim=[1,4,24,72,24].map((d,i)=>ncNum(lim[i])>0?ncNum(lim[i]):d);
-  const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72};
-  c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=ncNum(ll[k])>0?ncNum(ll[k]):dl[k]; });
-  c.escX=ncNum(c.escX)>=1?ncNum(c.escX):2;
-  c.auto=Object.assign({on:false,since:0,srcs:NC_SRC_TYPES.slice()}, c.auto||{});
-  if(!Array.isArray(c.auto.srcs)) c.auto.srcs=NC_SRC_TYPES.slice();
-  c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
-  const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
-  c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4)}));
-  if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""]}];
-  const sp=c.sup||{}; c.sup={}; NC_LANE_A.concat(NC_LANE_B).forEach(k=>{ c.sup[k]=pair(sp[k]); });
-  c.mgr=String(c.mgr||"");
-  return c;
-}
+const NCF=(()=>{
+  const H7=7*3600e3;
+  const A=["a1","a2","a3","a4"], B=["b1","b2","b3","b4"], LANES=A.concat(B);
+  const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
+  const pos=v=>Math.max(0,num(v));
+  const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);
+  const pad=n=>String(n).padStart(2,"0");
+
+  function cfgNorm(c){
+    c=Object.assign({}, c||{});
+    const lim=Array.isArray(c.lim)?c.lim:[];
+    c.lim=[1,4,24,72,24].map((d,i)=>num(lim[i])>0?num(lim[i]):d);
+    const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72};
+    c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=num(ll[k])>0?num(ll[k]):dl[k]; });
+    c.escX=num(c.escX)>=1?num(c.escX):2;
+    c.auto=Object.assign({on:false,since:0,srcs:SRC.slice()}, c.auto||{});
+    if(!Array.isArray(c.auto.srcs)) c.auto.srcs=SRC.slice();
+    c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
+    const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
+    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4)}));
+    if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""]}];
+    const sp=c.sup||{}; c.sup={}; LANES.forEach(k=>{ c.sup[k]=pair(sp[k]); });
+    c.mgr=String(c.mgr||"");
+    return c;
+  }
+  function rule(cfg,t){
+    const R=cfg.rules, w=String(t.where||"").trim();
+    return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
+           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""]};
+  }
+
+  const blankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
+  const isIqc=t=>t.src==="iqc";
+  const laneDriven=(t,n)=>isIqc(t)&&n>=4; 
+  const isKey=k=>/^s[1-5]$/.test(k)||LANES.includes(k);
+  const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
+  const qcKey=(t,k)=>k==="s1"||k==="s2"||(k==="s5"&&!isIqc(t))||k==="a4";
+  function start(c, lim, own, at){
+    c.s=at; c.e=0; c.lim=lim||0; c.who=(own&&own[0])||""; c.dep=(own&&own[1])||""; c.by=""; c.d=c.d||{}; c.r=(c.r||0)+1;
+  }
+  function beginStep(t,cfg,n,at){
+    const c=t.steps[n-1];
+    if(laneDriven(t,n)){ start(c, n===4 ? cfg.laneLim.a1+cfg.laneLim.a2+cfg.laneLim.a3 : 0, ["",""], at); return; }
+    start(c, cfg.lim[n-1], n===3 ? rule(cfg,t).s3 : n===4 ? rule(cfg,t).s4 : [t.by.u||"",""], at);
+  }
+  function beginLane(t,cfg,k,at){
+    t.lanes=t.lanes||{};
+    const c=t.lanes[k]=t.lanes[k]||blankCell();
+    start(c, k==="a4"||k==="b4" ? 0 : cfg.laneLim[k], k==="a4" ? ["",""] : cfg.sup[k], at);
+    if(k==="a4") c.d={ lots:[] };
+  }
+
+  function no(id, at){
+    let h=0; for(const ch of String(id)) h=(h*31+ch.charCodeAt(0))>>>0;
+    const d=new Date((+at||0)+H7);
+    return "NCR-"+String(d.getUTCFullYear()).slice(2)+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"-"+(h%46656).toString(36).toUpperCase().padStart(3,"0");
+  }
+  function make(id, o, cfg){
+    const at=+o.at||0, by=o.by||{};
+    const t={ no:no(id,at), src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
+              model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
+              by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
+              steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
+    start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
+    start(t.steps[1], cfg.lim[1], [t.by.u,""], at);
+    t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
+    return t;
+  }
+
+  const isOwner=(c,me)=>!!me.u && (c.who===me.u || c.dep===me.u || me.mgr===me.u);
+  function may(t,k,me){
+    if(me.role==="admin") return true;
+    const c=cell(t,k); if(!c || !c.s) return false;
+    if(qcKey(t,k)) return me.role==="qc";
+    return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc"); 
+  }
+  function isOpen(t,k){
+    const c=cell(t,k); if(!c || !c.s || c.e) return false;
+    if(k[0]==="s") return t.status==="open" && +k[1]===t.cur && !laneDriven(t,t.cur);
+    return t.status==="open" || (t.status==="qclosed" && k[0]==="b");
+  }
+
+  function setStatus(rec,log,st,at){
+    rec.ncr.status=st;
+    if(st==="closed"||st==="void"){ rec.locked=at; log(st==="closed"?"closed":"void0",0); }
+    if(st==="qclosed") log("qclosed",0);
+  }
+  function a4Done(rec,log,at){
+    const t=rec.ncr, L=t.lanes;
+    L.a4.e=at; t.steps[4].e=at;
+    setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
+  }
+  function doStep(rec,op,cfg,me,log,at){
+    const t=rec.ncr, n=t.cur, d=op.d||{}, c=t.steps[n-1], note=str(d.note);
+    const done=x=>{ c.e=at; c.by=me.u; c.d=Object.assign({}, x, note?{note}:{}); };
+    if(n===2){
+      const qty=pos(d.qty); if(!d.tag || !qty) return "bad";
+      const loc=LOCS.includes(d.loc)?d.loc:"loc1";
+      done({ tag:true, loc, qty }); t.qty=qty;
+      log("tag",2,{ loc }); if(note) log("note",2,{ t:note });
+      t.cur=3; beginStep(t,cfg,3,at); return "";
+    }
+    if(n===3){
+      const disp={ rework:pos(d.rework), conc:pos(d.conc), ret:isIqc(t)?pos(d.ret):0, scrap:pos(d.scrap) };
+      if(Math.abs(disp.rework+disp.conc+disp.ret+disp.scrap-(t.qty||0))>1e-6) return "bad";
+      const claimOn=isIqc(t)&&!!d.claimOn, claim=claimOn?pos(d.claim):0;
+      done(Object.assign({ claimOn, claim }, disp)); t.disp=disp; t.claim=claim;
+      log("rev",3,{ disp:Object.assign({},disp), claim }); if(note) log("note",3,{ t:note });
+      t.cur=4; beginStep(t,cfg,4,at);
+      if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,"b1",at); }
+      return "";
+    }
+    if(n===4){
+      const cause=str(d.cause), fix=str(d.fix); if(!CAUSES.includes(d.cat) || !cause || !fix) return "bad";
+      done({ cat:d.cat, cause, fix, due:str(d.due,10) });
+      log("cause",4,{ c:d.cat, t:cause }); log("fix",4,{ t:fix });
+      t.cur=5; beginStep(t,cfg,5,at); return "";
+    }
+    if(n===5){
+      if(d.ver==="no"){
+        log("back4",5); if(note) log("note",5,{ t:note });
+        c.e=0; c.s=0; c.by=""; c.d={ ver:"no" };
+        t.cur=4; beginStep(t,cfg,4,at); return "";
+      }
+      done({ ver:"ok" }); log("ver",5); if(note) log("note",5,{ t:note });
+      setStatus(rec,log,"closed",at); return "";
+    }
+    return "bad";
+  }
+  function doLane(rec,op,cfg,me,log,at){
+    const t=rec.ncr, L=t.lanes, k=op.key, c=L[k], d=op.d||{};
+    if(op.act==="nudge"){ if(k!=="a2") return "bad"; log("a2n",k); return ""; }
+    if(op.act==="no"){
+      if(k!=="a3") return "bad";
+      c.e=at; c.by=me.u; log("a3n",k);
+      beginLane(t,cfg,"a2",at); L.a3=Object.assign(blankCell(),{ r:c.r||0 }); return "";
+    }
+    if(k==="a2" && !Object.keys(t.files||{}).some(s=>t.files[s].key==="a2")) return "bad";
+    if(k==="a4" && op.act!=="man") return "bad";
+    const x = k==="b1" ? { q:pos(d.q) } : k==="b2" ? { q:pos(d.q), a:pos(d.a) } : k==="b3" ? { n:str(d.n,100), a:pos(d.a) } : k==="b4" ? { p:str(d.p,200) } : {};
+    c.e=at; c.by=me.u; c.d=Object.assign({}, c.d, x);
+    log(k==="a4"?"a4m":k, k, Object.assign({},x));
+    if(k==="a1") beginLane(t,cfg,"a2",at);
+    if(k==="a2") beginLane(t,cfg,"a3",at);
+    if(k==="a3"){ t.steps[3].e=at; t.steps[3].by=me.u; t.cur=5; beginStep(t,cfg,5,at); beginLane(t,cfg,"a4",at); }
+    if(k==="a4") a4Done(rec,log,at);
+    if(k==="b1") beginLane(t,cfg,"b2",at);
+    if(k==="b2") beginLane(t,cfg,"b3",at);
+    if(k==="b3") beginLane(t,cfg,"b4",at);
+    if(k==="b4" && t.steps[4].e) setStatus(rec,log,"closed",at);
+    return "";
+  }
+  function run(rec,t,op,cfg,me){
+    const at0=+op.at||0;
+    const log=(k,step,x)=>{ t.log.push({ t:at0, by:me.n||me.u||"", k, step, x:x||{} }); };
+    const sys=(k,step,x)=>{ t.log.push({ t:at0, by:"", k, step, x:x||{} }); };
+    if(op.k==="unlock"){
+      if(me.role!=="admin") return "no";
+      if(!rec.locked) return "same";
+      if(t.status==="closed"||t.status==="void"){
+        const L=t.lanes||{};
+        t.status = t.status==="void" ? "open" : (L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "open");
+        if(t.status==="open" && t.cur===5 && t.steps[4].e && !isIqc(t)) t.steps[4].e=0;
+      }
+      rec.locked=0; log("unlock",0); return "";
+    }
+    if(rec.locked || t.status==="void" || t.status==="closed") return "locked";
+    if(op.k==="void"){
+      if(me.role!=="admin") return "no";
+      const w=str(op.w); if(!w) return "bad";
+      t.voidWhy=w; log("void",0,{ w }); setStatus(rec,log,"void",at0); return "";
+    }
+    if(op.k==="file"){
+      const f=op.f||{}, slot=String(op.slot||""), m=/^(p|nf)([sab]\d)_[0-9a-z]+$/.exec(slot), k=m&&m[2];
+      if(!k || !isKey(k) || slot.length>40) return "bad";
+      if(!may(t,k,me)) return "no";
+      t.files=t.files||{}; if(t.files[slot]) return "same";
+      t.files[slot]={ n:str(f.n,200)||"file", key:k, by:me.u, at:at0, sz:pos(f.sz), img:m[1]==="p"?1:0 };
+      t.fseq=(t.fseq||0)+1; log("file",k,{ n:str(f.n,200) }); return "";
+    }
+    if(op.k==="delf"){
+      const f=(t.files||{})[op.slot]; if(!f) return "same";
+      if(!may(t,f.key,me)) return "no";
+      delete t.files[op.slot]; log("delf",f.key,{ n:f.n||"" }); return "";
+    }
+    const k = op.k==="step" ? "s"+op.step : op.k==="lots" ? "a4" : String(op.key||"");
+    if(!isKey(k)) return "bad";
+    if(op.k==="lane" && !LANES.includes(k)) return "bad";
+    const c=cell(t,k);
+    if(!isOpen(t,k) || (c.r||0)!==(+op.r||0)) return "taken";
+    if(!may(t,k,me)) return "no";
+    const at=Math.max(at0, c.s||0); 
+    if(op.k==="step") return doStep(rec,op,cfg,me,log,at);
+    if(op.k==="lane") return doLane(rec,op,cfg,me,log,at);
+    if(op.k==="lots"){
+      const lots=(Array.isArray(op.lots)?op.lots:[]).slice(0,3).map(x=>str(x,64)), l=Array.isArray(op.l)?op.l:[];
+      const prev=(c.d||{}).lots||[];
+      if(JSON.stringify(lots)===JSON.stringify(prev)) return "same";
+      c.d=Object.assign({}, c.d, { lots });
+      lots.forEach((id,i)=>{ if(prev[i]!==id) sys("lot","a4",{ l:str(l[i],40)||id, n:i+1 }); });
+      if(lots.length<prev.length) sys("lotng","a4",{ l:"" });
+      if(lots.length>=3){ sys("a4","a4"); a4Done(rec,sys,at); }
+      return "";
+    }
+    if(op.k==="re"){
+      if(qcKey(t,k)) return "bad";
+      if(me.role!=="admin" && !isOwner(c,me)) return "no";
+      const to=str(op.to,64), w=str(op.w); if(!to || !w || to===c.who) return "bad";
+      const from=c.who; c.dep = c.dep===to ? from : (c.dep||from); c.who=to;
+      log("re",k,{ k, a:from, b:to, w }); return "";
+    }
+    return "bad";
+  }
+  function apply(rec,op,cfg,me){
+    const t=rec&&rec.ncr;
+    if(!t || !Array.isArray(t.steps) || !op || !op.id || typeof op.id!=="string") return "bad";
+    t.log=t.log||[];
+    if(t.log.some(l=>l.o===op.id)) return "dup";
+    const n0=t.log.length, why=run(rec,t,op,cfg,me);
+    if(!why && t.log.length>n0) t.log[n0].o=op.id;
+    return why;
+  }
+  return { cfgNorm, blankCell, cell, make, may, isOpen, apply };
+})();
+
+const ncCfgNorm=NCF.cfgNorm;
 async function ncCfgLoad(){
   let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
   NCCFG=ncCfgNorm(r && r.ncrcfg);
@@ -14603,11 +14817,6 @@ const ncCanWrite=()=>isAdmin() || ROLE==="qc" || (isViewer() && !!WHO);
 const ncIsIqc=t=>t.src==="iqc";
 const ncStepName=(t,n)=>ncIsIqc(t)&&n>=4 ? ncT("s"+n+"i") : ncT("s"+n);
 const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4 ? (ncIsIqc(t)?"pur":"eng") : "sys";
-function ncRule(t){
-  const R=NCCFG.rules, w=String(t.where||"").trim();
-  return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
-         R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""]};
-}
 const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
 function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
 const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : (NC_LANE_JOB[key]||"sys");
@@ -14680,37 +14889,55 @@ function ncStepCls(t,n){
 }
 const ncTotal=t=>{ const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
 
-function ncNo(id, at){
-  let h=0; for(const ch of String(id)) h=(h*31+ch.charCodeAt(0))>>>0;
-  const d=new Date(at||Date.now());
-  return "NCR-"+String(d.getFullYear()).slice(2)+ncPad(d.getMonth()+1)+ncPad(d.getDate())+"-"+(h%46656).toString(36).toUpperCase().padStart(3,"0");
-}
-const ncBlankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
-function ncStart(c, lim, owners, at){
-  c.s=at; c.e=0; c.lim=lim||0; c.who=(owners&&owners[0])||""; c.dep=(owners&&owners[1])||""; c.by=""; c.d=c.d||{};
-}
+const ncBlankCell=NCF.blankCell;
 function ncMake(o){
-  const at=o.at, cfg=NCCFG;
-  const t={ no:ncNo(o.id,at), src:o.src, srcId:o.srcId||"", srcType:o.srcType||"", where:o.where||"", proc:o.proc||"",
-            model:o.model||"", def:o.def||"", qty:+o.qty||0, lot:o.lot||"", sev:o.sev||"minor",
-            by:o.by||{u:"",n:""}, at, auto:o.auto?1:0, status:"open", cur:2,
-            steps:[1,2,3,4,5].map(ncBlankCell), lanes:null, disp:null, claim:0,
-            files:{}, fseq:0, log:[], voidWhy:"" };
-  ncStart(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
-  ncStart(t.steps[1], cfg.lim[1], [t.by.u,""], at);
-  t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
-  return { id:o.id, type:"ncr", updatedAt:at, fields:{ itemNo:t.no, po:t.where }, checks:{}, caps:{}, flags:{}, fits:{},
-           photos:{}, photoOps:{}, serverPhotos:{}, syncedAt:0, locked:0, ncr:t };
+  const t=NCF.make(o.id, o, NCCFG);
+  return { id:o.id, type:"ncr", updatedAt:o.at, fields:{ itemNo:t.no, po:t.where }, checks:{}, caps:{}, flags:{}, fits:{},
+           photos:{}, photoOps:{}, serverPhotos:{}, syncedAt:0, locked:0, ncOps:[], ncr:t };
 }
-function ncLog(t, k, step, x){ t.log.push({ t:Date.now(), by:(WHO&&(WHO.name||WHO.username))||ncT("sys"), k, step, x:x||{} }); }
 
-async function ncSave(){
-  if(!NC) return;
-  const t=NC.ncr;
-  NC.fields=NC.fields||{}; NC.fields.itemNo=t.no; NC.fields.po=t.where||"";
-  NC.updatedAt=Date.now();
-  try{ await dbPut(NC); scheduleSync(300); }
-  catch(e){ toast(tr("保存失败，存储空间可能已满")); }
+const ncMe=()=>({ role:isAdmin()?"admin":ROLE, u:ME(), n:(WHO&&(WHO.name||WHO.username))||"", mgr:NCCFG.mgr });
+const ncSameNg=w=>w==="" || w==="dup" || w==="same";
+async function ncAct(op, put){
+  if(!NC) return false;
+  const id=NC.id, key=op.k==="step" ? "s"+op.step : op.key;
+  op.id=uid(); op.at=Date.now(); op.n=ncMe().n;
+  if(key) op.r=(ncCell(NC.ncr,key)||{}).r||0;
+  let why="gone", out=null;
+  try{
+    await recQueue(id, async()=>{
+      const cur=await dbGet(id); if(!cur || !cur.ncr) return;
+      why=NCF.apply(cur, op, NCCFG, ncMe());
+      if(why){ out=cur; return; }
+      cur.ncOps=(cur.ncOps||[]).concat(op);
+      cur.photos=cur.photos||{}; cur.photoOps=cur.photoOps||{};
+      Object.keys(put||{}).forEach(s=>{ cur.photos[s]=put[s]; cur.photoOps[s]="put"; });
+      if(op.k==="delf"){
+        if(cur.photos[op.slot] || (cur.serverPhotos||{})[op.slot]) cur.photoOps[op.slot]="del";
+        delete cur.photos[op.slot];
+      }
+      cur.updatedAt=Math.max(Date.now(), (cur.updatedAt||0)+1);
+      await dbPut(cur); out=cur;
+    });
+  }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
+  if(out && NC && NC.id===id) NC=out;
+  if(!ncSameNg(why)) toast(ncT(why==="no"||why==="locked"||why==="bad" ? "act_"+why : "act_taken"), 6000);
+  if(!why) scheduleSync(300);
+  return !why;
+}
+function ncTakeServer(cur, res, sent){
+  const ops=cur.ncOps||[], rej=new Set((res.rejected||[]).map(x=>x.id));
+  cur.ncr=res.ncr; cur.locked=res.locked||0;
+  cur.fields=Object.assign({}, cur.fields, { itemNo:res.ncr.no, po:res.ncr.where });
+  cur.photos=cur.photos||{}; cur.photoOps=cur.photoOps||{};
+  ops.filter(o=>rej.has(o.id)).forEach(o=>{
+    if(o.k==="file"){ delete cur.photos[o.slot]; delete cur.photoOps[o.slot]; }
+    if(o.k==="delf"){ delete cur.photoOps[o.slot]; cur.photosChecked=false; }
+  });
+  cur.ncOps=ops.filter(o=>!sent.has(o.id));
+  cur.ncOps.forEach(o=>NCF.apply(cur, o, NCCFG, ncMe()));
+  cur.syncedAt=res.updatedAt;
+  cur.updatedAt=cur.ncOps.length ? Math.max(Date.now(), res.updatedAt+1) : res.updatedAt;
 }
 async function ncLoadAll(){
   let metas=[]; try{ metas=await metaAll(); }catch(e){}
@@ -14765,25 +14992,17 @@ async function ncAddFiles(key, files, asImg){
       continue;
     }
     if(!NC || NC.id!==rid) return; 
-    const t=NC.ncr; t.fseq=(t.fseq||0)+1;
-    const slot=(img?"p":"nf")+key+"_"+t.fseq+Date.now().toString(36).slice(-4);
-    t.files=t.files||{};
-    t.files[slot]={ n:f.name||(img?"photo.jpg":"file"), key, by:ME(), at:Date.now(), sz:blob.size, img:img?1:0 };
-    NC.photos[slot]=blob; NC.photoOps[slot]="put";
-    ncLog(t,"file",key,{ n:f.name||"" });
+    const slot=(img?"p":"nf")+key+"_"+((NC.ncr.fseq||0)+1)+Date.now().toString(36).slice(-4)+Math.random().toString(36).slice(2,5);
+    await ncAct({ k:"file", slot, f:{ n:f.name||(img?"photo.jpg":"file"), sz:blob.size } }, { [slot]:blob });
   }
-  await ncSave(); ncRender();
+  ncRender();
 }
 async function ncDelFile(slot){
   if(!NC) return;
-  const t=NC.ncr, f=(t.files||{})[slot]; if(!f) return;
+  const rid=NC.id; if(!(NC.ncr.files||{})[slot]) return;
   if(!(await uiConfirm(ncT("delFile"),{ok:ncT("del"),danger:true}))) return;
-  if(!NC || NC.ncr!==t) return;
-  delete t.files[slot];
-  if(NC.photos[slot] || (NC.serverPhotos||{})[slot]) NC.photoOps[slot]="del";
-  delete NC.photos[slot];
-  ncLog(t,"delf",f.key,{ n:f.n||"" });
-  await ncSave(); ncRender();
+  if(!NC || NC.id!==rid) return;
+  await ncAct({ k:"delf", slot }); ncRender();
 }
 function ncOpenFile(slot){
   if(!NC) return;
@@ -14802,93 +15021,15 @@ function ncPaintSlot(slot){
   if(box) box.innerHTML=ncFilesHtml(NC.ncr, f.key);
 }
 
-function ncBeginStep(t,n,at){
-  const c=t.steps[n-1], cfg=NCCFG;
-  if(ncLaneDrivenStep(t,n)){
-    const lim = n===4 ? cfg.laneLim.a1+cfg.laneLim.a2+cfg.laneLim.a3 : 0;
-    ncStart(c, lim, ["",""], at); return;
-  }
-  const own = n===3 ? ncRule(t).s3 : n===4 ? ncRule(t).s4 : [t.by.u||"",""];
-  ncStart(c, cfg.lim[n-1], own, at);
-}
-function ncBeginLane(t,k,at){
-  t.lanes=t.lanes||{};
-  const c=t.lanes[k]=t.lanes[k]||ncBlankCell();
-  ncStart(c, k==="a4"||k==="b4" ? 0 : NCCFG.laneLim[k], k==="a4" ? ["",""] : NCCFG.sup[k], at);
-  if(k==="a4") c.d={ lots:[] };
-}
-function ncSetStatus(t, st){
-  t.status=st;
-  if(st==="closed" || st==="void"){ NC.locked=Date.now(); ncLog(t, st==="closed"?"closed":"void0", 0, {}); }
-  if(st==="qclosed") ncLog(t,"qclosed",0,{});
-}
 async function ncDoStep(n, d){
-  const t=NC.ncr, now=Date.now(), c=t.steps[n-1];
-  c.e=now; c.by=ME(); c.d=Object.assign({}, c.d, d);
-  if(n===2){
-    if(d.qty) t.qty=d.qty;
-    ncLog(t,"tag",2,{ loc:d.loc||"loc1" });
-    if(d.note) ncLog(t,"note",2,{ t:d.note });
-    t.cur=3; ncBeginStep(t,3,now);
-  }else if(n===3){
-    t.disp={ rework:+d.rework||0, conc:+d.conc||0, ret:+d.ret||0, scrap:+d.scrap||0 };
-    t.claim=d.claimOn ? (+d.claim||0) : 0;
-    ncLog(t,"rev",3,{ disp:t.disp, claim:t.claim });
-    if(d.note) ncLog(t,"note",3,{ t:d.note });
-    t.cur=4; ncBeginStep(t,4,now);
-    if(ncIsIqc(t)){
-      ncBeginLane(t,"a1",now);
-      if(t.disp.ret || d.claimOn) ncBeginLane(t,"b1",now);
-    }
-  }else if(n===4){
-    ncLog(t,"cause",4,{ c:d.cat, t:d.cause });
-    ncLog(t,"fix",4,{ t:d.fix });
-    t.cur=5; ncBeginStep(t,5,now);
-  }else if(n===5){
-    if(d.ver==="no"){
-      ncLog(t,"back4",5,{});
-      if(d.note) ncLog(t,"note",5,{ t:d.note });
-      c.e=0; c.s=0; c.by="";
-      t.cur=4; ncBeginStep(t,4,now);
-    }else{
-      ncLog(t,"ver",5,{});
-      if(d.note) ncLog(t,"note",5,{ t:d.note });
-      ncSetStatus(t,"closed");
-    }
-  }
-  delete NC_DRAFT[NC.id+"|s"+n];
-  NC_SEL=null;
-  await ncSave(); ncRender();
-  toast(ncT("stepDone",{a:n}));
+  const id=NC.id;
+  if(await ncAct({ k:"step", step:n, d })){ delete NC_DRAFT[id+"|s"+n]; toast(ncT("stepDone",{a:n})); }
+  NC_SEL=null; ncRender();
 }
 async function ncLaneDo(k, act, d){
-  const t=NC.ncr, now=Date.now(), L=t.lanes, c=L[k];
-  if(act==="nudge"){ ncLog(t,"a2n",k,{}); await ncSave(); ncRender(); return; }
-  if(k==="a3" && act==="no"){
-    c.e=now; c.by=ME(); ncLog(t,"a3n",k,{});
-    ncBeginLane(t,"a2",now); L.a3=ncBlankCell();
-    await ncSave(); ncRender(); return;
-  }
-  c.e=now; c.by=ME(); c.d=Object.assign({}, c.d, d||{});
-  if(k==="a1"){ ncLog(t,"a1",k,{}); ncBeginLane(t,"a2",now); }
-  if(k==="a2"){ ncLog(t,"a2",k,{}); ncBeginLane(t,"a3",now); }
-  if(k==="a3"){
-    ncLog(t,"a3",k,{});
-    t.steps[3].e=now; t.steps[3].by=ME(); t.cur=5; ncBeginStep(t,5,now);
-    ncBeginLane(t,"a4",now);
-  }
-  if(k==="a4"){ ncLog(t, act==="man"?"a4m":"a4", k, {}); ncA4Done(t,now); }
-  if(k==="b1"){ ncLog(t,"b1",k,{ q:c.d.q }); ncBeginLane(t,"b2",now); }
-  if(k==="b2"){ ncLog(t,"b2",k,{ q:c.d.q, a:c.d.a }); ncBeginLane(t,"b3",now); }
-  if(k==="b3"){ ncLog(t,"b3",k,{ n:c.d.n, a:c.d.a }); ncBeginLane(t,"b4",now); }
-  if(k==="b4"){ ncLog(t,"b4",k,{ p:c.d.p }); if(t.steps[4].e) ncSetStatus(t,"closed"); }
-  delete NC_DRAFT[NC.id+"|"+k];
-  await ncSave(); ncRender();
-}
-function ncA4Done(t,now){
-  t.lanes.a4.e=now; t.steps[4].e=now; t.steps[4].by=t.steps[4].by||"";
-  const bOpen=ncHasB(t) && !(t.lanes.b4 && t.lanes.b4.e);
-  ncSetStatus(t, bOpen ? "qclosed" : "closed");
+  const id=NC.id;
+  if(await ncAct({ k:"lane", key:k, act, d:d||{} }) && act!=="nudge") delete NC_DRAFT[id+"|"+k];
+  ncRender();
 }
 
 function ncSrcInfo(rec){
@@ -14952,20 +15093,14 @@ async function ncReconcile(){
         const before=JSON.stringify((t.lanes.a4.d||{}).lots||[]);
         const now3=run.slice(0,3);
         if(JSON.stringify(now3)===before) continue;
-        const rec=await dbGet(r.id); if(!rec || !rec.ncr) continue;
-        const tt=rec.ncr; tt.lanes.a4.d=tt.lanes.a4.d||{};
-        const prev=tt.lanes.a4.d.lots||[];
-        tt.lanes.a4.d.lots=now3;
-        now3.forEach((id,i)=>{ if(prev[i]!==id) tt.log.push({ t:Date.now(), by:"", k:"lot", step:"a4", x:{ l:(iqcs.find(m=>m.id===id)||{}).date||id, n:i+1 } }); });
-        if(now3.length<prev.length) tt.log.push({ t:Date.now(), by:"", k:"lotng", step:"a4", x:{ l:"" } });
-        if(now3.length>=3){
-          const keep=NC; NC=rec; 
-          tt.log.push({ t:Date.now(), by:"", k:"a4", step:"a4", x:{} });
-          ncA4Done(tt, Date.now());
-          NC=keep && keep.id===rec.id ? rec : keep;
-        }
-        rec.updatedAt=Date.now();
-        await dbPut(rec); scheduleSync(800);
+        await recQueue(r.id, async()=>{
+          const rec=await dbGet(r.id), c=rec && rec.ncr && ((rec.ncr.lanes||{}).a4); if(!c) return;
+          const op={ id:uid(), at:Date.now(), n:"", k:"lots", r:c.r||0, lots:now3, l:now3.map(id=>(iqcs.find(m=>m.id===id)||{}).date||id) };
+          if(NCF.apply(rec, op, cfg, ncMe())) return;
+          rec.ncOps=(rec.ncOps||[]).concat(op);
+          rec.updatedAt=Math.max(Date.now(), (rec.updatedAt||0)+1);
+          await dbPut(rec); scheduleSync(800);
+        });
       }
     }
   }catch(e){ console.error("ncReconcile", e); }
@@ -15331,11 +15466,11 @@ let NC_IQC_METAS=[];
 function ncSupScores(all, now){
   now=now||Date.now();
   const from=new Date(now); from.setMonth(from.getMonth()-3); from.setHours(0,0,0,0);
-  const fromT=+from, fromD=from.getFullYear()+"-"+String(from.getMonth()+1).padStart(2,"0")+"-"+String(from.getDate()).padStart(2,"0");
+  const fromT=+from;
   const S=new Map(), get=w=>{ if(!S.has(w)) S.set(w,{w,lots:0,pass:0,ret:0,d8:0,d8ok:0,rep:new Map(),amt:0}); return S.get(w); };
   NC_IQC_METAS.forEach(m=>{
     const w=(m.po||"").trim(); if(!w||!m.locked) return;
-    const d=(m.date||"").trim(); if(d ? d<fromD : (m.updatedAt||0)<fromT) return;
+    const d=parseDMY(m.date); if((d ? +d : (m.updatedAt||0))<fromT) return;
     const s=get(w); s.lots++; if(!metaIsNg(m)) s.pass++;
   });
   all.forEach(t=>{
@@ -15445,17 +15580,16 @@ function ncDlgImg(url, name){
   if(typeof d.showModal==="function") d.showModal(); else d.setAttribute("open","");
 }
 function ncDlgVoid(){
-  const t=NC.ncr;
+  const rid=NC.id;
   ncDlg('<h4>'+esc(ncT("dlgVoidT"))+'</h4><p>'+esc(ncT("dlgVoidP"))+'</p><textarea name="w" placeholder="'+esc(ncT("dlgVoidPh"))+'"></textarea>'+
     '<div class="nc-drow"><button type="button" class="nc-btn" data-ncx>'+esc(ncT("cancel"))+'</button><button class="nc-btn nc-pri nc-dangerfill">'+esc(ncT("dlgVoidOk"))+'</button></div>', async f=>{
     const w=f.w.value.trim(); if(!w){ toast(ncT("needWhy")); return false; }
-    if(!NC || NC.ncr!==t) return;
-    t.voidWhy=w; ncLog(t,"void",0,{ w }); ncSetStatus(t,"void");
-    await ncSave(); ncRender();
+    if(!NC || NC.id!==rid) return;
+    await ncAct({ k:"void", w }); ncRender();
   });
 }
 function ncDlgReassign(){
-  const t=NC.ncr, ks=ncReassignable(t); if(!ks.length) return;
+  const t=NC.ncr, rid=NC.id, ks=ncReassignable(t); if(!ks.length) return;
   const opts=ks.map(k=>'<option value="'+k+'">'+esc(ncCellName(t,k))+'</option>').join("");
   const people=()=>ncDir().slice().sort((a,b)=>String(a.n).localeCompare(String(b.n))); 
   const paint=(f)=>{ const k=f.k.value, c=ncCell(t,k), ps=people(k);
@@ -15469,11 +15603,8 @@ function ncDlgReassign(){
     const k=f.k.value, to=f.to.value, w=f.w.value.trim();
     if(!to) return false;
     if(!w){ toast(ncT("needWhy")); return false; }
-    if(!NC || NC.ncr!==t) return;
-    const c=ncCell(t,k), from=c.who;
-    c.dep = c.dep===to ? from : (c.dep||from); c.who=to;
-    ncLog(t,"re",k,{ k, a:from, b:to, w });
-    await ncSave(); ncRender();
+    if(!NC || NC.id!==rid) return;
+    await ncAct({ k:"re", key:k, to, w }); ncRender();
   });
   const f=$("#ncrdlg form"); if(f.k.tagName==="SELECT") f.k.onchange=()=>paint(f); paint(f);
 }
@@ -15560,7 +15691,7 @@ $("#ncr").addEventListener("click",async e=>{
   const ld=e.target.closest("[data-nclanedo]");
   if(ld){
     const k=ld.dataset.nclanedo, act=ld.dataset.ncla||"ok", t=NC.ncr;
-    if(!ncCanCell(t,k)) return;
+    if(!ncCanCell(t,k)){ toast(ncT("act_taken"),6000); ncRender(); return; }
     const d=Object.assign({}, ncDraft(k));
     const box=ld.closest("[data-ncform]");
     if(box) box.querySelectorAll("[data-nd]").forEach(i=>{ d[i.dataset.nd]=i.value; });
@@ -15577,9 +15708,7 @@ $("#ncr").addEventListener("click",async e=>{
   if(act==="void"){ ncDlgVoid(); return; }
   if(act==="unlock"){
     if(!isAdmin() || !NC) return;
-    const t=NC.ncr;
-    if(t.status==="closed"||t.status==="void"){ t.status = t.status==="void" ? "open" : (ncHasB(t)&&!(t.lanes.b4&&t.lanes.b4.e) ? "qclosed" : "open"); if(t.status==="open" && t.cur===5 && t.steps[4].e && !ncIsIqc(t)){ t.steps[4].e=0; } }
-    NC.locked=0; ncLog(t,"unlock",0,{}); await ncSave(); ncRender(); return;
+    await ncAct({ k:"unlock" }); ncRender(); return;
   }
   if(act==="step"){ ncSubmitStep(); return; }
   if(act==="savecfg"){ await ncCfgSave(); toast(ncT("cfgSaved")); return; }
@@ -15619,9 +15748,9 @@ $("#ncr").addEventListener("change",e=>{
 });
 function ncSubmitStep(){
   const t=NC.ncr, n=t.cur;
-  if(!ncCanCell(t,"s"+n)) return;
-  const d=Object.assign({}, ncDraft("s"+n));
   const box=document.querySelector('#ncr [data-ncform="s'+n+'"]');
+  if(!box || !ncCanCell(t,"s"+n)){ toast(ncT("act_taken"),6000); ncRender(); return; }
+  const d=Object.assign({}, ncDraft("s"+n));
   if(box) box.querySelectorAll("[data-nd]").forEach(i=>{ if(i.type==="radio"){ if(i.checked) d[i.dataset.nd]=i.value; } else d[i.dataset.nd]=i.type==="checkbox"?i.checked:i.value; });
   if(n===2){ if(!d.tag){ toast(ncT("needTag")); return; } d.qty=ncNum(d.qty!=null?d.qty:t.qty); if(!d.qty){ toast(ncT("needQty")); return; } }
   if(n===3){
@@ -17895,7 +18024,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="78dbe6403f5c8daf", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="6a7b0f4255328552", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -18028,6 +18157,7 @@ async function pushOne(rec){
   const snapOps = Object.assign({}, rec.photoOps);
   const lf = rec.fields||{}, lostName=(lf.itemNo||lf.po||lf.container||"").trim();
   let adopted=null, lostWhy="race", adoptApplied=false;
+  let ncRes=null; 
   let photoFail=false, photoLocked=false, delRefused=false, photoStale=false;
   const newAt={}, pushedSize={};
   if((rec.updatedAt||0)!==(rec.syncedAt||0)){
@@ -18035,13 +18165,19 @@ async function pushOne(rec){
     try{
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
-        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:payloadOf(rec) })
+        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:payloadOf(rec),
+                              ...(rec.type==="ncr" ? { ops:rec.ncOps||[] } : {}) })
       })).json();
     }catch(err){
       if(!err || err.status!==403) throw err;
       res = { status:"stale" }; lostWhy="locked";
     }
-    if(res.status==="saved"){
+    if(res.status==="saved" && res.ncr){
+      ncRes=res; rec.syncedAt=res.updatedAt;
+      if(!NCCFG) await ncCfgLoad();
+      const no=new Set((res.rejected||[]).map(x=>x.id));
+      (rec.ncOps||[]).forEach(o=>{ if(no.has(o.id) && (o.k==="file"||o.k==="delf")) delete rec.photoOps[o.slot]; });
+    }else if(res.status==="saved"){
       rec.syncedAt=rec.updatedAt;
     }else if(res.status==="clock_skew"){
       if((res.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=res.skewMs;
@@ -18089,7 +18225,7 @@ async function pushOne(rec){
     }
   }
   const cleared = Object.keys(snapOps).some(s=>!(s in rec.photoOps));
-  const fresh = (!adopted && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
+  const fresh = (!adopted && !ncRes && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
     ? null
     : await patchRec(rec.id, cur=>{
         cur.syncedAt = rec.syncedAt;
@@ -18101,6 +18237,7 @@ async function pushOne(rec){
         });
         cur.photoAt = Object.assign(cur.photoAt||{}, newAt);
         if(delRefused || photoStale) cur.photosChecked=false;
+        if(ncRes) ncTakeServer(cur, ncRes, new Set((rec.ncOps||[]).map(o=>o.id)));
         if(adopted && (cur.updatedAt||0)===snapAt){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
@@ -18116,6 +18253,8 @@ async function pushOne(rec){
     });
     if(delRefused || photoStale) o.photosChecked=false;
   });
+  const ncNo = ncRes ? (ncRes.rejected||[]).filter(x=>((rec.ncOps||[]).find(o=>o.id===x.id)||{}).k!=="lots") : [];
+  if(ncNo.length) LOST.push({ id:rec.id, why:ncNo.some(x=>x.why==="no") ? "ncno" : ncNo.some(x=>x.why==="locked") ? "locked" : "nctaken", name:lostName });
   if(adoptApplied) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
@@ -18149,6 +18288,11 @@ function adoptServer(full, base, id){
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
+  if(rec.type==="ncr"){
+    rec.ncOps=[];
+    const fl=(rec.ncr||{}).files||{};
+    Object.keys(rec.photoOps).forEach(sl=>{ if((rec.photoOps[sl]==="del")===!!fl[sl]) delete rec.photoOps[sl]; });
+  }
   Object.keys(rec.photos).forEach(sl=>{
     if(!rec.serverPhotos[sl] && !rec.photoOps[sl]){ delete rec.photos[sl]; delete rec.photoAt[sl]; }
   });
@@ -18211,9 +18355,14 @@ async function pullAll(override){
   };
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
-    const rec = adoptServer(full, (await dbGet(row.id)) || {}, row.id);
-    await persistQuiet(rec);
-    await shown(rec, row.id);
+    const rec = await recQueue(row.id, async()=>{
+      const base = (await dbGet(row.id)) || {};
+      if(full.type==="ncr" && base.id && (base.updatedAt||0)!==(base.syncedAt||0)) return null;
+      const r = adoptServer(full, base, row.id);
+      await persistQuiet(r);
+      return r;
+    });
+    if(rec) await shown(rec, row.id);
   };
   const pullBatch = async batch=>{
     if(SYNC_BATCH_OFF){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
@@ -18342,11 +18491,21 @@ async function hydratePhotos(id){
   }
 }
 
-async function patchRec(id, fn){
-  const cur = await dbGet(id); if(!cur) return null;
-  fn(cur);
-  await persistQuiet(cur);
-  return cur;
+function patchRec(id, fn){
+  return recQueue(id, async()=>{
+    const cur = await dbGet(id); if(!cur) return null;
+    fn(cur);
+    await persistQuiet(cur);
+    return cur;
+  });
+}
+const REC_Q=new Map();
+function recQueue(id, fn){
+  const p=(REC_Q.get(id)||Promise.resolve()).then(fn, fn);
+  const tail=p.catch(()=>{});
+  REC_Q.set(id, tail);
+  tail.then(()=>{ if(REC_Q.get(id)===tail) REC_Q.delete(id); });
+  return p;
 }
 
 const PHOTO_KEEP_MS   = 7*24*60*60*1000;
@@ -18443,6 +18602,8 @@ function reportLost(){
   const LOST_MSG={
     locked:"已提交锁定，刚才的修改未保存，需由管理员解除锁定。",
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
+    nctaken:"的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。",
+    ncno  :"的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。",
     race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
@@ -19787,6 +19948,10 @@ const I18N_ID={
   "条记录": "catatan",
   "已提交锁定，刚才的修改未保存，需由管理员解除锁定。":
     " sudah dikirim dan dikunci — perubahan Anda barusan TIDAK tersimpan, perlu admin membuka kunci.",
+  "的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。":
+    ": langkah ini sudah diproses orang lain — tindakan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
+  "的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。":
+    ": langkah ini bukan tanggung jawab Anda — tindakan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
   "已被其他人修改，刚才的修改未保存，当前显示的是最新版本。":
     " sudah diubah orang lain — perubahan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
   "提交并锁定": "Kirim & Kunci",
@@ -21189,6 +21354,8 @@ const I18N_EN={
   "已同步": "Synced",
   "条记录": "records",
   "已提交锁定，刚才的修改未保存，需由管理员解除锁定。": " was submitted and locked; your recent changes were NOT saved. An admin must unlock it.",
+  "的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。": ": this step was already handled by someone else; your last action was NOT saved. The latest version is shown now.",
+  "的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。": ": this step is not assigned to you; your last action was NOT saved. The latest version is shown now.",
   "已被其他人修改，刚才的修改未保存，当前显示的是最新版本。": " was changed by someone else; your recent changes were NOT saved. The latest version is shown now.",
   "提交并锁定": "Submit & lock",
   "解除锁定": "Unlock",
