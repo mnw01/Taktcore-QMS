@@ -755,6 +755,18 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     ok("  成品和阻燃都有「海绵床垫」：选成品的只选中成品那个，也不算阻燃的单", af.split(" selected").length === 2 && af.indexOf(" selected,海绵床垫") > af.indexOf("src_fqc") && af.indexOf(" selected") < af.indexOf("src_oqc") && ts.filter((t) => X.ncWhereKey(t) === "src_fqc|海绵床垫").length === 1, af);
     const a0 = D(); cx.NC_D.where = "f_sup|OLD"; const a1 = D(); cx.NC_D.where = "f_sup|CY"; cx.NC_D.src = "ipqc"; const a2 = D();
     ok("数据分析「车间 / 供应商」：只列区间里开单或关单的，分车间 / 供应商 / 成品 / 装柜 / 阻燃；选中的不在区间里也留着；跟着来源变", /f_ws">,仓库,,弹簧床垫车间/.test(a0) && /f_sup">,BKD,,CY,/.test(a0) && /src_fqc">,海绵床垫/.test(a0) && /src_oqc">,混合柜/.test(a0) && /src_cfr1633">,弹簧床垫,,海绵床垫/.test(a0) && !a0.includes("OLD") && a1.includes(" selected,OLD") && a2.includes(" selected,CY") && !a2.includes("BKD") && a2.includes("弹簧床垫车间"), JSON.stringify([a0, a1, a2])); }
+  { /* 来料数据分析：先开始、后读完的那次不能盖掉新的 */
+    const els = {}, wait = [], cx = vm.createContext({ Map, Math, $: (s) => (els[s] = els[s] || { value: "" }), qWait: () => {}, tr: (x) => x, esc: (x) => x, fmtD: () => "", pctS: () => "1", iqcKpi: (n) => "[" + n + "]", nfmt: (x) => x, iqcTrendMonths: () => [], iqcTrendDraw: () => {}, iqScoreRender: () => {}, iqSpcRender: () => {}, iqcDashMeta: async () => [], iqcDashAgg: () => new Promise((r) => wait.push(r)), IQ_TREND: null });
+    vm.runInContext(grab("let IQ_DASH_SEQ=0;", "/* 供应商评分（算法见 ncSupScores）") + "globalThis.f=idashRender;", cx);
+    const A = (n) => ({ batches: n, pending: 0, bad: 0, badQty: 0, inQty: 0, inspQty: 0, items: [], byCat: [], bySupplier: [] }), p1 = cx.f(), p2 = cx.f();
+    wait[1](A(3)); await p2; wait[0](A(303)); await p1;
+    ok("来料数据分析：前一次慢的后读完，不盖掉新的", els["#id-kpis"].innerHTML.startsWith("[3]"), els["#id-kpis"].innerHTML); }
+  { /* 来料供应商筛选：区间内有来料的，模糊找；全名只算一家 */
+    const cx = vm.createContext({ ncPmHit: (q, a) => { const t = a.filter(Boolean).join(" ").toLowerCase(); return q.every((w) => t.includes(w)); } });
+    vm.runInContext(grab("const IQ_SUPS=", "/* 下拉而不是输入框") + "globalThis.X={iqSupList,iqSupFind,iqSupMatch};", cx);
+    const X = cx.X, R = ["CY", "CYX Foam", "cy ", "PT Maju Jaya", ""].map((po) => ({ po })), L = X.iqSupList(R), F = (q) => X.iqSupFind(L, q).map((s) => s.w + s.n).join(), M = (q) => R.filter((r) => X.iqSupMatch(R, q)(r.po)).map((r) => r.po).join("/");
+    ok("来料供应商候选：批次多的在前，大小写合并，空的不列；几段拆开也找得到", F("") === "CY2,CYX Foam1,PT Maju Jaya1" && F("jaya pt") === "PT Maju Jaya1" && F("cy") === "CY2,CYX Foam1" && F("zz") === "", F(""));
+    ok("  填全名只筛这一家，填一部分按包含，不填是全部", M("CY") === "CY/cy " && M("cyx") === "CYX Foam" && M("c") === "CY/CYX Foam/cy " && M("maju pt") === "PT Maju Jaya" && M(" ") === R.map((r) => r.po).join("/"), M("CY")); }
   { /* 整张换成服务端那份时，别人没上传的操作和文件留着 */
     const cx = vm.createContext({ Object, Date, Math, blank: () => ({}), photosOf: (x) => x || {}, payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: ["ncr"], ncOpMine: (o) => o.u === "ani" });
     vm.runInContext(grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);

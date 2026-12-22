@@ -6041,7 +6041,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   </div>
   <div class="irec-bar">
     <label class="irec-field"><span>品号 / 品名</span><input type="text" id="irec-code" placeholder="全部"></label>
-    <label class="irec-field"><span>供应商</span><input type="text" id="irec-supplier" placeholder="全部"></label>
+    <label class="irec-field"><span>供应商</span><input type="text" id="irec-supplier" data-pm="iqsup-rec" autocomplete="off" placeholder="全部"></label>
     <label class="irec-field"><span>类别</span>
       <select id="irec-cat"><option value="">全部</option></select>
     </label>
@@ -6085,7 +6085,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="iqan-field"><span>起始日期</span><input type="date" id="id-from"></label>
       <label class="iqan-field"><span>结束日期</span><input type="date" id="id-to"></label>
       <label class="iqan-field"><span>类别</span><select id="id-cat"><option value="">全部</option></select></label>
-      <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" placeholder="全部"></label>
+      <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" data-pm="iqsup-dash" autocomplete="off" placeholder="全部"></label>
       <button type="button" class="recbtn" id="id-clear">清除筛选</button>
     </div>
     <div class="iqan-kpis" id="id-kpis"></div>
@@ -10320,6 +10320,22 @@ function iqcShow(view){
 }
 function irecShow(open){ iqcShow(open?"rec":"entry"); }
 const irecHas=(v,q)=>!q||String(v||"").toLowerCase().includes(q);
+/* 供应商筛选（用户 2026-12-23：「可模糊搜索，区间内有来料的」）：点进去列出所选区间（和其他筛选）里有来料的供应商，
+   批次多的在前；打字模糊找，空格隔开的几段都对上就行。
+   填的正好是一家的全名（选出来的）→ 只算这一家：线上有十几处一家的名字包含在另一家里，按「包含」会混进别家 */
+const IQ_SUPS={ "iqsup-rec":[], "iqsup-dash":[] }, iqSupN=v=>String(v||"").trim().toLowerCase();
+function iqSupList(rows){
+  const m=new Map();
+  rows.forEach(r=>{ const k=iqSupN(r.po); if(!k) return; const o=m.get(k); if(o) o.n++; else m.set(k,{w:String(r.po).trim(),n:1}); });
+  return [...m.values()].sort((a,b)=>b.n-a.n||a.w.localeCompare(b.w,"zh"));
+}
+const iqSupFind=(list,q)=>{ const ws=iqSupN(q).split(/\s+/).filter(Boolean); return list.filter(s=>ncPmHit(ws,[s.w])); };
+/* all = 全部来料记录的索引，用来认「是不是一家的全名」 */
+function iqSupMatch(all,q){
+  const k=iqSupN(q); if(!k) return ()=>true;
+  if(all.some(r=>iqSupN(r.po)===k)) return v=>iqSupN(v)===k;
+  const ws=k.split(/\s+/); return v=>ncPmHit(ws,[v]);
+}
 /* 下拉而不是输入框。选项 = 物料基础资料里的类别 ∪ **已有记录里实际出现过的
    类别**。第一版只取基础资料，结果手填的类别（基础资料里没有的品号）在下拉里
    根本选不到，记录表看得见却筛不出来；没导入基础资料时更是只有「全部」一项，
@@ -10338,16 +10354,17 @@ async function iqcFillCatFilter(){
 }
 async function irecRender(){
   const code=$("#irec-code").value.trim().toLowerCase();
-  const supplier=$("#irec-supplier").value.trim().toLowerCase();
   const cat=$("#irec-cat").value;
   const verdict=$("#irec-verdict").value;
   let rows=(await metaAll()).filter(r=>r.type==="iqc");
+  const supOk=iqSupMatch(rows,$("#irec-supplier").value);
   /* 先按范围切掉大头，再走其它筛选 —— 日期框是这个窗口的锚点，不是独立条件 */
   rows = rangeFilter("#irec-range","#irec-date",rows,r=>r.date);
   if(verdict) rows=rows.filter(r=>(r.verdict||"")===verdict);
   if(code) rows=rows.filter(r=>irecHas(r.itemNo,code));
-  if(supplier) rows=rows.filter(r=>irecHas(r.po,supplier));
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
+  IQ_SUPS["iqsup-rec"]=iqSupList(rows);
+  rows=rows.filter(r=>supOk(r.po));
   recSort(rows, r=>r.date);
   const total = rows.length;          /* 筛完、截断前 —— 小字要报的是这个 */
   rows = rangeCap(rows,"#irec-range");
@@ -10424,13 +10441,15 @@ $("#irec-table").addEventListener("click",async e=>{
    算会不知道分母是什么。 */
 async function iqcDashAgg(){
   const from=$("#id-from").value, to=$("#id-to").value;
-  const cat=$("#id-cat").value, supplier=$("#id-supplier").value.trim().toLowerCase();
+  const cat=$("#id-cat").value;
   /* 只算已提交的，见 fqcDashAgg 那条 */
-  let rows=(await metaAll()).filter(r=>r.type==="iqc" && r.locked);
+  const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);
+  let rows=all.filter(r=>r.locked);
   if(from) rows=rows.filter(r=>toDateInput(r.date)>=from);
   if(to)   rows=rows.filter(r=>toDateInput(r.date)<=to);
   if(cat)  rows=rows.filter(r=>(r.cat||"")===cat);
-  if(supplier) rows=rows.filter(r=>irecHas(r.po,supplier));
+  IQ_SUPS["iqsup-dash"]=iqSupList(rows);
+  rows=rows.filter(r=>supOk(r.po));
 
   const out={ batches:0, bad:0, pending:0, from:null, to:null, months:new Map(),
               inQty:0, inspQty:0, badQty:0,
@@ -10493,10 +10512,10 @@ async function iqcDashAgg(){
 /* 「近 12 个月」折线只用轻量索引（已提交的那几条的判定 / 日期 / 类别 / 供应商），
    不读整条记录。类别、供应商两个筛选照样跟着走。 */
 async function iqcDashMeta(){
-  const cat=$("#id-cat").value, supplier=$("#id-supplier").value.trim().toLowerCase();
-  let rows=(await metaAll()).filter(r=>r.type==="iqc" && r.locked);
+  const cat=$("#id-cat").value;
+  const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);
+  let rows=all.filter(r=>r.locked && supOk(r.po));
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
-  if(supplier) rows=rows.filter(r=>irecHas(r.po,supplier));
   return rows;
 }
 /* 近 12 个月（截到「结束日期」那个月）的月度合格率，按批次 */
@@ -10924,12 +10943,15 @@ const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(Str
 /* 排行列表的一行：名称 + 右边的数 + 下面一条细条 */
 const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><span class="iqrow-n">'+esc(name)+'</span><span class="iqrow-v">'+right+'</span></div>'+
   '<span class="iqrbar'+(tone?" "+tone:"")+'"><i style="width:'+Math.max(0,Math.min(100,w)).toFixed(1)+'%"></i></span>'+(sub?'<span class="iqrow-s">'+sub+'</span>':'')+'</div>';
+let IQ_DASH_SEQ=0;
 async function idashRender(){
+  const seq=++IQ_DASH_SEQ;      /* 只认最后一次：打字后马上点选，前一次读得慢、后到，会把几块盖回旧的供应商 */
   qWait("#id-months");
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
   const judged=a.batches-a.pending;
   const mrows=await iqcDashMeta();   /* 近 12 个月的折线要它 */
+  if(seq!==IQ_DASH_SEQ) return;
   /* 指标块照原来的 7 块（用户 2026-11-29：「恢复原样」，跟另外五个板块一致） */
   $("#id-kpis").innerHTML=
     iqcKpi(a.batches,"批次","")+
@@ -10980,8 +11002,8 @@ async function iqScoreRender(){
   const seq=(host._seq=(host._seq||0)+1);
   let lots=[]; try{ await ncLoadAll(); lots=(await metaAll()).filter(m=>m.type==="iqc"); }catch(e){}
   if(seq!==host._seq) return;
-  const q=$("#id-supplier").value.trim().toLowerCase(), n1=v=>Math.round(v*10)/10;
-  const rows=ncSupScores(NC_ALL.map(r=>r.ncr), Date.now(), lots).filter(s=>irecHas(s.w,q));
+  const supOk=iqSupMatch(lots,$("#id-supplier").value), n1=v=>Math.round(v*10)/10;
+  const rows=ncSupScores(NC_ALL.map(r=>r.ncr), Date.now(), lots).filter(s=>supOk(s.w));
   if(!rows.length){ host.innerHTML='<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
   const cell=(main,pts,max)=>'<td class="iqsc-n">'+main+'<small>'+n1(pts)+' / '+max+'</small></td>', x=' '+esc(ncT("sc_x"));
   const old=host.querySelector(".iqsc-w"), top=old?old.scrollTop:0, left=old?old.scrollLeft:0;      /* 同步重画时停在原处 */
@@ -11002,16 +11024,17 @@ async function iqSpcRender(){
   const host=$("#id-spc"); if(!host) return;
   host._spcRender=iqSpcRender;
   const seq=(host._seq=(host._seq||0)+1);
-  let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="iqc" && m.locked); }catch(e){}
+  let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="iqc"); }catch(e){}
   if(seq!==host._seq) return;
+  const supOk=iqSupMatch(rows,$("#id-supplier").value); rows=rows.filter(m=>m.locked);
   const from=$("#id-from").value, to=$("#id-to").value;
-  const cat=$("#id-cat").value, sup=$("#id-supplier").value.trim().toLowerCase();
+  const cat=$("#id-cat").value;
   const fromD=from ? new Date(from+"T00:00:00") : null;
   rows=rows.filter(m=>{
     const d=parseDMY(m.date); if(!d) return false;
     if(to && toDateInput(m.date)>to) return false;
     if(cat && (m.cat||"")!==cat) return false;
-    if(sup && !irecHas(m.po,sup)) return false;
+    if(!supOk(m.po)) return false;
     m._d=d; return true;
   });
   const kind=spcSv("#id-spc-kind")||"p";
@@ -11320,9 +11343,11 @@ function pmSourceFor(inp){
    **同一个框的行为会随数据量变化** —— 今天摊开明天不摊开，用的人建立不起
    预期。按字段类型判断，行为是固定的。 */
 /* 留样编号也摊开：可选的就是清单里还没烧掉的那些，按到期月排好，点进来最早到期的在最上面 */
-const pmBrowsable = inp => inp.dataset.pm==="dept" || inp.dataset.pm==="retain";
+/* 来料的供应商筛选也摊开：只列所选区间里有来料的，当下拉用 */
+const pmBrowsable = inp => inp.dataset.pm==="dept" || inp.dataset.pm==="retain" || /^iqsup/.test(inp.dataset.pm);
 function pmFilter(inp){
   if(/^nc/.test(inp.dataset.pm)) return ncPmRows(inp.dataset.pm, inp.value);   /* 手动开不合格处理单，见 ncDlgNew */
+  if(IQ_SUPS[inp.dataset.pm]) return iqSupFind(IQ_SUPS[inp.dataset.pm], PM_FRESH ? "" : inp.value).map(s=>[s.w,s.n+" "+tr("批"),""]);
   /* PM_FRESH（刚点进来还没打字）只对短清单生效 —— 长清单不给"空关键词摊开"
      这条路，跟来料检验的品号搜索对齐。 */
   const q=(PM_FRESH && pmBrowsable(inp)) ? "" : String(inp.value||"").trim().toLowerCase();
@@ -11371,7 +11396,9 @@ function pmOpen(inp){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（做过阻燃的不能再选）"))+'</div>';
-  }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^nc/.test(inp.dataset.pm)){
+  }else if(/^iqsup/.test(inp.dataset.pm) && !PM_ROWS.length){
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有数据。"))+'</div>';
+  }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^(nc|iqsup)/.test(inp.dataset.pm)){
     p.innerHTML='<div class="pmsugg-empty">尚未导入产品基础资料，请在「制程检验」工具栏点击「产品基础资料」导入</div>';
   }else if(!PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("无匹配项，可直接手动填写"))+'</div>';
@@ -11415,6 +11442,11 @@ document.addEventListener("focusin",e=>{
   const t=e.target;
   if(t.matches && t.matches("input[data-pm]")){ PM_FRESH=true; pmOpen(t); }
   else if(!e.target.closest("#pmpop")) pmClose();
+});
+/* 筛选框选完一家、光标还在框里，再点一下也要能重新摊开（focusin 不会再来） */
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.matches && t.matches('input[data-pm^="iqsup"]') && t===document.activeElement && $("#pmpop").hidden){ PM_FRESH=true; pmOpen(t); }
 });
 /* **不要加 `&& t===PM_HOST` 这个条件。** 原来有，结果只要 PM_HOST 在打字之前
    被清空过一次，之后再怎么打都不弹 —— 而清空它的路子有好几条：
