@@ -14,7 +14,7 @@ const NCF=(()=>{
   /* e1 = 添加工艺处理（用户 2026-12-22）：来料、制程、成品单处理途中都可能要工艺处理一环。跟主流程并行，
      不是每张单都有；没处理完单子不能关闭；处理完还可以再加一次（轮次加一） */
   const ENG="e1";
-  const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  const SRC=["iqc","ipqc","fqc","lab"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
   const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
   const pos=v=>Math.max(0,num(v));
   const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);

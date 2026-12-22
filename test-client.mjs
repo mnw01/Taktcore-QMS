@@ -509,10 +509,10 @@ console.log("\n— 不合格处理 —");
     ok("  工艺处理单独一行", R.e1.n === 1 && R.e1.late === 1 && R.s5.n === 1);
     const tk = (y, mo, d, c) => ({ at: +new Date(y, mo, d), status: c ? "closed" : "open", steps: [{}, {}, {}, {}, { e: 0 }], log: c ? [{ k: "closed", t: +c }] : [] });
     let M = X.ncMonStats([tk(2026, 11, 1), tk(2026, 10, 30, new Date(2026, 11, 3))], now);
-    ok("每月开单 / 关单：至少 6 个月，按开单月、关单月分别数", M.length === 6 && M[4].o === 1 && M[4].c === 0 && M[5].o === 1 && M[5].c === 1);
+    ok("每月开单 / 关单：固定 12 个月，按开单月、关单月分别数", M.length === 12 && M[10].o === 1 && M[10].c === 0 && M[11].o === 1 && M[11].c === 1);
     M = X.ncMonStats([tk(2025, 0, 5, new Date(2025, 2, 1)), tk(2026, 0, 31)], now);
     ok("  最多 12 个月，更早的不画", M.length === 12 && M.reduce((n, m) => n + m.o, 0) === 1 && M[0].o === 1);
-    ok("自动开单默认打开、三个来源都收", X.NCF.cfgNorm().auto.on === true && X.NCF.cfgNorm().auto.srcs.length === 3 && X.NCF.cfgNorm({ auto: { on: false } }).auto.on === false);
+    ok("自动开单默认打开、四个来源都收", X.NCF.cfgNorm().auto.on === true && X.NCF.cfgNorm().auto.srcs.length === 4 && X.NCF.cfgNorm({ auto: { on: false } }).auto.on === false);
   }
 
   /* 发送途中又做了一个操作：换上服务端的单之后它还在、还待发；没通过的文件不再上传 */

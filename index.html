@@ -2817,6 +2817,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);font-size:13px;font-weight:500;cursor:pointer;user-select:none;box-sizing:border-box}
 #ncr .nc-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 #ncr .nc-bar > .recbtn{height:32px}
+#ncr .nc-dh{margin:0 0 10px;font-size:15px;font-weight:700}
 #ncr .nc-bar .nc-f input,#ncr .nc-bar .nc-f select{height:32px;padding:0 8px;font-size:13px}
 #ncr .nc-bar .nc-chk{min-height:32px;height:32px;padding:0 10px}
 #ncr .nc-chk.nc-on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
@@ -2848,10 +2849,6 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr table.nc-t tr.nc-cur td{background:color-mix(in srgb,var(--accent) 20%,transparent)}
 #ncr table.nc-t tr.nc-cur:hover td{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 #ncr table.nc-t tr.nc-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
-#ncr .nc-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:var(--r-ctl);border:1px solid var(--field-line);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap}
-#ncr .nc-open:hover{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent)}
-#ncr .nc-open.nc-lk{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on)}
-#ncr .nc-open.nc-lk:hover{filter:brightness(1.14)}
 #ncr .nc-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--nv4);color:#18181b;font-size:11.5px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums} 
 #ncr .nc-seq{color:var(--ink-3);font-variant-numeric:tabular-nums} #ncr table.nc-t .nc-seq{width:1%;white-space:nowrap} 
 #ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -3067,22 +3064,19 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-lg{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);padding-top:7px;white-space:nowrap}
 #ncr .nc-lg i{width:10px;height:10px;border-radius:3px}
 #ncr .nc-lg i:not(:first-child){margin-left:8px}
-#ncr .nc-lo{background:var(--nv1)} #ncr .nc-lc{background:var(--nv3)}
-#ncr .nc-mo{fill:var(--nv1)} #ncr .nc-mc2{fill:var(--nv3)}
-#ncr .nc-mhov{fill:color-mix(in srgb,var(--ink) 5%,transparent)}
-#ncr{--nv1:#257de0;--nv2:#f47230;--nv3:#00b894;--nv4:#f2a600;--nv5:#ee7fac;--nv6:#008a17;--nv7:#6a4ce2;--nv8:#ec4647}
-:where(:root[data-theme="dark"]) #ncr{--nv1:#338ced;--nv2:#e76624;--nv3:#00a888;--nv4:#d28e05;--nv5:#e24d8b;--nv6:#0aac23;--nv7:#9887ef;--nv8:#eb6263}
-#ncr i.nc-v1,#ncr .nc-btr i.nc-v1,#ncr span.nc-v1{background:var(--nv1)}
-#ncr i.nc-v2,#ncr .nc-btr i.nc-v2,#ncr span.nc-v2{background:var(--nv2)}
-#ncr i.nc-v3,#ncr .nc-btr i.nc-v3,#ncr span.nc-v3{background:var(--nv3)}
-#ncr i.nc-v4,#ncr .nc-btr i.nc-v4,#ncr span.nc-v4{background:var(--nv4)}
-#ncr i.nc-v5,#ncr .nc-btr i.nc-v5,#ncr span.nc-v5{background:var(--nv5)}
-#ncr i.nc-v6,#ncr .nc-btr i.nc-v6,#ncr span.nc-v6{background:var(--nv6)}
-#ncr i.nc-v7,#ncr .nc-btr i.nc-v7,#ncr span.nc-v7{background:var(--nv7)}
-#ncr i.nc-v8,#ncr .nc-btr i.nc-v8,#ncr span.nc-v8{background:var(--nv8)}
-#ncr i.nc-v0,#ncr .nc-btr i.nc-v0,#ncr span.nc-v0{background:color-mix(in srgb,var(--ink-3) 50%,var(--card))}
+#ncr .nc-lo{background:var(--accent)} #ncr .nc-lc{background:var(--ok)}
+#ncr .qtrend .qt-ln.nc-ln2{stroke:var(--ok)} #ncr .qtrend circle.nc-ln2{fill:var(--ok)}
+#ncr{--nv4:#f2a600}
+:where(:root[data-theme="dark"]) #ncr{--nv4:#d28e05}
+#ncr i.nc-v1,#ncr span.nc-v1,#ncr .nc-btr i.nc-vb{background:var(--accent)}
+#ncr i.nc-v2,#ncr span.nc-v2{background:color-mix(in srgb,var(--accent) 74%,var(--card))}
+#ncr i.nc-v3,#ncr span.nc-v3{background:color-mix(in srgb,var(--accent) 50%,var(--card))}
+#ncr i.nc-v4,#ncr span.nc-v4{background:color-mix(in srgb,var(--accent) 30%,var(--card))}
+#ncr i.nc-v0,#ncr span.nc-v0{background:color-mix(in srgb,var(--ink-3) 50%,var(--card))}
+#ncr .nc-btr i.nc-vr{background:var(--no)}
+#ncr .nc-btr i.nc-vr2{background:color-mix(in srgb,var(--no) 60%,var(--card))}
+#ncr .nc-btr i.nc-va{background:var(--lock-off)}
 #ncr .nc-btr i.nc-gn{background:var(--ok)}
-#ncr .nc-seg{display:flex;gap:2px;height:100%} #ncr .nc-seg i{border-radius:0} #ncr .nc-seg i:first-child{border-radius:4px 0 0 4px} #ncr .nc-seg i:last-child{border-radius:0 4px 4px 0} #ncr .nc-seg i:only-child{border-radius:4px}
 #ncr .nc-hb{display:flex;flex-direction:column;gap:12px;padding:4px 2px}
 #ncr .qmix-big + .nc-hb{margin-top:12px}
 #ncr .nc-hbr{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:5px 8px;align-items:baseline;font-size:13px;color:var(--ink-2)}
@@ -14398,14 +14392,28 @@ const NC_H=3600e3;
 const NC_JOBS=["sup","eng","sqe","pur","fin","wh","mgr"];
 const NC_LANE_A=["a1","a2","a3","a4"], NC_LANE_B=["b1","b2","b3","b4"];
 const NC_LANE_JOB={a1:"sqe",a2:"sqe",a3:"sup",a4:"",b1:"wh",b2:"pur",b3:"fin",b4:"fin",e1:"eng"};
-const NC_SRC_TYPES=["iqc","ipqc","fqc"]; 
+const NC_SRC_TYPES=["iqc","ipqc","fqc","lab"]; 
 const NC_SRC_ALL=NC_SRC_TYPES.concat("other"); 
 const NC_CAUSES=["man","mac","mat","met","env","mea"];
 let NCCFG=null; 
 let NC=null; 
 let NC_VIEW="list"; 
 let NC_SEL=null; 
-let NC_F={src:"",st:"open",step:"",q:"",mine:false};
+const NC_F0={src:"",range:"all",date:"",st:"open",step:"",q:"",mine:false};
+let NC_F=Object.assign({},NC_F0);
+const NC_D0={f:null,t:null,src:"",where:""};
+let NC_D=Object.assign({},NC_D0);
+const NC_RANGES=[["day","当天"],["month","当月"],["1","上个月"],["3","近 3 个月"],["6","近 6 个月"],["12","近 12 个月"],["all","全部"]];
+const ncDay=v=>{ const d=v?parseDMY(fromDateInput(v)):null; return d?+d:0; };
+function ncRangeWin(range,date){
+  if(range==="all") return [0,Infinity];
+  const w=labRangeOf(range==="month"?"cur":range, date?new Date(ncDay(date)):null);
+  return [+w.from,+w.to];
+}
+function ncDashDates(){
+  const now=toDateInput(today());
+  return { f:NC_D.f==null?now.slice(0,8)+"01":NC_D.f, t:NC_D.t==null?now:NC_D.t };
+}
 let NC_ALL=[]; 
 let NC_DRAFT={}; 
 let NC_URLS={}; 
@@ -14427,12 +14435,12 @@ const NCT={
   list:["记录表","Catatan","Records"], dash:["数据分析","Analisis","Analysis"], set:["流程设置","Pengaturan alur","Workflow setup"],
   kLate:["超时","Lewat batas","Overdue"], kMine:["待我处理","Menunggu saya","Waiting on me"],
   zhang:["单","tiket","tickets"], all:["全部","Semua","All"],
-  src_iqc:["来料","Material masuk","Incoming"], src_ipqc:["制程","Proses","In-process"], src_fqc:["成品","Produk jadi","Finished"], src_other:["其他","Lainnya","Other"],
+  src_iqc:["来料","Material masuk","Incoming"], src_ipqc:["制程","Proses","In-process"], src_fqc:["成品","Produk jadi","Finished"], src_lab:["实验室","Lab","Lab"], src_other:["其他","Lainnya","Other"],
   status:["状态","Status","Status"], st_open:["未关闭","Belum ditutup","Open"], st_qclosed:["扣款跟踪中","Potongan berjalan","Debit in progress"],
   st_closed:["全部结案","Selesai","Fully closed"], st_void:["已作废","Dibatalkan","Voided"], st_all:["全部","Semua","All"],
   curStep:["当前步骤","Langkah saat ini","Current step"], search:["搜索","Cari","Search"], searchPh:["单号、型号、问题","No., model, masalah","No., model, issue"],
   onlyMine:["只看待我处理","Hanya untuk saya","Only mine"], exportCsv:["导出明细","Ekspor","Export"], newNcr:["+ 手动开单","+ Tiket manual","+ New ticket"],
-  th_seq:["序号","No.","No."], th_id:["单号","No. tiket","Ticket No."], th_where:["车间 / 供应商","Area / Pemasok","Area / Supplier"], th_model:["型号 / 物料","Model / Material","Model / Material"],
+  f_open:["开单日期","Tanggal tiket","Opened on"], th_seq:["序号","No.","No."], th_id:["单号","No. tiket","Ticket No."], th_where:["车间 / 供应商","Area / Pemasok","Area / Supplier"], th_model:["型号 / 物料","Model / Material","Model / Material"],
   th_def:["不合格内容","Masalah","Issue"], th_qty:["数量","Jml","Qty"], th_prog:["进度","Progres","Progress"], th_el:["本步用时","Waktu langkah","Step time"], th_who:["当前负责","PIC","Owner"],
   done5:["全部结案","Selesai","Closed"], qdone:["品质已关单","QC ditutup","QC closed"], voided:["已作废","Dibatalkan","Voided"],
   debitN:["扣款 {a}/4","Potongan {a}/4","Debit {a}/4"], limit:["限 {h}","Batas {h}","Limit {h}"], over:["超 {h}","Lewat {h}","{h} over"],
@@ -14539,7 +14547,7 @@ const NCT={
   a_step:["各步用时","Waktu per langkah","Time per step"], a_avg:["平均","Rata-rata","Average"], a_limc:["时限","Batas","Limit"], a_ov:["超时","Lewat","Overdue"],
   a_top5:["不合格内容 Top 5","5 masalah teratas","Top 5 issues"], a_dispT:["处置方式","Disposisi","Disposition"], a_srcT:["来源","Sumber","Source"], a_causeT:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
   a_avgClose:["平均关单用时","Rata-rata waktu tutup","Avg time to close"], a_lateRate:["超时率","Tingkat lewat batas","Overdue rate"],
-  a_opened:["本月开单","Dibuka bulan ini","Opened this month"], a_closed:["本月关单","Ditutup bulan ini","Closed this month"],
+  a_opened:["开单数","Tiket dibuka","Opened"], a_closed:["关单数","Tiket ditutup","Closed"],
   
   
   
@@ -14610,7 +14618,7 @@ const NCF=(()=>{
   const H7=7*3600e3;
   const A=["a1","a2","a3","a4"], B=["b1","b2","b3","b4"], LANES=A.concat(B);
   const ENG="e1";
-  const SRC=["iqc","ipqc","fqc"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
+  const SRC=["iqc","ipqc","fqc","lab"], CAUSES=["man","mac","mat","met","env","mea"], LOCS=["loc1","loc2","loc3"];
   const num=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
   const pos=v=>Math.max(0,num(v));
   const str=(v,max)=>String(v==null?"":v).trim().slice(0,max||2000);
@@ -15161,10 +15169,32 @@ function ncSrcInfo(rec){
              def:ds.slice().sort((a,b)=>ncNum(b.n)-ncNum(a.n)).slice(0,3).map(d=>(d.desc||"")+(d.n?" ×"+ncNum(d.n):"")).join("；"),
              qty:bad, lot:(f.qty||"")+" / "+bad, by };
   }
+  if(ty==="lab"){
+    const L=rec.lab||{}, b=labBounds(L.model), fat=L.fat||{};
+    const bad=LAB_ITEMS.filter(it=>b && LAB_POS.some((p,i)=>judgeVal(b[it.k],((L.v||{})[it.k]||[])[i])==="no")).map(it=>it.zh);
+    if(b && fat.on){
+      const p=fatIfdPct(fat.i,((L.v||{}).ifd||[])[fat.at]);
+      if((lnum(fat.h)!=null && lnum(fat.h)>fatHMaxOf(L.model)) || (lnum(fat.i)!=null && p!=null && p>fatIfdMaxOf(L.model))) bad.push("疲劳测试");
+    }
+    return { src:"lab", where:"海绵床垫车间", proc:"发泡", model:[L.model,labBatchNo(L)].filter(Boolean).join(" · "),
+             def:bad.join("；") || (L.why||"").trim() || "实验室测试 NG", qty:0, lot:"", by };
+  }
   const ng=FQC_ITEM_KEYS.filter(k=>(rec.checks||{})[k]==="reject");
   const names=ng.map(k=>{ for(const c of CHECKS) for(const r of c[2]) if(r[0]===k) return r[2]; return k; });
   return { src:"fqc", where:(f.po||"").trim(), proc:"", model:(f.mattress||f.itemNo||"").trim(),
            def:names.slice(0,3).join("；")+(names.length>3?" …":"") || (f.desc||"").trim() || "成品检验 NG", qty:0, lot:"", by };
+}
+async function ncLabNg(metas){
+  if(!metas.length) return [];
+  const ng=await labNgOf(metas), std=await dbGet(LAB_STD_ID).catch(()=>null);
+  const from=std && Array.isArray(std.std) && std.std.length && !LAB_STD_SEEDED ? (std.updatedAt||0)-864e5 : Infinity;
+  const out=[];
+  for(const m of metas){
+    if(!ng.has(m.id)) continue;
+    const r=await dbGet(m.id).catch(()=>null);
+    if(r && r.lab && (r.lab.override==="不合格" || (r.locked||0)>=from)) out.push(m);
+  }
+  return out;
 }
 async function ncReconcile(){
   if(NC_RECON || !SYNC.enabled) return;
@@ -15177,8 +15207,8 @@ async function ncReconcile(){
     const metas=await metaAll();
     const have=new Set(metas.filter(m=>m.type==="ncr").map(m=>m.id));
     if(cfg.auto.on && !NC_IS_PREVIEW && !isViewer()){
-      const cand=metas.filter(m=>cfg.auto.srcs.includes(m.type||"fqc") && m.locked && (m.updatedAt||0)>=NC_SINCE &&
-                                 metaIsNg(m) && !have.has(("nc_"+m.id).slice(0,64)));
+      const newOf=m=>cfg.auto.srcs.includes(m.type||"fqc") && m.locked && (m.updatedAt||0)>=NC_SINCE && !have.has(("nc_"+m.id).slice(0,64));
+      const cand=metas.filter(m=>newOf(m) && metaIsNg(m)).concat(await ncLabNg(metas.filter(m=>m.type==="lab" && newOf(m))));
       for(const m of cand.slice(0,30)){
         const r=await dbGet(m.id).catch(()=>null);
         if(!r || !r.locked || r.locked<NC_SINCE) continue;
@@ -15261,7 +15291,7 @@ function ncRender(){
     if(NC_LTOP.f!==f) NC_LTOP={f,y:0};
     if(w) w.scrollTop=NC_LTOP.y;
   }
-  if(NC_VIEW==="dash") ncMonDraw();
+  if(NC_VIEW==="dash") ncMonDraw(); else NC_MONSIG="";
 }
 
 function ncMini(t){
@@ -15291,10 +15321,11 @@ function ncOwnerHtml(t){
   return (o.who ? esc(ncName(o.who)) : (o.job==="sys" ? esc(ncT("sys")) : '<span class="nc-sub0">—</span>'))+' <span class="nc-sub">'+esc(ncJobName(o.job))+'</span>';
 }
 function ncFiltered(){
-  const q=NC_F.q.trim().toLowerCase();
+  const q=NC_F.q.trim().toLowerCase(), [from,to]=ncRangeWin(NC_F.range,NC_F.date);
   return NC_ALL.filter(r=>{
     const t=r.ncr;
     if(NC_F.src && (t.src!==NC_F.src)) return false;
+    if((t.at||0)<from || (t.at||0)>=to) return false;
     if(NC_F.mine){ if(!ncMine(t)) return false; }
     else if(NC_F.st!=="all" && t.status!==NC_F.st) return false;
     if(NC_F.step && String(t.cur)!==NC_F.step) return false;
@@ -15310,13 +15341,13 @@ function ncFiltered(){
 function ncListHtml(){
   const rows=ncFiltered();
   const mine=NC_ALL.filter(r=>ncMine(r.ncr)).length;
-  const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th><th>'+esc(tr("操作"))+'</th></tr></thead><tbody>'+
+  const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
     (rows.length ? rows.map((r,i)=>{ const t=r.ncr;
       return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+(NC_MARK===r.id?' nc-cur':'')+'" data-row="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
         '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
         '<td class="nc-def">'+esc(t.def||"—")+' '+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?' <span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+'</td>'+
-        '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td><td><button type="button" class="nc-open'+(t.status==="open"?'':' nc-lk')+'" data-ncopen="'+esc(r.id)+'">'+esc(tr("查看"))+'</button></td></tr>'; }).join("")
-      : '<tr><td colspan="10" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
+        '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td></tr>'; }).join("")
+      : '<tr><td colspan="9" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
   const cards='<div class="nc-cards">'+(rows.length ? rows.map((r,i)=>{ const t=r.ncr;
     return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-seq">'+(i+1)+'</span><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
       '<span class="nc-mdf">'+esc(t.def||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
@@ -15325,7 +15356,8 @@ function ncListHtml(){
   return '<div class="nc-wrap nc-lwrap">'+
     '<section class="nc-card"><div class="nc-head nc-lhead"><h2>'+esc(ncT("ncr"))+'<small>'+rows.length+' '+esc(ncT("zhang"))+'</small></h2>'+
     (canNew?'<button type="button" class="recnew" data-ncact="new">'+esc(ncT("newNcr"))+'</button>':'')+'<button type="button" class="recbtn" data-ncact="csv">'+esc(ncT("exportCsv"))+'</button></div>'+
-    '<div class="nc-bar"><label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncfsrc">'+[["","all"],["iqc","src_iqc"],["ipqc","src_ipqc"],["fqc","src_fqc"],["other","src_other"]].map(o=>'<option value="'+o[0]+'"'+(NC_F.src===o[0]?' selected':'')+'>'+esc(ncT(o[1]))+'</option>').join("")+'</select></label><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
+    '<div class="nc-bar"><label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncfsrc">'+[["","all"]].concat(NC_SRC_ALL.map(k=>[k,"src_"+k])).map(o=>'<option value="'+o[0]+'"'+(NC_F.src===o[0]?' selected':'')+'>'+esc(ncT(o[1]))+'</option>').join("")+'</select></label><label class="nc-f"><span>'+esc(tr("范围"))+'</span><select id="ncfrange">'+NC_RANGES.map(o=>'<option value="'+o[0]+'"'+(NC_F.range===o[0]?' selected':'')+'>'+esc(tr(o[1]))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-f"><span>'+esc(ncT("f_open"))+'</span><input type="date" id="ncfdate" value="'+esc(NC_F.date||toDateInput(today()))+'"></label><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("curStep"))+'</span><select id="ncfstep"><option value="">'+esc(ncT("all"))+'</option>'+[1,2,3,4,5].map(i=>'<option value="'+i+'"'+(NC_F.step===String(i)?' selected':'')+'>'+i+' '+esc(ncT("s"+i))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f nc-wide"><span>'+esc(ncT("search"))+'</span><input id="ncfq" type="search" placeholder="'+esc(ncT("searchPh"))+'" value="'+esc(NC_F.q)+'" autocomplete="off"></label>'+
     (WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'<button type="button" class="recbtn" data-ncact="clr">'+esc(tr("清除筛选"))+'</button></div>'+
@@ -15589,70 +15621,82 @@ function ncStepStats(all){
 }
 function ncMonStats(all, now){
   const d0=new Date(now||Date.now()), idx=x=>{ const d=new Date(x); return d.getFullYear()*12+d.getMonth(); }, end=idx(d0);
-  const first=Math.min(end,...all.map(t=>idx(t.at))), n=Math.max(6,Math.min(12,end-first+1));
+  const n=12;
   const M=Array.from({length:n},(_,i)=>({ d:new Date(d0.getFullYear(),d0.getMonth()-n+1+i,1), o:0, c:0 }));
   const at=x=>M[n-1-(end-idx(x))];
   all.forEach(t=>{ const a=at(t.at); if(a) a.o++; const e=(t.status==="closed"||t.status==="qclosed") && ncClosedAt(t), b=e && at(e); if(b) b.c++; });
   return M;
 }
 let NC_MON=[];
-function ncMonDraw(){
+let NC_MONSIG=""; 
+function ncMonDraw(still){
   const host=$("#ncmon"); if(!host) return;
-  const M=NC_MON, W=host.clientWidth||600, H=host.clientHeight||250, L=34, R=10, T=14, B=26, base=H-B;
-  const hi=Math.max(4,Math.ceil(Math.max(...M.map(m=>Math.max(m.o,m.c)))/4)*4), gw=(W-L-R)/M.length, bw=Math.max(5,Math.min(22,gw*.28));
-  const y=v=>T+(hi-v)*(base-T)/hi, mid=i=>L+gw*(i+.5), narrow=W<520;
+  const M=NC_MON, sig=JSON.stringify(M.map(m=>[m.o,m.c])); if(sig===NC_MONSIG) still=true; NC_MONSIG=sig;
+  if(!M.some(m=>m.o||m.c)){ host.innerHTML='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>'; host.onpointermove=host.onpointerdown=host.onpointerleave=null; return; }
+  const W=host.clientWidth||600, H=host.clientHeight||250, L=44, R=44, T=18, B=26, n=M.length-1;
+  const hi=Math.max(4,Math.ceil(Math.max(...M.map(m=>Math.max(m.o,m.c)))/4)*4);
+  const y=v=>T+(hi-v)*(H-T-B)/hi, x=i=>L+i*(W-L-R)/n, narrow=W<520, gid="iqg"+(++Q_GRAD_N);
   const mlab=d=>{ const mo=d.getMonth()+1; return LATIN ? monAbbr(mo-1) : (mo===1?String(d.getFullYear()).slice(2)+"年1月":mo+"月"); };
-  const bar=(x,v,cls)=>{ if(!v) return ""; const r=Math.min(4,bw/2,base-y(v)), t=y(v); return '<path class="'+cls+'" d="M'+x+','+base+'V'+(t+r)+'Q'+x+','+t+' '+(x+r)+','+t+'H'+(x+bw-r)+'Q'+(x+bw)+','+t+' '+(x+bw)+','+(t+r)+'V'+base+'Z"/>'; };
-  let h='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+  let h='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="qt-g0"/><stop offset="1" class="qt-g1"/></linearGradient></defs>';
   [0,hi/2,hi].forEach(v=>{ h+='<line class="qt-gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="qt-ax" x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'; });
-  h+='<rect class="nc-mhov" y="'+T+'" width="'+gw+'" height="'+(base-T)+'" visibility="hidden"/>';
-  M.forEach((m,i)=>{ h+=bar(mid(i)-bw-1,m.o,"nc-mo")+bar(mid(i)+1,m.c,"nc-mc2");
-    if(!narrow || M.length<=6 || (M.length-1-i)%2===0) h+='<text class="qt-ax" x="'+mid(i)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(mlab(m.d))+'</text>'; });
-  host.innerHTML=h+'</svg><div class="qt-tip" hidden></div>';
-  const hov=host.querySelector(".nc-mhov"), tp=host.querySelector(".qt-tip");
-  const show=ev=>{ const r=host.getBoundingClientRect(), i=Math.max(0,Math.min(M.length-1,Math.floor((ev.clientX-r.left-L)/gw))), m=M[i];
-    hov.setAttribute("x",L+gw*i); hov.setAttribute("visibility","visible");
-    tp.hidden=false; tp.style.left=Math.max(70,Math.min(W-70,mid(i)))+"px"; tp.style.top=Math.max(T+44,y(Math.max(m.o,m.c)))+"px";
+  M.forEach((m,i)=>{ if(!(narrow && (n-i)%2)) h+='<text class="qt-ax" x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(mlab(m.d))+'</text>'; });
+  const line=k=>iqcSmooth(M.map((m,i)=>[+x(i).toFixed(1),+y(m[k]).toFixed(1)]),y(hi),y(0)), lo=line("o");
+  h+='<path class="qt-ar" fill="url(#'+gid+')" d="'+lo+'L'+x(n)+','+y(0)+'L'+x(0)+','+y(0)+'Z"/><path class="qt-ln nc-ln2" d="'+line("c")+'"/><path class="qt-ln" d="'+lo+'"/>';
+  const e=M[n], yo=y(e.o), yc=y(e.c), near=Math.abs(yo-yc)<16, up=e.o>=e.c;
+  h+='<circle class="qt-end nc-ln2" cx="'+x(n)+'" cy="'+yc+'" r="4.5"/><circle class="qt-end" cx="'+x(n)+'" cy="'+yo+'" r="4.5"/>';
+  if(e.o===e.c) h+='<text class="qt-endv" x="'+(x(n)+9)+'" y="'+(yo+4)+'">'+e.o+'</text>';
+  else h+='<text class="qt-endv" x="'+(x(n)+9)+'" y="'+(yo+4+(near?(up?-6:8):0))+'">'+e.o+'</text><text class="qt-endv" x="'+(x(n)+9)+'" y="'+(yc+4+(near?(up?8:-6):0))+'">'+e.c+'</text>';
+  h+='<line class="qt-cx" y1="'+T+'" y2="'+(H-B)+'" visibility="hidden"/><circle class="qt-cd nc-ln2" r="4" visibility="hidden"/><circle class="qt-cd" r="4" visibility="hidden"/></svg><div class="qt-tip" hidden></div>';
+  host.innerHTML=h;
+  if(!still){ host.querySelectorAll(".qt-ln").forEach(p=>{ try{ p.style.setProperty("--qtlen",Math.ceil(p.getTotalLength())); }catch(err){} }); host.querySelector("svg").classList.add("qt-anim"); }
+  const cx=host.querySelector(".qt-cx"), cd=[...host.querySelectorAll(".qt-cd")], tp=host.querySelector(".qt-tip");
+  const show=ev=>{ const b=host.getBoundingClientRect(), i=Math.max(0,Math.min(n,Math.round((ev.clientX-b.left-L)/((W-L-R)/n)))), m=M[i], X=x(i);
+    cx.setAttribute("x1",X); cx.setAttribute("x2",X); cx.setAttribute("visibility","visible");
+    [m.c,m.o].forEach((v,k)=>{ cd[k].setAttribute("cx",X); cd[k].setAttribute("cy",y(v)); cd[k].setAttribute("visibility","visible"); });
+    tp.hidden=false; tp.style.left=Math.max(70,Math.min(W-70,X))+"px"; tp.style.top=Math.max(T+44,y(Math.max(m.o,m.c)))+"px";
     tp.innerHTML=m.d.getFullYear()+"/"+(m.d.getMonth()+1)+'<br>'+esc(ncT("a_o"))+' <b>'+m.o+'</b> · '+esc(ncT("a_c"))+' <b>'+m.c+'</b>'; };
-  const hide=()=>{ hov.setAttribute("visibility","hidden"); tp.hidden=true; };
+  const hide=()=>{ [cx,...cd].forEach(q=>q.setAttribute("visibility","hidden")); tp.hidden=true; };
   host._qhide=hide; host.onpointermove=host.onpointerdown=show;
   host.onpointerleave=ev=>{ if(ev.pointerType==="mouse") hide(); };
 }
-addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonDraw(); });
-const NC_SRC_C={iqc:1,ipqc:2,fqc:3,other:0}, NC_DISP_C={rework:1,conc:4,ret:7,scrap:8}, NC_CAUSE_C={man:1,mac:2,mat:3,met:4,env:5,mea:6};
+addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonDraw(true); });
+const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
 function ncDashHtml(){
-  const all=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void");
-  if(!all.length) return '<div class="nc-wrap"><section class="nc-card nc-empty">'+esc(ncT("a_none"))+'</section>'+ncSupCard(all)+'</div>';
-  const mon=new Date(); mon.setDate(1); mon.setHours(0,0,0,0);
-  const closed=all.filter(t=>t.status==="closed"||t.status==="qclosed");
+  const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), D=ncDashDates(), wq=NC_D.where.trim().toLowerCase();
+  const base=every.filter(t=>(!NC_D.src||ncSrcOf(t)===NC_D.src) && (!wq||((t.where||"")+" "+tr(t.where||"")).toLowerCase().includes(wq)));
+  const from=ncDay(D.f), end=D.t?new Date(ncDay(D.t)):null, to=end?+new Date(end.getFullYear(),end.getMonth(),end.getDate()+1):Infinity, inD=x=>x>=from&&x<to;
+  const all=base.filter(t=>inD(t.at||0));
+  const closed=base.filter(t=>(t.status==="closed"||t.status==="qclosed") && inD(ncClosedAt(t)));
   const avg=closed.length ? closed.reduce((a,t)=>a+(ncClosedAt(t)-t.at),0)/closed.length : 0;
   const steps=ncStepStats(all), nDone=steps.reduce((a,r)=>a+r.n,0), nLate=steps.reduce((a,r)=>a+r.late,0);
-  NC_MON=ncMonStats(all);
+  NC_MON=ncMonStats(base);
   const kpi=(k,v)=>'<div class="nc-kpi"><div class="nc-kn">'+v+'</div><div class="nc-kt">'+esc(ncT(k))+'</div></div>';
   const box=h=>'<div class="qbox">'+h+'</div>', none='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>';
   const pct=(v,sum)=>sum?Math.round(v/sum*100)+"%":"—", big=(n,u)=>'<div class="qmix-big"><b>'+n.toLocaleString("en-US")+'</b>'+esc(u)+'</div>';
-  const bars=(rows,sum)=>{ const max=Math.max(1,...rows.map(r=>r[1])); return '<div class="nc-hb">'+rows.map(([k,v,c])=>'<div class="nc-hbr'+(v?'':' nc-z')+'"><span class="nc-hbk">'+esc(k)+'</span><b>'+v.toLocaleString("en-US")+'</b><em>'+pct(v,sum)+'</em><span class="nc-btr"><'+(Array.isArray(c)?'span class="nc-seg"':'i class="nc-v'+c+'"')+' style="width:'+(v?Math.max(1.5,v/max*100):0)+'%">'+(Array.isArray(c)?c.map(x=>'<i class="nc-v'+NC_SRC_C[x[0]]+'" style="flex:'+x[1]+'"></i>').join("")+'</span>':'</i>')+'</span></div>').join("")+'</div>'; };
+  const bars=(rows,sum)=>{ const max=Math.max(1,...rows.map(r=>r[1])); return '<div class="nc-hb">'+rows.map(([k,v,c])=>'<div class="nc-hbr'+(v?'':' nc-z')+'"><span class="nc-hbk">'+esc(k)+'</span><b>'+v.toLocaleString("en-US")+'</b><em>'+pct(v,sum)+'</em><span class="nc-btr"><i class="nc-v'+c+'" style="width:'+(v?Math.max(1.5,v/max*100):0)+'%"></i>'+'</span></div>').join("")+'</div>'; };
   const cnt=(arr,f)=>{ const m=new Map(); arr.forEach(t=>{ const k=f(t); if(k) m.set(k,(m.get(k)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); };
   const limTx=a=>{ const lo=Math.min(...a), up=Math.max(...a); return ncLimTx(lo)+(up>lo?"–"+ncLimTx(up):""); };
   const stepHtml='<div class="nc-stp"><div class="nc-stph"><span></span><span class="nc-stpl"><i>'+esc(ncT("a_limc"))+'</i></span><span>'+esc(ncT("a_avg"))+' / '+esc(ncT("a_limc"))+'</span><span>'+esc(ncT("a_ov"))+'</span></div>'+
     steps.map(r=>{ const q=r.n?r.ratio/r.n:0; return '<div class="nc-stpr"><span class="nc-stpk">'+esc(ncT(r.k))+'</span><span class="nc-btr nc-rel"><i class="'+(q>1?"nc-no":q>=.7?"nc-am":"nc-gn")+'" style="width:'+Math.min(100,q/1.5*100).toFixed(1)+'%"></i><b class="nc-limk"></b></span>'+
       '<span class="nc-stpv">'+(r.n?'<b>'+esc(ncDurS(r.ms/r.n))+'</b> / '+esc(limTx(r.lims)):"—")+'</span><span class="nc-stpo'+(r.late?' nc-late':'')+'">'+(r.n?r.late+'/'+r.n:"—")+'</span></div>'; }).join("")+'</div>';
-  const srcK=NC_SRC_ALL, src=srcK.map(k=>[ncT("src_"+k),all.filter(t=>ncSrcOf(t)===k).length,NC_SRC_C[k]]).filter((x,i)=>i<3||x[1]);
+  const srcK=NC_SRC_ALL, src=srcK.map(k=>[ncT("src_"+k),all.filter(t=>ncSrcOf(t)===k).length,NC_SRC_C[k]]).filter((x,i)=>i<NC_SRC_TYPES.length||x[1]);
   const srcHtml=big(all.length,ncT("zhang"))+'<div class="qmix">'+src.map(x=>x[1]?'<i class="nc-v'+x[2]+'" style="flex:'+x[1]+'"></i>':'').join("")+'</div><div class="qmix-leg">'+
     src.map(x=>'<div><span class="qmix-d nc-v'+x[2]+'"></span><span>'+esc(x[0])+'</span><b>'+x[1]+'</b><em>'+pct(x[1],all.length)+'</em></div>').join("")+'</div>';
   const disp=["rework","conc","ret","scrap"].map(k=>[ncT("d_"+k),all.reduce((a,t)=>a+((t.disp||{})[k]||0),0),NC_DISP_C[k]]), dSum=disp.reduce((a,r)=>a+r[1],0);
   const cause=all.map(t=>ncCats((t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c)).filter(a=>a.length);
-  const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(a=>a.includes(c)).length,NC_CAUSE_C[c]]).sort((a,b)=>b[1]-a[1]);
-  const top=cnt(all,ncDefKey).slice(0,5).map(([k,v])=>[k,v,srcK.map(s=>[s,all.filter(t=>ncDefKey(t)===k&&ncSrcOf(t)===s).length]).filter(x=>x[1])]);
-  const srcLg='<span class="nc-lg">'+srcK.filter(s=>top.some(r=>r[2].some(x=>x[0]===s))).map(s=>'<i class="nc-v'+NC_SRC_C[s]+'"></i>'+esc(ncT("src_"+s))).join("")+'</span>';
+  const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(a=>a.includes(c)).length,"b"]).sort((a,b)=>b[1]-a[1]);
+  const top=cnt(all,ncDefKey).slice(0,5).map(([k,v])=>[k,v,"r"]);
   const lg='<span class="nc-lg"><i class="nc-lo"></i>'+esc(ncT("a_o"))+'<i class="nc-lc"></i>'+esc(ncT("a_c"))+'</span>';
-  return '<div class="nc-wrap"><section class="nc-card"><div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
-    kpi("a_opened",all.filter(t=>t.at>=+mon).length)+kpi("a_closed",closed.filter(t=>ncClosedAt(t)>=+mon).length)+'</div></section>'+
-    '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg)+ncPanel("pie",ncT("a_srcT"),box(srcHtml))+'</div>'+
-    '<div class="qgrid qgrid-2">'+ncPanel("clock",ncT("a_step"),box(stepHtml))+ncPanel("rank",ncT("a_top5"),box(top.length?bars(top,all.length):none),top.length?srcLg:"")+'</div>'+
+  const bar='<h2 class="nc-dh">'+esc(ncT("ncr"))+'</h2><div class="nc-bar"><label class="nc-f"><span>'+esc(tr("起始日期"))+'</span><input type="date" id="ncdf" value="'+esc(D.f)+'"></label><label class="nc-f"><span>'+esc(tr("结束日期"))+'</span><input type="date" id="ncdt" value="'+esc(D.t)+'"></label>'+
+    '<label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncdsrc"><option value="">'+esc(ncT("all"))+'</option>'+NC_SRC_ALL.map(k=>'<option value="'+k+'"'+(NC_D.src===k?' selected':'')+'>'+esc(ncT("src_"+k))+'</option>').join("")+'</select></label>'+
+    '<label class="nc-f"><span>'+esc(ncT("f_where"))+'</span><input type="text" id="ncdwhere" placeholder="'+esc(ncT("all"))+'" value="'+esc(NC_D.where)+'" autocomplete="off"></label><button type="button" class="recbtn" data-ncact="dclr">'+esc(tr("清除筛选"))+'</button></div>';
+  return '<div class="nc-wrap"><section class="nc-card">'+bar+'<div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
+    kpi("a_opened",all.length)+kpi("a_closed",closed.length)+'</div></section>'+
+    '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg,tr("近 12 个月"))+ncPanel("pie",ncT("a_srcT"),box(all.length?srcHtml:none))+'</div>'+
+    '<div class="qgrid qgrid-2">'+ncPanel("clock",ncT("a_step"),box(stepHtml))+ncPanel("rank",ncT("a_top5"),box(top.length?bars(top,all.length):none))+'</div>'+
     '<div class="qgrid qgrid-2">'+ncPanel("gavel",ncT("a_dispT"),box(dSum?big(dSum,ncT("pcs"))+bars(disp,dSum):none))+ncPanel("search",ncT("a_causeT"),box(cause.length?big(cause.length,ncT("zhang"))+bars(cRows,cause.length):none))+'</div>'+
-    ncSupCard(all)+'</div>';
+    ncSupCard(every)+'</div>';
 }
 let NC_IQC_METAS=[];
 function ncSupScores(all, now){
@@ -15910,7 +15954,8 @@ $("#ncr").addEventListener("click",async e=>{
   if(act==="back"){ NC_VIEW="list"; NC_SEL=null; await ncLoadAll(); ncRender(); window.scrollTo(0,0); return; }
   if(act==="new"){ ncDlgNew(); return; }
   if(act==="csv"){ ncCsv(); return; }
-  if(act==="clr"){ NC_F={src:"",st:"open",step:"",q:"",mine:false}; ncRender(); return; }
+  if(act==="clr"){ NC_F=Object.assign({},NC_F0); ncRender(); return; }
+  if(act==="dclr"){ NC_D=Object.assign({},NC_D0); ncRender(); return; }
   if(act==="re"){ ncDlgReassign(); return; }
   if(act==="void"){ ncDlgVoid(); return; }
   if(act==="cmt"){ ncCmtSend(a); return; }
@@ -15937,7 +15982,7 @@ $("#ncr").addEventListener("click",e=>{
 });
 $("#ncr").addEventListener("input",e=>{
   const t=e.target;
-  if(t.id==="ncfq"){ NC_F.q=t.value; clearTimeout(ncr_qTimer); ncr_qTimer=setTimeout(()=>{ const pos=t.selectionStart; ncRender(); const n=$("#ncfq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } },250); return; }
+  if(t.id==="ncfq"||t.id==="ncdwhere"){ if(t.id==="ncfq") NC_F.q=t.value; else NC_D.where=t.value; clearTimeout(ncr_qTimer); ncr_qTimer=setTimeout(()=>{ if(!document.contains(t)) return; const pos=t.selectionStart; ncRender(); const n=$("#"+t.id); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } },250); return; }
   if(t.dataset.ncat && NC){ ncDraft("s4").cat=ncCatPick(t.closest("[data-ncform]")); return; }
   const nd=t.closest("[data-nd]");
   if(nd && NC){
@@ -15956,6 +16001,10 @@ let ncr_qTimer=null;
 $("#ncr").addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="ncfsrc"){ NC_F.src=t.value; ncRender(); return; }
+  if(t.id==="ncfrange"){ NC_F.range=t.value; ncRender(); return; }
+  if(t.id==="ncfdate"){ NC_F.date=t.value; if(t.value && NC_F.range==="all") NC_F.range="day"; ncRender(); return; }
+  if(t.id==="ncdf"||t.id==="ncdt"){ NC_D[t.id==="ncdf"?"f":"t"]=t.value; ncRender(); return; }
+  if(t.id==="ncdsrc"){ NC_D.src=t.value; ncRender(); return; }
   if(t.id==="ncfst"){ NC_F.st=t.value; ncRender(); return; }
   if(t.id==="ncfstep"){ NC_F.step=t.value; ncRender(); return; }
   if(t.id==="ncfmine"){ NC_F.mine=t.checked; ncRender(); return; }
@@ -18224,7 +18273,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="80c0638f97ea02e3", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="dd93f94137a34ee4", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

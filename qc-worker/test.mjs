@@ -1102,6 +1102,8 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM, rules: [{ src: "*", where: "*", s3: [uQC, ""], s4: [uVP, ""], eng: [uVE, ""] }], sup } });
     const E = (w, x = {}) => ({ k: "eng", key: "e1", w, r: 0, ...x }), D = (w, x = {}) => L("e1", { t: w }, "ok", x);
     ok("「工艺」不是来源 → 归到其他", (await send(QC, "nc_e0", [], birth({ src: "eng" }))).ncr.src === "other");
+    r = await send(QC, "nc_lab1", [], birth({ src: "lab", where: "海绵床垫车间" }));
+    ok("实验室来源的单：来源保留，不会变成其他", JSON.stringify(r).includes('"src":"lab"'), JSON.stringify(r).slice(0, 200));
     await send(QC, "nc_e1", [], birth({ src: "ipqc", qty: 10 }));
     ok("无关的观察者转工艺 → no", (await send(VX, "nc_e1", [E("看一下")])).why === "no");
     ok("不写内容 → bad", (await send(QC, "nc_e1", [E("")])).why === "bad");
