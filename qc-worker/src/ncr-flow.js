@@ -168,7 +168,7 @@ const NCF=(()=>{
       const cat=CAUSES.filter(x=>[].concat(d.cat||[]).includes(x));
       const cause=str(d.cause), fix=str(d.fix); if(!cat.length || !cause || !fix) return "bad";
       done({ cat, cause, fix, due:str(d.due,10) });
-      log("cause",4,{ c:cat, t:cause }); log("fix",4,{ t:fix });
+      log("cause",4,{ c:cat, t:cause }); log("fix",4,{ t:fix, due:str(d.due,10) });
       t.cur=5; beginStep(t,cfg,5,at); return "";
     }
     if(n===5){

@@ -2808,17 +2808,20 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px}
 #ncr .nc-head h2{margin:0 auto 0 0;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
 #ncr .nc-lhead h2{margin-right:0}
-#ncr .nc-head h2 small{font-weight:400;color:var(--ink-3);font-size:12.5px;margin-left:6px}
+#ncr .nc-head h2 small{font-weight:400;color:var(--ink-3);font-size:12.5px;margin-left:8px}
 #ncr .nc-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
 #ncr .nc-f{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
-#ncr .nc-f.nc-wide{flex:1 1 220px;max-width:320px}
 #ncr .nc-f > span,#ncr .nc-fld > span,#ncrdlg .nc-fld > span{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 #ncr .nc-f input,#ncr .nc-f select,#ncr .nc-in,#ncrdlg .nc-in{height:36px;padding:0 11px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);font:inherit;font-size:13.5px;min-width:0;width:100%;box-sizing:border-box}
 #ncr .nc-f input:focus,#ncr .nc-f select:focus,#ncr .nc-in:focus,#ncr .nc-fld textarea:focus,#ncrdlg .nc-in:focus,#ncrdlg textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
 #ncr .nc-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);font-size:13px;font-weight:500;cursor:pointer;user-select:none;box-sizing:border-box}
 #ncr .nc-chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+#ncr .nc-bar > .recbtn{height:32px}
+#ncr .nc-bar .nc-f input,#ncr .nc-bar .nc-f select{height:32px;padding:0 8px;font-size:13px}
+#ncr .nc-bar .nc-chk{min-height:32px;height:32px;padding:0 10px}
 #ncr .nc-chk.nc-on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-#ncr .nc-btn,#ncrdlg .nc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border-radius:var(--r-ctl);border:1px solid var(--field-line);background:var(--card);color:var(--ink-2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+@media(max-width:480px){ #ncr .nc-bar .nc-f{flex:1 1 130px} #ncr .nc-bar .nc-f.nc-wide{flex:1 1 100%} }
+#ncr .nc-btn,#ncrdlg .nc-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:var(--r-ctl);border:1px solid var(--field-line);background:var(--card);color:var(--ink-2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 #ncr .nc-btn:hover,#ncrdlg .nc-btn:hover{background:var(--seg-bg);color:var(--ink)}
 #ncr .nc-btn svg,#ncrdlg .nc-btn svg{width:15px;height:15px}
 #ncr .nc-btn.nc-pri,#ncrdlg .nc-btn.nc-pri{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
@@ -2832,15 +2835,17 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-btn.nc-sm,#ncrdlg .nc-btn.nc-sm{height:28px;padding:0 10px;font-size:12.5px;border-radius:var(--r-ctl)}
 #ncr .nc-btn.nc-sm svg{width:13px;height:13px}
 #ncr .nc-tw{overflow:auto;border:1px solid var(--card-line);border-radius:var(--r-ctl)}
+#ncr .nc-lw{max-height:var(--recmaxh);min-height:300px} 
+#ncr .nc-wrap.nc-lwrap{padding-bottom:0}
 #ncr table.nc-t{border-collapse:collapse;width:100%;min-width:860px;font-size:13px;color:var(--ink)}
 #ncr table.nc-t.nc-tsm{min-width:0}
-#ncr table.nc-t th{position:sticky;top:0;z-index:1;background:var(--bar-bg);color:var(--ink-3);font-weight:600;font-size:12px;text-align:left;padding:9px 10px;border-bottom:0;box-shadow:inset 0 -1px 0 var(--card-line);white-space:nowrap}
-#ncr table.nc-t td{padding:9px 10px;border-bottom:1px solid var(--hairline);vertical-align:middle}
+#ncr table.nc-t th{position:sticky;top:0;z-index:1;background:var(--bar-bg);color:var(--ink-3);font-weight:600;font-size:11px;text-align:left;padding:7px 8px;border-bottom:0;box-shadow:inset 0 -1px 0 var(--card-line);white-space:nowrap}
+#ncr table.nc-t td{padding:7px 8px;border-bottom:1px solid var(--hairline);vertical-align:middle}
 #ncr table.nc-t tbody tr:last-child td{border-bottom:0}
 #ncr table.nc-t tr.nc-row{cursor:pointer}
 #ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
 #ncr table.nc-t tr.nc-rlate td:first-child{box-shadow:inset 3px 0 0 var(--no)}
-#ncr .nc-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent-fill);color:var(--accent-on);font-size:11.5px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums} 
+#ncr .nc-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--nv4);color:#18181b;font-size:11.5px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums} 
 #ncr .nc-seq{color:var(--ink-3);font-variant-numeric:tabular-nums} #ncr table.nc-t .nc-seq{width:1%;white-space:nowrap} 
 #ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}
 #ncr th.nc-num{text-align:right}
@@ -2854,7 +2859,7 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-tag.nc-blue{background:var(--accent-soft);color:var(--accent)}
 #ncr .nc-tag svg{width:12px;height:12px}
 #ncr .nc-am{color:color-mix(in srgb,var(--lock-off) 62%,var(--ink));font-weight:600}
-#ncr .nc-me{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);vertical-align:2px;margin-left:4px}
+#ncr .nc-me{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--nv4);vertical-align:2px;margin-left:4px}
 #ncr .nc-mini{display:flex;flex-direction:column;gap:4px;min-width:112px}
 #ncr .nc-mbars{display:flex;gap:3px}
 #ncr .nc-mbars i{flex:1;height:6px;border-radius:3px;background:var(--seg-bg)}
@@ -2939,14 +2944,14 @@ table.frec-table tbody tr.draft .lockdot,
 @media (prefers-reduced-motion:no-preference){ #ncr .nc-spin{animation:ncspin .9s linear infinite} }
 @keyframes ncspin{to{transform:rotate(360deg)}}
 #ncr .nc-form{margin-top:16px;padding-top:14px;border-top:1px dashed var(--card-line);display:flex;flex-direction:column;gap:12px}
-#ncr .nc-lbl,#ncr .nc-sublbl{font-size:12px;font-weight:600;color:var(--ink-2)}
+#ncr .nc-lbl,#ncr .nc-sublbl{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 #ncr .nc-sublbl{margin-bottom:6px}
 #ncr .nc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
 #ncr .nc-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #ncr .nc-fld,#ncrdlg .nc-fld{display:flex;flex-direction:column;gap:4px;min-width:0}
 #ncr .nc-fld textarea,#ncrdlg textarea{min-height:64px;padding:8px 11px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);font:inherit;font-size:13.5px;resize:vertical;box-sizing:border-box;width:100%}
 #ncr .nc-disp{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--card-line);border-radius:var(--r-ctl);background:var(--sunk)}
-#ncr .nc-disp > span{font-size:12px;font-weight:600;color:var(--ink-2)}
+#ncr .nc-disp > span{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 #ncr .nc-disp > small{font-size:11px;color:var(--ink-3);min-height:14px}
 #ncr .nc-disp.nc-off{opacity:.5}
 #ncr .nc-sum{font-size:12.5px;color:var(--ink-3)}
@@ -2983,7 +2988,6 @@ table.frec-table tbody tr.draft .lockdot,
 #ncr .nc-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 #ncr .nc-sp{flex:1}
 #ncr .nc-sd > .nc-act,#ncr .nc-actsep{margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline)}
-#ncr .nc-act .nc-btn.nc-pri{padding:0 20px}
 #ncr .nc-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:13px;margin:0}
 #ncr .nc-kv dt{color:var(--ink-3)}
 #ncr .nc-kv dd{margin:0;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
@@ -3122,8 +3126,6 @@ table.frec-table tbody tr.draft .lockdot,
   #ncr .nc-tw{display:none}
   #ncr .nc-cfg-wrap .nc-tw,#ncr .nc-card .nc-tw:has(.nc-tsm),#ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
   #ncr .nc-cards{display:flex}
-  #ncr .nc-f{flex:1 1 140px}
-  #ncr .nc-f.nc-wide{max-width:none;flex-basis:100%}
   #ncr .nc-grid2{grid-template-columns:minmax(0,1fr)}
   #ncr .nc-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ncr .nc-limrow{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3134,7 +3136,7 @@ table.frec-table tbody tr.draft .lockdot,
   #ncr .qph > .nc-lg{flex-wrap:wrap;padding-top:0}
   #ncr .nc-cats{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ncr .nc-act > .nc-sp{display:none}
-  #ncr .nc-act .nc-btn.nc-pri{margin-left:auto;padding:0 14px}
+  #ncr .nc-act .nc-btn.nc-pri{margin-left:auto}
   #ncr .nc-pills{width:100%;justify-content:flex-start}
   #ncr .nc-sdtm{margin-left:0;width:100%}
 }
@@ -8398,7 +8400,7 @@ function spcSetSv(sel, v){
 }
 const spcTipDate = d => d ? fmtD(d) : "";
 const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
-                 "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap"];
+                 "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap","#ncr .nc-lw"];
 const REC_GAP=4; 
 function recFit(){
   const wide=innerWidth>760;
@@ -8406,7 +8408,7 @@ function recFit(){
     const w=document.querySelector(sel); if(!w) return;
     if(!wide){ if(w.style.maxHeight) w.style.maxHeight=""; return; }
     if(!w.offsetParent) return;
-    const card=w.closest(".frec-card,.irec-card,.iprec-card,.orec-card,.lcard");
+    const card=w.closest(".frec-card,.irec-card,.iprec-card,.orec-card,.lcard,.nc-card");
     const r=w.getBoundingClientRect(), below=card ? Math.max(0, card.getBoundingClientRect().bottom - r.bottom) : 0;
     const v=Math.max(300, Math.floor(innerHeight - (r.top + scrollY) - below - REC_GAP))+"px";
     if(w.style.maxHeight!==v) w.style.maxHeight=v;
@@ -14737,7 +14739,7 @@ const NCF=(()=>{
       const cat=CAUSES.filter(x=>[].concat(d.cat||[]).includes(x));
       const cause=str(d.cause), fix=str(d.fix); if(!cat.length || !cause || !fix) return "bad";
       done({ cat, cause, fix, due:str(d.due,10) });
-      log("cause",4,{ c:cat, t:cause }); log("fix",4,{ t:fix });
+      log("cause",4,{ c:cat, t:cause }); log("fix",4,{ t:fix, due:str(d.due,10) });
       t.cur=5; beginStep(t,cfg,5,at); return "";
     }
     if(n===5){
@@ -15231,17 +15233,26 @@ const ncTyping=()=>{ const a=document.activeElement; return !!(a && a.closest &&
 function ncPaintBar(){
   const tabs=[["list","list"],["dash","bars"],["set","gear"]];
   $("#ncbrand").textContent=ncT("ncr");
-  $("#ncseg").innerHTML=tabs.map(([k,ic])=>'<button type="button" data-nctab="'+k+'"'+((NC_VIEW===k||(k==="list"&&NC_VIEW==="det"))?' class="cur"':'')+'>'+
-    '<svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NC_IC[ic]+'</svg>'+esc(ncT(k))+'</button>').join("");
+  const nav=$("#ncseg");
+  if(!nav.querySelector("[data-nctab]")) nav.insertAdjacentHTML("beforeend", tabs.map(([k,ic])=>'<button type="button" data-nctab="'+k+'">'+
+    '<svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+NC_IC[ic]+'</svg>'+esc(ncT(k))+'</button>').join(""));
+  const on=NC_VIEW==="det" ? "list" : NC_VIEW;
+  nav.querySelectorAll("[data-nctab]").forEach(b=>b.classList.toggle("cur", b.dataset.nctab===on));
 }
+let NC_LTOP={f:"",y:0}; 
 function ncRender(){
   if($("#ncr").hidden) return;
   ncPaintBar();
-  const body=$("#ncbody");
+  const body=$("#ncbody"), lw=body.querySelector(".nc-lw"); if(lw && lw.offsetParent) NC_LTOP.y=lw.scrollTop;
   if(NC_VIEW==="det" && NC) body.innerHTML=ncDetHtml();
   else if(NC_VIEW==="dash") body.innerHTML=ncDashHtml();
   else if(NC_VIEW==="set") body.innerHTML=ncSetHtml();
-  else { NC_VIEW="list"; body.innerHTML=ncListHtml(); }
+  else {
+    NC_VIEW="list"; body.innerHTML=ncListHtml(); recFit();
+    const f=JSON.stringify(NC_F), w=body.querySelector(".nc-lw");
+    if(NC_LTOP.f!==f) NC_LTOP={f,y:0};
+    if(w) w.scrollTop=NC_LTOP.y;
+  }
   if(NC_VIEW==="dash") ncMonDraw();
 }
 
@@ -15291,7 +15302,7 @@ function ncFiltered(){
 function ncListHtml(){
   const rows=ncFiltered();
   const mine=NC_ALL.filter(r=>ncMine(r.ncr)).length;
-  const tbl='<div class="nc-tw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
+  const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
     (rows.length ? rows.map((r,i)=>{ const t=r.ncr;
       return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
         '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
@@ -15303,13 +15314,13 @@ function ncListHtml(){
       '<span class="nc-mdf">'+esc(t.def||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
     : '<div class="nc-card nc-empty">'+esc(ncT("empty"))+'</div>')+'</div>';
   const canNew=isAdmin()||ROLE==="qc";
-  return '<div class="nc-wrap">'+
+  return '<div class="nc-wrap nc-lwrap">'+
     '<section class="nc-card"><div class="nc-head nc-lhead"><h2>'+esc(ncT("ncr"))+'<small>'+rows.length+' '+esc(ncT("zhang"))+'</small></h2>'+
     (canNew?'<button type="button" class="recnew" data-ncact="new">'+esc(ncT("newNcr"))+'</button>':'')+'<button type="button" class="recbtn" data-ncact="csv">'+esc(ncT("exportCsv"))+'</button></div>'+
     '<div class="nc-bar"><label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncfsrc">'+[["","all"],["iqc","src_iqc"],["ipqc","src_ipqc"],["fqc","src_fqc"],["other","src_other"]].map(o=>'<option value="'+o[0]+'"'+(NC_F.src===o[0]?' selected':'')+'>'+esc(ncT(o[1]))+'</option>').join("")+'</select></label><label class="nc-f"><span>'+esc(ncT("status"))+'</span><select id="ncfst"'+(NC_F.mine?' disabled':'')+'>'+["open","qclosed","closed","void","all"].map(s=>'<option value="'+s+'"'+(NC_F.st===s?' selected':'')+'>'+esc(ncT("st_"+s))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("curStep"))+'</span><select id="ncfstep"><option value="">'+esc(ncT("all"))+'</option>'+[1,2,3,4,5].map(i=>'<option value="'+i+'"'+(NC_F.step===String(i)?' selected':'')+'>'+i+' '+esc(ncT("s"+i))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f nc-wide"><span>'+esc(ncT("search"))+'</span><input id="ncfq" type="search" placeholder="'+esc(ncT("searchPh"))+'" value="'+esc(NC_F.q)+'" autocomplete="off"></label>'+
-    (WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'</div>'+
+    (WHO?'<label class="nc-chk'+(NC_F.mine?' nc-on':'')+'"><input type="checkbox" id="ncfmine"'+(NC_F.mine?' checked':'')+'>'+esc(ncT("onlyMine"))+(mine?'<b class="nc-cnt">'+mine+'</b>':'')+'</label>':'')+'<button type="button" class="recbtn" data-ncact="clr">'+esc(tr("清除筛选"))+'</button></div>'+
     tbl+cards+'</section></div>';
 }
 function ncClosedAt(t){ if(t.status==="qclosed") return t.steps[4].e||0; const l=(t.log||[]).filter(x=>x.k==="closed").pop(); return l?l.t:(t.steps[4].e||0); }
@@ -15324,7 +15335,7 @@ function ncLogText(l){
     case "tag": return esc(ncT("L_tag",{loc:ncT(x.loc||"loc1")}));
     case "rev": return esc(ncT("L_rev",{d:ncDispTx(x.disp,x.claim)})+(x.sev ? " · "+ncT("sev")+(LATIN?": ":"：")+(x.sev0?ncT("sev_"+x.sev0)+" → ":"")+ncT("sev_"+x.sev) : ""));
     case "cause": return esc(ncT("L_cause",{c:ncCauseName(x.c),t:x.t||""}));
-    case "fix": return esc(ncT("L_fix",{t:x.t||""}));
+    case "fix": return esc(ncT("L_fix",{t:x.t||""})+(x.due ? " · "+ncT("due")+" "+x.due : ""));
     case "note": return esc(ncT("L_note",{t:x.t||""}));
     case "cmt": return '<span class="nc-cmtx">'+esc(ncT("L_cmt",{t:x.t||""}))+'</span>';
     case "file": return esc(ncT("L_file",{n:x.n||""}));
@@ -15386,10 +15397,10 @@ function ncStepForm(t,n){
       '<label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(d.note||"")+'</textarea></label></div>';
   }
   if(n===4) return '<div class="nc-form" data-ncform="s4"><div class="nc-lbl">'+esc(ncT("causeCat"))+'</div><div class="nc-radios nc-cats">'+
-    NC_CAUSES.map(c=>'<label><input type="checkbox" data-ncat="'+c+'"'+(ncCats(d.cat).includes(c)?' checked':'')+'>'+esc(ncCauseName(c))+'</label>').join("")+'</div><div class="nc-grid2">'+
-    '<label class="nc-fld"><span>'+esc(ncT("due"))+'</span><input class="nc-in" type="date" data-nd="due" value="'+esc(d.due||ncFmtD(Date.now()+3*86400e3))+'"></label></div>'+
+    NC_CAUSES.map(c=>'<label><input type="checkbox" data-ncat="'+c+'"'+(ncCats(d.cat).includes(c)?' checked':'')+'>'+esc(ncCauseName(c))+'</label>').join("")+'</div>'+
     '<label class="nc-fld"><span>'+esc(ncT("causeTx"))+'</span><textarea data-nd="cause">'+esc(d.cause||"")+'</textarea></label>'+
-    '<label class="nc-fld"><span>'+esc(ncT("fixTx"))+'</span><textarea data-nd="fix">'+esc(d.fix||"")+'</textarea></label></div>';
+    '<label class="nc-fld"><span>'+esc(ncT("fixTx"))+'</span><textarea data-nd="fix">'+esc(d.fix||"")+'</textarea></label>'+
+    '<div class="nc-grid2"><label class="nc-fld"><span>'+esc(ncT("due"))+'</span><input class="nc-in" type="date" data-nd="due" value="'+esc(d.due||ncFmtD(Date.now()+3*86400e3))+'"></label></div></div>';
   if(n===5) return '<div class="nc-form" data-ncform="s5"><div class="nc-lbl">'+esc(ncT("verRes"))+'</div><div class="nc-radios">'+
     '<label><input type="radio" name="ncver" data-nd="ver" value="ok"'+(d.ver!=="no"?' checked':'')+'>'+esc(ncT("verOk"))+'</label>'+
     '<label><input type="radio" name="ncver" data-nd="ver" value="no"'+(d.ver==="no"?' checked':'')+'>'+esc(ncT("verNo"))+'</label></div>'+
@@ -15881,6 +15892,7 @@ $("#ncr").addEventListener("click",async e=>{
   if(act==="back"){ NC_VIEW="list"; NC_SEL=null; await ncLoadAll(); ncRender(); window.scrollTo(0,0); return; }
   if(act==="new"){ ncDlgNew(); return; }
   if(act==="csv"){ ncCsv(); return; }
+  if(act==="clr"){ NC_F={src:"",st:"open",step:"",q:"",mine:false}; ncRender(); return; }
   if(act==="re"){ ncDlgReassign(); return; }
   if(act==="void"){ ncDlgVoid(); return; }
   if(act==="cmt"){ ncCmtSend(a); return; }
@@ -18194,7 +18206,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="9919af9623a371c0", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="52b25454c9147d88", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
