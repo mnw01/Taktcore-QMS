@@ -1179,6 +1179,24 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await send(AD, "nc_e3", [L("a1"), Fi("nfa2_1"), L("a2"), L("a3"), L("a4", {}, "man"), L("b1", { q: 10 }), L("b2", { q: 10, a: 1 }), L("b3", { n: "1", a: 1 }), L("b4", { p: "1" })]);
     ok("扣款先走完、工艺没完 → 单还开着", saved("nc_e3").ncr.status === "open" && !!saved("nc_e3").ncr.lanes.b4.e);
     ok("  工艺处理完 → 自动结案", (await send(VE, "nc_e3", [D("已改")])).ncr.status === "closed");
+    /* 返工 / 让步接收 / 报废也能扣款：没有货要退，不走「退货出库」（用户 2026-12-22） */
+    for (const [w, d] of [["返工", { rework: 10 }], ["让步接收", { conc: 10 }], ["报废", { scrap: 10 }]]) {
+      const id = "nc_c_" + Object.keys(d)[0];
+      await send(QC, id, [], birth({ qty: 10 }));
+      r = await send(QC, id, [S(2, { tag: true, qty: 10 }), S(3, { ...d, claimOn: true, claim: 700 })]);
+      ok(w + " + 扣款 → 直接从「确认数量金额」开始，没有退货出库", !r.why && !((r.ncr.lanes.b1 || {}).s) && r.ncr.lanes.b2.s > 0 && r.ncr.lanes.b2.who === uVP && r.ncr.claim === 700, JSON.stringify(r.ncr.lanes));
+      ok("  硬做「退货出库」不收", !!(await send(AD, id, [L("b1", { q: 10 })])).why && !((saved(id).ncr.lanes.b1 || {}).s));
+      r = await send(AD, id, [L("a1"), Fi("nfa2_1"), L("a2"), L("a3"), L("a4", {}, "man")]);
+      ok("  品质这边先完、扣款没完 → 扣款跟踪中，没结案", r.ncr.status === "qclosed" && !r.locked, r.ncr.status);
+      r = await send(AD, id, [L("b2", { q: 10, a: 600 }), L("b3", { n: "1", a: 600 }), L("b4", { p: "1" })]);
+      ok("  扣款走完 → 自动结案；解除锁定后仍是未关闭", r.ncr.status === "closed" && r.locked > 0 && (await send(AD, id, [{ k: "unlock" }])).ncr.status === "open");
+    }
+    await send(QC, "nc_c_no", [], birth({ qty: 10 }));
+    r = await send(QC, "nc_c_no", [S(2, { tag: true, qty: 10 }), S(3, { rework: 10 })]);
+    ok("返工、没勾扣款 → 不开扣款那条线", !((r.ncr.lanes.b1 || {}).s) && !((r.ncr.lanes.b2 || {}).s));
+    await send(QC, "nc_c_mix", [], birth({ qty: 10 }));
+    r = await send(QC, "nc_c_mix", [S(2, { tag: true, qty: 10 }), S(3, { rework: 4, ret: 6, claimOn: true, claim: 1 })]);
+    ok("一部分退货、一部分返工 + 扣款 → 仍先退货出库", r.ncr.lanes.b1.s > 0 && !((r.ncr.lanes.b2 || {}).s));
   }
 
   /* 隔离标识（s2）的负责人 / 代理人（用户 2026-12-22） */

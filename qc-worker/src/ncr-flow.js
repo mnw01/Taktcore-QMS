@@ -118,6 +118,9 @@ const NCF=(()=>{
     return t.status==="open" || (t.status==="qclosed" && k[0]==="b");
   }
 
+  /* 扣款那条线：有退货的从「退货出库」（b1）开始，返工 / 让步接收 / 报废扣款没有货要退，直接从「确认数量金额」（b2）开始 */
+  const hasB=t=>["b1","b2"].some(k=>((t.lanes||{})[k]||{}).s);
+  const debitOpen=t=>hasB(t) && !((t.lanes.b4||{}).e);
   const engOwner=(t,cfg)=>rule(cfg,t).eng[0];
   const engOpen=t=>{ const c=cell(t,ENG); return !!(c && c.s && !c.e); };
   /* 谁能添加工艺处理：QC、管理员，以及现在轮到的那几格的负责人 / 代理人 / 品质负责人；已经添加、还没处理完的不能再加 */
@@ -135,9 +138,9 @@ const NCF=(()=>{
   }
   /* 主流程走完了：工艺还没处理完就先不关；退货扣款没走完是「品质关闭」，都完了才结案 */
   function settle(rec,log,at){
-    const t=rec.ncr, L=t.lanes||{};
+    const t=rec.ncr;
     if(!t.steps[4].e || engOpen(t)) return;
-    setStatus(rec, log, L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "closed", at);
+    setStatus(rec, log, debitOpen(t) ? "qclosed" : "closed", at);
   }
   const lotsKey=c=>JSON.stringify([(c.d||{}).lots||[], (c.d||{}).ng||""]);
   const lotsFull=t=>((((t.lanes||{}).a4||{}).d||{}).lots||[]).length>=3;
@@ -165,7 +168,7 @@ const NCF=(()=>{
       done(Object.assign({ claimOn, claim, sev }, disp)); t.disp=disp; t.claim=claim; t.sev=sev;
       log("rev",3,Object.assign({ disp:Object.assign({},disp), claim, sev }, sev0!==sev?{ sev0 }:{})); if(note) log("note",3,{ t:note });
       t.cur=4; beginStep(t,cfg,4,at);
-      if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,"b1",at); }
+      if(isIqc(t)){ beginLane(t,cfg,"a1",at); if(disp.ret||claimOn) beginLane(t,cfg,disp.ret?"b1":"b2",at); }
       return "";
     }
     if(n===4){
@@ -234,8 +237,7 @@ const NCF=(()=>{
       if(me.role!=="admin") return "no";
       if(!rec.locked) return "same";
       if(t.status==="closed"||t.status==="void"){
-        const L=t.lanes||{};
-        t.status = t.status==="void" ? "open" : (L.b1&&L.b1.s&&!(L.b4&&L.b4.e) ? "qclosed" : "open");
+        t.status = t.status==="void" ? "open" : (debitOpen(t) ? "qclosed" : "open");
         if(t.status==="open" && t.cur===5 && t.steps[4].e && !isIqc(t)) t.steps[4].e=0;
       }
       rec.locked=0; log("unlock",0); return "";
@@ -317,7 +319,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, hasB, lotsFull, lotsKey, make, may, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };
