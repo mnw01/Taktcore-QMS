@@ -1861,7 +1861,7 @@ table.frec-table tbody tr.draft .lockdot,
 .qc-bar{display:grid;grid-template-columns:64px 1fr 140px;gap:10px;align-items:center;font-size:12.5px}
 .qc-bar .lab{color:var(--ink-2);font-variant-numeric:tabular-nums}
 .qc-bar .track{height:17px;border-radius:3px;overflow:hidden;display:flex;background:var(--rule-2)}
-.qc-bar .ok{background:#3f9d67}
+.qc-bar .ok{background:var(--ok)}
 .qc-bar .no{background:var(--no)}
 .qc-bar .num{color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .qc-bar .num b{color:var(--ink);font-weight:600}
@@ -2460,24 +2460,18 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 .ftan-item{display:grid;grid-template-columns:minmax(90px,140px) 1fr 150px;gap:10px;
   align-items:center;font-size:12.5px}
 #cfr1633 .ftan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-/* 条形图全站就两种颜色，照抄共用 .qc-bar 那一对字面值：
-     合格 / 在限值内  #3f9d67
-     不合格 / 超限值  var(--no)（用户 2026-12-22：原来写死 #c9483c，深色下跟「判定分布」的淡红同屏两种红）
-   没有限值可言的那种分档（燃烧时间）用中性 --ink-3，不硬套语义。
-   **不要写 var(--ok)** —— 那是文字绿（--ok，另一个值），用在 KPI 数字和角标上；
-   条形填充这四处历来用的是 #3f9d67 这个字面值。
-   第一版把普通档写成 var(--accent-fill) 是错的：那是"主操作"按钮的蓝
-   （全站 13 处全是按钮），拿来当图表填充等于凭空多一种图表色。 */
 /* 看板条形图**只有三种颜色**：
      蓝 var(--accent)  默认 —— 没有合格/不合格语义的一切（燃烧时间各档、未判定）
-     绿 #3f9d67        合格 / 在限值内
-     红 var(--no)      不合格 / 超限，跟着主题走，深色下是淡红
+     绿 var(--ok)      合格 / 在限值内
+     红 var(--no)      不合格 / 超限
+   红绿都跟着主题走，跟「判定分布」、数字、角标同一个（用户 2026-12-22：原来写死 #3f9d67 / #c9483c，
+   跟「判定分布」同屏两种红、两种绿）。新图表别再写字面值。
    蓝用的是全站通用的那个 accent（浅 #1f4fa8 / 深 #5b93ea），跟语言切换选中态、
    卡片链接、记录表行高亮同一个 token，跟着主题走。
    **不是 --accent-fill** —— 那个是「主操作」按钮专用的填充（全站 13 处全是
    按钮），拿来当图表色会跟按钮抢语义。 */
 #cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
-#cfr1633 .ftan-item.ok .fill{background:#3f9d67}
+#cfr1633 .ftan-item.ok .fill{background:var(--ok)}
 #cfr1633 .ftan-item.over .fill{background:var(--no)}
 #cfr1633 .ftan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 #cfr1633 .ftempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
@@ -5413,7 +5407,7 @@ body.sn-on #home .hhead{display:none}
   paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 /* 下层：月份份数柱（绿 = 合格、红 = 不合格，按比例） */
 #home .hd-trend .base{stroke:var(--card-line);stroke-width:1}
-#home .hd-trend .rg{fill:#3f9d67}
+#home .hd-trend .rg{fill:var(--ok)}
 #home .hd-trend .rg.ng{fill:var(--no)}
 #home .hd-trend .cnt{fill:var(--ink-2);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
 #home .hd-trend .mo{fill:var(--ink-2);font-size:11.5px;font-weight:500}
@@ -22333,7 +22327,7 @@ async function renderDash(rows){
          写口径 —— 图是给人扫一眼就懂的，不是让人去对轴；
        · 第一次出现时折线画出来、柱子一根根升起（只播一次，60 秒自动刷新不重播；
          系统开了「减少动态效果」就不播）。
-     颜色：折线 --accent，合格档绿 #3f9d67、不合格档红 --no（同数据分析页）。 */
+     颜色：折线 --accent，合格档绿 --ok、不合格档红 --no（同数据分析页）。 */
   const tot=months.map(x=>agg[x.ym]);
   const vals=tot.map(a=>aRate(a));
   const have=vals.filter(v=>v!=null);
