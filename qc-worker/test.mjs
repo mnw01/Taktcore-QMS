@@ -948,7 +948,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   const hitN = (path, opts = {}) => worker.fetch(new Request("https://qc.example.com" + path, opts), envN);
   const lastU = () => db.prepare("SELECT username FROM users ORDER BY rowid DESC LIMIT 1").get().username;
   const QC = { cookie: await acctCookie(envN, "qc") }, uQC = lastU();
-  const QC2 = { cookie: await acctCookie(envN, "qc") };             /* 另一个 QC */
+  const QC2 = { cookie: await acctCookie(envN, "qc") }, uQC2 = lastU();     /* 另一个 QC */
   const AD = { cookie: await acctCookie(envN, "admin") };
   const VP = { cookie: await acctCookie(envN, "viewer") }, uVP = lastU();     /* 个人观察者账号（采购） */
   const VF = { cookie: await acctCookie(envN, "viewer") }, uVF = lastU();     /* 另一个个人观察者账号（财务） */
@@ -1133,6 +1133,32 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     await send(AD, "nc_e3", [L("a1"), Fi("nfa2_1"), L("a2"), L("a3"), L("a4", {}, "man"), L("b1", { q: 10 }), L("b2", { q: 10, a: 1 }), L("b3", { n: "1", a: 1 }), L("b4", { p: "1" })]);
     ok("扣款先走完、工艺没完 → 单还开着", saved("nc_e3").ncr.status === "open" && !!saved("nc_e3").ncr.lanes.b4.e);
     ok("  工艺处理完 → 自动结案", (await send(VE, "nc_e3", [D("已改")])).ncr.status === "closed");
+  }
+
+  /* 隔离标识（s2）的负责人 / 代理人（用户 2026-12-22） */
+  {
+    const VI = { cookie: await acctCookie(envN, "viewer") }, uVI = lastU();
+    const cfg2 = (s2) => put(AD, "__ncrcfg", "ncrcfg", { ncrcfg: { mgr: uVM, rules: [{ src: "ipqc", where: "*", s2, s3: [uQC, ""], s4: [uVP, ""] }] } });
+    const s2 = (d = {}) => S(2, { tag: true, qty: 5, ...d });
+    await cfg2([uVI, uQC2]);
+    r = await send(QC, "nc_g1", [], birth({ src: "ipqc", qty: 5 }));
+    ok("隔离标识设了负责人 → 开单就派给他，带代理人", r.ncr.steps[1].who === uVI && r.ncr.steps[1].dep === uQC2 && r.ncr.steps[1].lim === 4);
+    ok("  发现人自己（不是负责人的 QC）做隔离 → no", (await send(QC, "nc_g1", [s2()])).why === "no");
+    ok("  不是负责人的 QC 传隔离照片 → 403，负责人 → 200", (await ph(QC, "nc_g1", "ps2_1")).status === 403 && (await ph(VI, "nc_g1", "ps2_2")).status === 200);
+    ok("  负责人还没轮到也能评论", !(await send(VI, "nc_g1", [{ k: "cmt", w: "已看" }])).why);
+    r = await send(VI, "nc_g1", [s2()]);
+    ok("  负责人（观察者账号）做隔离 → 执行，进评审", !r.why && r.ncr.cur === 3 && r.ncr.steps[1].by === uVI);
+    await send(QC, "nc_g2", [], birth({ src: "ipqc", qty: 5 }));
+    ok("  代理人做隔离 → 执行", (await send(QC2, "nc_g2", [s2()])).ncr.cur === 3);
+    await send(QC, "nc_g3", [], birth({ src: "ipqc", qty: 5 }));
+    r = await send(VI, "nc_g3", [Fi("ps2_7"), { k: "re", key: "s2", to: uQC, w: "休假" }]);
+    ok("  负责人改派 → 执行，代理人不变", !r.why && r.ncr.steps[1].who === uQC && r.ncr.steps[1].dep === uQC2, r.why);
+    ok("  改派前加的照片，内容晚到 → 200；再加新的 → 403", (await ph(VI, "nc_g3", "ps2_7")).status === 200 && (await ph(VI, "nc_g3", "ps2_8")).status === 403);
+    ok("  别人不能借这个口子传、也不能删", (await ph(VX, "nc_g3", "ps2_7")).status === 403 && (await ph(VI, "nc_g3", "ps2_7", "DELETE")).status === 403);
+    ok("  改派后新负责人能做", (await send(QC, "nc_g3", [s2()])).ncr.cur === 3);
+    await cfg2(["", ""]);
+    r = await send(QC, "nc_g4", [], birth({ src: "ipqc", qty: 5 }));
+    ok("没设负责人 → 任何 QC 都能做，观察者不行", !r.ncr.steps[1].who && (await send(VI, "nc_g4", [s2()])).why === "no" && (await send(QC2, "nc_g4", [s2()])).ncr.cur === 3);
   }
 
   /* 两份规则一字不差 */

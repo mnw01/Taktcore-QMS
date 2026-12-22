@@ -33,8 +33,8 @@ const NCF=(()=>{
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
-    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4),eng:pair(r.eng)}));
-    if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""],eng:["",""]}];
+    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s2:pair(r.s2),s3:pair(r.s3),s4:pair(r.s4),eng:pair(r.eng)}));
+    if(!c.rules.length) c.rules=[{src:"*",where:"*",s2:["",""],s3:["",""],s4:["",""],eng:["",""]}];
     const sp=c.sup||{}; c.sup={}; LANES.forEach(k=>{ c.sup[k]=pair(sp[k]); });
     c.mgr=String(c.mgr||"");
     return c;
@@ -42,7 +42,7 @@ const NCF=(()=>{
   function rule(cfg,t){
     const R=cfg.rules, w=String(t.where||"").trim();
     return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
-           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""],eng:["",""]};
+           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s2:["",""],s3:["",""],s4:["",""],eng:["",""]};
   }
 
   /* ── 格子：主流程第 n 步（s1~s5）、某条线的一格（a1~b4）、添加工艺处理（e1）── */
@@ -51,8 +51,9 @@ const NCF=(()=>{
   const laneDriven=(t,n)=>isIqc(t)&&n>=4;      /* 来料单第 4 / 5 步跟着 8D 那条线走 */
   const isKey=k=>/^s[1-5]$/.test(k)||k===ENG||LANES.includes(k);
   const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
-  /* 检验员的格子：登记、隔离标识、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做 */
-  const qcKey=(t,k)=>k==="s1"||k==="s2"||(k==="s5"&&!isIqc(t))||k==="a4";
+  /* 检验员的格子：登记、制程 / 成品单的验证关闭、来料的效果验证 —— 任何 QC 都能做。
+     隔离标识（s2）2026-12-22 起可以设负责人 / 代理人（用户定）；没设的话跟别的步骤一样 QC 先顶上，即任何 QC 都能做 */
+  const qcKey=(t,k)=>k==="s1"||(k==="s5"&&!isIqc(t))||k==="a4";
   /* r = 第几轮：退回重做的格子每开始一次加一。操作带着它那一轮的号，上一轮的操作晚到不会算到这一轮头上 */
   function start(c, lim, own, at){
     c.s=at; c.e=0; c.lim=lim||0; c.who=(own&&own[0])||""; c.dep=(own&&own[1])||""; c.by=""; c.d=c.d||{}; c.r=(c.r||0)+1;
@@ -83,7 +84,7 @@ const NCF=(()=>{
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
     start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
-    start(t.steps[1], cfg.lim[1], [t.by.u,""], at);
+    start(t.steps[1], cfg.lim[1], rule(cfg,t).s2, at);
     /* 存「自动 / 手动」这个事实，不存拼好的句子：跟界面语言无关 */
     t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
     return t;
@@ -102,7 +103,7 @@ const NCF=(()=>{
   function mayCmt(t,me,cfg){
     if(me.role==="admin"||me.role==="qc") return true;
     if(!me.u) return false;
-    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s3, R.eng, isIqc(t)?[]:R.s4);
+    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s2, R.s3, R.eng, isIqc(t)?[]:R.s4);
     (t.steps||[]).concat(LANES.concat(ENG).map(k=>(t.lanes||{})[k])).forEach(c=>{ if(c) own.push(c.who,c.dep,c.by); });
     if(isIqc(t)) LANES.forEach(k=>own.push(...cfg.sup[k]));
     return own.includes(me.u);

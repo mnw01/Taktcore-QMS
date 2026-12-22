@@ -5519,7 +5519,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <span class="qmark"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-1.5"/><rect x="8.5" y="3" width="7" height="3" rx="1"/><path d="M15.4 13.4a3.4 3.4 0 1 1-1-2.4"/><path d="M14.8 9.4v1.8H13"/></svg><span class="brand" id="ncbrand"></span></span>
     <span class="segnav" id="ncseg"></span>
   </span>
-  <span class="grp"></span>
+  <span class="grp">
+    <button type="button" class="sync" id="ncsync" hidden title="同步状态，点击立即同步"></button>
+  </span>
 </div>
 <div id="ncbody"></div>
 <input type="file" id="ncimgpick" accept="image/*" multiple hidden>
@@ -14413,7 +14415,7 @@ const NC_SINCE=(()=>{
 const NC_IS_PREVIEW=/-qc\.prestova\.workers\.dev$/.test(location.hostname);
 
 const NCT={
-  ncr:["不合格处理","Penanganan NG","Nonconformance"], handle:["处理","Penanganan","Handling"],
+  ncr:["不合格处理","Penanganan NG","Nonconformance"],
   list:["处理单","Tiket","Tickets"], dash:["数据分析","Analisis","Analysis"], set:["流程设置","Pengaturan alur","Workflow setup"],
   kOpen:["未关闭","Belum ditutup","Open"], kLate:["超时","Lewat batas","Overdue"], kMine:["待我处理","Menunggu saya","Waiting on me"], kClosed:["本月已关单","Ditutup bulan ini","Closed this month"],
   zhang:["张","tiket","tickets"], all:["全部","Semua","All"],
@@ -14523,7 +14525,7 @@ const NCT={
   
   setAdmin:["仅管理员可修改","Hanya admin yang bisa mengubah","Only an admin can edit"],
   addRow:["+ 新增一行","+ Tambah baris","+ Add row"], save:["保存","Simpan","Save"], cfgSaved:["流程设置已保存","Pengaturan tersimpan","Workflow setup saved"],
-  th_area:["车间 / 供应商","Area / Pemasok","Area / Supplier"], th_src:["来源","Sumber","Source"], th_s3:["评审处置","Review","Review"], th_s4:["原因与纠正","Penyebab & koreksi","Root cause & fix"],
+  th_area:["车间 / 供应商","Area / Pemasok","Area / Supplier"], th_src:["来源","Sumber","Source"], th_s2:["隔离标识","Isolasi & label","Isolate & tag"], th_s3:["评审处置","Review","Review"], th_s4:["原因与纠正","Penyebab & koreksi","Root cause & fix"],
   a_mon:["每月开单 / 关单","Tiket dibuka / ditutup per bulan","Opened / closed per month"], a_o:["开单","Dibuka","Opened"], a_c:["关单","Ditutup","Closed"],
   a_step:["各步用时","Waktu per langkah","Time per step"], a_avg:["平均","Rata-rata","Average"], a_limc:["时限","Batas","Limit"], a_ov:["超时","Lewat","Overdue"],
   a_top5:["不合格内容 Top 5","5 masalah teratas","Top 5 issues"], a_dispT:["处置方式","Disposisi","Disposition"], a_srcT:["来源","Sumber","Source"], a_causeT:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
@@ -14616,8 +14618,8 @@ const NCF=(()=>{
     c.auto={ on:au.on!==false, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice() };
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
-    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s3:pair(r.s3),s4:pair(r.s4),eng:pair(r.eng)}));
-    if(!c.rules.length) c.rules=[{src:"*",where:"*",s3:["",""],s4:["",""],eng:["",""]}];
+    c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s2:pair(r.s2),s3:pair(r.s3),s4:pair(r.s4),eng:pair(r.eng)}));
+    if(!c.rules.length) c.rules=[{src:"*",where:"*",s2:["",""],s3:["",""],s4:["",""],eng:["",""]}];
     const sp=c.sup||{}; c.sup={}; LANES.forEach(k=>{ c.sup[k]=pair(sp[k]); });
     c.mgr=String(c.mgr||"");
     return c;
@@ -14625,7 +14627,7 @@ const NCF=(()=>{
   function rule(cfg,t){
     const R=cfg.rules, w=String(t.where||"").trim();
     return R.find(r=>r.src===t.src&&r.where===w) || R.find(r=>r.src===t.src&&r.where==="*") ||
-           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s3:["",""],s4:["",""],eng:["",""]};
+           R.find(r=>r.src==="*"&&r.where===w) || R.find(r=>r.src==="*"&&r.where==="*") || {s2:["",""],s3:["",""],s4:["",""],eng:["",""]};
   }
 
   const blankCell=()=>({s:0,e:0,lim:0,who:"",dep:"",by:"",d:{}});
@@ -14633,7 +14635,7 @@ const NCF=(()=>{
   const laneDriven=(t,n)=>isIqc(t)&&n>=4; 
   const isKey=k=>/^s[1-5]$/.test(k)||k===ENG||LANES.includes(k);
   const cell=(t,k)=>k[0]==="s" ? (t.steps||[])[+k[1]-1] : (t.lanes||{})[k];
-  const qcKey=(t,k)=>k==="s1"||k==="s2"||(k==="s5"&&!isIqc(t))||k==="a4";
+  const qcKey=(t,k)=>k==="s1"||(k==="s5"&&!isIqc(t))||k==="a4";
   function start(c, lim, own, at){
     c.s=at; c.e=0; c.lim=lim||0; c.who=(own&&own[0])||""; c.dep=(own&&own[1])||""; c.by=""; c.d=c.d||{}; c.r=(c.r||0)+1;
   }
@@ -14661,7 +14663,7 @@ const NCF=(()=>{
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
     start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
-    start(t.steps[1], cfg.lim[1], [t.by.u,""], at);
+    start(t.steps[1], cfg.lim[1], rule(cfg,t).s2, at);
     t.log.push({ t:at, by:t.by.n||t.by.u||"", k:"reg", step:1, x:{ a:o.auto?1:0 } });
     return t;
   }
@@ -14676,7 +14678,7 @@ const NCF=(()=>{
   function mayCmt(t,me,cfg){
     if(me.role==="admin"||me.role==="qc") return true;
     if(!me.u) return false;
-    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s3, R.eng, isIqc(t)?[]:R.s4);
+    const R=rule(cfg,t), own=[cfg.mgr].concat(R.s2, R.s3, R.eng, isIqc(t)?[]:R.s4);
     (t.steps||[]).concat(LANES.concat(ENG).map(k=>(t.lanes||{})[k])).forEach(c=>{ if(c) own.push(c.who,c.dep,c.by); });
     if(isIqc(t)) LANES.forEach(k=>own.push(...cfg.sup[k]));
     return own.includes(me.u);
@@ -14866,9 +14868,10 @@ const NCF=(()=>{
 })();
 
 const ncCfgNorm=NCF.cfgNorm;
+let NC_CFG_DIRTY=false; 
 async function ncCfgLoad(){
   let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
-  NCCFG=ncCfgNorm(r && r.ncrcfg);
+  NCCFG=ncCfgNorm(r && r.ncrcfg); NC_CFG_DIRTY=false;
   return NCCFG;
 }
 async function ncCfgSave(){
@@ -14876,11 +14879,11 @@ async function ncCfgSave(){
   let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
   if(!r) r={ id:NC_CFG_ID, type:"ncrcfg", fields:{}, checks:{}, caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}, syncedAt:0, locked:0 };
   const used=new Set([NCCFG.mgr]);
-  NCCFG.rules.forEach(x=>{ x.s3.concat(x.s4,x.eng).forEach(u=>used.add(u)); });
+  NCCFG.rules.forEach(x=>{ x.s2.concat(x.s3,x.s4,x.eng).forEach(u=>used.add(u)); });
   Object.keys(NCCFG.sup).forEach(k=>NCCFG.sup[k].forEach(u=>used.add(u)));
   NCCFG.people=[...used].filter(Boolean).map(u=>({ u, n:ncName(u) }));
   r.ncrcfg=JSON.parse(JSON.stringify(NCCFG)); r.updatedAt=Date.now();
-  await dbPut(r); scheduleSync(300);
+  await dbPut(r); NC_CFG_DIRTY=false; scheduleSync(300);
 }
 
 const ME=()=>WHO ? WHO.username : "";
@@ -14911,6 +14914,8 @@ const ncStepJob=(t,n)=>n<=2||(n===5&&!ncIsIqc(t)) ? "qc" : n===3 ? "sup" : n===4
 const ncLaneDrivenStep=(t,n)=>ncIsIqc(t)&&n>=4;
 function ncCell(t,key){ return key[0]==="s" ? t.steps[+key[1]-1] : (t.lanes||{})[key]; }
 const ncCellJob=(t,key)=>key[0]==="s" ? ncStepJob(t,+key[1]) : (NC_LANE_JOB[key]||"sys");
+const ncAnyQc=(t,key)=>key!=="s2" && ncCellJob(t,key)==="qc";
+const ncNoOwner=c=>!c || (!c.who && !c.dep);
 const ncCellName=(t,key)=>key[0]==="s" ? ncStepName(t,+key[1]) : ncT(key);
 const ncLate=c=>!!(c && c.s && !c.e && c.lim && Date.now()-c.s > c.lim*NC_H);
 const ncEsc=c=>!!(c && c.s && !c.e && c.lim && Date.now()-c.s > c.lim*NC_H*(NCCFG?NCCFG.escX:2));
@@ -14928,9 +14933,11 @@ const ncTEsc=t=>ncOpenCells(t).some(k=>ncEsc(ncCell(t,k)));
 function ncIsMineCell(t,key){
   const me=ME(); if(!me) return false;
   const c=ncCell(t,key); if(!c) return false;
-  if(ncCellJob(t,key)==="qc") return ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me || c.who===me);
+  const finder=ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me);
+  if(ncAnyQc(t,key)) return finder || (ROLE==="qc" && c.who===me);
+  if(key==="s2" && ncNoOwner(c) && finder) return true; 
   if(c.who===me) return true;
-  if(c.dep===me && ncLate(c)) return true; 
+  if(c.dep===me && (!c.who || ncLate(c))) return true; 
   if(NCCFG.mgr===me && ncEsc(c)) return true; 
   return false;
 }
@@ -14941,8 +14948,8 @@ function ncCanCell(t,key){
   const c=ncCell(t,key); if(!c || !c.s || c.e) return false;
   if(key[0]==="s" && (+key[1]!==t.cur || ncLaneDrivenStep(t,+key[1]))) return false;
   if(isAdmin()) return true;
-  const me=ME(), job=ncCellJob(t,key);
-  if(job==="qc") return ROLE==="qc";
+  const me=ME();
+  if(ncAnyQc(t,key)) return ROLE==="qc";
   if(key==="a4") return ROLE==="qc";
   if(me && (c.who===me || c.dep===me)) return true;
   if(me && NCCFG.mgr===me && ncEsc(c)) return true;
@@ -14954,8 +14961,8 @@ function ncCanFile(t,key){
   if(t.status==="void") return false;
   const c=ncCell(t,key); if(!c || !c.s) return false;
   if(isAdmin()) return true;
-  const me=ME(), job=ncCellJob(t,key);
-  if(job==="qc" || key==="a4") return ROLE==="qc";
+  const me=ME();
+  if(ncAnyQc(t,key) || key==="a4") return ROLE==="qc";
   if(me && (c.who===me || c.dep===me || NCCFG.mgr===me)) return true;
   return !c.who && !c.dep && ROLE==="qc"; 
 }
@@ -14971,7 +14978,7 @@ function ncCurOwner(t){
   }
   if(!cells.length) return null;
   const k=cells[0], c=ncCell(t,k);
-  return { who:c.who, job:ncCellJob(t,k) };
+  return { who:c.who||c.dep||(k==="s2" ? (t.by||{}).u||"" : ""), job:ncCellJob(t,k) }; 
 }
 function ncStepCls(t,n){
   const s=t.steps[n-1];
@@ -15153,10 +15160,12 @@ async function ncReconcile(){
   if(NC_RECON || !SYNC.enabled) return;
   NC_RECON=true;
   try{
+    const draft=NC_VIEW==="set" && NC_CFG_DIRTY && !$("#ncr").hidden ? NCCFG : null;
     await ncCfgLoad();
+    const cfg=NCCFG;
+    if(draft){ NCCFG=draft; NC_CFG_DIRTY=true; }
     const metas=await metaAll();
     const have=new Set(metas.filter(m=>m.type==="ncr").map(m=>m.id));
-    const cfg=NCCFG;
     if(cfg.auto.on && !NC_IS_PREVIEW && !isViewer()){
       const cand=metas.filter(m=>cfg.auto.srcs.includes(m.type||"fqc") && m.locked && (m.updatedAt||0)>=NC_SINCE &&
                                  metaIsNg(m) && !have.has(("nc_"+m.id).slice(0,64)));
@@ -15394,7 +15403,7 @@ function ncStepForm(t,n){
 }
 function ncOwnerLine(t,key){
   const c=ncCell(t,key), job=ncCellJob(t,key);
-  if(job==="qc") return esc(ncJobName("qc"))+(t.by&&t.by.n&&key!=="s1"?' · '+esc(ncT("f_by"))+' '+esc(t.by.n):'');
+  if(ncAnyQc(t,key) || (key==="s2" && ncNoOwner(c))) return esc(ncJobName("qc"))+(t.by&&t.by.n&&key!=="s1"?' · '+esc(ncT("f_by"))+' '+esc(t.by.n):'');
   if(job==="sys") return esc(ncT("job_sys"));
   return (c&&c.who ? esc(ncName(c.who))+' · ' : '')+esc(ncJobName(job))+(c&&c.dep?' · '+esc(ncT("deputy"))+' '+esc(ncName(c.dep)):'');
 }
@@ -15507,7 +15516,7 @@ function ncReassignable(t){
   if(NC.locked && !isAdmin()) return [];
   return ncOpenCells(t).filter(k=>{
     if(k==="a4") return false;
-    const job=ncCellJob(t,k); if(job==="qc"||job==="sys") return false;
+    if(ncCellJob(t,k)==="sys" || ncAnyQc(t,k)) return false;
     const c=ncCell(t,k), me=ME();
     return isAdmin() || (me && (c.who===me || c.dep===me || (NCCFG.mgr===me)));
   });
@@ -15693,9 +15702,10 @@ function ncSetHtml(){
     '<div class="nc-grid2 nc-mt"><label class="nc-fld"><span>'+esc(ncT("setEscX"))+'</span><input class="nc-in" type="number" min="1" step="0.5" data-ncset="escX" value="'+c.escX+'"'+(dis?' disabled':'')+'></label>'+
     '<label class="nc-fld"><span>'+esc(ncT("setMgr"))+'</span>'+ncPersonSel('data-ncset="mgr"',c.mgr,["mgr","sup"],dis)+'</label></div>'+
     (ad?'<div class="nc-act nc-actsep"><span class="nc-sp"></span><button type="button" class="nc-btn nc-pri" data-ncact="savecfg">'+esc(ncT("save"))+'</button></div>':'')+'</section>';
-  const rules='<section class="nc-card"><h3>'+esc(ncT("setWho"))+'</h3><div class="nc-tw"><table class="nc-t nc-cfg"><thead><tr><th>'+esc(ncT("th_src"))+'</th><th>'+esc(ncT("th_area"))+'</th><th>'+esc(ncT("th_s3"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th>'+esc(ncT("th_s4"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th>'+esc(ncT("e1"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th></th></tr></thead><tbody>'+
+  const rules='<section class="nc-card"><h3>'+esc(ncT("setWho"))+'</h3><div class="nc-tw"><table class="nc-t nc-cfg"><thead><tr><th>'+esc(ncT("th_src"))+'</th><th>'+esc(ncT("th_area"))+'</th><th>'+esc(ncT("th_s2"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th>'+esc(ncT("th_s3"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th>'+esc(ncT("th_s4"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th>'+esc(ncT("e1"))+'<span class="nc-sub">'+esc(ncT("owner"))+' / '+esc(ncT("deputy"))+'</span></th><th></th></tr></thead><tbody>'+
     c.rules.map((r,i)=>'<tr><td><select class="nc-in" data-ncset="r.'+i+'.src"'+(dis?' disabled':'')+'>'+["*"].concat(NC_SRC_ALL).map(s=>'<option value="'+s+'"'+(r.src===s?' selected':'')+'>'+esc(s==="*"?ncT("all"):ncT("src_"+s))+'</option>').join("")+'</select></td>'+
       '<td><input class="nc-in" data-ncset="r.'+i+'.where" value="'+esc(r.where==="*"?"":r.where)+'" placeholder="'+esc(ncT("all"))+'"'+(dis?' disabled':'')+' list="ncwhere"></td>'+
+      '<td><div class="nc-pair">'+ncPersonSel('data-ncset="r.'+i+'.s2.0"',r.s2[0],["qc"],dis)+ncPersonSel('data-ncset="r.'+i+'.s2.1"',r.s2[1],["qc"],dis)+'</div></td>'+
       '<td><div class="nc-pair">'+ncPersonSel('data-ncset="r.'+i+'.s3.0"',r.s3[0],["sup","mgr"],dis)+ncPersonSel('data-ncset="r.'+i+'.s3.1"',r.s3[1],["sup","mgr"],dis)+'</div></td>'+
       '<td><div class="nc-pair">'+ncPersonSel('data-ncset="r.'+i+'.s4.0"',r.s4[0],["eng","sup","pur"],dis)+ncPersonSel('data-ncset="r.'+i+'.s4.1"',r.s4[1],["eng","sup","pur"],dis)+'</div></td>'+
       '<td><div class="nc-pair">'+ncPersonSel('data-ncset="r.'+i+'.eng.0"',r.eng[0],["eng"],dis)+ncPersonSel('data-ncset="r.'+i+'.eng.1"',r.eng[1],["eng"],dis)+'</div></td>'+
@@ -15718,6 +15728,7 @@ async function ncLoadUsers(){
   if(ncDir().length!==had && !$("#ncr").hidden && !ncTyping()) ncRender();
 }
 function ncSetField(path, el){
+  NC_CFG_DIRTY=true;
   const c=NCCFG, v=el.type==="checkbox" ? el.checked : el.value, p=path.split(".");
   if(p[0]==="auto"){
     if(p[1]==="on") c.auto.on=v;
@@ -15727,7 +15738,7 @@ function ncSetField(path, el){
   if(p[0]==="lane") c.laneLim[p[1]]=Math.max(1,ncNum(v)||1);
   if(p[0]==="escX") c.escX=Math.max(1,ncNum(v)||2);
   if(p[0]==="mgr") c.mgr=v;
-  if(p[0]==="r"){ const r=c.rules[+p[1]]; if(p[2]==="src") r.src=v; if(p[2]==="where") r.where=String(v).trim()||"*"; if(p[2]==="s3"||p[2]==="s4"||p[2]==="eng") r[p[2]][+p[3]]=v; }
+  if(p[0]==="r"){ const r=c.rules[+p[1]]; if(p[2]==="src") r.src=v; if(p[2]==="where") r.where=String(v).trim()||"*"; if(p[2]==="s2"||p[2]==="s3"||p[2]==="s4"||p[2]==="eng") r[p[2]][+p[3]]=v; }
   if(p[0]==="sup") c.sup[p[1]][+p[2]]=v;
 }
 
@@ -15892,16 +15903,18 @@ $("#ncr").addEventListener("click",async e=>{
   }
   if(act==="step"){ ncSubmitStep(); return; }
   if(act==="savecfg"){ await ncCfgSave(); toast(ncT("cfgSaved")); return; }
-  if(act==="addr"){ NCCFG.rules.push({src:"ipqc",where:"*",s3:["",""],s4:["",""],eng:["",""]}); ncRender(); return; }
+  if(act==="addr"){ NC_CFG_DIRTY=true; NCCFG.rules.push({src:"ipqc",where:"*",s2:["",""],s3:["",""],s4:["",""],eng:["",""]}); ncRender(); return; }
   if(act==="eng"){ ncDlgEng(); return; }
   if(act==="engdo"){
     const w=$("#ncbody [data-ncform=e1] textarea").value.trim(); if(!w){ toast(ncT("needEngT")); return; }
     ncLaneDo("e1","ok",{ t:w }); return;
   }
 });
+$("#ncsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#ncr").addEventListener("click",e=>{
   const d=e.target.closest("[data-ncset-del]"); if(!d || !isAdmin()) return;
   const [k,i]=d.dataset.ncsetDel.split(".");
+  NC_CFG_DIRTY=true;
   if(k==="r") NCCFG.rules.splice(+i,1);
   ncRender();
 });
@@ -17582,7 +17595,6 @@ function sideRender(){
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
       (SIDE_NG_BY && SIDE_NG_BY[m.id]) || null, sideNgTip(), "ng")).join("")+
-    '<div class="sn-sec">'+esc(L3("处理","Penanganan","Handling"))+'</div>'+
     sideItem("ncr", sideSvg("ncr"), "不合格处理", NC_SIDE_LATE||null, "超时的不合格单", "ng")+
     '<div class="sn-sec">'+esc(tr("测试"))+'</div>'+
     ROLL_TYPES.map(k=>sideItem(k, rlSvg(k), ROLL_SPEC[k].zh)).join("")+
@@ -18193,7 +18205,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d87041ec8db8960c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="d7246eb3c8950a26", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -18891,7 +18903,7 @@ async function refreshPending(){
 }
 
 function paintSync(){
-  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#rlsync"),$("#stsync")].forEach(n=>n&&paintSyncInto(n));
+  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#rlsync"),$("#stsync"),$("#ncsync")].forEach(n=>n&&paintSyncInto(n));
   paintHomeSync();
 }
 const syncLive = () => HUB.open;

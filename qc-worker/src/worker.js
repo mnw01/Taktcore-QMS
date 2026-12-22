@@ -1416,12 +1416,15 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
 }
 /* 照片 / 附件的槽位名里带着它属于哪一格（ps3_…、nfa2_…），按那一格核权限 */
 const ncrSlotKey = (slot) => { const m = /^(?:p|nf)([sabe]\d)_/.exec(String(slot || "")); return m ? m[1] : ""; };
-async function ncrGatePhoto(env, cur, slot, role, who) {
+async function ncrGatePhoto(env, cur, slot, role, who, method) {
   if (role === "admin") return null;
   const key = ncrSlotKey(slot);
   if (!key) return json({ error: "forbidden", reason: "ncr_bad_slot" }, 403);
-  const me = { role, u: ncrUser(who), mgr: (await ncrCfg(env)).mgr };
-  return NCF.may(ncrOf(cur), key, me) ? null : json({ error: "forbidden", reason: "ncr_not_your_step" }, 403);
+  const u = ncrUser(who), t = ncrOf(cur), f = (t.files || {})[slot];
+  /* 单上已经收下这个文件、是本人加的：照样让他把内容传完（加了照片马上改派给别人，内容晚一步才到） */
+  if (method === "PUT" && u && f && f.by === u) return null;
+  const me = { role, u, mgr: (await ncrCfg(env)).mgr };
+  return NCF.may(t, key, me) ? null : json({ error: "forbidden", reason: "ncr_not_your_step" }, 403);
 }
 async function jobGatePhoto(env, id, slot, role, method, who) {
   if (role === "admin") return null;
@@ -1432,7 +1435,7 @@ async function jobGatePhoto(env, id, slot, role, method, who) {
   /* 问答附图（用户 2026-12-03：「拍照问这个工艺做的对不对」）：提问人往自己那条问答记录里传 / 删图片。
      别人的问答记录、资料（kdoc）照旧只限管理员 */
   if (t === ASK_TYPE) return !!who && cur.created_by === who ? null : no("not_owner");
-  if (t === NCR_TYPE) return ncrGatePhoto(env, cur, slot, role, who);
+  if (t === NCR_TYPE) return ncrGatePhoto(env, cur, slot, role, who, method);
   if (PRIVATE_TYPES.has(t)) return no("admin_only");
   if (t === AGENT_TYPE) return no("agent_only");
   if (t === JOB_TYPE) {
