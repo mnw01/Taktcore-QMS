@@ -14401,18 +14401,15 @@ let NC_VIEW="list";
 let NC_SEL=null; 
 const NC_F0={src:"",range:"all",date:"",st:"open",step:"",q:"",mine:false};
 let NC_F=Object.assign({},NC_F0);
-const NC_D0={f:null,t:null,src:"",where:""};
+const NC_D0={range:"cur",date:"",src:"",where:""};
 let NC_D=Object.assign({},NC_D0);
 const NC_RANGES=[["day","当天"],["month","当月"],["1","上个月"],["3","近 3 个月"],["6","近 6 个月"],["12","近 12 个月"],["all","全部"]];
+const NC_DRANGES=[["cur","当月"]].concat(NC_RANGES.slice(2));
 const ncDay=v=>{ const d=v?parseDMY(fromDateInput(v)):null; return d?+d:0; };
 function ncRangeWin(range,date){
   if(range==="all") return [0,Infinity];
   const w=labRangeOf(range==="month"?"cur":range, date?new Date(ncDay(date)):null);
   return [+w.from,+w.to];
-}
-function ncDashDates(){
-  const now=toDateInput(today());
-  return { f:NC_D.f==null?now.slice(0,8)+"01":NC_D.f, t:NC_D.t==null?now:NC_D.t };
 }
 let NC_ALL=[]; 
 let NC_DRAFT={}; 
@@ -15663,14 +15660,14 @@ addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonD
 const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
 function ncDashHtml(){
-  const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), D=ncDashDates(), wq=NC_D.where.trim().toLowerCase();
+  const every=NC_ALL.map(r=>r.ncr).filter(t=>t.status!=="void"), wq=NC_D.where.trim().toLowerCase();
   const base=every.filter(t=>(!NC_D.src||ncSrcOf(t)===NC_D.src) && (!wq||((t.where||"")+" "+tr(t.where||"")).toLowerCase().includes(wq)));
-  const from=ncDay(D.f), end=D.t?new Date(ncDay(D.t)):null, to=end?+new Date(end.getFullYear(),end.getMonth(),end.getDate()+1):Infinity, inD=x=>x>=from&&x<to;
+  const [from,to]=ncRangeWin(NC_D.range,NC_D.date), inD=x=>x>=from&&x<to;
   const all=base.filter(t=>inD(t.at||0));
   const closed=base.filter(t=>(t.status==="closed"||t.status==="qclosed") && inD(ncClosedAt(t)));
   const avg=closed.length ? closed.reduce((a,t)=>a+(ncClosedAt(t)-t.at),0)/closed.length : 0;
   const steps=ncStepStats(all), nDone=steps.reduce((a,r)=>a+r.n,0), nLate=steps.reduce((a,r)=>a+r.late,0);
-  NC_MON=ncMonStats(base);
+  NC_MON=ncMonStats(base, NC_D.date?ncDay(NC_D.date):0);
   const kpi=(k,v)=>'<div class="nc-kpi"><div class="nc-kn">'+v+'</div><div class="nc-kt">'+esc(ncT(k))+'</div></div>';
   const box=h=>'<div class="qbox">'+h+'</div>', none='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>';
   const pct=(v,sum)=>sum?Math.round(v/sum*100)+"%":"—", big=(n,u)=>'<div class="qmix-big"><b>'+n.toLocaleString("en-US")+'</b>'+esc(u)+'</div>';
@@ -15688,7 +15685,7 @@ function ncDashHtml(){
   const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(a=>a.includes(c)).length,"b"]).sort((a,b)=>b[1]-a[1]);
   const top=cnt(all,ncDefKey).slice(0,5).map(([k,v])=>[k,v,"r"]);
   const lg='<span class="nc-lg"><i class="nc-lo"></i>'+esc(ncT("a_o"))+'<i class="nc-lc"></i>'+esc(ncT("a_c"))+'</span>';
-  const bar='<h2 class="nc-dh">'+esc(ncT("ncr"))+'</h2><div class="nc-bar"><label class="nc-f"><span>'+esc(tr("起始日期"))+'</span><input type="date" id="ncdf" value="'+esc(D.f)+'"></label><label class="nc-f"><span>'+esc(tr("结束日期"))+'</span><input type="date" id="ncdt" value="'+esc(D.t)+'"></label>'+
+  const bar='<h2 class="nc-dh">'+esc(ncT("ncr"))+'</h2><div class="nc-bar"><label class="nc-f"><span>'+esc(tr("区间"))+'</span><select id="ncdrange">'+NC_DRANGES.map(o=>'<option value="'+o[0]+'"'+(NC_D.range===o[0]?' selected':'')+'>'+esc(tr(o[1]))+'</option>').join("")+'</select></label><label class="nc-f"><span>'+esc(tr("基准日期"))+'</span><input type="date" id="ncddate" value="'+esc(NC_D.date||toDateInput(today()))+'"></label>'+
     '<label class="nc-f"><span>'+esc(ncT("f_src"))+'</span><select id="ncdsrc"><option value="">'+esc(ncT("all"))+'</option>'+NC_SRC_ALL.map(k=>'<option value="'+k+'"'+(NC_D.src===k?' selected':'')+'>'+esc(ncT("src_"+k))+'</option>').join("")+'</select></label>'+
     '<label class="nc-f"><span>'+esc(ncT("f_where"))+'</span><input type="text" id="ncdwhere" placeholder="'+esc(ncT("all"))+'" value="'+esc(NC_D.where)+'" autocomplete="off"></label><button type="button" class="recbtn" data-ncact="dclr">'+esc(tr("清除筛选"))+'</button></div>';
   return '<div class="nc-wrap"><section class="nc-card">'+bar+'<div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
@@ -16003,7 +16000,8 @@ $("#ncr").addEventListener("change",e=>{
   if(t.id==="ncfsrc"){ NC_F.src=t.value; ncRender(); return; }
   if(t.id==="ncfrange"){ NC_F.range=t.value; ncRender(); return; }
   if(t.id==="ncfdate"){ NC_F.date=t.value; if(t.value && NC_F.range==="all") NC_F.range="day"; ncRender(); return; }
-  if(t.id==="ncdf"||t.id==="ncdt"){ NC_D[t.id==="ncdf"?"f":"t"]=t.value; ncRender(); return; }
+  if(t.id==="ncdrange"){ NC_D.range=t.value; ncRender(); return; }
+  if(t.id==="ncddate"){ NC_D.date=t.value; ncRender(); return; }
   if(t.id==="ncdsrc"){ NC_D.src=t.value; ncRender(); return; }
   if(t.id==="ncfst"){ NC_F.st=t.value; ncRender(); return; }
   if(t.id==="ncfstep"){ NC_F.step=t.value; ncRender(); return; }
@@ -18273,7 +18271,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="dd93f94137a34ee4", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="46444f2b8d0a466b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
