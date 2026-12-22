@@ -13184,7 +13184,7 @@ async function rlrecRender(){
   tbl.innerHTML='<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("品号 / SKU"))+'</th><th>'+esc(tr("床垫类型"))+'</th><th>'+
     esc(tr("规格（cm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
     esc(tr(cr?"72 小时恢复率 %":eu?"损失率 %":"高度变化率 %"))+'</th><th class="num">'+esc(tr(cr?"软硬度等级":eu?"硬度值变化率 %":"软硬度变化率 %"))+'</th><th>'+
-    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/操作"))+'</th></tr></thead>';
+    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/处理"))+'</th></tr></thead>';
   const body=document.createElement("tbody");
   rows.forEach((r,i)=>{
     const row=document.createElement("tr");
@@ -13196,8 +13196,8 @@ async function rlrecRender(){
     row.innerHTML='<td class="seq">'+(i+1)+'</td><td>'+esc(r.sku||"")+'</td><td>'+esc(r.mtype?tr(r.mtype):"")+'</td><td>'+esc(r.size||"")+'</td><td>'+
       esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td><td class="num">'+
       esc(r.hPct||"")+'</td><td class="num">'+esc(r.sPct||"")+'</td><td>'+badge+'</td>'+
-      '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open">'+esc(tr("查看"))+'</button></td>';
-    $("button",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
+      '<td>'+recStCell(r.id,r.locked,"data-rpt",v==="不合格")+'</td>';
+    $(".recst-b",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
     body.appendChild(row);
   });
   tbl.appendChild(body);
@@ -18290,7 +18290,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="8dc32233a0509ca1", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="73e359879672e6f9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20292,7 +20292,6 @@ const I18N_ID={
   "接受": "Terima",
   "提货方": "Pengambil Barang",
   "操作": "Aksi",
-  "状态/操作": "Status/Aksi",
   "状态/处理": "Status/Penanganan",
   "未提交": "Belum dikirim",
   "装柜数量": "Jumlah Kontainer",
@@ -21696,7 +21695,6 @@ const I18N_EN={
   "接受": "Accept",
   "提货方": "Consignee",
   "操作": "Action",
-  "状态/操作": "Status/Action",
   "状态/处理": "Status/Handling",
   "未提交": "Not submitted",
   "装柜数量": "Containers loaded",

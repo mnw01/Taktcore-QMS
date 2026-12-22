@@ -1781,7 +1781,7 @@ table.frec-table tbody tr.draft .frec-open:hover{
   background:color-mix(in srgb,var(--accent) 16%,transparent);
   border-color:var(--accent);color:var(--accent);
 }
-/* ── 记录表「状态/处理」（用户 2026-12-22）：六个检验板块共用 ──────────────
+/* ── 记录表「状态/处理」（用户 2026-12-22）：六个检验板块和三个测试板块共用 ──────────────
    「已提交 ›」是打开记录的按钮，长得像文字；右边的小标签是处理情况，点开处理单。
    高 26px 跟原来的「查看」按钮一样，有没有小标签行高都一样。实验室一批占三行、列又窄，
    小标签放下面，「超时」再折一行。 */
@@ -16515,7 +16515,7 @@ async function rlrecRender(){
   tbl.innerHTML='<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("品号 / SKU"))+'</th><th>'+esc(tr("床垫类型"))+'</th><th>'+
     esc(tr("规格（cm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
     esc(tr(cr?"72 小时恢复率 %":eu?"损失率 %":"高度变化率 %"))+'</th><th class="num">'+esc(tr(cr?"软硬度等级":eu?"硬度值变化率 %":"软硬度变化率 %"))+'</th><th>'+
-    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/操作"))+'</th></tr></thead>';
+    esc(tr("综合结论"))+'</th><th>'+esc(tr("状态/处理"))+'</th></tr></thead>';
   const body=document.createElement("tbody");
   rows.forEach((r,i)=>{
     const row=document.createElement("tr");
@@ -16527,8 +16527,8 @@ async function rlrecRender(){
     row.innerHTML='<td class="seq">'+(i+1)+'</td><td>'+esc(r.sku||"")+'</td><td>'+esc(r.mtype?tr(r.mtype):"")+'</td><td>'+esc(r.size||"")+'</td><td>'+
       esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td><td class="num">'+
       esc(r.hPct||"")+'</td><td class="num">'+esc(r.sPct||"")+'</td><td>'+badge+'</td>'+
-      '<td><span class="lockdot" aria-hidden="true"></span><button type="button" class="frec-open">'+esc(tr("查看"))+'</button></td>';
-    $("button",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
+      '<td>'+recStCell(r.id,r.locked,"data-rpt",v==="不合格")+'</td>';
+    $(".recst-b",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
     body.appendChild(row);
   });
   tbl.appendChild(body);
@@ -19783,7 +19783,7 @@ function ncCsv(){
 }
 
 /* ── 别的页面上的入口 ── */
-/* 六张检验记录表「状态/处理」那一格（用户 2026-12-22 定，取代原来的「查看」按钮和制程的「不合格单」列）：
+/* 检验（六个板块）、测试（三个板块）记录表「状态/处理」那一格（用户 2026-12-22 定，取代原来的「查看」按钮和制程的「不合格单」列）：
    · 「已提交 ›」/「未提交 ›」点开记录 —— 手机上双击不可靠，这里必须留一个能点的入口；
    · ng 为真（不合格）才带处理情况，点开处理单；合格的只有状态；没开过单的也只有状态。
    attr 是各板块自己认的属性名（data-rpt / data-iprpt / data-orpt），打开逻辑还在各板块原来的监听里 */
@@ -25233,7 +25233,6 @@ const I18N_ID={
   "接受": "Terima",
   "提货方": "Pengambil Barang",
   "操作": "Aksi",
-  "状态/操作": "Status/Aksi",
   "状态/处理": "Status/Penanganan",
   "未提交": "Belum dikirim",
   "装柜数量": "Jumlah Kontainer",
@@ -26650,7 +26649,6 @@ const I18N_EN={
   "接受": "Accept",
   "提货方": "Consignee",
   "操作": "Action",
-  "状态/操作": "Status/Action",
   "状态/处理": "Status/Handling",
   "未提交": "Not submitted",
   "装柜数量": "Containers loaded",
