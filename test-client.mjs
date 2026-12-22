@@ -487,8 +487,8 @@ console.log("\n— 不合格处理 —");
   const ctx = vm.createContext({ console });
   vm.runInContext(grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/")
     + "const NC_H=3600e3; let NC_IQC_METAS=[]; const metaIsNg=m=>m.verdict==='reject'; let NCCFG=NCF.cfgNorm({sup:{a1:['pur',''],b1:['wh','']}}); const ncMe=()=>({role:'admin',u:'ad',n:'AD',mgr:''});"
-    + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
-    + "globalThis.X={ncSupScores,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
+    + "const ncIsIqc=t=>t.src==='iqc';" + grab("const ncDefKey=", "/* 面板：图标") + grab("function ncClosedAt(", "\n") + grab("function ncStepStats(", "let NC_MON=[]") + grab("function ncSupScores(all, now){", "function ncSupCard(all){") + grab("function ncTakeServer(", "async function ncLoadAll(){")
+    + "globalThis.X={ncSupScores,ncStepStats,ncMonStats,ncTakeServer,NCF,cfg:NCCFG,metas:m=>{NC_IQC_METAS=m}};", ctx);
   const { X } = ctx, now = +new Date(2026, 11, 22, 10);
   const m = (date, v = "accept") => ({ po: "甲", locked: 1, date, verdict: v, updatedAt: now });
   X.metas([m("01/12/2026"), m("09/11/2026", "reject"), m("22/09/2026"), m("20/12/2026"), m("31/10/2026"),
@@ -496,6 +496,23 @@ console.log("\n— 不合格处理 —");
   const s = X.ncSupScores([], now)[0];
   ok("近 3 个月：每月 1~20 号的批次也算，早于 3 个月的不算", s.lots === 5 && s.pass === 4, JSON.stringify([s.lots, s.pass]));
   ok("  分数 4/5 → 90 分 A", s.tot === 90 && s.gr === "A");
+
+  /* 数据分析：各步用时、每月开单 / 关单；自动开单默认打开 */
+  {
+    const H = 3600e3, st = (h, lim) => ({ s: 1, e: h ? 1 + h * H : 0, lim });
+    const R = Object.fromEntries(X.ncStepStats([
+      { src: "iqc", steps: [st(1, 1), st(2, 4), st(10, 24), st(200, 168), st(300, 0)] },
+      { src: "ipqc", steps: [st(1, 1), st(6, 4), st(0, 24), st(36, 72), st(12, 24)] } ]).map((r) => [r.k, r]));
+    ok("各步用时：来料效果验证没有时限 → 不算超时", R.s5.n === 1 && R.s5.late === 0);
+    ok("  供应商 8D 单独一行，不跟原因与纠正混着算", R.s4.n === 1 && R.s4.late === 0 && R.s4i.n === 1 && R.s4i.late === 1);
+    ok("  没做完的步骤不进来，超时按各自时限", R.s3.n === 1 && R.s2.n === 2 && R.s2.late === 1);
+    const tk = (y, mo, d, c) => ({ at: +new Date(y, mo, d), status: c ? "closed" : "open", steps: [{}, {}, {}, {}, { e: 0 }], log: c ? [{ k: "closed", t: +c }] : [] });
+    let M = X.ncMonStats([tk(2026, 11, 1), tk(2026, 10, 30, new Date(2026, 11, 3))], now);
+    ok("每月开单 / 关单：至少 6 个月，按开单月、关单月分别数", M.length === 6 && M[4].o === 1 && M[4].c === 0 && M[5].o === 1 && M[5].c === 1);
+    M = X.ncMonStats([tk(2025, 0, 5, new Date(2025, 2, 1)), tk(2026, 0, 31)], now);
+    ok("  最多 12 个月，更早的不画", M.length === 12 && M.reduce((n, m) => n + m.o, 0) === 1 && M[0].o === 1);
+    ok("自动开单默认打开、三个来源都收", X.NCF.cfgNorm().auto.on === true && X.NCF.cfgNorm().auto.srcs.length === 3 && X.NCF.cfgNorm({ auto: { on: false } }).auto.on === false);
+  }
 
   /* 发送途中又做了一个操作：换上服务端的单之后它还在、还待发；没通过的文件不再上传 */
   const at = now - 9e6, base = { locked: 0, ncr: X.NCF.make("t", { src: "iqc", where: "甲", qty: 10, at }, X.cfg) }, me = { role: "admin", u: "ad", n: "AD", mgr: "" };

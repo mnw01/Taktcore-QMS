@@ -25,8 +25,8 @@ const NCF=(()=>{
     const ll=c.laneLim||{}, dl={a1:24,a2:120,a3:24,b1:24,b2:72,b3:72};
     c.laneLim={}; Object.keys(dl).forEach(k=>{ c.laneLim[k]=num(ll[k])>0?num(ll[k]):dl[k]; });
     c.escX=num(c.escX)>=1?num(c.escX):2;
-    c.auto=Object.assign({on:false,since:0,srcs:SRC.slice()}, c.auto||{});
-    if(!Array.isArray(c.auto.srcs)) c.auto.srcs=SRC.slice();
+    const au=c.auto||{};
+    c.auto={ on:au.on!==false, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice() };
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
