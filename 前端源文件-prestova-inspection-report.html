@@ -18056,7 +18056,7 @@ const NCT={
   dispT:["处置数量","Jumlah disposisi","Disposition qty"], hist:["操作记录","Riwayat","History"],
   d_rework:["返工","Perbaikan","Rework"], d_conc:["让步接收","Terima bersyarat","Concession"], d_ret:["退货","Retur","Return"], d_scrap:["报废","Afkir","Scrap"],
   retOnly:["仅来料可退","Hanya material masuk","Incoming only"], concNeed:["需主管签字","Perlu TTD supervisor","Needs supervisor sign-off"],
-  claim:["向供应商扣款","Klaim potongan ke pemasok","Debit the supplier"], claimAmt:["扣款金额（Rp）","Jumlah (Rp)","Amount (Rp)"],
+  claim:["向供应商扣款","Klaim potongan ke pemasok","Debit the supplier"], claimAmt:["扣款金额（美金）","Jumlah (US$)","Amount (US$)"],
   
   pcs:["件","pcs","pcs"], sumIs:["合计 {a} / 不合格 {b}","Total {a} / NG {b}","Total {a} / NG {b}"],
   doStep:["提交并锁定","Kirim & Kunci","Submit & lock"], reassign:["改派","Alihkan","Reassign"], deputy:["代理人","Wakil","Deputy"], owner:["负责人","PIC","Owner"],
@@ -18101,7 +18101,7 @@ const NCT={
   a4wait:["待确认","Menunggu konfirmasi","To confirm"], a4ok:["验证通过","Verifikasi lolos","Verified"], a4no:["验证无效","Tidak efektif","Not effective"],
   
   b2do:["确认","Konfirmasi","Confirm"], b3do:["保存扣款单","Simpan nota","Save debit note"], b4do:["已在付款中扣除","Sudah dipotong","Deducted"],
-  shufu:["数夫扣款单号","No. nota di Shufu","Debit note no. (Shufu)"], amt:["金额（Rp）","Nilai (Rp)","Amount (Rp)"], qtyC:["数量","Jumlah","Qty"], payRun:["付款批次","Batch bayar","Payment run"],
+  shufu:["数夫扣款单号","No. nota di Shufu","Debit note no. (Shufu)"], amt:["金额（美金）","Nilai (US$)","Amount (US$)"], qtyC:["数量","Jumlah","Qty"], payRun:["付款批次","Batch bayar","Payment run"],
   monthEnd:["随月结","Ikut tutup buku","At month-end"], lots:["批","lot","lots"], sys:["系统","Sistem","System"],
   // 日志
   L_reg:["开单：{w}","Tiket dibuka: {w}","Opened: {w}"], L_auto:["检验判 NG，自动开单","NG dari inspeksi, tiket otomatis","Inspection NG; opened automatically"], L_manual:["手动开单","Tiket manual","Opened by hand"], L_reopen:["{n} 作废后重新开单","dibuka ulang setelah {n} dibatalkan","reopened after {n} was voided"],
@@ -18235,16 +18235,19 @@ function ncDur(ms){
 const ncU=k=>LANG==="id" ? " "+ncT(k) : k==="min" ? "m" : k==="hr" ? "h" : "d";
 const ncDurS=ms=>{ const m=Math.max(0,Math.round(ms/60000)); if(m<60) return m+ncU("min"); const h=m/60; if(h<48) return (Math.round(h*10)/10).toFixed(1)+ncU("hr"); return (Math.round(h/24*10)/10).toFixed(1)+ncU("dd"); };
 const ncLimTx=h=>!h ? "—" : h<24||h%24 ? h+ncU("hr") : (h/24)+ncU("dd");
-const ncRp=n=>"Rp "+Math.round(+n||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+/* 扣款金额用美金（用户 2026-12-22）：整数不带小数，有角分的写两位 */
+const ncUsd=n=>{ const c=Math.round((+n||0)*100), d=c%100; return "US$ "+Math.floor(c/100).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")+(d?"."+String(d).padStart(2,"0"):""); };
 const ncNum=v=>{ const n=parseFloat(String(v==null?"":v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
 /* 手写的数量：两种符号都有的，后面那个是小数点（1.500,5 = 1500.5）；同一个符号出现两次以上的是千分位；
    只有一个、后面正好三位的（1,500）分不清，回 0 */
 const ncQty=v=>{ const s=(/^[\d.,]*\d/.exec(String(v||"").replace(/\s/g,""))||[""])[0], D=s.includes("."), C=s.includes(",");
   if(D&&C){ const c=s.lastIndexOf(",")>s.lastIndexOf(".")?",":".", o=c===","?".":",", p=s.split(o).join("").split(c); return p.length===2 ? +(p[0]+"."+p[1])||0 : +p.join("")||0; }
   const n=(s.match(/[.,]/g)||[]).length; return n>1 ? +s.replace(/\D/g,"")||0 : /^\d{1,3}[.,]\d{3}$/.test(s) ? 0 : ncNum(s); };
-/* 印尼盾金额：点、逗号都是千分位；末尾带的一两位小数去掉 */
-const ncRpNum=v=>+String(v==null?"":v).replace(/\s/g,"").replace(/[.,]\d{1,2}$/,"").replace(/\D/g,"")||0;
-const ncRpIn=n=>n ? ncRp(n).slice(3) : "";
+/* 手填的美金金额。点和逗号两种写法都收：最后一个符号后面是一两位的，它是小数点（1,234.50 / 1.234,50）；
+   其余的必须是三位一组的千分位（4,500 / 4.500 = 四千五）。认不出来的（12.3456、负数）回 0，由页面提示重填 */
+const ncUsdNum=v=>{ const s=String(v==null?"":v).replace(/\s|US\$|USD|\$/gi,""), m=/^(\d+|\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*)(?:([.,])(\d{1,2}))?$/.exec(s);
+  return !m || (m[2]&&m[2]===m[3]) ? 0 : +(m[1].replace(/\D/g,"")+"."+(m[4]||"0")); };
+const ncUsdIn=n=>n ? ncUsd(n).slice(4) : "";
 /* 小数相加有误差（1.1 + 2.2）：合计按误差比，显示收成 6 位 */
 const ncSum=a=>+a.reduce((x,y)=>x+ncNum(y),0).toFixed(6), ncEq=(a,b)=>Math.abs(a-b)<1e-6;
 /* 不合格内容按当前语言显示（存的、导出的还是中文原文）：一项一项查译文，后面的件数、备注照抄；查不到的是人写的话，原样 */
@@ -19291,7 +19294,7 @@ function ncClosedAt(t){ if(t.status!=="closed" && !(t.status==="qclosed" && ncIs
 /* 原因分类：一张单可以有几个（数组）；早先存的单个值也认 */
 const ncCats=v=>NC_CAUSES.filter(c=>[].concat(v||[]).includes(c));
 const ncCauseName=v=>ncCats(v).map(c=>ncT("c_"+c)).join(LATIN?", ":"、") || "—";
-const ncDispTx=(d,claim)=>["rework","conc","ret","scrap"].filter(k=>d&&d[k]).map(k=>ncT("d_"+k)+" "+d[k]).join(" · ")+(claim?" · "+ncT("claim")+" "+ncRp(claim):"");
+const ncDispTx=(d,claim)=>["rework","conc","ret","scrap"].filter(k=>d&&d[k]).map(k=>ncT("d_"+k)+" "+d[k]).join(" · ")+(claim?" · "+ncT("claim")+" "+ncUsd(claim):"");
 function ncLogText(l){
   const x=l.x||{};
   switch(l.k){
@@ -19313,8 +19316,8 @@ function ncLogText(l){
     case "lotng": return esc(ncT("L_lotng",{l:x.l||""}));
     case "b1": return esc(ncT("L_b1",{q:x.q||0,d:(NC&&NC.ncr&&ncOutNames(NC.ncr))||ncT("d_ret")}));
     case "qclosed": return esc(ncT(NC && NC.ncr && !NCF.needDebit(NC.ncr) ? "L_qclosed2" : "L_qclosed"));
-    case "b2": return esc(ncT("L_b2",{q:x.q||0,a:ncRp(x.a)}));
-    case "b3": return esc(ncT("L_b3",{n:x.n||"",a:ncRp(x.a)}));
+    case "b2": return esc(ncT("L_b2",{q:x.q||0,a:ncUsd(x.a)}));
+    case "b3": return esc(ncT("L_b3",{n:x.n||"",a:ncUsd(x.a)}));
     case "b4": return esc(ncT("L_b4",{p:x.p||""}));
     default: return NCT["L_"+l.k] ? esc(ncT("L_"+l.k)) : esc(l.k);
   }
@@ -19371,7 +19374,7 @@ function ncStepForm(t,n){
       return '<label class="nc-disp'+(off?' nc-off':'')+'"><span>'+esc(ncT("d_"+k))+'</span><input class="nc-in" type="number" min="0" step="any" inputmode="decimal" data-nd="'+k+'" value="'+esc(d[k]||"")+'" placeholder="0"'+(off?' disabled':'')+'><small>'+esc(off?ncT("retOnly"):k==="conc"?ncT("concNeed"):"")+'</small></label>';
     }).join("")+'</div><div class="nc-sum '+(ncEq(sum,t.qty||0)?'nc-ok':sum?'nc-no':'')+'" data-ncsum>'+ncT("sumIs",{a:'<b>'+sum+'</b>',b:'<b>'+(t.qty||0)+'</b>'})+'</div>'+
       (ncIsIqc(t) ? '<div class="nc-grid2"><label class="nc-chk'+(d.claimOn||must?' nc-on':'')+(must?' nc-fix':'')+'"><input type="checkbox" data-nd="claimOn"'+(d.claimOn||must?' checked':'')+(must?' disabled':'')+'>'+esc(ncT("claim"))+'</label>'+
-        '<label class="nc-fld"><span>'+esc(ncT("claimAmt"))+'</span><input class="nc-in" type="text" inputmode="numeric" autocomplete="off" data-nd="claim" value="'+esc(d.claim||"")+'" placeholder="0"></label></div>' : '')+
+        '<label class="nc-fld"><span>'+esc(ncT("claimAmt"))+'</span><input class="nc-in" type="text" inputmode="decimal" autocomplete="off" data-nd="claim" value="'+esc(d.claim||"")+'" placeholder="0"></label></div>' : '')+
       '<label class="nc-fld"><span>'+esc(ncT("note"))+'</span><textarea data-nd="note">'+esc(d.note||"")+'</textarea></label></div>';
   }
   if(n===4) return '<div class="nc-form" data-ncform="s4"><div class="nc-lbl">'+esc(ncT("causeCat"))+'</div><div class="nc-radios nc-cats">'+
@@ -19435,8 +19438,8 @@ function ncLaneCell(t,k){
   const d=c.d||{};
   let inf="";
   if(k==="b1"&&d.q) inf=d.q+" "+ncT("pcs");
-  if(k==="b2"&&d.q) inf=d.q+" "+ncT("pcs")+" · "+ncRp(d.a);
-  if(k==="b3"&&d.n) inf=d.n+" · "+ncRp(d.a);
+  if(k==="b2"&&d.q) inf=d.q+" "+ncT("pcs")+" · "+ncUsd(d.a);
+  if(k==="b3"&&d.n) inf=d.n+" · "+ncUsd(d.a);
   if(k==="b4"&&d.p) inf=d.p;
   const nf=ncFilesOf(t,k).length;
   return '<button type="button" class="nc-ls nc-'+cls+(sel?' nc-sel':'')+(k==="b1"&&ncLaneB(t).length===1?' nc-end':'')+'" data-nclane="'+k+'"'+(c.s?' aria-expanded="'+sel+'"':' aria-disabled="true"')+'><span class="nc-ld">'+(cls==="d"?ncSvg("check",2.2):(cls==="p"?"":ncRing(cls==="x"?1:ncLaneFrac(k,c,Date.now())))+ncSvg(NC_LANE_IC[k],1.6))+'</span>'+
@@ -19445,15 +19448,15 @@ function ncLaneCell(t,k){
 }
 function ncLaneForm(t,k){
   const d=ncDraft(k), c=t.lanes[k];
-  const fld=(key,lab,type,val)=>'<label class="nc-fld"><span>'+esc(ncT(lab))+'</span><input class="nc-in" type="'+(type==="rp"?"text":type)+'"'+(type==="number"?' min="0" step="any" inputmode="decimal"':type==="rp"?' inputmode="numeric" autocomplete="off"':'')+' data-nd="'+key+'" value="'+esc(d[key]!=null?d[key]:val)+'"></label>';
+  const fld=(key,lab,type,val)=>'<label class="nc-fld"><span>'+esc(ncT(lab))+'</span><input class="nc-in" type="'+(type==="usd"?"text":type)+'"'+(type==="number"?' min="0" step="any" inputmode="decimal"':type==="usd"?' inputmode="decimal" autocomplete="off"':'')+' data-nd="'+key+'" value="'+esc(d[key]!=null?d[key]:val)+'"></label>';
   let f="";
   if(k==="a1") f='<button type="button" class="nc-btn nc-pri" data-nclanedo="a1">'+esc(ncT("a1do"))+'</button>';
   if(k==="a2") f='<button type="button" class="nc-btn" data-nclanedo="a2" data-ncla="nudge">'+ncSvg("bell",1.6)+esc(ncT("a2nudge"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a2">'+esc(ncT("a2do"))+'</button>';
   if(k==="a3") f='<button type="button" class="nc-btn nc-danger" data-nclanedo="a3" data-ncla="no">'+esc(ncT("a3no"))+'</button><button type="button" class="nc-btn nc-pri" data-nclanedo="a3">'+esc(ncT("a3ok"))+'</button>';
   if(k==="a4") f='<button type="button" class="nc-btn" data-nclanedo="a4" data-ncla="man">'+esc(ncT("a4man"))+'</button>';
   if(k==="b1") f=fld("q","qtyC","number",ncSum([(t.disp||{}).ret,(t.disp||{}).scrap])||"")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b1">'+esc(ncT("outDo",{d:ncOutNames(t)}))+'</button>';
-  if(k==="b2") f=fld("q","qtyC","number",ncSum([((t.lanes.b1||{}).d||{}).q,(t.disp||{}).rework,(t.disp||{}).conc])||"")+fld("a","amt","rp",ncRpIn(t.claim))+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b2">'+esc(ncT("b2do"))+'</button>';
-  if(k==="b3") f=fld("n","shufu","text","")+fld("a","amt","rp",ncRpIn((t.lanes.b2.d||{}).a||t.claim))+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b3">'+esc(ncT("b3do"))+'</button>';
+  if(k==="b2") f=fld("q","qtyC","number",ncSum([((t.lanes.b1||{}).d||{}).q,(t.disp||{}).rework,(t.disp||{}).conc])||"")+fld("a","amt","usd",ncUsdIn(t.claim))+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b2">'+esc(ncT("b2do"))+'</button>';
+  if(k==="b3") f=fld("n","shufu","text","")+fld("a","amt","usd",ncUsdIn((t.lanes.b2.d||{}).a||t.claim))+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b3">'+esc(ncT("b3do"))+'</button>';
   if(k==="b4") f=fld("p","payRun","text","")+'<button type="button" class="nc-btn nc-pri" data-nclanedo="b4">'+esc(ncT("b4do"))+'</button>';
   void c;
   return '<div class="nc-lact" data-ncform="'+k+'">'+f+'</div>';
@@ -19558,7 +19561,7 @@ function ncDetHtml(){
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
       const v=t.disp[k]||0, w=t.qty?Math.round(v/t.qty*100):0;
       return '<div class="nc-br"><span class="nc-bk">'+esc(ncT("d_"+k))+'</span><span class="nc-btr"><i class="nc-v'+NC_DISP_C[k]+'" style="width:'+w+'%"></i></span><span class="nc-bv">'+v+'</span></div>'; }).join("")+
-      (t.claim?'<div class="nc-br nc-brw"><span class="nc-bk">'+esc(ncT("claim"))+'</span><span class="nc-bv">'+esc(ncRp(t.claim))+'</span></div>':'')+'</div></section>' : '';
+      (t.claim?'<div class="nc-br nc-brw"><span class="nc-bk">'+esc(ncT("claim"))+'</span><span class="nc-bv">'+esc(ncUsd(t.claim))+'</span></div>':'')+'</div></section>' : '';
   return '<div class="nc-wrap">'+
     '<div class="nc-det"><div class="nc-col">'+
       '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(t.no)+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
@@ -19738,7 +19741,7 @@ function ncSupCard(all, q){
   const body = rows.length ? '<div class="nc-tw"><table class="nc-t nc-tsm nc-sct"><thead><tr><th>'+esc(ncT("th_where"))+'</th><th class="nc-num">'+esc(ncT("sc_tot"))+'</th><th>'+esc(ncT("sc_gr"))+'</th><th class="nc-num">'+esc(ncT("sc_lots"))+'</th><th class="nc-num">'+esc(ncT("sc_ret"))+'</th><th class="nc-num">'+esc(ncT("sc_8d"))+'</th><th class="nc-num">'+esc(ncT("sc_rep"))+'</th><th class="nc-num">'+esc(ncT("sc_amt"))+'</th></tr></thead><tbody>'+
     rows.map(s=>'<tr><td>'+esc(s.w)+'</td><td class="nc-num nc-sctot">'+s.tot+'<span class="nc-btr"><i class="nc-m'+(s.gr||"")+'" style="width:'+s.tot+'%"></i></span></td><td>'+grTag(s)+'</td>'+
       cell(s.lots?s.pass+'/'+s.lots:'0',s.q,50)+cell(s.ret+' '+esc(ncT("sc_x")),s.r,20)+cell(s.d8?s.d8ok+'/'+s.d8:'—',s.e,15)+cell(s.repN+' '+esc(ncT("sc_x")),s.p,15)+
-      '<td class="nc-num">'+(s.amt?esc(ncRp(s.amt)):'—')+'</td></tr>').join("")+
+      '<td class="nc-num">'+(s.amt?esc(ncUsd(s.amt)):'—')+'</td></tr>').join("")+
     '</tbody></table></div>' : '<p class="nc-note">'+esc(ncT("a_none"))+'</p>';
   return ncPanel("medal",ncT("a_sup"),body,"",ncT("sc_grade"));
 }
@@ -19998,12 +20001,12 @@ $("#ncr").addEventListener("click",async e=>{
     /* 退回重写以后要传新的报告，上一轮的不算（跟 NCF 一致） */
     if(k==="a2" && act==="ok" && !ncFilesOf(t,"a2").some(s=>NCF.fileR(t.files[s])===(ncCell(t,"a2").r||1))){ toast(ncT("a2need")); return; }
     if(/^b[123]$/.test(k)){
-      d.q=ncNum(d.q)||0; d.a=ncRpNum(d.a); d.n=String(d.n||"").trim();
+      d.q=ncNum(d.q)||0; d.a=ncUsdNum(d.a); d.n=String(d.n||"").trim();
       if(k!=="b3" && !(d.q>0)){ toast(ncT("needQtyC")); return; }
       if(k==="b3" && !d.n){ toast(ncT("needNo")); return; }
       if(k!=="b1"){
         if(!(d.a>0)){ toast(ncT("needAmt")); return; }
-        const rid=NC.id; if(!(await uiConfirm(ncT("amtOk",{a:ncRp(d.a)}),{ok:ncT("b2do")})) || !NC || NC.id!==rid) return;
+        const rid=NC.id; if(!(await uiConfirm(ncT("amtOk",{a:ncUsd(d.a)}),{ok:ncT("b2do")})) || !NC || NC.id!==rid) return;
       }
     }
     ncLaneDo(k, act, d); return;
@@ -20096,7 +20099,8 @@ function ncSubmitStep(){
     ["rework","conc","ret","scrap"].forEach(k=>d[k]=ncNum(d[k]));
     if(!ncIsIqc(t)) d.ret=0;
     if(!ncEq(ncSum([d.rework,d.conc,d.ret,d.scrap]),t.qty||0)){ toast(ncT("needSum")); return; }
-    d.claimOn=!!d.claimOn; d.claim=ncRpNum(d.claim);
+    d.claimOn=!!d.claimOn; const c0=String(d.claim||""); d.claim=ncUsdNum(c0);
+    if(d.claimOn && !d.claim && /[1-9]/.test(c0)){ toast(ncT("needAmt")); return; }      /* 填了但认不出来：别悄悄记成 0 */
   }
   if(n===4){ d.cat=ncCatPick(box); if(!d.cat.length || !String(d.cause||"").trim() || !String(d.fix||"").trim()){ toast(ncT("needCause")); return; } d.cause=d.cause.trim(); d.fix=d.fix.trim(); }
   if(n===5){ d.ver=d.ver||"ok"; }
@@ -20111,7 +20115,7 @@ function ncCsv(){
   if(!isAdmin()) return;      /* 导出明细只给管理员（用户 2026-12-22） */
   const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")); return; }
   const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
-              ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claim"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
+              ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claimAmt"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
   const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
     return [t.no,ncT("src_"+(NCT["src_"+t.src]?t.src:"other")),t.where,t.proc,t.model,t.def,t.qty,ncT(t.sev==="major"?"sev_major":"sev_minor"),ncT("st_"+t.status),t.status==="open"?t.cur+" "+ncStepName(t,t.cur):"",
             ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,ncCats(s4.cat).length?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));

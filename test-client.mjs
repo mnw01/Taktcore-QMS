@@ -629,11 +629,11 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     vm.runInContext("const isViewer=()=>role==='viewer', isAdmin=()=>role==='admin'; Object.defineProperty(globalThis,'WHO',{get:()=>who}); const uid=()=>'u'+(++uidN);"
       + "const metaIsNg=m=>m.verdict==='reject'; const metaAll=async()=>[...db.values()].map(r=>({id:r.id,type:r.type,updatedAt:r.updatedAt,syncedAt:r.syncedAt,locked:r.locked?1:0,verdict:r.v,date:(r.fields||{}).date,po:(r.fields||{}).supplier,itemNo:(r.fields||{}).code,name:(r.fields||{}).name}));"
       + grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/") + grab("const ncCfgNorm=", "/* ── 人 ── */") + "const ncName=u=>u;"
-      + grab("const NC_H=", "\n") + "\n" + grab("const NC_SRC_TYPES=", "\n") + "\n" + grab("const ncNum=", "const ncDefTx=") + "const ME=()=>who?who.username:'';" + grab("const ncIsIqc=", "\n") + "\n"
+      + grab("const NC_H=", "\n") + "\n" + grab("const NC_SRC_TYPES=", "\n") + "\n" + grab("const ncUsd=", "\n") + "\n" + grab("const ncNum=", "const ncDefTx=") + "const ME=()=>who?who.username:'';" + grab("const ncIsIqc=", "\n") + "\n"
       + grab("function ncMake(o){", "/* 日志里存的是") + grab("const ncMe=", "\n") + "\n" + grab("const ncWho=", "async function ncAct(") + grab("function ncTakeServer(", "async function ncLoadAll(){")
       + grab("function ncSrcInfo(rec){", "/* runSync 跑完一轮调") + "const PAYLOAD_KEYS=['iqc','ncr','ncrcfg'];" + grab("function payloadOf(r){", "/* write straight")
       + "const patchRec=async(id,fn)=>{const c=db.get(id);fn(c);return c;}; const adoptServer=()=>({});" + grab("async function pushOne(rec){", "\n}\n") + "\n}\n"
-      + "globalThis.X={ncReconcile,ncRecDay,ncSrcInfo,pushOne,ncCfgMerge,ncCfgNorm,ncCfgLoad,ncMayPush,NCF,ncRpNum,ncDefTr,ncEq,ncSum,ncMake,held:()=>[...NC_HELD]};", ctx);
+      + "globalThis.X={ncReconcile,ncRecDay,ncSrcInfo,pushOne,ncCfgMerge,ncCfgNorm,ncCfgLoad,ncMayPush,NCF,ncUsdNum,ncUsd,ncUsdIn,ncDefTr,ncEq,ncSum,ncMake,held:()=>[...NC_HELD]};", ctx);
     return ctx;
   };
   const iq = (id, o = {}) => ({ id, type: "iqc", v: "reject", locked: NOW - H, updatedAt: NOW - H, syncedAt: NOW - H, photos: {}, photoOps: {},
@@ -646,7 +646,11 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   ok("  只有反馈 / 只有改判理由 / 都没有", inf({ i: { items: {} } }).def === "偏小" && inf({ i: { items: {}, fb: "", why: "色差" } }).def === "色差" && inf({ i: { items: {}, fb: "" } }).def === "来料检验 NG");
   ok("  数量：1.500.000 是一百五十万；1,500 分不清，留给隔离那一步填，批量照抄", inf({ f: { qty: "1.500.000" } }).qty === 1500000 && inf({ f: { qty: "1,500" } }).qty === 0 && inf({ f: { qty: "1,500" } }).lot === "1,500 卷" && inf({ f: { qty: "3,5" } }).qty === 3.5);
   ok("  数量：两种符号都有的，后面那个是小数点；带单位的照样认", [["1,500.5", 1500.5], ["1.500,5", 1500.5], ["1.500.000,5", 1500000.5], ["1,500 kg", 0], ["12,500pcs", 0], ["250", 250], ["", 0]].every(([a, b]) => inf({ f: { qty: a } }).qty === b));
-  ok("金额：点和逗号都是千分位；小数合计按误差比", c.X.ncRpNum("1.500.000") === 1500000 && c.X.ncRpNum("1,500,000.00") === 1500000 && c.X.ncRpNum("abc") === 0 && c.X.ncEq(c.X.ncSum([1.1, 2.2]), 3.3));
+  { const u = [["4,500", 4500], ["4.500", 4500], ["1,234.50", 1234.5], ["1.234,50", 1234.5], ["12.5", 12.5], ["12,5", 12.5], ["0.05", 0.05], ["1.500.000", 1500000], ["US$ 800", 800], ["$99.99", 99.99], ["1500.25", 1500.25],
+      ["12.3456", 0], ["1,23,456", 0], ["1,234,50", 0], ["-5", 0], ["abc", 0], ["", 0], [null, 0]], bad = u.filter(([a, b]) => c.X.ncUsdNum(a) !== b);
+    ok("美金金额：两种小数写法都收，认不出来的回 0", !bad.length, JSON.stringify(bad.map(([a]) => [a, c.X.ncUsdNum(a)])));
+    ok("  显示：整数不带小数，有角分写两位；带进输入框再读回来不变", c.X.ncUsd(4500) === "US$ 4,500" && c.X.ncUsd(1234.5) === "US$ 1,234.50" && c.X.ncUsd(0.1 + 0.2) === "US$ 0.30" && c.X.ncUsd(0) === "US$ 0" && c.X.ncUsd(1e6) === "US$ 1,000,000" && [4500, 1234.5, 0.07, 1e6, 999.99].every((n) => c.X.ncUsdNum(c.X.ncUsdIn(n)) === n)); }
+  ok("小数合计按误差比", c.X.ncEq(c.X.ncSum([1.1, 2.2]), 3.3));
 
   /* 自动开单 */
   const recon = async (c, ...rs) => { rs.forEach((r) => c.db.set(r.id, r)); await c.X.ncReconcile(); return [...c.db.values()].filter((r) => r.type === "ncr"); };

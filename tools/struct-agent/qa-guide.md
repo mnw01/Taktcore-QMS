@@ -69,7 +69,7 @@ item_no = 处理单号（NCR-…），po = 供应商 / 车间 / 订单。payload
 - status：open 处理中 / qclosed 品质已关单，出库或扣款还没完 / closed 全部结案 / void 已作废（voidWhy 原因）。
 - cur 当前第几步（1 登记、2 隔离标识、3 评审处置、4 原因与纠正（来料是供应商 8D）、5 验证关闭（来料是效果验证））。
 - steps[0]…steps[4] 对应五步：s 开始、e 完成（0 = 没完成）、lim 时限（小时，0 = 不设）、who 负责人、dep 代理人、by 完成人（都是用户名）、d 填写内容。超时 = 用时超过 lim 小时。
-- disp 处置数量 {rework 返工, conc 让步接收, ret 退货, scrap 报废}；claim 评审时填的扣款金额（印尼盾）。
+- disp 处置数量 {rework 返工, conc 让步接收, ret 退货, scrap 报废}；claim 评审时填的扣款金额（美金，可带小数；b2 / b3 的金额同样是美金，回答时写 US$）。
 - lanes 并行步骤，字段同 steps：a1 发出不合格通知、a2 供应商回复 8D、a3 品质审核 8D、a4 效果验证、b1 出库、b2 确认数量金额、b3 开扣款单、b4 付款时扣除、e1 工艺处理。
   扣款金额以 lanes.b3.d.a（其次 b2.d.a）为准，b3.d.n 是扣款单号。
 - log[] 操作记录 {t 时间, by 姓名, k 动作, x 内容}。
