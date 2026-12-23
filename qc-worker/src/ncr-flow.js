@@ -31,7 +31,8 @@ const NCF=(()=>{
     const au=c.auto||{};
     /* from：关掉以后重新勾选的来源，从哪一刻起算（没关过的没有这一项） */
     const fr=au.from||{}, from={}; SRC.forEach(x=>{ if(num(fr[x])>0) from[x]=num(fr[x]); });
-    c.auto={ on:au.on===true, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice(), from };
+    /* 来源默认一个都不勾（用户 2026-12-23）；总开关没开时存着的勾选不算，重新打开后从全空开始选 */
+    c.auto={ on:au.on===true, srcs:au.on===true&&Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):[], from };
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];

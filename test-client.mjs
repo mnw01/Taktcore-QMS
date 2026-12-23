@@ -549,7 +549,8 @@ console.log("\n— 不合格处理 —");
     const dk = (src, def) => X.ncDefKey({ src, def });
     ok("不合格内容归类：阻燃不看实测数，装柜不看备注，其他照旧", dk("cfr1633", "PHRR 231,5 kW（≤ 200）；THR 18 MJ（≤ 15）") === "PHRR > 200 kW" && dk("cfr1633", "THR 18 MJ（≤ 15）") === "THR > 15 MJ"
       && dk("oqc", "纸箱破损/严重变形（两箱；压扁）；柜内未放干燥剂") === "纸箱破损/严重变形" && dk("oqc", "（急）返工") === "（急）返工" && dk("ipqc", "跳线（左） ×3；脏污 ×1") === "跳线（左）");
-    ok("自动开单默认关闭、六个来源都收", X.NCF.cfgNorm().auto.on === false && X.NCF.cfgNorm().auto.srcs.length === 6 && X.NCF.cfgNorm({ auto: { on: true } }).auto.on === true);
+    { const S = (a) => X.NCF.cfgNorm({ auto: a }).auto, six = ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"];
+      ok("自动开单默认关闭、来源一个都不勾；关着时存过的勾选不算；开着的照存的来", X.NCF.cfgNorm().auto.on === false && !X.NCF.cfgNorm().auto.srcs.length && !S({ on: false, srcs: six }).srcs.length && !S({ on: true }).srcs.length && S({ on: true, srcs: six }).srcs.length === 6 && S({ on: true, srcs: ["fqc", "x"] }).srcs.join() === "fqc"); }
   }
 
   /* 2026-12-22 审查后补的（清单第 6、18、19、20、31、38 条） */
@@ -617,7 +618,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const grab = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
   const H = 3600e3, D = 24 * H, NOW = Date.now(), dmy = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
   const mk = (o = {}) => {
-    const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
+    const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
     const ctx = vm.createContext({ console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_SKEW: 0, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
       who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PHOTO_LIST_AT: new Map(),
@@ -666,12 +667,12 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   ok("  观察者、没跟服务器对过时间、流程设置只剩空壳、关了自动开单 → 都不开", !v0 && !v1 && !v2 && !v3, [v0, v1, v2, v3].join());
 
   { /* 关掉后重新勾选：从重新勾选那一刻算 */
-    const N = c.X.ncCfgNorm, at = NOW - H / 2, F = (p, q) => c.X.ncAutoFrom(N({ auto: p }), N({ auto: q }), at).auto.from, some = ["iqc", "fqc"];
-    ok("勾上自动开单：六个来源都从那一刻算；一直开着、还关着的不动", Object.values(F({}, { on: true })).join() === Array(6).fill(at).join() && !Object.keys(F({ on: true }, { on: true })).length && !Object.keys(F({}, {})).length);
+    const N = c.X.ncCfgNorm, at = NOW - H / 2, F = (p, q) => c.X.ncAutoFrom(N({ auto: p }), N({ auto: q }), at).auto.from, some = ["iqc", "fqc"], six = ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"];
+    ok("勾上自动开单：六个来源都从那一刻算；一直开着、还关着的不动", Object.values(F({}, { on: true, srcs: six })).join() === Array(6).fill(at).join() && !Object.keys(F({ on: true, srcs: six }, { on: true, srcs: six })).length && !Object.keys(F({}, {})).length);
     const one = F({ on: true, srcs: ["fqc"], from: { fqc: 5 } }, { on: true, srcs: some, from: { fqc: 5 } });
     ok("  只重新勾一个来源：只改那一个，别的起点留着", one.iqc === at && one.fqc === 5 && Object.keys(one).length === 2, JSON.stringify(one));
     c = mk(); c.db.delete("__ncrcfg"); const none = (await recon(c, iq("a"))).length; ok("  从来没设置过（刚上线）→ 不开单", none === 0, String(none));
-    const cfg = (from) => ({ id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, from } } }), late = { r: { locked: at + 6e4, updatedAt: at + 6e4 } };
+    const cfg = (from) => ({ id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: six, from } } }), late = { r: { locked: at + 6e4, updatedAt: at + 6e4 } };
     const g = (await recon(mk(), cfg({ iqc: at }), iq("off"), iq("on", late), iq("fix", { f: { date: dmy(NOW - 2 * D) }, ...late }))).map((x) => x.id).join();
     ok("  关闭期间提交的、关闭期间检验后来重新提交的都不补开，之后提交的照开", g === "nc_on", g);
     ok("  别的来源重新勾选不影响来料", (await recon(mk(), cfg({ lab: at }), iq("a"))).length === 1); }
@@ -809,11 +810,11 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   ok("手机时间快过几天、校准以后：照样传得上去", c.sent.updatedAt <= Date.now() && c.sent.ops[0].at <= Date.now() && f.updatedAt === f.syncedAt, JSON.stringify([c.sent.updatedAt - NOW, f.updatedAt - f.syncedAt]));
 
   /* 两个管理员同时改流程设置 */
-  const base = c.X.ncCfgNorm({ mgr: "m0", rules: [{ src: "*", where: "*", s3: ["a", ""] }, { src: "ipqc", where: "一车间", s3: ["b", ""] }] }), A = structuredClone(base), B = structuredClone(base);
+  const base = c.X.ncCfgNorm({ auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] }, mgr: "m0", rules: [{ src: "*", where: "*", s3: ["a", ""] }, { src: "ipqc", where: "一车间", s3: ["b", ""] }] }), A = structuredClone(base), B = structuredClone(base);
   A.lim[1] = 8; A.rules[1].s3[0] = "bb"; A.rules.push(c.X.ncCfgNorm({ rules: [{ src: "fqc", where: "*" }] }).rules[0]); A.auto.srcs = A.auto.srcs.filter((x) => x !== "lab");
   B.lim[2] = 12; B.mgr = "m1"; B.rules[0].s3[0] = "aa"; B.sup.a1[0] = "sq";
   const M = c.X.ncCfgMerge(base, B, A);
-  ok("两个管理员同时改流程设置：各自改的都留下", M.lim[1] === 8 && M.lim[2] === 12 && M.mgr === "m1" && M.sup.a1[0] === "sq" && M.rules.length === 3 && M.rules[0].s3[0] === "aa" && M.rules[1].s3[0] === "bb" && !M.auto.srcs.includes("lab"), JSON.stringify(M.rules));
+  ok("两个管理员同时改流程设置：各自改的都留下", M.lim[1] === 8 && M.lim[2] === 12 && M.mgr === "m1" && M.sup.a1[0] === "sq" && M.rules.length === 3 && M.rules[0].s3[0] === "aa" && M.rules[1].s3[0] === "bb" && M.auto.srcs.join() === "iqc,ipqc,fqc,oqc,cfr1633", JSON.stringify([M.rules, M.auto]));
   const Bd = structuredClone(base); Bd.rules.splice(1, 1); ok("  删掉的那行不会被带回来", c.X.ncCfgMerge(base, Bd, base).rules.length === 1);
 }
 

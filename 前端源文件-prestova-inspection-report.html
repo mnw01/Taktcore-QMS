@@ -4918,7 +4918,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #iqc .iqrbar.iqwarn i{background:var(--lock-off)}
   #iqc .iqrow-s{font-size:12px;color:var(--ink-3)}
   /* 供应商评分：等级标签跟系统状态色走（A 绿 / B 蓝 / C 琥珀 / D 红） */
-  #iqc .iqsc-w{overflow:auto;height:min(520px,70vh)}      /* 高度固定、在里面滚动：供应商有几十家，不能把下面的 SPC 顶得太远（用户 2026-12-23；当天嫌 320 太矮，加高） */
+  #iqc .iqsc-w{overflow:auto;height:min(520px,70vh)}      /* 高度固定、在里面滚动：供应商有几十家（用户 2026-12-23；当天嫌 320 太矮，加高） */
   #iqc .iqsc{border-collapse:collapse;width:100%;min-width:760px;font-size:13px;color:var(--ink)}
   #iqc .iqsc th{position:sticky;top:0;z-index:1;background:var(--card);color:var(--ink-3);font-weight:600;font-size:12px;text-align:left;padding:4px 8px 8px;box-shadow:inset 0 -1px 0 var(--card-line);white-space:nowrap}
   #iqc .iqsc td{padding:8px;border-bottom:1px solid var(--hairline);vertical-align:top}
@@ -6131,20 +6131,20 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
     <div class="iqgrid">
       <section class="iqpanel">
-        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.8" r="5.3"/><path d="m8.7 13-1.4 7.7 4.7-2.6 4.7 2.6-1.4-7.7"/></svg></span>
-          <div class="iqph-t"><h3 id="id-sc-t"></h3><p id="id-sc-s"></p><p id="id-sc-g"></p></div>
-        </div>
-        <div class="iqbox" id="id-score"></div>
-      </section>
-    </div>
-
-    <div class="iqgrid">
-      <section class="iqpanel">
         <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span>
           <div class="iqph-t"><h3>SPC 控制图</h3><p>每周不合格比例（p 图）、量测项（I-MR），按物料编码分别计算</p></div>
         </div>
         <div class="qspc-bar"><span class="segnav iqseg qtm" id="id-spc-kind"><button type="button" data-sv="p" class="cur">每周不合格比例</button><button type="button" data-sv="m">量测项</button></span><label class="qspc-sel" id="id-spc-itw" hidden><span>量测项</span><select id="id-spc-item"></select></label><label class="qspc-sel" id="id-spc-matw" hidden><span>物料</span><select id="id-spc-mat"></select></label></div>
         <div class="iqbox"><div class="qspc" id="id-spc"></div></div>
+      </section>
+    </div>
+
+    <div class="iqgrid">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.8" r="5.3"/><path d="m8.7 13-1.4 7.7 4.7-2.6 4.7 2.6-1.4-7.7"/></svg></span>
+          <div class="iqph-t"><h3 id="id-sc-t"></h3><p id="id-sc-s"></p><p id="id-sc-g"></p></div>
+        </div>
+        <div class="iqbox" id="id-score"></div>
       </section>
     </div>
   </div>
@@ -18064,7 +18064,7 @@ $("#stpick").addEventListener("change",async e=>{
    谁能写：QC / 管理员都能开单、改；SQE / 采购 / 仓库 / 财务通常是观察者账号 —— 服务端给**个人**观察者账号开了
    一个口子，只能改已有、没锁的处理单和它的照片附件（worker.js viewerNcrWrite），页面再按负责人管按钮。
 
-   自动开单（NG 记录 → 处理单）：默认关闭，管理员在流程设置里勾选并保存那一刻开始算（用户 2026-12-22：先上线，要用的时候再开），之前的历史 NG 不补开。
+   自动开单（NG 记录 → 处理单）：默认关闭、来源一个都不勾，管理员在流程设置里勾选并保存那一刻开始算（用户 2026-12-22：先上线，要用的时候再开），之前的历史 NG 不补开。
    关掉后重新勾选的，从重新勾选那一刻算，关闭期间的不补开（cfg.auto.from，见 ncAutoFrom）。
    「上线」按每台设备第一次打开带这个板块的版本算（NC_SINCE，存本机），不用谁去填日期。每台 QC / 管理员设备同步完一轮都对一遍（ncReconcile）。编号由来源
    记录 id 推出来（nc_<来源id>），内容和时间戳也全部由来源记录推出 —— 几台设备同时开同一张，写进服务器的
@@ -18400,7 +18400,8 @@ const NCF=(()=>{
     const au=c.auto||{};
     /* from：关掉以后重新勾选的来源，从哪一刻起算（没关过的没有这一项） */
     const fr=au.from||{}, from={}; SRC.forEach(x=>{ if(num(fr[x])>0) from[x]=num(fr[x]); });
-    c.auto={ on:au.on===true, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice(), from };
+    /* 来源默认一个都不勾（用户 2026-12-23）；总开关没开时存着的勾选不算，重新打开后从全空开始选 */
+    c.auto={ on:au.on===true, srcs:au.on===true&&Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):[], from };
     /* people：设置里选过的人的姓名（只当名字缓存用，保存时按选中的人重算）——选人本身直接从账号名单选 */
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];

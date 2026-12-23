@@ -4553,20 +4553,20 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
     <div class="iqgrid">
       <section class="iqpanel">
-        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.8" r="5.3"/><path d="m8.7 13-1.4 7.7 4.7-2.6 4.7 2.6-1.4-7.7"/></svg></span>
-          <div class="iqph-t"><h3 id="id-sc-t"></h3><p id="id-sc-s"></p><p id="id-sc-g"></p></div>
-        </div>
-        <div class="iqbox" id="id-score"></div>
-      </section>
-    </div>
-
-    <div class="iqgrid">
-      <section class="iqpanel">
         <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span>
           <div class="iqph-t"><h3>SPC 控制图</h3><p>每周不合格比例（p 图）、量测项（I-MR），按物料编码分别计算</p></div>
         </div>
         <div class="qspc-bar"><span class="segnav iqseg qtm" id="id-spc-kind"><button type="button" data-sv="p" class="cur">每周不合格比例</button><button type="button" data-sv="m">量测项</button></span><label class="qspc-sel" id="id-spc-itw" hidden><span>量测项</span><select id="id-spc-item"></select></label><label class="qspc-sel" id="id-spc-matw" hidden><span>物料</span><select id="id-spc-mat"></select></label></div>
         <div class="iqbox"><div class="qspc" id="id-spc"></div></div>
+      </section>
+    </div>
+
+    <div class="iqgrid">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.8" r="5.3"/><path d="m8.7 13-1.4 7.7 4.7-2.6 4.7 2.6-1.4-7.7"/></svg></span>
+          <div class="iqph-t"><h3 id="id-sc-t"></h3><p id="id-sc-s"></p><p id="id-sc-g"></p></div>
+        </div>
+        <div class="iqbox" id="id-score"></div>
       </section>
     </div>
   </div>
@@ -14775,7 +14775,7 @@ const NCF=(()=>{
     c.escX=num(c.escX)>=1?num(c.escX):2;
     const au=c.auto||{};
     const fr=au.from||{}, from={}; SRC.forEach(x=>{ if(num(fr[x])>0) from[x]=num(fr[x]); });
-    c.auto={ on:au.on===true, srcs:Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):SRC.slice(), from };
+    c.auto={ on:au.on===true, srcs:au.on===true&&Array.isArray(au.srcs)?au.srcs.filter(x=>SRC.includes(x)):[], from };
     c.people=(Array.isArray(c.people)?c.people:[]).filter(p=>p&&p.u).map(p=>({u:String(p.u),n:String(p.n||p.u)}));
     const pair=v=>Array.isArray(v)?[String(v[0]||""),String(v[1]||"")]:["",""];
     c.rules=(Array.isArray(c.rules)?c.rules:[]).map(r=>({src:String(r.src||"*"),where:String(r.where==null?"*":r.where).trim()||"*",s2:pair(r.s2),s3:pair(r.s3),s4:pair(r.s4),eng:pair(r.eng)}));
@@ -18734,7 +18734,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="2df087e2b4fff3e8", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="f199a7af543f4416", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
