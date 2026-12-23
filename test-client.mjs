@@ -755,6 +755,18 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     ok("  成品和阻燃都有「海绵床垫」：选成品的只选中成品那个，也不算阻燃的单", af.split(" selected").length === 2 && af.indexOf(" selected,海绵床垫") > af.indexOf("src_fqc") && af.indexOf(" selected") < af.indexOf("src_oqc") && ts.filter((t) => X.ncWhereKey(t) === "src_fqc|海绵床垫").length === 1, af);
     const a0 = D(); cx.NC_D.where = "f_sup|OLD"; const a1 = D(); cx.NC_D.where = "f_sup|CY"; cx.NC_D.src = "ipqc"; const a2 = D();
     ok("数据分析「车间 / 供应商」：只列区间里开单或关单的，分车间 / 供应商 / 成品 / 装柜 / 阻燃；选中的不在区间里也留着；跟着来源变", /f_ws">,仓库,,弹簧床垫车间/.test(a0) && /f_sup">,BKD,,CY,/.test(a0) && /src_fqc">,海绵床垫/.test(a0) && /src_oqc">,混合柜/.test(a0) && /src_cfr1633">,弹簧床垫,,海绵床垫/.test(a0) && !a0.includes("OLD") && a1.includes(" selected,OLD") && a2.includes(" selected,CY") && !a2.includes("BKD") && a2.includes("弹簧床垫车间"), JSON.stringify([a0, a1, a2])); }
+  { /* 记录表点选（固定）的那一条：重画、切走再回来都还在；进录入页、重进板块、删掉才清 */
+    const cx = vm.createContext({});
+    vm.runInContext(grab("const REC_SEEN={};", "/* ── tiny helpers") + "globalThis.Y={REC_SEEN,ROW_PICK,ROW_ACTS,rowCur,rowNext,rowSeen,rowReset,rowUnpick};", cx);
+    const Y = cx.Y, A = { id: "a" }, B = { id: "b" }; let n = 0; Y.ROW_ACTS.push(() => n++);
+    ok("记录表：自动打开的那条不标；看过的标", !Y.rowCur("iqc", "a", A) && (Y.rowSeen("iqc"), Y.rowCur("iqc", "a", A)));
+    ok("  没点选：自动载入最近改过的", Y.rowNext("iqc", [A, B]) === "a");
+    Y.ROW_PICK.iqc = "b";
+    ok("  点选了 b：重画只标 b（a 还没换下来也一样），别的板块不受影响", Y.rowCur("iqc", "b", A) && !Y.rowCur("iqc", "a", A) && !Y.rowCur("oqc", "b", B));
+    ok("  点选了 b：自动载入不抢，b 不在了才取最近的", Y.rowNext("iqc", [A, B]) === "b" && Y.rowNext("iqc", [A]) === "a" && Y.rowNext("oqc", [A, B]) === "a");
+    Y.rowUnpick("a"); const keep = Y.ROW_PICK.iqc === "b"; Y.rowUnpick("b");
+    ok("  删的是别的不动；删掉这一条 → 清掉，按钮重新核对", keep && !Y.ROW_PICK.iqc && n === 2);
+    Y.ROW_PICK.iqc = "b"; Y.rowReset("iqc"); ok("  重新进板块 → 都清", !Y.rowCur("iqc", "b", B) && !Y.ROW_PICK.iqc); }
   { /* 来料数据分析：先开始、后读完的那次不能盖掉新的 */
     const els = {}, wait = [], cx = vm.createContext({ Map, Math, $: (s) => (els[s] = els[s] || { value: "" }), qWait: () => {}, tr: (x) => x, esc: (x) => x, fmtD: () => "", pctS: () => "1", iqcKpi: (n) => "[" + n + "]", nfmt: (x) => x, iqcTrendMonths: () => [], iqcTrendDraw: () => {}, iqScoreRender: () => {}, iqSpcRender: () => {}, iqcDashMeta: async () => [], iqcDashAgg: () => new Promise((r) => wait.push(r)), IQ_TREND: null });
     vm.runInContext(grab("let IQ_DASH_SEQ=0;", "/* 供应商评分（算法见 ncSupScores）") + "globalThis.f=idashRender;", cx);
