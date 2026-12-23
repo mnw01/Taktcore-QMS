@@ -16198,7 +16198,7 @@ $("#ft-retain").addEventListener("pmpick",e=>{
 /* 侧边栏「测试」组按这个顺序排：压缩恢复放最上面（用户 2026-12-17：「压缩恢复测试在最上面」） */
 const ROLL_TYPES=["comprec","rollus","rolleu"];
 const ROLL_SPEC={
-  rollus:{ zh:"美标滚压测试", std:"ASTM F1566", title:"床垫滚压耐久测试记录（ASTM F1566）",
+  rollus:{ zh:"美标滚压测试", std:"ASTM F1566", title:"床垫滚压耐久测试报告（ASTM F1566）",
     /* 测试过程 / 高度 / 软硬度的阶段：k 进存储键，不能改 */
     /* 阶段名（用户 2026-12-18）：中间30,000次 / 中间70,000次 / 100,000 次 → 一段 / 二段 / 三段；
        第一项是存储键，不动 */
@@ -16207,7 +16207,7 @@ const ROLL_SPEC={
     basis:["客户规格 / 测试协议","内控","无依据，仅记录"],
     pg:[["pb","测试前"],["p30k","一段30,000次"],["p70k","二段70,000次"],["p100k","三段100,000次"]]
   },
-  rolleu:{ zh:"欧标滚压测试", std:"EN 1957", title:"床垫滚压耐久测试记录（EN 1957）",
+  rolleu:{ zh:"欧标滚压测试", std:"EN 1957", title:"床垫滚压耐久测试报告（EN 1957）",
     stages:[["h0","100 次后（基准 h₀）"],["h1","30,000 次后（h₁）"]],
     pts:["测点 1","测点 2","测点 3","测点 4","测点 5"],
     basis:["客户规格","UNI 10707","内控","无依据，仅记录"],
@@ -16220,7 +16220,7 @@ const ROLL_SPEC={
      平均恢复率 = 8 点平均 ÷ 压缩前高度；另两张表是欧标软硬度等级、压陷 25 / 40 / 65% 力值，各一行
      （一次只测一个样品，用户 2026-12-17：「删掉这一列，一行就行了」；键名仍带 _1）。
      数都在 rec.roll，计算见 crCalc；不用上面两种的 stages / pts（rlGrid 不会对它调用） */
-  comprec:{ zh:"压缩恢复测试", std:"", title:"压缩床垫恢复测试记录", ver:"A/2",
+  comprec:{ zh:"压缩恢复测试", std:"", title:"压缩床垫恢复测试报告", ver:"A/2",
     basis:["客户规格","内控","无依据，仅记录"],
     pg:[["r1h","拆包 1 小时"],["r24h","拆包 24 小时"],["r48h","拆包 48 小时"],["r72h","拆包 72 小时"],
         ["hc1","软硬度 · 测试曲线"],["hr1","软硬度 · 测试报告"],["ic1","压陷力值 · 测试报告"]]
@@ -17027,7 +17027,7 @@ async function rlPrint(){
   if(miss()) toast(tr("部分照片未能下载，报告中暂不包含"), 7000);
   rlBuildSheet();
   RL_TITLE_BEFORE_PRINT=document.title;
-  document.title=ROLL_SPEC[RL.type].zh+"记录-"+(RL.fields.sku||"")+(RL.fields.sampleNo?"-"+RL.fields.sampleNo:"");
+  document.title=ROLL_SPEC[RL.type].zh+"报告-"+(RL.fields.sku||"")+(RL.fields.sampleNo?"-"+RL.fields.sampleNo:"");
   printWhenImgsReady($("#rlsheet"));
 }
 window.addEventListener("beforeprint",()=>{ if(RL && !$("#roll").hidden && !$("#rlentryv").hidden) rlBuildSheet(); });
@@ -25827,6 +25827,7 @@ const I18N_ID={
   "正在读取表格…": "Membaca tabel…",
   "读取失败：": "Gagal membaca: ",
   "无法读取表格：": "Tabel tidak terbaca: ",
+  "该 JSON 文件为旧格式，请改为导入 Excel 记录表": "Berkas JSON ini berformat lama. Silakan impor lembar catatan Excel.",
   "无法读取文件：不是有效的 xlsx 或 JSON": "File tidak terbaca: bukan xlsx atau JSON yang valid",
   "文件里没有可导入的记录": "Tidak ada catatan yang bisa diimpor dalam file",
   "当前筛选下没有记录": "Tidak ada catatan pada filter ini",
@@ -27276,6 +27277,7 @@ const I18N_EN={
   "正在读取表格…": "Reading spreadsheet…",
   "读取失败：": "Read failed: ",
   "无法读取表格：": "Can't read spreadsheet: ",
+  "该 JSON 文件为旧格式，请改为导入 Excel 记录表": "This JSON file is in an old format. Please import the Excel record sheet instead.",
   "无法读取文件：不是有效的 xlsx 或 JSON": "Can't read file: not a valid xlsx or JSON",
   "文件里没有可导入的记录": "No importable records in the file",
   "当前筛选下没有记录": "No records under the current filter",
@@ -29929,13 +29931,6 @@ function xlsNum(v){
   return isFinite(n) ? Math.round(n*10000)/10000 : "";
 }
 function xlsxToBatches(book){
-  /* 标准 页的 I 列 = 40%抗压标准，用来把疲劳的绝对 N 换算成百分比 */
-  const ifdStd={};
-  (book["标准"]||[]).forEach(row=>{
-    if(!row) return;
-    const k=String(row[1]==null?"":row[1]).trim(), v=parseFloat(row[9]);
-    if(k && isFinite(v)) ifdStd[k]=v;
-  });
   const months=Object.keys(book).filter(n=>/^\d{2}月$/.test(n)).sort();
   const batches=new Map(); const stat={rows:0, odd:0, fat:0, months:months.length};
   let noPos=0;
@@ -29973,12 +29968,10 @@ function xlsxToBatches(book){
         const v=xlsNum(row[XLS_COLS[k]]);
         if(v!=="") b.v[k][i]=v;
       }
-      /* 厚度减少(Q) 本来就是百分比；抗压硬度减少(S) 旧表记的是绝对值 N
-         （随各品号抗压标准缩放），报告印的是百分比 —— 按 S ÷ 抗压标准 换算 */
-      let fh=xlsNum(row[17]), fi=xlsNum(row[19]);
-      if(fi!==""){
-        fi = ifdStd[model] ? Math.round(fi/ifdStd[model]*10000)/100 : "";
-      }
+      /* 厚度减少(Q) 是百分比；抗压硬度减少(S) 旧表记的是 N（表头写的 % 不对），原样存。
+         系统里这一格就是按 N 记的，百分比由 fatIfdPct 按这支样品自己的 40% 抗压算 ——
+         这里再换算一次的话等于除了两次，数值偏低（2026-12-23 修；之前导入的 154 批用户定了不改） */
+      const fh=xlsNum(row[17]), fi=xlsNum(row[19]);
       if(fh!=="" || fi!==""){ b.f={at:i,h:fh,i:fi}; stat.fat++; }
       const t=String(row[20]==null?"":row[20]).trim();
       if(t==="合格"||t==="不合格") b.xls[i]=t;
@@ -30072,6 +30065,8 @@ $("#histpick").addEventListener("change",async e=>{
     try{
       const data=JSON.parse(await file.text());
       recs=data&&Array.isArray(data.recs)?data.recs:null;
+      /* v1 的 JSON 里抗压减少已经换算成了百分比，不能当 N 导入（见 xlsxToBatches） */
+      if(recs && !(data.v>=2) && recs.some(c=>c&&c.f&&c.f.i!=="" && c.f.i!=null)){ toast(tr("该 JSON 文件为旧格式，请改为导入 Excel 记录表"), 7000); return; }
     }catch(err){ toast(tr("无法读取文件：不是有效的 xlsx 或 JSON")); return; }
   }
   if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }

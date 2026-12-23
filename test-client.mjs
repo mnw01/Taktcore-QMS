@@ -1028,5 +1028,21 @@ console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑�
   ok("  拉完（哪怕接着又拉一次）→ 自己的改动照样发出去", m.runs.length === 1, m.runs.length);
 }
 
+console.log("\n— 导入历史记录表：疲劳抗压减少按 N 原样存 / 三种测试打印叫测试报告（2026-12-23）—");
+{
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const ctx = vm.createContext({});
+  vm.runInContext('const LAB_POS=["上","中","下"];' + cut("const XLS_COLS=", "/* ── 历史记录的 id") + cut("const lnum = v", "const r2 ") + cut("function fatIfdPct(", "/* 2026-08-04: 疲劳的两个阈值"), ctx);
+  const row = (m, no, ifd, h, n) => { const r = []; r[2] = m; r[3] = no; r[11] = ifd; r[17] = h; r[19] = n; r[20] = "合格"; return r; };
+  ctx.book = { "标准": [null, null, null, [null, "F2570-A", 25, , , , , , , 140]],
+    "05月": [null, null, null, null, null, row("F2570-A", "26051902A01上", 131.7), row("F2570-A", "26051902A01中", 135.3, 2.61, 49.75), row("新品号", "26051903A01中", 100, 1, 30)] };
+  const { recs, stat } = vm.runInContext("xlsxToBatches(book)", ctx), f = recs[0].f;
+  ok("抗压减少存旧表的 N，不换算", f.i === 49.75 && f.h === 2.61 && f.at === 1 && stat.fat === 2, JSON.stringify(recs[0]));
+  ctx.a = f.i; ctx.b = recs[0].v.ifd[f.at];
+  ok("  显示时只除一次：36.8%", Math.abs(vm.runInContext("fatIfdPct(a,b)", ctx) - 36.77) < 0.01);
+  ok("  标准页里没有的品号也不丢", recs[1].f.i === 30);
+  ok("压缩恢复、美标 / 欧标滚压打印都叫「测试报告」，存 PDF 的文件名也是", src.includes('title:"压缩床垫恢复测试报告"') && src.split('title:"床垫滚压耐久测试报告（').length === 3 && !/title:"[^"]*测试记录/.test(src) && src.includes('ROLL_SPEC[RL.type].zh+"报告-"+'));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

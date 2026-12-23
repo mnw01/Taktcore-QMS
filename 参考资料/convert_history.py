@@ -23,15 +23,6 @@ def num(v):
 wb = openpyxl.load_workbook(SRC, data_only=True)
 batches, stats = {}, Counter()
 
-# 各品号的 40%抗压标准（「标准」页 I 列），用来把疲劳的绝对 N 换算成百分比
-IFD_STD = {}
-_sw = wb['标准']
-for _r in range(4, 30):
-    _k = _sw.cell(_r, 1).value
-    if _k:
-        try: IFD_STD[str(_k).strip()] = float(_sw.cell(_r, 9).value)
-        except (TypeError, ValueError): pass
-
 for sheet in SHEETS:
     ws = wb[sheet]
     for r in range(5, 672):
@@ -71,16 +62,9 @@ for sheet in SHEETS:
         for k,c in COLS.items():
             v = num(ws.cell(r,c).value)
             if v != '': b['v'][k][i] = v
-        # 厚度减少(Q) 本来就是百分比；抗压硬度减少(S) 旧表记的是绝对值 N
-        # （范围 6~96，随各品号抗压标准缩放，S/标准 中位数 35.3%，正好压在 35% 上），
-        # 而报告印的是百分比 —— 按 S ÷ 抗压标准 换算成百分比再存。
+        # 厚度减少(Q) 是百分比；抗压硬度减少(S) 旧表记的是 N（范围 6~96），原样存。
+        # 系统里这一格就是按 N 记的，百分比由系统按样品自己的 40% 抗压算（2026-12-23 改）。
         fh, fi = num(ws.cell(r,17).value), num(ws.cell(r,19).value)
-        if fi != '' and model in IFD_STD and IFD_STD[model]:
-            fi = round(fi / IFD_STD[model] * 100, 2)
-            stats['疲劳 N→% 换算'] += 1
-        elif fi != '':
-            fi = ''                                  # 无标准品号换算不了，宁可不存
-            stats['疲劳无标准丢弃'] += 1
         if fh != '' or fi != '':
             b['f'] = {'at':i, 'h':fh, 'i':fi}
             stats['带疲劳测试的批'] += 1
@@ -89,7 +73,7 @@ for sheet in SHEETS:
         stats['行'] += 1
 
 recs = sorted(batches.values(), key=lambda b:(b['d'][6:], b['d'][3:5], b['d'][:2], b['b']))
-json.dump({'v':1, 'src':'实验室检测记录表2026.xlsx', 'n':len(recs), 'recs':recs},
+json.dump({'v':2, 'src':'实验室检测记录表2026.xlsx', 'n':len(recs), 'recs':recs},
           open(OUT,'w',encoding='utf-8'), ensure_ascii=False, separators=(',',':'))
 
 print('写出:', OUT)
