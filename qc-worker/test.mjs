@@ -2378,6 +2378,61 @@ console.log("\n— 换域名（2026-12-20，prestova.app）—");
   ok("Google 注册半路上 → 不跳", g.to === null);
 }
 
+console.log("\n— 来料报告编号补编 / 自动清理空记录（2026-12-23）—");
+{
+  const NW = Date.now(), adm = auth({ "content-type": "application/json" });
+  const put = (id, at, payload, type = "iqc") => hit("/api/report/" + id, { method: "PUT", ...adm, body: JSON.stringify({ type, updatedAt: at, payload }) }).then((r) => r.json());
+  const row = async (id) => { const r = await (await hit("/api/report/" + id, auth())).json(); return r; };
+  const no = async (id) => { const r = await hit("/api/iqcno/" + id, { method: "POST", ...auth() }); return { status: r.status, ...(await r.json()) }; };
+  const iqc = (n, o = {}) => ({ fields: { date: "05/03/2026", supplier: "甲" }, iqc: { no: n, fb: "保留" }, locked: NW - 9000, ...o });
+  await put("in-1", NW - 5000, iqc("26030507")); await put("in-2", NW - 5000, iqc("")); await put("in-3", NW - 5000, iqc(" ")); await put("in-4", NW - 5000, iqc("", { fields: {} }));
+  const a = await no("in-2"), b = await no("in-3"), c = await no("in-2"), r2 = await row("in-2");
+  ok("补编号：同一天最大号 + 1，接着往下排", a.no === "26030508" && b.no === "26030509", JSON.stringify([a, b]));
+  ok("  已有编号的原样回，不再改", c.no === "26030508" && c.updatedAt === a.updatedAt);
+  ok("  只写编号：锁定、别的内容都不动，版本只加 1", r2.payload.iqc.no === "26030508" && r2.payload.iqc.fb === "保留" && r2.payload.locked === NW - 9000 && r2.payload.fields.supplier === "甲" && r2.updatedAt === NW - 4999 && a.prev === NW - 5000, JSON.stringify(r2).slice(0, 300));
+  ok("  没填进料日期：按当天", /^\d{6}01$/.test((await no("in-4")).no));
+  await Promise.all(["p1", "p2", "p3"].map((x) => put("in-" + x, NW - 5000, iqc("", { fields: { date: "06/03/2026" } }))));
+  const many = await Promise.all(["p1", "p2", "p3"].map((x) => no("in-" + x)));
+  ok("  几台设备同时来：各拿各的号", new Set(many.map((x) => x.no)).size === 3, JSON.stringify(many));
+  await put("ip-1", NW - 5000, { fields: {} }, "ipqc");
+  ok("  不是来料的、不存在的 → 404；GET → 405", (await no("ip-1")).status === 404 && (await no("nope")).status === 404 && (await hit("/api/iqcno/in-2", auth())).status === 405);
+  ok("  没登录 → 401", (await hit("/api/iqcno/in-2", { method: "POST" })).status === 401);
+
+  const del = (id, at, h = {}) => hit("/api/report/" + id, { method: "DELETE", ...auth({ "x-updated-at": String(at), ...h }) });
+  await put("bl-1", NW - 9000, { fields: {} }); await del("bl-1", NW - 9000, { "x-blank": "1" });
+  const d1 = await row("bl-1"); ok("自动清理：照样删掉，时间只晚 1 毫秒", !!d1.deleted && d1.updatedAt === NW - 8999, JSON.stringify(d1).slice(0, 200));
+  const w1 = await put("bl-1", NW - 5000, { fields: { po: "离线填的" } }), d2 = await row("bl-1");
+  ok("  离线时填了内容的设备，联网后传得上来", w1.status === "saved" && !d2.deleted && d2.payload.fields.po === "离线填的", JSON.stringify(w1));
+  ok("  回包说明这条是从已删恢复的，平常保存不带", w1.revived === true && (await put("bl-1", NW - 4000, { fields: { po: "x" } })).revived === undefined);
+  const pic = (id, at) => hit("/api/photo/" + id + "/iq_p1", { method: "PUT", ...auth({ "content-type": "image/jpeg", "x-updated-at": String(at) }), body: Buffer.from("xyz") }).then((r) => r.json());
+  await put("bl-3", NW - 9000, { fields: {} }); await pic("bl-3", NW - 9000);
+  ok("  已经有照片的不清（409），照片还在", (await del("bl-3", NW - 9000, { "x-blank": "1" })).status === 409 && !(await row("bl-3")).deleted);
+  await put("bl-4", NW - 9000, { fields: {} }); await del("bl-4", NW - 9000);
+  const pd = await pic("bl-4", NW - 9000);
+  ok("  往已删的记录传照片：不收，说明已删", pd.status === "report_deleted" && !((await row("bl-4")).photos || []).length, JSON.stringify(pd));
+  /* 墓碑分得清「单独删的一张」和「跟着整条记录一起删的」；恢复之后告诉设备还缺哪几格 */
+  const ph = (slot, at) => hit("/api/photo/bl-5/" + slot, { method: "PUT", ...auth({ "content-type": "image/jpeg", "x-updated-at": String(at) }), body: Buffer.from("xyz") });
+  await put("bl-5", NW - 9000, { fields: {} }); for (const x of ["p1", "p2", "p3"]) await ph(x, NW - 9000);
+  await hit("/api/photo/bl-5/p3", { method: "DELETE", ...auth() }); await del("bl-5", NW - 9000); await del("bl-5", Date.now());
+  const sz = async () => (await row("bl-5")).photos.map((x) => x.slot + ":" + (x.deleted ? "x" : "") + x.size).sort().join();
+  ok("照片墓碑记着是怎么没的（重复删也不变）", (await sz()) === "p1:x-2,p2:x-2,p3:x-1", await sz());
+  const g1 = await put("bl-5", Date.now(), { fields: { po: "a" } }), g2 = await put("bl-5", Date.now(), { fields: { po: "b" } });
+  ok("  恢复之后每次保存都说还缺哪几格，单独删的不算", g1.revived === true && !g2.revived && [g1, g2].every((g) => [...g.gone].sort().join() === "p1,p2"), JSON.stringify([g1, g2]));
+  await ph("p1", Date.now()); const g3 = await put("bl-5", Date.now(), { fields: { po: "c" } });
+  ok("  补回来的就不再说了", g3.gone.join() === "p2" && (await sz()).startsWith("p1:3,"), JSON.stringify(g3));
+  /* 自动补传（x-fill）只填空格子 */
+  const fl = (slot, body) => hit("/api/photo/bl-5/" + slot, { method: "PUT", ...auth({ "content-type": "image/jpeg", "x-updated-at": String(Date.now()), "x-fill": "1" }), body: Buffer.from(body) }).then((r) => r.json());
+  const f1 = await fl("p1", "older"), f3 = await fl("p3", "older"), f2 = await fl("p2", "older"), f9 = await fl("p9", "older");
+  ok("自动补传：有照片的不盖，人删掉的不许补回，空的收下", f1.status === "stale" && f3.status === "dropped" && f2.status === "saved" && f9.status === "saved" && /p1:3,p2:5,p3:x-1,p9:5/.test(await sz()), JSON.stringify([f1, f3, f2, f9, await sz()]));
+  await ph("p3", Date.now()); ok("  人重新拍的照收", /p3:3/.test(await sz()));
+  await del("bl-5", Date.now()); await put("bl-5", Date.now(), { fields: {}, locked: 1 });
+  const QCK = await acctCookie(env, "qc");
+  const lk = await (await hit("/api/photo/bl-5/p2", { method: "DELETE", ...auth({ cookie: QCK }) })).json();
+  ok("  记录恢复并锁定之后，人原来要删的那格记成人删的", /p2:x-1/.test(await sz()), JSON.stringify([lk, await sz()]));
+  await put("bl-2", NW - 9000, { fields: {} }); await del("bl-2", NW - 9000);
+  ok("  人删的不受影响：更早的改动盖不回来", (await put("bl-2", NW - 5000, { fields: { po: "x" } })).status === "stale");
+}
+
 console.log("\n— missing server config —");
 {
   const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_COOKIE_SECRET: "" });

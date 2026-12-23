@@ -268,7 +268,8 @@ const GOOGLE_BTN = `<a class="gbtn" href="/api/oauth/google/start"><svg viewBox=
 
 const GATE = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PT. Prestova Home Living Indonesia</title>
+<title>Prestova · Quality Management System</title>
+<meta name="apple-mobile-web-app-title" content="Prestova QMS">
 <link rel="icon" type="image/png" href="${CO_ICON}"><link rel="apple-touch-icon" href="${CO_MARK}">
 <script>
 /* 从旧地址跳过来的：把带过来的几项本机设置存下，再把它从地址栏抹掉（见 worker.js「换域名」）。
@@ -635,7 +636,7 @@ const DICT={
   "Crafted for comfort.":["为舒适而造。","Dibuat untuk kenyamanan."],
   "Verified for quality.":["为品质把关。","Teruji untuk kualitas."],
   "Inspection, testing and compliance records for every stage of production — from incoming materials to the loaded container.":
-    ["从来料到装柜，每一道工序的检验、测试与合规记录。","Catatan inspeksi, pengujian, dan kepatuhan untuk setiap tahap produksi — dari bahan masuk hingga kontainer dimuat."],
+    ["从来料到装柜，每一道工序的检验、测试与合规记录。","Catatan pemeriksaan, pengujian, dan kepatuhan untuk setiap tahap produksi — dari bahan masuk hingga kontainer dimuat."],
   "Privacy":["隐私","Privasi"],
   "Sign in":["登录","Masuk"],
   "Welcome back. Sign in to continue.":["欢迎回来，请登录。","Selamat datang kembali. Silakan masuk."],
@@ -714,6 +715,7 @@ const tLocked=n=> GL==="zh" ? "输入错误次数过多，请 "+n+" 分钟后再
                : "Too many failed attempts. Please try again in "+n+" min.";
 function applyLang(){
   document.documentElement.lang = GL==="zh" ? "zh-CN" : GL;
+  document.title = (GL==="zh" ? "荣升家居" : "Prestova")+" · "+t("Quality Management System");      /* 跟应用里的标题一样 */
   const w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode:n=>
     (n.parentElement && /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   for(let n=w.nextNode(); n; n=w.nextNode()){
@@ -898,7 +900,7 @@ fetch("/api/me").then(r=>r.ok?r.json():null).then(j=>{ if(j && j.user && j.user.
    内容只写这套系统实际做的事；不放任何个人邮箱（公开网页）。 */
 const PRIVACY = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Privacy · Prestova QMS</title>
+<title>Privacy · Prestova Quality Management System</title>
 <link rel="icon" type="image/png" href="${CO_ICON}">
 <style>
 :root{--ink:#18181b;--ink-2:#525252;--bg:#ffffff;--line:rgba(10,10,10,.1);--accent:#005FB8}
@@ -1011,7 +1013,8 @@ function parseTypes(url) {
    多带一列 created_by，面板上标出是谁问的（只有问答这一种，别的记录照旧不发「谁建的」给设备） */
 async function apiIndex(env, types, wantPhotos, who, since, owner, askBy) {
   const now = Date.now();
-  const cols = "id,type,item_no,po,updated_at,deleted,locked" + (who ? ",created_by,created_at,updated_by" : askBy ? ",created_by" : "");
+  /* 问答服务（who）把删掉的记录的 updated_at 当「什么时候删的」：自动清理的空记录这一列记的不是现在（见 apiDeleteReport），给它收到删除的时间 */
+  const cols = "id,type,item_no,po," + (who ? "CASE WHEN deleted=1 THEN MAX(updated_at,srv_at) ELSE updated_at END AS updated_at" : "updated_at") + ",deleted,locked" + (who ? ",created_by,created_at,updated_by" : askBy ? ",created_by" : "");
   const inc = since > 0 ? "srv_at > ? AND " : "", incArg = since > 0 ? [since] : [];
   const own = owner != null ? " AND (type <> 'ask' OR created_by = ?)" : "", ownArg = owner != null ? [owner] : [];
   const reports = types
@@ -1128,7 +1131,10 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   }
 
   // 同一句里把 locked 一起取出来 —— 多一个字段，不多读一行
-  const cur = await env.DB.prepare("SELECT updated_at, locked, created_by FROM reports WHERE id=?").bind(id).first();
+  const cur = await env.DB.prepare(
+    `SELECT updated_at, locked, created_by, deleted,
+       (SELECT group_concat(slot) FROM photos p WHERE p.report_id=reports.id AND p.deleted=1 AND p.size=?) AS gone
+       FROM reports WHERE id=?`).bind(PHOTO_GONE, id).first();
 
   /* 已提交锁定的记录只有管理员能写。解锁本身也是一次写，所以这一条规则同时
      覆盖了"QC 不能自己解锁"。**这不是安全加固，是功能必需** —— 少了它，
@@ -1210,7 +1216,11 @@ async function apiPutReport(request, env, id, role, who, ctx) {
   /* 问答记录的通知只推给管理员和提问的那个人（owner = 谁建的这条） */
   hubNotify(env, ctx, { kind: "changed", type, id, from: role, at: updatedAt,
                         ...(type === ASK_TYPE ? { owner: cur ? String(cur.created_by || "") : String(who || "") } : {}) });
-  return json({ status: "saved", updatedAt });
+  /* revived：库里这条原来是删掉的，这次保存又恢复了。删的时候照片从 R2 真删了，设备收到这个要把手上的照片重传一遍。
+     gone：跟着记录一起删掉、到现在还没人补回来的格子。只靠 revived 不够：那次回包丢了，或者是别的设备先恢复的，
+     手上有照片的这台就再也不知道 */
+  return json({ status: "saved", updatedAt, ...(cur && cur.deleted ? { revived: true } : {}),
+                ...(cur && cur.gone ? { gone: String(cur.gone).split(",") } : {}) });
 }
 
 /* ifUpdatedAt（请求头 x-updated-at，2026-12-19）：客户端删的是它手里那一版。
@@ -1218,27 +1228,70 @@ async function apiPutReport(request, env, id, role, who, ctx) {
    跟写入那道版本闸同一个规则。不带这个头的老客户端照旧无条件删（兼容还没刷新的设备）。
    起因：管理员设备启动时清空记录用的是本机副本，同步没成功时那份是旧的 ——
    别人已经在另一台设备上填好了，这边还看着是空壳，一删连照片一起没了，R2 找不回。 */
-async function apiDeleteReport(env, id, who, ifUpdatedAt) {
+/* blank（请求头 x-blank，2026-12-23）：管理员设备自动清理空记录。删除时间只记成「原来那版 + 1 毫秒」，不记现在：
+   别的设备离线时往这条里填了内容的，时间比原来那版晚、比现在早 —— 记成现在的话，联网后人填的被判成旧版，
+   整份（连照片）被这个空删除盖掉。srv_at 照记现在，别的设备照样知道它删了。 */
+const PHOTO_DEL = -1, PHOTO_GONE = -2;
+async function apiDeleteReport(env, id, who, ifUpdatedAt, blank) {
   const now = Date.now();
+  const at = blank && ifUpdatedAt > 0 ? Math.min(ifUpdatedAt + 1, now) : now;
   const guard = Number.isFinite(ifUpdatedAt) && ifUpdatedAt > 0;
   /* 删除也记一笔是谁删的（updated_by），created_by 留着 */
   const res = await env.DB.prepare(
     "UPDATE reports SET deleted=1, updated_at=?, payload='{}', updated_by=?, srv_at=? WHERE id=?" +
-    (guard ? " AND (updated_at <= ? OR deleted = 1)" : "")
-  ).bind(...(guard ? [now, String(who || ""), now, id, ifUpdatedAt] : [now, String(who || ""), now, id])).run();
+    (guard ? " AND (updated_at <= ? OR deleted = 1)" : "") +
+    /* 照片比记录晚到：判空的那台设备还不知道这条已经有照片了 */
+    (blank ? " AND NOT EXISTS (SELECT 1 FROM photos p WHERE p.report_id = reports.id AND p.deleted = 0)" : "")
+  ).bind(...(guard ? [at, String(who || ""), now, id, ifUpdatedAt] : [at, String(who || ""), now, id])).run();
   /* 同 apiPutReport：只认明确的 changes===0 */
   if (guard && res && res.meta && res.meta.changes === 0) {
     const cur = await env.DB.prepare("SELECT updated_at FROM reports WHERE id=?").bind(id).first();
     /* 行不存在：没什么可删的，照旧往下走（清掉可能残留的照片），结果一样是 deleted */
     if (cur) return json({ status: "conflict", updatedAt: cur.updated_at }, 409);
   }
+  /* 墓碑的 size 记「怎么没的」（2026-12-23）：PHOTO_GONE 跟着整条记录一起删的，PHOTO_DEL 人单独删的那一张，
+     0 = 这次改动之前的，分不清。记录之后又被人恢复的话，手上还有这些照片的设备靠它知道该重传，而不是跟着删 */
   await env.DB.prepare(
-    "UPDATE photos SET deleted=1, updated_at=?, size=0 WHERE report_id=?"
-  ).bind(now, id).run();
+    "UPDATE photos SET size=CASE WHEN deleted=0 THEN ? ELSE size END, deleted=1, updated_at=? WHERE report_id=?"
+  ).bind(PHOTO_GONE, at, id).run();
   // free the storage; the rows stay as tombstones so peers learn about it
   const list = await env.PHOTOS.list({ prefix: `${id}/` });
   await Promise.all((list.objects || []).map(o => env.PHOTOS.delete(o.key)));
-  return json({ status: "deleted", updatedAt: now });
+  return json({ status: "deleted", updatedAt: at });
+}
+
+/* POST /api/iqcno/:id —— 给已提交、还没有报告编号的来料批次编号（2026-12-23）。
+   锁定的记录检验员写不进去，原来打印时在页面上编的号存不下来，下一批又会编出同一个。
+   这里**只补空着的编号**，别的内容一个字不动，所以不算动锁定的证据；已经有编号的原样回。
+   规则跟页面一样：进料日期 YYMMDD + 两位流水，同一天已用的最大号 + 1。取号和写入在同一句里，
+   两台设备同时来不会拿到同一个号。updated_at 只加 1 毫秒，别的设备照常拉到。 */
+const iqcNoOf = (row) => { try { return String((JSON.parse(row.payload).iqc || {}).no || "").trim(); } catch (_) { return ""; } };
+async function apiIqcNo(env, ctx, id, role) {
+  if (role !== "qc" && role !== "admin") return json({ error: "forbidden", need: "qc", role }, 403);
+  const get = () => env.DB.prepare("SELECT type, deleted, payload, updated_at FROM reports WHERE id=?").bind(id).first();
+  const cur = await get();
+  if (!cur || cur.deleted || cur.type !== "iqc") return json({ error: "not_found" }, 404);
+  const prev = Number(cur.updated_at);
+  if (iqcNoOf(cur)) return json({ status: "ok", no: iqcNoOf(cur), prev, updatedAt: prev });
+  let date = ""; try { date = String((JSON.parse(cur.payload).fields || {}).date || ""); } catch (_) {}
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(date.trim());
+  const d = new Date(Date.now() + 7 * 3600e3);      /* 没填进料日期：按印尼西部时间的今天 */
+  const p2 = (n) => String(n).padStart(2, "0");
+  const ymd = m ? m[3].slice(2) + p2(m[2]) + p2(m[1]) : String(d.getUTCFullYear()).slice(2) + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate());
+  const w = await env.DB.prepare(
+    `UPDATE reports SET updated_at=updated_at+1, srv_at=?,
+       payload=json_set(payload,'$.iqc.no', ? || printf('%02d', 1 + COALESCE((
+         SELECT MAX(CAST(substr(json_extract(x.payload,'$.iqc.no'),7) AS INTEGER)) FROM reports x
+          WHERE x.type='iqc' AND x.deleted=0 AND substr(json_extract(x.payload,'$.iqc.no'),1,6)=?), 0)))
+      WHERE id=? AND updated_at=? AND deleted=0 AND json_type(payload,'$.iqc')='object'
+        AND TRIM(COALESCE(json_extract(payload,'$.iqc.no'),''))=''`
+  ).bind(Date.now(), ymd, ymd, id, prev).run();
+  const now = await get(), no = now ? iqcNoOf(now) : "";
+  if (!no) return json({ error: "busy" }, 503);
+  if (w && w.meta && w.meta.changes) hubNotify(env, ctx, { kind: "changed", type: "iqc", id, from: role, at: Number(now.updated_at) });
+  /* 期间管理员又保存过一版：不给 prev，设备就不会把自己那份旧内容当成最新的，照常去拉 */
+  const mine = !!(w && w.meta && w.meta.changes) && Number(now.updated_at) === prev + 1;
+  return json({ status: "ok", no, prev: mine ? prev : 0, updatedAt: Number(now.updated_at) });
 }
 
 /* 基础资料 / 标准表这类"配置记录"：一改就影响所有人、覆盖式导入还会整份换掉，
@@ -1556,15 +1609,23 @@ async function apiPutPhoto(request, env, id, slot) {
      别的设备可能已经往这一格（尤其是原来空着的格子）写进了一张，收完图要重新查（putSlotVersioned
      传 null 就是重查），条件写入盯的是那时候的 etag。 */
   const now = stamp || Date.now();
+  /* 记录已经删了：照片不收（收了也没有地方能看到），让设备知道 —— 它手上还有这张没传的，会把整条重新保存（2026-12-23） */
+  const own = await env.DB.prepare("SELECT type, updated_at FROM reports WHERE id=? AND deleted=1").bind(id).first();
+  if (own && own.type !== NCR_TYPE && !isConfigRecord(id, own.type)) return json({ status: "report_deleted", updatedAt: Number(own.updated_at) });
+  /* x-fill（2026-12-23）：设备自动补传的旧照片（记录被删后又恢复），只补空着的格子。这一格已经有照片
+     （别人后来拍的）不盖，回 stale；人单独删掉的不许补回来，回 dropped，设备把手上那张也去掉 */
+  const fill = request.headers.get("x-fill") === "1";
   const early = await slotVersion(env, id, slot);
-  if (early.at > now) return photoStale(early.at);
+  if (fill && early.dropped) return json({ status: "dropped" });
+  if (early.at > now || (fill && early.live)) return photoStale(early.at);
   const buf = await request.arrayBuffer();
   if (!buf.byteLength) return json({ error: "empty" }, 400);
   /* 结构图任务的工艺单（"src" 槽位）单独放宽：整本工艺单导出能有 25MB（46 张表），
      照片那 8MB 装不下。跟前端 ST_SRC_MAX 是同一个数，改一个必须改另一个。 */
   if (buf.byteLength > (bigSlot(slot) ? MAX_SRC_BYTES : MAX_PHOTO_BYTES)) return json({ error: "too_large" }, 413);
   const r = await putSlotVersioned(env, id, slot, buf,
-    safeCt(request.headers.get("content-type") || "image/jpeg"), now);
+    safeCt(request.headers.get("content-type") || "image/jpeg"), now, fill);
+  if (r.dropped) return json({ status: "dropped" });
   if (r.stale) return photoStale(r.stale);
   if (r.busy) return json({ error: "busy" }, 503);
   return json({ status: "saved", size: buf.byteLength, updatedAt: now });
@@ -1596,20 +1657,22 @@ const photoStale = (at) =>
   json({ status: "stale", serverUpdatedAt: at });
 async function slotVersion(env, id, slot) {
   const [row, head] = await Promise.all([
-    env.DB.prepare("SELECT updated_at FROM photos WHERE report_id=? AND slot=? AND deleted=0").bind(id, slot).first(),
+    env.DB.prepare("SELECT updated_at, size, deleted FROM photos WHERE report_id=? AND slot=?").bind(id, slot).first(),
     env.PHOTOS.head(photoKey(id, slot)),
   ]);
-  const at = Math.max(row ? Number(row.updated_at) || 0 : 0,
+  const live = !!row && !row.deleted, dropped = !!row && !!row.deleted && row.size === PHOTO_DEL;
+  const at = Math.max(live ? Number(row.updated_at) || 0 : 0,
                       head ? Number((head.customMetadata || {}).at) || 0 : 0);
-  return { at, head };
+  return { at, head, live, dropped };
 }
 /* 按版本写一格（PUT 和服务端复制共用）。返回 {saved} / {stale: 服务器那张的版本} / {busy}：
    条件写入连着落空几次（有人一直在写这一格）回 busy，路由回 503，客户端当临时失败下轮再试。 */
-async function putSlotVersioned(env, id, slot, buf, contentType, ver) {
+async function putSlotVersioned(env, id, slot, buf, contentType, ver, fill) {
   let cur = null;
   for (let i = 0; i < 4; i++) {
     if (!cur) cur = await slotVersion(env, id, slot);
-    if (cur.at > ver) return { stale: cur.at };
+    if (fill && cur.dropped) return { dropped: true };
+    if (cur.at > ver || (fill && cur.live)) return { stale: cur.at };
     const put = await env.PHOTOS.put(photoKey(id, slot), buf, {
       httpMetadata: { contentType },
       customMetadata: { at: String(ver) },
@@ -1622,7 +1685,7 @@ async function putSlotVersioned(env, id, slot, buf, contentType, ver) {
       `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,?,0)
        ON CONFLICT(report_id,slot) DO UPDATE SET
          updated_at=excluded.updated_at, size=excluded.size, deleted=0
-       WHERE photos.deleted = 1 OR photos.updated_at <= excluded.updated_at`
+       WHERE photos.deleted = 1${fill ? "" : " OR photos.updated_at <= excluded.updated_at"}`
     ).bind(id, slot, ver, buf.byteLength).run();
     if (w && w.meta && w.meta.changes === 0) {
       const now = await env.DB.prepare("SELECT updated_at FROM photos WHERE report_id=? AND slot=?").bind(id, slot).first();
@@ -1700,6 +1763,9 @@ async function photoGate(env, id, role, slot, method, stamp) {
     }
     if (method === "DELETE" && !(await env.DB.prepare(
       "SELECT 1 x FROM photos WHERE report_id=? AND slot=? AND deleted=0").bind(id, slot).first())) {
+      /* 跟着整条记录一起没了的那一张，人本来就要删：记成人删的，别的设备才不会又补传回来 */
+      await env.DB.prepare("UPDATE photos SET size=? WHERE report_id=? AND slot=? AND deleted=1 AND size=?")
+        .bind(PHOTO_DEL, id, slot, PHOTO_GONE).run();
       return json({ status: "gone" });
     }
     return json({ error: "locked", need: "admin" }, 403);
@@ -1719,9 +1785,9 @@ async function apiDeletePhoto(env, id, slot, stamp) {
   const now = Date.now();
   await env.PHOTOS.delete(photoKey(id, slot));
   await env.DB.prepare(
-    `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,0,1)
-     ON CONFLICT(report_id,slot) DO UPDATE SET updated_at=excluded.updated_at, size=0, deleted=1`
-  ).bind(id, slot, now).run();
+    `INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,?,?,1)
+     ON CONFLICT(report_id,slot) DO UPDATE SET updated_at=excluded.updated_at, size=excluded.size, deleted=1`
+  ).bind(id, slot, now, PHOTO_DEL).run();
   return json({ status: "deleted", updatedAt: now });
 }
 
@@ -2351,12 +2417,19 @@ export default {
             return json({ error: "forbidden", reason: "config_record" }, 403);
           }
           const ifAt = Number(request.headers.get("x-updated-at"));
-          const dres = await apiDeleteReport(env, id, who, ifAt);
+          const dres = await apiDeleteReport(env, id, who, ifAt, request.headers.get("x-blank") === "1");
           if (dres.status !== 200) return dres;      /* 409：服务器那份更新，没删，不通知 */
           hubNotify(env, ctx, { kind: "changed", type: dcur.type || null, id, from: role, deleted: true, at: Date.now(),
                                 ...(dcur.type === ASK_TYPE ? { owner: String(dcur.created_by || "") } : {}) });
           return dres;
         }
+        return json({ error: "method" }, 405);
+      }
+
+      if (seg[1] === "iqcno" && seg[2] && !seg[3]) {
+        const id = decodeURIComponent(seg[2]);
+        if (!ID_RE.test(id)) return json({ error: "bad_id" }, 400);
+        if (m === "POST") return apiIqcNo(env, ctx, id, role);
         return json({ error: "method" }, 405);
       }
 

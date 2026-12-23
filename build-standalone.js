@@ -42,7 +42,7 @@ console.log("去注释:", "OK");
 
 // The artifact host supplies <head>; a standalone page must build its own.
 const titleMatch = body.match(/<title>([\s\S]*?)<\/title>/);
-const title = titleMatch ? titleMatch[1] : "在线检查报告";
+const title = titleMatch ? titleMatch[1] : "荣升家居 · 品质管理系统";
 body = body.replace(/<title>[\s\S]*?<\/title>\s*/, "");
 
 // 界面字体 Inter（跟 Cloudflare 控制台同一款），只打包拉丁字符子集（48 KB），
@@ -82,17 +82,17 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#e2e6ec" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#14171b" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#fbfbfb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="检查报告">
+<meta name="apple-mobile-web-app-title" content="Prestova QMS">
 <meta name="robots" content="noindex,nofollow">
 <title>${title}</title>
 <script>
 /* 浅色 / 深色：默认浅色，侧边栏左下角那颗按钮切换并记在 localStorage。放在 <head>
    里、第一帧之前就打上 data-theme，不会先闪一下另一种颜色。 */
 try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-theme")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}
+if(document.documentElement.getAttribute("data-theme")==="dark")document.querySelector('meta[name="theme-color"]').content="#262624"
 </script>
 <link rel="icon" type="image/png" href="${CO_ICON}">
 <link rel="apple-touch-icon" href="${CO_MARK}">

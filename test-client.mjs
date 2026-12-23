@@ -246,24 +246,27 @@ console.log("\n— isBlankReport：配置记录不算空壳 —");
   }
 }
 
+const cutSrc = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j) + "\n"; };
 /* ── pushOne：照片待办 ─────────────────────────────────────────────
    2026-11-24：删完照片马上「提交并锁定」，屏幕上开着的那份把旧待办写回库，锁定之后每轮重试、
    每轮 403。两条都要盯住：做完的待办从开着的那份里也清掉；锁定后删除被拒就放弃。 */
 console.log("\n— pushOne 照片待办 —");
 {
-  const a = src.indexOf("async function pushOne(rec){"), b = src.indexOf("\n}\n", a);
+  const a = src.indexOf("let ROLE_TOLD=false;"), b = src.indexOf("\n}\n", src.indexOf("async function pushOne(rec){"));
   ok("能从源文件切出 pushOne", a > 0 && b > a);
   const mkRec = (ops, photos = {}) => ({ id: "r1", type: "oqc", updatedAt: 100, syncedAt: 100, fields: {}, locked: 0,
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
-  const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, fields: { ...r.fields } });
-  const run = async (store, open, reply, during) => {
-    const ctx = vm.createContext({ SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
-      payloadOf: () => ({}), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
-      $: () => ({ hidden: true }), adoptServer: () => ({}),
-      api: async (p, o) => { if (during) during(p, o); const r = reply(p, o); if (r.status) { const e = new Error("x"); e.status = r.status; throw e; } return { json: async () => r }; },
-      patchRec: async (id, fn) => { fn(store.rec); return store.rec; } });
-    vm.runInContext(src.slice(a, b + 2), ctx);
-    await vm.runInContext("pushOne", ctx)(clone(store.rec));
+  const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
+  const run = async (store, open, reply, during, o = {}) => {
+    const ctx = vm.createContext({ Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [],
+      isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
+      dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
+      payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
+      $: () => ({ hidden: true }), adoptServer: (f) => ({ fields: f.fields || {}, updatedAt: f.updatedAt, syncedAt: f.updatedAt }),
+      api: async (p, o) => { ctx.calls.push(((o || {}).method || "GET") + " " + p.replace("/api/", "")); if (during) during(p, o, ctx); const r = reply(p, o); if (r.status > 0) { const e = new Error("x"); e.status = r.status; e.info = r.info; throw e; } return { json: async () => r }; },
+      patchRec: async (id, fn) => { if (!store.rec) return null; fn(store.rec); return store.rec; } });
+    vm.runInContext(cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + cutSrc("function recRevive(rec, at){", "/* 收到别人的删除") + src.slice(a, b + 2), ctx);
+    try { await vm.runInContext("pushOne", ctx)(clone(store.rec)); } catch (e) { ctx.thrown = e; }
     return ctx;
   };
   let store = { rec: mkRec({ s16: "del", s17: "del" }) }, open = clone(store.rec);
@@ -277,7 +280,7 @@ console.log("\n— pushOne 照片待办 —");
 
   store = { rec: mkRec({ s1: "put" }, { s1: { size: 10 } }) }; open = clone(store.rec);
   await run(store, open, () => ({ updatedAt: 777 }), () => { open.photos.s1 = { size: 99 }; });
-  ok("上传期间重拍了一张：开着的那份待传标记留着（新图不能丢）", open.photoOps.s1 === "put" && open.photoAt.s1 === undefined);
+  ok("上传期间重拍了一张：开着的那份待传标记留着（新图不能丢），服务器那一格的版本照记", open.photoOps.s1 === "put" && open.photoAt.s1 === 777);
 
   store = { rec: mkRec({ s1: "del" }) }; open = clone(store.rec);
   await run(store, open, () => ({ ok: 1 }), () => { open.photoOps.s1 = "put"; open.photos.s1 = { size: 5 }; });
@@ -296,6 +299,115 @@ console.log("\n— pushOne 照片待办 —");
   store = { rec: mkRec({ s1: "put" }, { s1: { size: 10 } }) }; open = clone(store.rec);
   await run(store, open, () => ({ status: 403 }));
   ok("锁定后上传被拒（403）：待传标记照旧留着（照片不能丢）", store.rec.photoOps.s1 === "put" && open.photoOps.s1 === "put");
+
+  /* ── 2026-12-23 审查后修的几处 ── */
+  const dirty = (o = {}) => Object.assign(mkRec({ s1: "put", s2: "put" }, { s1: { size: 10 }, s2: { size: 20 } }), { updatedAt: 200, locked: 1, serverPhotos: { s1: { updatedAt: 50, size: 9 } }, photoAt: { s1: 50 } }, o);
+  const srvS1 = { photos: [{ slot: "s1", updated_at: 50, size: 9 }] };
+  const saved = (p, o) => !(o && o.method) ? srvS1 : p.includes("/photo/") ? { updatedAt: 200 } : { status: "saved" };
+  const okRep = (p, o) => { const r = saved(p, o); return r.status ? { ...r, status: r.status } : r; };
+  store = { rec: dirty() }; open = clone(store.rec);
+  c = await run(store, open, okRep);
+  ok("重拍再锁定：先换照片，再上锁，空格子的照片在后", c.calls.join() === "GET report/r1,PUT photo/r1/s1,PUT report/r1,PUT photo/r1/s2", c.calls.join());
+  ok("  都传成了", !Object.keys(store.rec.photoOps).length && store.rec.syncedAt === 200 && open.syncedAt === 200);
+  store = { rec: dirty() }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => p.includes("/s1") ? { status: 503 } : okRep(p, o));
+  ok("  重拍的那张没传成：锁定先不上去，等下一轮", !c.calls.includes("PUT report/r1") && store.rec.syncedAt === 100 && store.rec.photoOps.s1 === "put", c.calls.join());
+  /* 装柜「−」把后面的照片往前挪一格、再收最后一格（s3 → s2，删 s3） */
+  const mv = () => dirty({ photos: { s1: { size: 11 }, s2: { size: 12 } }, photoOps: { s3: "del", s1: "put", s2: "put" }, photoAt: {}, serverPhotos: {} });
+  store = { rec: mv() }; c = await run(store, clone(store.rec), okRep);
+  ok("  挪过格子再锁定：先传完，再删最后一格，最后上锁", c.calls.join() === "GET report/r1,PUT photo/r1/s1,PUT photo/r1/s2,DELETE photo/r1/s3,PUT report/r1", c.calls.join());
+  store = { rec: mv() }; c = await run(store, clone(store.rec), (p, o) => p.includes("/s2") ? { status: 503 } : okRep(p, o));
+  ok("  挪过去的没传成：不删原来那格，也不上锁", !c.calls.some((x) => /^DELETE|PUT report/.test(x)) && store.rec.photoOps.s3 === "del" && store.rec.photoOps.s2 === "put", c.calls.join());
+  store = { rec: dirty() }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => p.endsWith("report/r1") && o && o.method ? { status: 500 } : okRep(p, o));
+  ok("  照片传完、记录没传上去：照片不用再传一遍", !!c.thrown && !store.rec.photoOps.s1 && !open.photoOps.s1 && store.rec.photoAt.s1 === 200 && store.rec.photoOps.s2 === "put" && store.rec.syncedAt === 100);
+  store = { rec: dirty({ locked: 0, photoOps: {} }) }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => o && o.method ? { status: "saved", revived: true } : {});
+  ok("保存把已删的记录恢复了：手上的照片全部重新上传", store.rec.photoOps.s1 === "put" && store.rec.photoOps.s2 === "put" && open.photoOps.s2 === "put" && !Object.keys(store.rec.photoAt).length && c.LOST[0].why === "revived");
+  /* 恢复的那一刻就要排上重传：传第一张时收到通知去核对清单、或者中间断了，都不能把本机那几张当成别人删的 */
+  store = { rec: dirty({ locked: 0, photoOps: { s2: "put" }, photoAt: { s1: 50 } }) }; open = clone(store.rec); let seen = null;
+  c = await run(store, open, (p, o) => p.includes("/photo/") ? { status: 401 } : { status: "saved", revived: true }, (p) => { if (p.includes("/photo/") && !seen) seen = [store.rec.photoOps.s1, open.photoOps.s1]; });
+  ok("  传第一张之前就已经排上，库里和开着的那份都是", seen && seen.join() === "put,put", JSON.stringify(seen));
+  store = { rec: dirty({ locked: 0, photoOps: {}, photoAt: { s1: 50, s2: 50 } }) }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => o && o.method ? { status: "saved", gone: ["s2", "s9"] } : {});
+  ok("上次恢复的回包丢了 / 别的设备先恢复的：服务器说缺哪几格就重传哪几格", store.rec.photoOps.s2 === "put" && open.photoOps.s2 === "put" && !store.rec.photoOps.s1 && !("s9" in store.rec.photoOps) && store.rec.photoAt.s1 === 50 && !("s2" in store.rec.photoAt) && !c.LOST.length, JSON.stringify(store.rec));
+  store = { rec: dirty() }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => p.endsWith("report/r1") && o && o.method ? { status: "saved", revived: true } : okRep(p, o));
+  ok("  锁定前先传的那张也跟着没了：这一轮再传一次", c.calls.filter((x) => x === "PUT photo/r1/s1").length === 2 && !Object.keys(store.rec.photoOps).length, c.calls.join());
+  /* 补传的只填空格子：别人拍的新照片不盖，人删掉的不许回来，要删的先告诉服务器 */
+  const hs = [], fill = (o) => dirty({ locked: 0, updatedAt: 100, photoOps: { s1: "put", s2: "put" }, photoFill: { s1: { n: 10, at: 50 }, s2: { n: 99, at: 50 } }, photoAt: {}, ...o });
+  store = { rec: fill() }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => { hs.push(p.slice(-2) + (o.headers["x-fill"] || "") + "@" + o.headers["x-updated-at"]); return { status: "stale" }; });
+  ok("补传的带上标记和照片原来的版本；同一格重拍过的按平常的传", hs.join() === "s11@50,s2@100", hs.join());
+  ok("  补传没收：不说「已被其他人修改」，换回服务器那张", store.rec.photoAt.s1 === 0 && !store.rec.photoOps.s1 && store.rec.photosChecked === false && c.hyd === 1 && c.LOST.length === 1, JSON.stringify([store.rec, c.LOST]));
+  store = { rec: fill({ photoOps: { s1: "put" } }) }; open = clone(store.rec);
+  c = await run(store, open, () => ({ status: "dropped" }));
+  ok("  人已经删掉的：本机那张也去掉，画面跟着更新", !store.rec.photos.s1 && !open.photos.s1 && !open.photoOps.s1 && c.said.join() === "画 s1" && !c.LOST.length, JSON.stringify([store.rec, c.said]));
+  store = { rec: dirty({ photos: { s1: { size: 10 } }, photoOps: { s1: "put", s3: "del" } }) }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => !(o && o.method) ? { deleted: true, photos: [] } : p.endsWith("report/r1") ? { status: "saved", revived: true } : { updatedAt: 200 });
+  ok("记录已删、本机又重拍又删过再锁定：先存记录，先删后传", c.calls.join() === "GET report/r1,PUT report/r1,DELETE photo/r1/s3,PUT photo/r1/s1" && !Object.keys(store.rec.photoOps).length, c.calls.join());
+  store = { rec: dirty({ locked: 0, updatedAt: 100 }) }; open = clone(store.rec);
+  c = await run(store, open, () => ({ status: "report_deleted", updatedAt: 900 }));
+  ok("只剩照片没传、记录已被删：整条留住重传", store.rec.updatedAt > 900 && store.rec.updatedAt !== store.rec.syncedAt && store.rec.photoOps.s1 === "put" && c.calls.length === 1 && !c.deleted.length, JSON.stringify([c.calls, c.deleted]));
+  store = { rec: dirty({ locked: 0 }) }; open = clone(store.rec);
+  c = await run(store, open, okRep);
+  ok("  没锁定的照旧：先记录后照片", c.calls[0] === "PUT report/r1", c.calls.join());
+
+  store = { rec: dirty({ updatedAt: 100, photoOps: { s1: "put" } }) }; open = clone(store.rec);
+  c = await run(store, open, () => ({ status: "kept", size: 9 }));
+  ok("锁定后重拍、服务器没换：不当传成功，去下载服务器那张并提示", store.rec.photoAt.s1 === 0 && store.rec.photosChecked === false && c.LOST.map((x) => x.why).join() === "locked", JSON.stringify([store.rec.photoAt, c.LOST]));
+  store = { rec: dirty({ updatedAt: 100, photoOps: { s1: "put" } }) }; open = clone(store.rec);
+  c = await run(store, open, () => ({ status: "kept", size: 10, updatedAt: 90 }));
+  ok("  大小一样 = 上次就传到了：当传完，不提示", store.rec.photoAt.s1 === 90 && !c.LOST.length && !store.rec.photoOps.s1);
+
+  store = { rec: dirty({ locked: 0 }) }; open = clone(store.rec);
+  c = await run(store, open, () => ({ status: 403, info: { error: "forbidden", role: "viewer" } }));
+  ok("账号中途改成观察者：本机内容和待传照片都留着，不拿服务器的盖", !!c.thrown && c.calls.length === 1 && store.rec.updatedAt === 200 && store.rec.photoOps.s1 === "put" && c.said.length === 1 && !c.LOST.length, JSON.stringify([c.calls, c.said]));
+
+  const del = (p, o) => o && o.method ? { status: "stale" } : { deleted: true, updatedAt: 5e12 };
+  store = { rec: dirty({ locked: 0, photoOps: { s3: "del" }, fields: { po: "x" } }) }; open = clone(store.rec);
+  c = await run(store, open, del);
+  ok("服务器上已删、本机离线填了内容：留住，按更晚的时间重传，照片全部重传", store.rec.fields.po === "x" && store.rec.updatedAt > 5e12 && store.rec.updatedAt !== store.rec.syncedAt && store.rec.photoOps.s1 === "put" && store.rec.photoOps.s2 === "put" && c.calls.includes("DELETE photo/r1/s3") && !Object.keys(store.rec.photoAt).length, JSON.stringify(store.rec));
+  ok("  开着的那份一起跟上，并说明", open.updatedAt > 5e12 && open.photoOps.s1 === "put" && c.LOST[0].why === "revived" && !c.reopened.length);
+  store = { rec: dirty({ locked: 0 }) }; c = await run(store, clone(store.rec), del, null, { blank: true });
+  ok("  本来就是空记录：跟着删", c.deleted.join() === "r1" && !c.LOST.length);
+  store = { rec: dirty({ locked: 0, photoOps: {} }) }; c = await run(store, clone(store.rec), (p, o) => o && o.method ? { status: 403, info: { error: "locked" } } : { deleted: true, updatedAt: 5e12 });
+  ok("  锁定后被管理员删掉：跟着删，不会没完没了地重传", c.deleted.join() === "r1" && c.LOST[0].why === "locked");
+
+  store = { rec: dirty({ locked: 0, photoOps: {} }) }; open = clone(store.rec);
+  c = await run(store, open, (p, o) => o && o.method ? { status: "stale" } : { updatedAt: 300, fields: { po: "别人" } }, (p, o, x) => {
+    if (!(o && o.method)) { open.fields.po = "我刚填的"; open.updatedAt = 250; vm.runInContext("saveSoon", x)(open, 400); } });
+  ok("收到别人版本时正在填：刚填的先写进库，不被盖掉", store.rec.fields.po === "我刚填的" && store.rec.updatedAt === 250 && !c.LOST.length, JSON.stringify(store.rec.fields));
+
+  store = { rec: dirty({ locked: 0, photoOps: {} }) }; c = await run(store, null, okRep, () => { store.rec = null; }, { gone: ["r1"] });
+  ok("上传途中在本机删掉：服务器上也删掉", c.calls.join() === "PUT report/r1,DELETE report/r1", c.calls.join());
+}
+
+/* 打开记录时核对照片清单 / 收到删除（2026-12-23）：单独删的跟着删，跟着整条记录一起删的重传，分不清的不动 */
+console.log("\n— 照片墓碑 —");
+{
+  const grab1 = (a) => { const i = src.indexOf(a); return src.slice(i, src.indexOf("\n}\n", i) + 3) + "\n"; };
+  const run = async (o = {}) => {
+    const mk = () => ({ id: "r1", type: o.type || "oqc", updatedAt: 200, syncedAt: 200, photos: { a: { size: 1 }, b: { size: 2 }, c: { size: 3 }, d: { size: 4 } }, photoOps: { d: "put" }, photoAt: { a: 50, b: 50, c: 50 }, serverPhotos: {}, photosChecked: true });
+    let rec = mk(); const open = mk();
+    const ctx = vm.createContext({ Object, Array, Map, Set, JSON, Date, Math, Promise, String, encodeURIComponent, SYNC: { enabled: true }, PHOTO_LIST_AT: new Map(), PHOTO_FAILED: new Set(), PHOTO_LOADING: new Set(), CFG_TYPES: ["pmat"],
+      R: null, OR: open, FT: null, IR: null, LR: null, RL: null, NC: null, PR: null, sched: 0, writes: 0, isViewer: () => !!o.viewer, photoOpenedMark() {}, photoRepaint() {}, oqcFitPn: () => false, isBlankReport: () => false, recStamp: () => Date.now(),
+      scheduleSync() { ctx.sched++; }, saveFlush: async () => {}, dbGet: async () => rec, dbDelete: async () => { rec = null; }, persistQuiet: async () => { ctx.writes++; }, recQueue: async (id, fn) => fn(),
+      patchRec: async (id, fn) => { fn(rec); ctx.writes++; return rec; },
+      api: async () => ({ json: async () => ({ id: "r1", deleted: false, photos: [{ slot: "a", deleted: 1, size: -1, updated_at: 9 }, { slot: "b", deleted: 1, size: -2, updated_at: 9 }, { slot: "c", deleted: 1, size: 0, updated_at: 9 }, { slot: "d", deleted: 1, size: -1, updated_at: 9 }] }) }) });
+    vm.runInContext(cutSrc("function recRevive(rec, at){", "/* ── 16 CFR 1633 防火检测") + cutSrc("const photosOf = rows", "/* 服务端那份 → 本地记录") + grab1("async function hydratePhotos("), ctx);
+    return { ctx, open, get rec() { return rec; } };
+  };
+  let t = await run(); await vm.runInContext("hydratePhotos", t.ctx)("r1");
+  const good = (r) => !r.photos.a && r.photos.b && r.photoOps.b === "put" && r.photos.c && !r.photoOps.c && r.photos.d && r.photoOps.d === "put";
+  ok("单独删的去掉；跟着记录删的留住并重传；分不清的、正等着传的不动", good(t.rec) && good(t.open) && t.rec.photoFill.b.at === 50 && !t.rec.photoFill.d && t.ctx.sched === 1, JSON.stringify([t.rec, t.open]));
+  t = await run({ viewer: true }); await vm.runInContext("hydratePhotos", t.ctx)("r1");
+  ok("  观察者：留着，但不排重传", t.rec.photos.b && !t.rec.photoOps.b && !t.ctx.sched);
+  t = await run(); t.rec.updatedAt = 300; const peer = vm.runInContext("recPeerDeleted", t.ctx);
+  await peer({ id: "r1", updated_at: 1000 }); const at1 = t.rec.updatedAt, w1 = t.ctx.writes;
+  ok("收到删除、本机有没传的内容：留住，照片全部排上重传", at1 > 1000 && t.rec.photoOps.a === "put" && t.rec.photoOps.c === "put" && t.ctx.sched === 1);
+  await peer({ id: "r1", updated_at: 1000 });
+  ok("  同一条删除再收到：不反复改写、不反复排同步", t.rec.updatedAt === at1 && t.ctx.writes === w1 && t.ctx.sched === 1);
 }
 
 /* 自动清空记录：服务器上有的只让管理员的设备清 */
@@ -322,6 +434,7 @@ console.log("\n— cleanupBlanks 权限 —");
   ok("管理员：照旧连服务器一起清", r.sent.length === 1 && r.gone.join() === "synced,local", JSON.stringify(r));
   /* 2026-12-19：判空用的是本机副本，只有同步完全成功时它才可信 */
   ok("  删除请求带上判空时那一版（x-updated-at）", r.hdrs[0]["x-updated-at"] === "5", JSON.stringify(r.hdrs));
+  ok("  并标明是自动清理（x-blank）", r.hdrs[0]["x-blank"] === "1");
   r = await run(true, { status: 409 });
   ok("服务器那份更新（409）：本机也不删，下次同步拉回来", r.gone.join() === "local", JSON.stringify(r));
   r = await run(true, { sync: { err: "net" } });
@@ -339,14 +452,14 @@ console.log("\n— cleanupBlanks 权限 —");
 /* tx()：存储满时浏览器只中止事务，Promise 必须 reject，不能永远挂着（2026-12-19） */
 console.log("\n— tx() 事务中止 —");
 {
-  const a = src.indexOf("async function tx(stores,mode,fn){"), b = src.indexOf("\n}\n", a);
+  const a = src.indexOf("async function tx(stores,mode,fn,again){"), b = src.indexOf("\n}\n", a);
   const qa = src.indexOf("let QUOTA_TOAST_AT=0;"), qb = src.indexOf("\n}\n", qa);
   ok("能切出 tx 和 quotaToast", a > 0 && b > a && qa > b && qb > qa);
   const toasts = [];
   const mkDb = (how) => ({ transaction: () => { const t = { objectStore: () => ({}) };
     setTimeout(() => { if (how === "abort") { t.error = { name: "QuotaExceededError" }; t.onabort && t.onabort(); }
                        else if (how === "ok") t.oncomplete(); }, 5); return t; } });
-  const ctx = vm.createContext({ Date, setTimeout, Promise, toast: (m) => toasts.push(m), tr: (x) => x, db: null });
+  const ctx = vm.createContext({ Date, setTimeout, Promise, toast: (m) => toasts.push(m), tr: (x) => x, db: null, dbp: null });
   vm.runInContext(src.slice(a, b + 2) + "\n" + src.slice(qa, qb + 2), ctx);
   ctx.db = async () => mkDb("abort");
   const res = await Promise.race([
@@ -622,7 +735,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
     const ctx = vm.createContext({ console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_SKEW: 0, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
-      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PHOTO_LIST_AT: new Map(),
+      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
       IQC_ITEMS: [{ k: "s", zh: "尺寸" }, { k: "ap", zh: "外观" }], IQC: 0,
       dbGet: async (id) => db.has(id) ? structuredClone(db.get(id)) : undefined, dbGetMany: async (ids) => ids.map((i) => db.get(i) && structuredClone(db.get(i))), dbPut: async (r) => { db.set(r.id, structuredClone(r)); },
@@ -634,7 +747,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
       + grab("const NC_H=", "\n") + "\n" + grab("const NC_SRC_TYPES=", "\n") + "\n" + grab("const ncUsd=", "\n") + "\n" + grab("const ncNum=", "const ncDefTx=") + "const ME=()=>who?who.username:'';" + grab("const ncIsIqc=", "\n") + "\n"
       + grab("function ncMake(o){", "/* 日志里存的是") + grab("const ncMe=", "\n") + "\n" + grab("const ncWho=", "async function ncAct(") + grab("function ncTakeServer(", "async function ncLoadAll(){")
       + grab("function ncSrcInfo(rec){", "/* runSync 跑完一轮调") + "const PAYLOAD_KEYS=['iqc','ncr','ncrcfg'];" + grab("function payloadOf(r){", "/* write straight")
-      + "const patchRec=async(id,fn)=>{const c=db.get(id);fn(c);return c;}; const adoptServer=()=>({});" + grab("async function pushOne(rec){", "\n}\n") + "\n}\n"
+      + grab("/* 补传（2026-12-23）", "function recReviveOpen(") + "const patchRec=async(id,fn)=>{const c=db.get(id);fn(c);return c;}; const adoptServer=()=>({});" + grab("async function pushOne(rec){", "\n}\n") + "\n}\n"
       + "globalThis.X={ncReconcile,ncAutoFrom,ncRecDay,ncSrcInfo,pushOne,ncCfgMerge,ncCfgNorm,ncCfgLoad,ncMayPush,NCF,ncUsdNum,ncUsd,ncUsdIn,ncDefTr,ncEq,ncSum,ncMake,held:()=>[...NC_HELD]};", ctx);
     return ctx;
   };
@@ -656,6 +769,9 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
 
   /* 自动开单 */
   const recon = async (c, ...rs) => { rs.forEach((r) => c.db.set(r.id, r)); await c.X.ncReconcile(); return [...c.db.values()].filter((r) => r.type === "ncr"); };
+  { /* 2026-12-23：起点以前的旧不合格积满 30 条，新的也要轮得到 */
+    const c = mk(), old = Array.from({ length: 40 }, (_, i) => iq("old" + i, { f: { date: dmy(NOW - 60 * D) } })), n = await recon(c, ...old, iq("new1"));
+    ok("自动开单：旧的不合格再多，也不挡新的", n.length === 1 && n[0].id === "nc_new1", String(n.length)); }
   let t = await recon(mk(), iq("a"), iq("b", { r: { v: "accept" } }), iq("d", { r: { locked: 0 } }));
   ok("自动开单：只有已提交的不合格记录开", t.length === 1 && t[0].id === "nc_a" && t[0].ncr.auto === 1 && t[0].ncr.def === "尺寸（偏小）");
   c = mk(); await recon(c, iq("a")); const n1 = (await recon(c)).length;
@@ -782,8 +898,10 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     ok("来料供应商候选：批次多的在前，大小写合并，空的不列；几段拆开也找得到", F("") === "CY2,CYX Foam1,PT Maju Jaya1" && F("jaya pt") === "PT Maju Jaya1" && F("cy") === "CY2,CYX Foam1" && F("zz") === "", F(""));
     ok("  填全名只筛这一家，填一部分按包含，不填是全部", M("CY") === "CY/cy " && M("cyx") === "CYX Foam" && M("c") === "CY/CYX Foam/cy " && M("maju pt") === "PT Maju Jaya" && M(" ") === R.map((r) => r.po).join("/"), M("CY")); }
   { /* 整张换成服务端那份时，别人没上传的操作和文件留着 */
-    const cx = vm.createContext({ Object, Date, Math, blank: () => ({}), photosOf: (x) => x || {}, payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: ["ncr"], ncOpMine: (o) => o.u === "ani" });
-    vm.runInContext(grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);
+    const cx = vm.createContext({ Object, Date, Math, blank: () => ({}), photosOf: (x) => x || {}, payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: ["ncr"], ncOpMine: (o) => o.u === "ani", CFG_TYPES: ["pmat"], isViewer: () => false, sched: 0, scheduleSync() { cx.sched++; } });
+    vm.runInContext(grab("const photosGone = ", "/* 服务端那份 → 本地记录") + grab("/* 补传（2026-12-23）", "function recReviveOpen(") + grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);
+    { const g = cx.f({ type: "oqc", updatedAt: 20, payload: {}, photos: [{ slot: "a", deleted: 1, size: -1 }, { slot: "b", deleted: 1, size: -2 }] }, { id: "o", type: "oqc", photos: { a: 1, b: 1 }, photoOps: {}, photoAt: { a: 5, b: 5 } }, "o");
+      ok("拉到被恢复过的记录：跟着记录删掉的照片重传，单独删的跟着删", !g.photos.a && g.photos.b && g.photoOps.b === "put" && cx.sched === 1, JSON.stringify(g)); }
     const b = { id: "n", type: "ncr", updatedAt: 9, syncedAt: 5, photos: { ps2_1: 1, ps2_2: 1 }, photoOps: { ps2_1: "put", ps2_2: "put" }, ncOps: [{ k: "file", slot: "ps2_1", u: "budi" }, { k: "file", slot: "ps2_2", u: "ani" }] };
     const o = cx.f({ type: "ncr", updatedAt: 20, payload: { ncr: { files: {} } } }, structuredClone(b), "n"), o2 = cx.f({ type: "ncr", updatedAt: 20, payload: { ncr: { files: {} } } }, { ...structuredClone(b), ncOps: [] }, "n");
     ok("服务端那份盖下来：别人没上传的留着，自己的作废", o.ncOps.length === 1 && o.ncOps[0].u === "budi" && o.photoOps.ps2_1 === "put" && !o.photoOps.ps2_2 && o.photos.ps2_1 && o.updatedAt > o.syncedAt && o2.updatedAt === o2.syncedAt, JSON.stringify([o.ncOps, o.photoOps])); }
@@ -817,6 +935,63 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const M = c.X.ncCfgMerge(base, B, A);
   ok("两个管理员同时改流程设置：各自改的都留下", M.lim[1] === 8 && M.lim[2] === 12 && M.mgr === "m1" && M.sup.a1[0] === "sq" && M.rules.length === 3 && M.rules[0].s3[0] === "aa" && M.rules[1].s3[0] === "bb" && M.auto.srcs.join() === "iqc,ipqc,fqc,oqc,cfr1633", JSON.stringify([M.rules, M.auto]));
   const Bd = structuredClone(base); Bd.rules.splice(1, 1); ok("  删掉的那行不会被带回来", c.X.ncCfgMerge(base, Bd, base).rules.length === 1);
+}
+
+/* ── 2026-12-23 审查后：保存、断线重连、照片清单、计划表导入、自动开单条数 ── */
+console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
+{
+  const mk = () => {
+    const c = vm.createContext({ console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+      toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
+      dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
+    vm.runInContext(cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
+    return c;
+  };
+  let c = mk(), A = { id: "a", v: 1 }, B = { id: "b", v: 1 }, after = 0;
+  c.X.saveSoon(A, 400, () => { after++; }); A.v = 2;
+  await c.X.recRead("b"); c.X.saveSoon(B, 400);
+  ok("改完马上切到另一条：前一条的改动已经在库里", c.db.get("a")?.v === 2 && after === 1 && !c.X.savePending("a"));
+  await c.X.saveFlush(); ok("  后一条各存各的", c.db.get("b")?.v === 1);
+  c = mk(); c.fail = "UnknownError"; A = { id: "a", v: 3 };
+  const p = c.X.saveSoon(A, 1); ok("写库失败：回 false，提示会重试（不说空间满）", (await p) === false && c.said.join() === "保存失败，将自动重试", c.said.join());
+  ok("  切走再切回来，看到的还是没存下来的那份", (await c.X.recRead("a")) === A);
+  c.fail = null; await c.X.saveFlush(); ok("  恢复后补存", c.db.get("a").v === 3 && !c.X.savePending("a"));
+  c = mk(); c.fail = "QuotaExceededError"; await c.X.saveSoon({ id: "a" }, 1); ok("  空间满照旧提示空间", c.said[0] === "保存失败，存储空间可能已满"); c.X.saveDrop("a");
+  c = mk(); let slow; c.dbPut = (r) => new Promise((f) => { slow = () => { c.db.set(r.id, structuredClone(r)); f(); }; });
+  const D = { id: "d", v: 1 }; c.X.saveSoon(D, 1); await new Promise((f) => setTimeout(f, 20)); D.v = 2; c.X.saveSoon(D, 5000); slow(); await new Promise((f) => setTimeout(f, 5));
+  ok("写库途中又改了：后一次仍然待写", c.X.savePending("d")); c.X.saveDrop("d");
+  const now = Date.now(), st = c.X.recStamp;
+  ok("改动时间：比手里这版晚（钟慢的设备也是），也不早于现在", st({ updatedAt: now + 60000, syncedAt: now + 60000 }) === now + 60001 && st({ updatedAt: 1, syncedAt: 1 }) >= now);
+  ok("  钟快过几天、校准以后：回到现在的时间", st({ updatedAt: now + 3 * 864e5, syncedAt: now - 5 }) < now + 1000);
+}
+{
+  const c = vm.createContext({ Date, Promise, setTimeout, console, toast() {}, tr: (x) => x, quotaToast() {}, DB: "x", STORE: "s", META: "m", opens: 0 });
+  const conn = () => { const d = { dead: false, close() { d.dead = true; }, transaction: () => { if (d.dead) { const e = new Error("closed"); e.name = "InvalidStateError"; throw e; } const t = { objectStore: () => ({}) }; setTimeout(() => t.oncomplete(), 1); return t; } }; return d; };
+  c.indexedDB = { open: () => { c.opens++; const r = { result: conn() }; c.cur = r.result; setTimeout(() => r.onsuccess(), 1); return r; } };
+  vm.runInContext(cutSrc("let dbp;\nfunction db(){", "const dbPut") + "globalThis.tx1=tx;", c);
+  await c.tx1("s", "readonly", () => 1); c.cur.dead = true;
+  ok("数据库连接断了：下一次自动重新打开，不用刷新页面", (await c.tx1("s", "readonly", () => 7).catch((e) => e.name)) === 7 && c.opens === 2, String(c.opens));
+  c.cur.onclose(); await c.tx1("s", "readonly", () => 1); ok("  收到断开通知也重新打开", c.opens === 3);
+}
+
+console.log("\n— 装柜计划表重复导入 —");
+{
+  const c = vm.createContext({ String, Object });
+  vm.runInContext(cutSrc("function oqcGoodsMerge(", "\n}\n") + "}\nglobalThis.f=oqcGoodsMerge;", c);
+  const g = (sku, po, inv, plan, o = {}) => ({ sku, po, inv, plan, actual: "", order: "", remark: "", ...o });
+  const olds = [g("A", "1", "i1", "10", { actual: "10", order: "1" }), g("A", "1", "i2", "20", { actual: "18", remark: "少 2" }), g("A", "1", "i1", "30", { order: "3" })];
+  const strip = (r) => r.map((x) => [x.inv, x.plan, x.actual, x.order, x.remark].join(":")).join("|");
+  ok("同一 SKU + PO 有几行：各拿回自己填的", strip(c.f(olds, [g("A", "1", "i1", "30"), g("A", "1", "i1", "10"), g("A", "1", "i2", "20")])) === "i1:30::3:|i1:10:10:1:|i2:20:18::少 2", strip(c.f(olds, [g("A", "1", "i1", "30"), g("A", "1", "i1", "10"), g("A", "1", "i2", "20")])));
+  ok("  计划数改了：按发票号对上，用新的计划数", strip(c.f(olds, [g("A", "1", "i1", "10"), g("A", "1", "i2", "25"), g("A", "1", "i1", "30")])) === "i1:10:10:1:|i2:25:18::少 2|i1:30::3:");
+  const man = g("Z", "", "", "", { man: 1 }), r = c.f([...olds, man, g("B", "2", "", "5", { actual: "5" })], [g("A", "1", "i1", "10")]);
+  ok("  新表里没有的：手动加的、填过内容的留着；只有计划表自带数量的去掉", r.length === 4 && r.some((x) => x.man) && !r.some((x) => x.sku === "B"), strip(r));
+}
+
+console.log("\n— 照片清单 / 处理结果的提示 —");
+{
+  const a = src.indexOf("  const canPut = "), line = src.slice(a, src.indexOf("\n", a)), c = vm.createContext({ svAt: () => 50 });
+  vm.runInContext(line + "globalThis.f=canPut;", c);
+  ok("下载完再贴：这期间删掉的、重拍过的不贴回去", c.f({ serverPhotos: { s: {} }, photoAt: {} }, "s") && !c.f({ serverPhotos: {}, photoAt: {} }, "s") && !c.f({ serverPhotos: { s: {} }, photoAt: { s: 90 } }, "s") && !c.f({ serverPhotos: { s: {} }, photoOps: { s: "del" } }, "s"));
 }
 
 console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑一轮（2026-12-22）—");
