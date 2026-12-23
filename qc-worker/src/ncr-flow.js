@@ -73,16 +73,16 @@ const NCF=(()=>{
     if(k==="a4") c.d={ lots:[] };
   }
 
-  /* ── 建单 ── 编号按印尼西部时间（UTC+7）的日期算，跟设备、服务器在哪个时区无关 */
-  function no(id, at){
-    let h=0; for(const ch of String(id)) h=(h*31+ch.charCodeAt(0))>>>0;
+  /* ── 建单 ── 单号 = NCR-开单日期-当天流水号（用户 2026-12-23 定，原来后三位是算出来的识别码）。流水号只有服务器排得出
+     （worker.js ncrNextNo），建单时留空，页面显示「待编号」。日期按印尼西部时间（UTC+7），跟设备、服务器在哪个时区无关 */
+  function noDay(at){
     const d=new Date((+at||0)+H7);
-    return "NCR-"+String(d.getUTCFullYear()).slice(2)+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"-"+(h%46656).toString(36).toUpperCase().padStart(3,"0");
+    return "NCR-"+String(d.getUTCFullYear()).slice(2)+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"-";
   }
   /* 全部由传进来的值算出，不取当前时间：自动开单几台设备同时开，写出来的要一模一样 */
   function make(id, o, cfg){
     const at=+o.at||0, by=o.by||{};
-    const t={ no:no(id,at), src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
+    const t={ no:"", src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
@@ -348,7 +348,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, a4Rdy, lotsKey, make, may, mayDel, fileR, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, a4Rdy, lotsKey, noDay, make, may, mayDel, fileR, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 /*==ncr-flow:end==*/
 export { NCF };

@@ -1371,6 +1371,18 @@ async function ncrCfg(env) {
 }
 const ncrPayload = (row) => { try { return JSON.parse(row && row.payload || "{}") || {}; } catch (_) { return {}; } };
 const ncrOf = (row) => ncrPayload(row).ncr || {};
+/* 单号：同一天（印尼时间）已有的最大流水号 + 1。删掉的单号还占着，不再发给别的单；这张单自己以前有号的照旧用。
+   旧式单号（后三位是字母数字识别码）不参加排号。查完到写进去之间可能被别人抢先，写的时候再核一次，见 apiPutNcr */
+const NCR_NO = /^NCR-\d{6}-\d{2,}$/;
+async function ncrNextNo(env, cur, at) {
+  if (cur && NCR_NO.test(cur.item_no || "")) return cur.item_no;
+  const pre = NCF.noDay(at);
+  const r = await env.DB.prepare(
+    `SELECT MAX(CAST(substr(item_no,12) AS INTEGER)) n FROM reports
+      WHERE type=? AND substr(item_no,1,11)=? AND length(item_no)>12 AND substr(item_no,12) NOT GLOB '*[^0-9]*'`
+  ).bind(NCR_TYPE, pre).first();
+  return pre + String((Number(r && r.n) || 0) + 1).padStart(2, "0");
+}
 const ncrUser = (who) => (who && who[0] !== "@" ? String(who) : "");
 function ncrGateReport(cur, body, role) {
   if (role === "admin") return null;      /* 不带操作的管理员也不收，见 apiPutReport */
@@ -1394,19 +1406,19 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
   /* 开单的登记信息。发现人记的是登录的这个人，不听请求里自报的；检验判 NG 自动开的（编号由检验记录推出来）
      只有检验员姓名，没有账号；作废后重开的，发现人照旧，重开的人记登录的这个人 */
   const prevId = String(((body.payload || {}).ncr || {}).prev || "");
-  const prevBy0 = prevId ? ncrOf(await env.DB.prepare("SELECT payload FROM reports WHERE id=? AND type=?").bind(prevId, NCR_TYPE).first()).by : null;
+  const prev0 = prevId ? ncrOf(await env.DB.prepare("SELECT payload FROM reports WHERE id=? AND type=?").bind(prevId, NCR_TYPE).first()) : {}, prevBy0 = prev0.by;
   const birth = () => {
     const o = { ...((body.payload || {}).ncr || {}) };
     const auto = !!o.auto && !!o.srcId && id === ("nc_" + o.srcId).slice(0, 64);
     o.auto = auto ? 1 : 0;
     if (auto) o.by = { u: "", n: String((o.by || {}).n || "") };
-    else if (o.prev) { if (prevBy0) o.by = prevBy0; if (u) o.prevBy = me.n; }
+    else if (o.prev) { if (prev0.no) o.prevNo = prev0.no; if (prevBy0) o.by = prevBy0; if (u) o.prevBy = me.n; }
     else if (u) o.by = { u, n: me.n };
     return o;
   };
-  /* 读 → 执行 → 只有库里还是刚才那一版才写；期间被别人抢先写了就拿新的再执行一遍 */
+  /* 读 → 执行 → 只有库里还是刚才那一版才写；期间被别人抢先写了、抢先用了这个单号，就拿新的再执行一遍 */
   for (let i = 0; i < 8; i++) {
-    const cur = await env.DB.prepare("SELECT type, updated_at, locked, deleted, payload, created_by FROM reports WHERE id=?").bind(id).first();
+    const cur = await env.DB.prepare("SELECT type, item_no, updated_at, locked, deleted, payload, created_by FROM reports WHERE id=?").bind(id).first();
     if (cur && cur.type !== NCR_TYPE) return json({ error: "forbidden", reason: "type_change" }, 403);
     /* 库里那张没有内容（只剩个空壳）：当成还没开，由手上有内容的设备补回来 */
     const p0 = ncrPayload(cur), hollow = !!cur && !cur.deleted && !(p0.ncr && Array.isArray(p0.ncr.steps));
@@ -1416,6 +1428,7 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
     const rec = fresh ? { locked: 0, ncr: NCF.make(id, birth(), cfg) }
                       : { locked: Number(p.locked) || 0, ncr: p.ncr };
     if (fresh && !(rec.ncr.at > 0)) return json({ error: "bad_ncr" }, 400);
+    if (fresh) rec.ncr.no = await ncrNextNo(env, cur, rec.ncr.at);
     const rejected = []; let did = 0, size = cur ? byteLen(cur.payload) : 0;
     for (const op of ops) {
       /* 一行最多存 2 MB：快满了就不再收评论、催办、附件，留出地方让流程走完 */
@@ -1439,12 +1452,15 @@ async function apiPutNcr(body, env, id, role, who, ctx) {
     const w = cur
       ? await env.DB.prepare(
           `UPDATE reports SET item_no=?, po=?, updated_at=?, deleted=0, locked=?, payload=?, updated_by=?, srv_at=?
-           WHERE id=? AND type=? AND updated_at=? AND locked=? AND deleted=?`
-        ).bind(rec.ncr.no, rec.ncr.where, at, rec.locked ? 1 : 0, raw, by, now, id, NCR_TYPE, cur.updated_at, cur.locked, cur.deleted).run()
+           WHERE id=? AND type=? AND updated_at=? AND locked=? AND deleted=?
+             AND (?=0 OR NOT EXISTS (SELECT 1 FROM reports x WHERE x.type=? AND x.item_no=? AND x.id<>?))`
+        ).bind(rec.ncr.no, rec.ncr.where, at, rec.locked ? 1 : 0, raw, by, now, id, NCR_TYPE, cur.updated_at, cur.locked, cur.deleted,
+               fresh ? 1 : 0, NCR_TYPE, rec.ncr.no, id).run()
       : await env.DB.prepare(
           `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by,srv_at)
-           VALUES (?,?,?,?,?,0,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`
-        ).bind(id, NCR_TYPE, rec.ncr.no, rec.ncr.where, at, rec.locked ? 1 : 0, raw, by, now, by, now).run();
+           SELECT ?,?,?,?,?,0,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM reports x WHERE x.type=? AND x.item_no=?)
+           ON CONFLICT(id) DO NOTHING`
+        ).bind(id, NCR_TYPE, rec.ncr.no, rec.ncr.where, at, rec.locked ? 1 : 0, raw, by, now, by, now, NCR_TYPE, rec.ncr.no).run();
     if (w && w.meta && w.meta.changes === 0) continue;
     hubNotify(env, ctx, { kind: "changed", type: NCR_TYPE, id, from: role, at });
     return reply(at);

@@ -194,6 +194,7 @@ console.log("\n— isBlankReport：配置记录不算空壳 —");
        ctx.isBlankReport(blank("fqc", { fields: { inspDate: "08/09/2026" } })) === true);
     ok("填过字的 fqc 不算空壳",
        ctx.isBlankReport(blank("fqc", { fields: { itemNo: "A-1" } })) === false);
+    ok("还没编号、也没有车间 / 供应商的处理单不算空记录", ctx.isBlankReport(blank("ncr", { fields: { itemNo: "", po: "" }, ncr: { no: "", status: "open" } })) === false);
     ok("已提交锁定的绝不算空壳",
        ctx.isBlankReport(blank("fqc", { locked: 1 })) === false);
 

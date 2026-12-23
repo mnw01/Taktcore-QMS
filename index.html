@@ -11472,6 +11472,7 @@ const unghost = rec => { if(rec) GHOST.delete(rec); };
 function isBlankReport(rec){
   if(!rec) return false;
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
+  if(rec.ncr) return false;
   if(rec.locked) return false;
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
@@ -14662,6 +14663,7 @@ const NCT={
   dlgReTo:["改派给","Alihkan ke","Reassign to"], why:["理由","Alasan","Reason"], dlgReOk:["确定改派","Alihkan","Reassign"], needWhy:["请写理由","Isi alasan","Give a reason"],
   noPeople:["读不到账号名单（离线？）","Daftar akun tidak terbaca (offline?)","Could not load the account list (offline?)"],
   dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填车间 / 供应商 / 类型、不合格内容和数量","Isi area/pemasok/jenis, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
+  noWait:["待编号","Menunggu nomor","Number pending"],
   opened:["已开单 {n}","Tiket {n} dibuat","Opened {n}"],
   setAuto:["判 NG 自动开单","Tiket otomatis dari NG","Open tickets automatically on NG"], setAutoOn:["打开","Aktif","On"],
   
@@ -14811,14 +14813,13 @@ const NCF=(()=>{
     if(k==="a4") c.d={ lots:[] };
   }
 
-  function no(id, at){
-    let h=0; for(const ch of String(id)) h=(h*31+ch.charCodeAt(0))>>>0;
+  function noDay(at){
     const d=new Date((+at||0)+H7);
-    return "NCR-"+String(d.getUTCFullYear()).slice(2)+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"-"+(h%46656).toString(36).toUpperCase().padStart(3,"0");
+    return "NCR-"+String(d.getUTCFullYear()).slice(2)+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"-";
   }
   function make(id, o, cfg){
     const at=+o.at||0, by=o.by||{};
-    const t={ no:no(id,at), src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
+    const t={ no:"", src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
               by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
@@ -15056,7 +15057,7 @@ const NCF=(()=>{
     if(!why && t.log.length>n0) t.log[n0].o=op.id;
     return why;
   }
-  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, a4Rdy, lotsKey, make, may, mayDel, fileR, mayCmt, mayEng, engOwner, isOpen, apply };
+  return { cfgNorm, blankCell, cell, hasB, needDebit, lotsFull, a4Rdy, lotsKey, noDay, make, may, mayDel, fileR, mayCmt, mayEng, engOwner, isOpen, apply };
 })();
 
 const ncCfgNorm=NCF.cfgNorm;
@@ -15241,6 +15242,10 @@ function ncStepCls(t,n){
   return cells.some(ncLate) || ncLate(s) ? "x" : "c";
 }
 const ncTotal=t=>{ if(t.status==="closed") return ncEndAt(t)-(t.at||0); const last=t.steps.filter(s=>s.s).pop(); return ((last&&last.e)||Date.now())-(t.at||0); };
+
+const ncNo=t=>t.no||ncT("noWait");
+const ncNoOf=(id,no)=>{ const r=NC_ALL.find(x=>x.id===id); return (r&&r.ncr.no)||no||ncT("noWait"); };
+const ncOpened=t=>ncT("opened",{n:t.no}).replace(/\s+/g," ").trim();
 
 const ncBlankCell=NCF.blankCell;
 function ncMake(o){
@@ -15549,10 +15554,11 @@ async function ncAfterSync(pushed){
   if(!$("#ncr").hidden){
     if(NC_VIEW==="det" && NC){
       const f=await dbGet(NC.id).catch(()=>null);
-      if(f && f.ncr && (f.updatedAt||0)!==(NC.updatedAt||0)){ NC=f; }
+      if(f && f.ncr && ((f.updatedAt||0)!==(NC.updatedAt||0) || f.ncr.no!==NC.ncr.no)){ NC=f; }
       if(Object.keys(NC.ncr.files||{}).some(s=>!(NC.photos||{})[s] && !(NC.photoOps||{})[s])) hydratePhotos(NC.id).catch(()=>{});
     }
     if(!ncTyping()) ncRender();
+    else if(NC_VIEW==="det" && NC){ const b=$("#ncr .nc-tt b"); if(b) b.textContent=ncNo(NC.ncr); } 
   }
 }
 const ncTyping=()=>{ const a=document.activeElement; return !!(a && a.closest && a.closest("#ncr") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
@@ -15638,13 +15644,13 @@ function ncListHtml(){
   const mine=NC_ALL.filter(r=>ncMine(r.ncr)).length;
   const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
     (rows.length ? rows.map((r,i)=>{ const t=r.ncr;
-      return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+(NC_MARK===r.id?' nc-cur':'')+'" data-row="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
+      return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+(NC_MARK===r.id?' nc-cur':'')+'" data-row="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(ncNo(t))+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
         '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
         '<td class="nc-def">'+esc(ncDefTx(t)||"—")+' '+ncSevTag(t)+ncOkTag(t)+(t.status==="open"&&ncTEsc(t)?' <span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+'</td>'+
         '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td></tr>'; }).join("")
       : '<tr><td colspan="9" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
   const cards='<div class="nc-cards">'+(rows.length ? rows.map((r,i)=>{ const t=r.ncr;
-    return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-seq">'+(i+1)+'</span><span class="nc-id">'+esc(t.no)+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
+    return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-seq">'+(i+1)+'</span><span class="nc-id">'+esc(ncNo(t))+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
       '<span class="nc-mdf">'+esc(ncDefTx(t)||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+ncOkTag(t)+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
     : '<div class="nc-card nc-empty">'+esc(ncT("empty"))+'</div>')+'</div>';
   const canNew=isAdmin()||ROLE==="qc";
@@ -15668,7 +15674,7 @@ const ncDispTx=(d,claim)=>["rework","conc","ret","scrap"].filter(k=>d&&d[k]).map
 function ncLogText(l){
   const x=l.x||{};
   switch(l.k){
-    case "reg": return esc(ncT("L_reg",{w:x.w || (x.p ? ncT("L_reopen",{n:x.p}) : x.a ? ncT("L_auto") : ncT("L_manual"))}));
+    case "reg": return esc(ncT("L_reg",{w:x.w || (x.p!=null ? ncT("L_reopen",{n:ncNoOf(NC&&NC.ncr.prev,x.p)}) : x.a ? ncT("L_auto") : ncT("L_manual"))}));
     case "tag": return esc(ncT("L_tag",{loc:ncT(x.loc||"loc1")}));
     case "rev": return esc(ncT("L_rev",{d:ncDispTx(x.disp,x.claim)})+(x.sev ? " · "+ncT("sev")+(LATIN?": ":"：")+(x.sev0?ncT("sev_"+x.sev0)+" → ":"")+ncT("sev_"+x.sev) : ""));
     case "cause": return esc(ncT("L_cause",{c:ncCauseName(x.c),t:x.t||""}));
@@ -15910,7 +15916,7 @@ function ncDetHtml(){
   const banner = t.status==="void" ? ncT("voidMsg",{w:t.voidWhy||""}) : "";
   const src=t.srcId ? '<button type="button" class="nc-link" data-ncsrc-open="'+esc(t.srcId)+'"><span class="nc-lic">'+ncSvg("link",1.6)+'</span><span><b>'+esc(ncT("linked"))+'</b><small>'+esc(tr((moduleById(t.srcType)||{}).zh||t.srcType||""))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>' : '';
   const nx=ncNextOf(NC.id), go=(id,no,k)=>'<div class="nc-gap"></div><button type="button" class="nc-link" data-ncopen="'+esc(id)+'"><span class="nc-lic">'+ncSvg("ncr",1.6)+'</span><span><b>'+esc(no)+'</b><small>'+esc(ncT(k))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>';
-  const rel=(t.prev?go(t.prev,t.prevNo,"prevT"):"")+(nx?go(nx.id,nx.ncr.no,"nextT"):"");
+  const rel=(t.prev?go(t.prev,ncNoOf(t.prev,t.prevNo),"prevT"):"")+(nx?go(nx.id,ncNo(nx.ncr),"nextT"):"");
   const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],[NC_KIND[t.src]?"f_type":"f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
             ["f_qty",(t.qty||"—")+""],NC_LOT[t.lot]?["f_chk",ncT(NC_LOT[t.lot])]:["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
@@ -15919,7 +15925,7 @@ function ncDetHtml(){
       (t.claim?'<div class="nc-br nc-brw"><span class="nc-bk">'+esc(ncT("claim"))+'</span><span class="nc-bv">'+esc(ncUsd(t.claim))+'</span></div>':'')+'</div></section>' : '';
   return '<div class="nc-wrap">'+
     '<div class="nc-det"><div class="nc-col">'+
-      '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(t.no)+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
+      '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(ncNo(t))+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
         '<span class="nc-pills">'+ncSrcTag(t)+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?'<span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+pill+'</span></div>'+
         (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+(ncOkSrc(t)?'<p class="nc-banner">'+esc(ncT("srcOk"))+'</p>':'')+
         ncStepper(t)+'</section>'+
@@ -16183,7 +16189,7 @@ function ncDlgReopen(){
       const rec=ncMake(Object.assign(base, info, { id, srcId:o.srcId, srcType:o.srcType, sev:o.sev, by:o.by, at:Date.now(), auto:0, prev:rid, prevNo:o.no, prevBy:ncMe().n||ME() }));
       rec.ncBy=ncWho();
       try{ await dbPut(rec); }catch(e){ toast(tr("保存失败，存储空间可能已满")); return false; }
-      scheduleSync(300); toast(ncT("opened",{n:rec.ncr.no}));
+      scheduleSync(300); toast(ncOpened(rec.ncr));
     }
     await ncLoadAll(); ncOpen(id);
   });
@@ -16280,7 +16286,7 @@ async function ncDlgNew(){
     rec.ncBy=ncWho();
     await dbPut(rec); scheduleSync(300);
     await ncLoadAll();
-    toast(ncT("opened",{n:rec.ncr.no}));
+    toast(ncOpened(rec.ncr));
     ncOpen(id);
   });
   const f=$("#ncrdlg form"), cell=n=>f.querySelector('[data-ncn="'+n+'"]');
@@ -16481,7 +16487,7 @@ function ncCsv(){
   const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
               ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claimAmt"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
   const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
-    return [t.no,ncT("src_"+(NCT["src_"+t.src]?t.src:"other")),t.where,t.proc,t.model,t.def,t.qty,ncT(t.sev==="major"?"sev_major":"sev_minor"),ncT("st_"+t.status),t.status==="open"?t.cur+" "+ncStepName(t,t.cur):"",
+    return [ncNo(t),ncT("src_"+(NCT["src_"+t.src]?t.src:"other")),t.where,t.proc,t.model,t.def,t.qty,ncT(t.sev==="major"?"sev_major":"sev_minor"),ncT("st_"+t.status),t.status==="open"?t.cur+" "+ncStepName(t,t.cur):"",
             ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,ncCats(s4.cat).length?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));
   const csv=out.map(r=>r.map(c=>{ let v=String(c==null?"":c); if(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v="'"+v; return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n");
   const a=el("a"); a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
@@ -16500,7 +16506,7 @@ function ncRecPill(id, ng){
   const t=x.t, late=ncTLate(t), b=ncLateB(t);
   const cls=t.status==="closed"?" ok":t.status==="void"?"":late?" no":" wait";
   const tx=b?ncLaneNm(t,b):t.status==="closed"?ncT("done5"):t.status==="qclosed"?ncT("qdone"):t.status==="void"?ncT("voided"):ncStepName(t,t.cur)+" "+(t.cur===5&&ncA4Rdy(t)?ncT("a4wait"):t.cur+"/5");
-  return '<button type="button" class="recst-p'+cls+'" data-ncgo="'+esc(x.id)+'" title="'+esc(t.no)+'">'+esc(tx)+(late?'<i> · </i><span>'+esc(ncT("kLate"))+'</span>':'')+'</button>';
+  return '<button type="button" class="recst-p'+cls+'" data-ncgo="'+esc(x.id)+'" title="'+esc(ncNo(t))+'">'+esc(tx)+(late?'<i> · </i><span>'+esc(ncT("kLate"))+'</span>':'')+'</button>';
 }
 function ncPaintPills(){
   document.querySelectorAll("[data-nch]").forEach(h=>{
@@ -18734,7 +18740,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="f199a7af543f4416", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="c581ab6983482d90", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -19050,7 +19056,7 @@ async function pullAll(override){
       if(mine) await dbDelete(row.id);
       continue;
     }
-    const hollow = !!mine && ((row.type==="ncr" && !(mine.nc&&mine.nc.no)) || (row.type==="ncrcfg" && !mine.cfg));
+    const hollow = !!mine && ((row.type==="ncr" && !(mine.nc&&mine.nc.st)) || (row.type==="ncrcfg" && !mine.cfg));
     const stale = !mine || (mine.updatedAt===mine.syncedAt && (row.updated_at > mine.updatedAt || hollow));
     if(stale) toFetch.push(row);
   }

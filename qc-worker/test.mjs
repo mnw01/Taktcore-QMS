@@ -1346,6 +1346,33 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     ok("写之前被别人抢先 → 重读再执行，两边都在", res.status === 200 && inside.st === 200 && hits === 2 && w === "先到,后到" && j.ncr.log.length === 3, JSON.stringify([hits, w]));
   }
 
+  /* 单号由服务器排流水号（用户 2026-12-23） */
+  {
+    const at = Date.UTC(2026, 10, 5, 3), mk = (id, a = at, h = QC) => send(h, id, [], birth({ at: a, no: "NCR-自报-99" })), no = (x) => x.ncr.no;
+    const a = no(await mk("nc_n1")), b = no(await mk("nc_n2", at + 60e3)), nx = no(await mk("nc_n3", at + 864e5));
+    ok("单号：当天从 01 起往后排，第二天重新从 01 起；自报的单号不算数", a === "NCR-261105-01" && b === "NCR-261105-02" && nx === "NCR-261106-01", [a, b, nx].join());
+    const row = db.prepare("SELECT item_no n, json_extract(payload,'$.ncr.no') p, json_extract(payload,'$.fields.itemNo') f FROM reports WHERE id='nc_n2'").get();
+    ok("  索引、内容、检索字段三处一致", row.n === b && row.p === b && row.f === b, JSON.stringify(row));
+    ok("  别的设备再传同一张 → 还是原来的号，不占新号", no(await mk("nc_n1", at, QC2)) === a);
+    ok("  印尼时间零点前后分在两天", no(await mk("nc_n4", Date.UTC(2026, 10, 6, 16, 59))) === "NCR-261106-02" && no(await mk("nc_n5", Date.UTC(2026, 10, 6, 17, 0))) === "NCR-261107-01");
+    const many = (await Promise.all([1, 2, 3, 4, 5, 6].map((i) => mk("nc_m" + i, at)))).map((x) => x.st === 200 && no(x)).sort().join();
+    ok("  六台设备同时开单 → 不重号、不跳号", many === [3, 4, 5, 6, 7, 8].map((n) => "NCR-261105-0" + n).join(), many);
+    ok("  没有重复的单号", !db.prepare("SELECT item_no FROM reports WHERE type='ncr' GROUP BY item_no HAVING COUNT(*)>1").all().length);
+    db.prepare("UPDATE reports SET item_no='NCR-261108-9XX' WHERE id='nc_m1'").run(); db.prepare("UPDATE reports SET item_no='NCR-261108-99' WHERE id='nc_m2'").run();
+    ok("  旧式单号不参加排号；过了 99 接着 100、101", no(await mk("nc_n6", Date.UTC(2026, 10, 8, 3))) === "NCR-261108-100" && no(await mk("nc_n7", Date.UTC(2026, 10, 8, 3))) === "NCR-261108-101");
+    /* 删掉的号不再发给别的单；同一张单回来还是它自己的号 */
+    const del = (await hitN("/api/report/nc_n5", { method: "DELETE", headers: AD })).status, n8 = no(await mk("nc_n8", Date.UTC(2026, 10, 7, 3))), back = no(await mk("nc_n5", Date.UTC(2026, 10, 6, 17, 0)));
+    ok("  删掉的单号不再发给别的单，同一张单回来还是原号", del === 200 && n8 === "NCR-261107-02" && back === "NCR-261107-01", [del, n8, back].join());
+    /* 查完号到写进去之间被别人抢先用了 → 重新排 */
+    let hit = 0, other = null; const D0 = envN.DB, slow = { ...envN, DB: { ...D0, prepare: (q) => { const p = D0.prepare(q); if (!/^\s*INSERT INTO reports/.test(q)) return p;
+      return { bind: (...x) => { const s = p.bind(...x); return { run: async () => { if (!hit++) other = await mk("nc_r2", Date.UTC(2026, 10, 9, 3)); return s.run(); } }; } }; } } };
+    const rr = await (await worker.fetch(new Request("https://qc.example.com/api/report/nc_r1", { method: "PUT", headers: { "content-type": "application/json", ...QC2 }, body: JSON.stringify({ type: "ncr", updatedAt: ++t, payload: birth({ at: Date.UTC(2026, 10, 9, 3) }), ops: [] }) }), slow)).json();
+    ok("  写之前号被别人用了 → 往后排一号", hit === 2 && no(other) === "NCR-261109-01" && no(rr) === "NCR-261109-02", JSON.stringify([hit, no(other), rr.ncr && no(rr)]));
+    /* 重开单：原单的号以服务器上的为准 */
+    const re = await send(AD, "nc_n1_re2", [], { ...birth(), ncr: { ...birth().ncr, at, prev: "nc_n1", prevNo: "" } });
+    ok("  重新开单时原单还显示待编号 → 单上记的是服务器上的号", re.ncr.prevNo === a && re.ncr.log[0].x.p === a && re.ncr.no !== a, JSON.stringify([re.ncr.prevNo, re.ncr.no]));
+  }
+
   /* 隔离标识（s2）的负责人 / 代理人（用户 2026-12-22） */
   {
     const VI = { cookie: await acctCookie(envN, "viewer") }, uVI = lastU();
@@ -1392,7 +1419,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
     const cut = (x) => x.replace(/\r\n/g, "\n").split("/*==ncr-flow:start==*/")[1].split("/*==ncr-flow:end==*/")[0];
     const root = new URL("../", import.meta.url), here = (f) => readSrc(new URL(f, root), "utf8");
     ok("页面和服务端的处理单规则一字不差", cut(here("qc-worker/src/ncr-flow.js")) === cut(here("前端源文件-prestova-inspection-report.html")));
-    ok("单号按印尼时间的日期算", NCF.make("x", { at: Date.UTC(2026, 11, 21, 18) }, NCF.cfgNorm()).no.startsWith("NCR-261222-"));
+    ok("单号按印尼时间的日期算", NCF.noDay(Date.UTC(2026, 11, 21, 18)) === "NCR-261222-" && NCF.make("x", { at: 1 }, NCF.cfgNorm()).no === "");
   }
   /* 附件放宽到 30MB（nf 开头的槽位），照片仍是 8MB */
   await send(QC, "nc_t3", [], birth());
