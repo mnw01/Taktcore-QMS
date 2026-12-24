@@ -8979,7 +8979,7 @@ function pmOpen(inp){
   if(inp.dataset.pm==="retain" && !RT.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（做过阻燃的不能再选）"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（选过两次阻燃的不能再选）"))+'</div>';
   }else if(/^iqsup/.test(inp.dataset.pm) && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有数据。"))+'</div>';
   }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^(nc|iqsup)/.test(inp.dataset.pm)){
@@ -12500,7 +12500,7 @@ FT_FIELDS.forEach(([id,k])=>{
   $("#"+id).addEventListener(ev,e=>{ FT.fields[k]=e.target.value; if(k==="phrr"||k==="thr") ftPaintVerdict();
     if(k==="sku"||k==="productType"||k==="craft") ftPaintRpt(); ftSave(); });
 });
-const ftRetainOk = v => !!(v && rtFind(v) && !rtFireUses(v, FT && FT.id).length);
+const ftRetainOk = v => !!(v && rtFind(v) && rtFireUses(v, FT && FT.id).length<RT_BURN);
 $("#ft-retain").addEventListener("input",e=>{
   if(!FT) return;
   const v=e.target.value.trim(), id=ftRetainOk(v) ? v : "";
@@ -12656,6 +12656,7 @@ async function rtRefreshUse(){
   RT_USE=map;
   return map;
 }
+const RT_BURN=2; 
 const rtFireUses = (id, exceptId) => (RT_USE[id]||[]).filter(u=>u.type==="cfr1633" && u.id!==exceptId);
 function rtSpec(it){
   if(it.size) return it.size;
@@ -12670,7 +12671,7 @@ function rtSizeCm(it){
 }
 function rtPickRows(inp){
   const cur = inp.closest("#cfr1633") ? FT : RL, curId = cur ? cur.id : "";
-  return RT.filter(it=>!rtFireUses(it.id, curId).length)
+  return RT.filter(it=>rtFireUses(it.id, curId).length<RT_BURN)
     .sort((a,b)=>(a.due||"9999-99").localeCompare(b.due||"9999-99") || a.id.localeCompare(b.id,"en",{numeric:true}))
     .map(it=>{
       const done=[...new Set((RT_USE[it.id]||[]).filter(u=>u.id!==curId).map(u=>tr(rtTypeZh(u.type))))];
@@ -12813,7 +12814,7 @@ async function rtRender(wantYm){
     tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("没有符合条件的留样。"))+'</td></tr></tbody>';
     return;
   }
-  const live=rows.filter(it=>!stat(it).fire.length), burnt=rows.filter(it=>stat(it).fire.length),
+  const live=rows.filter(it=>stat(it).fire.length<RT_BURN), burnt=rows.filter(it=>stat(it).fire.length>=RT_BURN),
         fold=st!=="fire" && burnt.length>0 && live.length>0;
   const shown=fold && !RT_BURN_OPEN ? live : live.concat(burnt);
   const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
@@ -12824,9 +12825,9 @@ async function rtRender(wantYm){
       const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
       const note=uses.map(u=>'<button type="button" class="rtlink'+(u.type==="cfr1633"?" fire":"")+'" data-rtt="'+esc(u.type)+'" data-rti="'+esc(u.id)+'">'+
           esc(tr(rtTypeZh(u.type)))+(u.testDate ? " "+esc(recDateTxt(u.testDate)) : "")+'</button>').join("")+
-        (s.fire.length>1 ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
+        (s.fire.length>RT_BURN ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
       const due = it.plan ? esc(tr(it.plan))+(it.due ? " · "+esc(it.due) : "")+(s.late ? " · "+esc(tr("已逾期")) : s.due ? " · "+esc(tr("本月到期")) : "") : "—";
-      return '<tr'+(s.fire.length ? ' class="rtburn"' : '')+'>'+
+      return '<tr'+(s.fire.length>=RT_BURN ? ' class="rtburn"' : '')+'>'+
         '<td class="seq">'+(i+1)+'</td>'+
         '<td class="rtid">'+esc(it.id)+'</td>'+
         '<td class="rtsku">'+esc(it.sku)+'</td>'+
@@ -18915,7 +18916,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="7b5ed6f63bc5e29b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b33437e7b6bb3783", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20467,7 +20468,7 @@ const I18N_ID={
   "表里的留样都已在清单中，没有新增或更新": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru atau berubah",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
-  "没有可选的留样（做过阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah uji api tidak bisa dipilih lagi)",
+  "没有可选的留样（选过两次阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah dua kali uji api tidak bisa dipilih lagi)",
   "常温 180 天": "Suhu ruang 180 hari",
   "常温 90 天": "Suhu ruang 90 hari",
   "常温 60 天": "Suhu ruang 60 hari",
@@ -21900,7 +21901,7 @@ const I18N_EN={
   "表里的留样都已在清单中，没有新增或更新": "All samples in the sheet are already in the list; nothing new or changed",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header not found (must contain the columns \"工厂SKU\" and \"留样原因\")",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Retained sample list not imported yet; import it under \"Flammability Test → Retained Sample List\"",
-  "没有可选的留样（做过阻燃的不能再选）": "No retained samples available (samples already flammability-tested can't be selected again)",
+  "没有可选的留样（选过两次阻燃的不能再选）": "No retained samples available (samples used in two flammability tests can't be selected again)",
   "常温 180 天": "Room temp 180 days",
   "常温 90 天": "Room temp 90 days",
   "常温 60 天": "Room temp 60 days",

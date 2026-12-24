@@ -2414,7 +2414,7 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret td.rtid{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 #cfr1633 #ftret td.rtsku,#cfr1633 #ftret td.rtdue{white-space:nowrap}
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
-/* 做过阻燃 = 实物烧掉了：整行划掉，只留「测试」那格看得清是哪条记录 */
+/* 阻燃选满两次 = 实物两面都烧了：整行划掉，只留「测试」那格看得清是哪条记录 */
 #cfr1633 #ftret tr.rtburn>td:not(.rtnc){text-decoration:line-through;color:var(--ink-3)}
 #cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
 #cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
@@ -11567,7 +11567,7 @@ function pmOpen(inp){
   if(inp.dataset.pm==="retain" && !RT.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（做过阻燃的不能再选）"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（选过两次阻燃的不能再选）"))+'</div>';
   }else if(/^iqsup/.test(inp.dataset.pm) && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有数据。"))+'</div>';
   }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^(nc|iqsup)/.test(inp.dataset.pm)){
@@ -15752,9 +15752,9 @@ FT_FIELDS.forEach(([id,k])=>{
     if(k==="sku"||k==="productType"||k==="craft") ftPaintRpt(); ftSave(); });
 });
 /* 样品编号（= 留样编号）：输入框兼作搜索框，打的字不直接存 —— 跟清单里某件的编号一致、且没被别的
-   阻燃记录烧掉，才算选了那件；否则不占任何一件（跟测试板块 rlOnEdit 同一规矩）。离开输入框时
+   阻燃记录选满两次，才算选了那件；否则不占任何一件（跟测试板块 rlOnEdit 同一规矩）。离开输入框时
    框里留着的搜索字清掉，显示回已选的那件（2026-12-18 审查：原来打的字原样存成 retainId） */
-const ftRetainOk = v => !!(v && rtFind(v) && !rtFireUses(v, FT && FT.id).length);
+const ftRetainOk = v => !!(v && rtFind(v) && rtFireUses(v, FT && FT.id).length<RT_BURN);
 $("#ft-retain").addEventListener("input",e=>{
   if(!FT) return;
   const v=e.target.value.trim(), id=ftRetainOk(v) ? v : "";
@@ -15928,7 +15928,8 @@ lockGate("#ftentryv", ()=>!!(FT && FT.locked));
        所以选的是编号（实物贴编号，用户确认现场能做到）。
      · 「做过什么测试」不写回清单，现算：哪几条记录的 fields.retainId 指着它（meta 索引里有）。
        几个人同时测也不会互相覆盖清单；测试记录删了，那件自动回到可选。
-     · 阻燃是破坏性测试：被任何一条阻燃记录选过就整行划掉，哪个板块都不能再选。
+     · 阻燃一件烧两面、一面一条记录：被阻燃记录选满两次才整行划掉，哪个板块都不能再选
+       （用户 2026-12-24：「规则改成选两次就划掉」；原来选一次就划掉，第 2 面没法选）。
        滚压、压缩恢复可以叠加在同一件上（用户确认）。
      · 测试时间（立即 / 2个月 / 6个月）照表里那三列，到期月 = 留样月 + 0 / 2 / 6。
      · 重导同一个月：同一 SKU 沿用原来的编号，类型 / 尺寸 / 原因 / 测试时间按表更新
@@ -15957,6 +15958,7 @@ async function rtRefreshUse(){
   return map;
 }
 /* 这件被哪几条阻燃记录用掉了。exceptId = 正在编辑的那条：它自己选的不算「已被别人烧掉」 */
+const RT_BURN=2;   /* 选满几次阻燃算用完 */
 const rtFireUses = (id, exceptId) => (RT_USE[id]||[]).filter(u=>u.type==="cfr1633" && u.id!==exceptId);
 /* 尺寸：导入时从产品资料补；当时资料里没有、后来补导了的，显示时再查一次 */
 function rtSpec(it){
@@ -15972,10 +15974,10 @@ function rtSizeCm(it){
   const cm=x=>String(Math.round(x*100)/100);
   return cm(z[1])+"×"+cm(z[0])+"×"+cm(z[2]);
 }
-/* 留样编号下拉的候选：去掉已被别的阻燃记录烧掉的，按到期月、编号排 */
+/* 留样编号下拉的候选：去掉已被别的阻燃记录选满两次的，按到期月、编号排 */
 function rtPickRows(inp){
   const cur = inp.closest("#cfr1633") ? FT : RL, curId = cur ? cur.id : "";
-  return RT.filter(it=>!rtFireUses(it.id, curId).length)
+  return RT.filter(it=>rtFireUses(it.id, curId).length<RT_BURN)
     .sort((a,b)=>(a.due||"9999-99").localeCompare(b.due||"9999-99") || a.id.localeCompare(b.id,"en",{numeric:true}))
     .map(it=>{
       const done=[...new Set((RT_USE[it.id]||[]).filter(u=>u.id!==curId).map(u=>tr(rtTypeZh(u.type))))];
@@ -16096,7 +16098,7 @@ async function rtSave(items){
 }
 
 let RT_TOK=0;
-/* 做过阻燃（划掉）的那几件：排在最下面、默认收起，点「显示更多」才列出来（用户 2026-12-18）。
+/* 阻燃选满两次（划掉）的那几件：排在最下面、默认收起，点「显示更多」才列出来（用户 2026-12-18）。
    状态筛选选了「已做阻燃」时照常全部列出，不收 */
 let RT_BURN_OPEN=false;
 /* wantYm：导入完要跳到的月份。下拉的选项要在下面重建后才有这个月，先赋 value 会落空（2026-12-18 审查） */
@@ -16142,7 +16144,7 @@ async function rtRender(wantYm){
     tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("没有符合条件的留样。"))+'</td></tr></tbody>';
     return;
   }
-  const live=rows.filter(it=>!stat(it).fire.length), burnt=rows.filter(it=>stat(it).fire.length),
+  const live=rows.filter(it=>stat(it).fire.length<RT_BURN), burnt=rows.filter(it=>stat(it).fire.length>=RT_BURN),
         fold=st!=="fire" && burnt.length>0 && live.length>0;
   const shown=fold && !RT_BURN_OPEN ? live : live.concat(burnt);
   const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
@@ -16155,9 +16157,9 @@ async function rtRender(wantYm){
       const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
       const note=uses.map(u=>'<button type="button" class="rtlink'+(u.type==="cfr1633"?" fire":"")+'" data-rtt="'+esc(u.type)+'" data-rti="'+esc(u.id)+'">'+
           esc(tr(rtTypeZh(u.type)))+(u.testDate ? " "+esc(recDateTxt(u.testDate)) : "")+'</button>').join("")+
-        (s.fire.length>1 ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
+        (s.fire.length>RT_BURN ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
       const due = it.plan ? esc(tr(it.plan))+(it.due ? " · "+esc(it.due) : "")+(s.late ? " · "+esc(tr("已逾期")) : s.due ? " · "+esc(tr("本月到期")) : "") : "—";
-      return '<tr'+(s.fire.length ? ' class="rtburn"' : '')+'>'+
+      return '<tr'+(s.fire.length>=RT_BURN ? ' class="rtburn"' : '')+'>'+
         '<td class="seq">'+(i+1)+'</td>'+
         '<td class="rtid">'+esc(it.id)+'</td>'+
         '<td class="rtsku">'+esc(it.sku)+'</td>'+
@@ -25622,7 +25624,7 @@ const I18N_ID={
   "表里的留样都已在清单中，没有新增或更新": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru atau berubah",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
-  "没有可选的留样（做过阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah uji api tidak bisa dipilih lagi)",
+  "没有可选的留样（选过两次阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah dua kali uji api tidak bisa dipilih lagi)",
   "常温 180 天": "Suhu ruang 180 hari",
   "常温 90 天": "Suhu ruang 90 hari",
   "常温 60 天": "Suhu ruang 60 hari",
@@ -27080,7 +27082,7 @@ const I18N_EN={
   "表里的留样都已在清单中，没有新增或更新": "All samples in the sheet are already in the list; nothing new or changed",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header not found (must contain the columns \"工厂SKU\" and \"留样原因\")",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Retained sample list not imported yet; import it under \"Flammability Test → Retained Sample List\"",
-  "没有可选的留样（做过阻燃的不能再选）": "No retained samples available (samples already flammability-tested can't be selected again)",
+  "没有可选的留样（选过两次阻燃的不能再选）": "No retained samples available (samples used in two flammability tests can't be selected again)",
   "常温 180 天": "Room temp 180 days",
   "常温 90 天": "Room temp 90 days",
   "常温 60 天": "Room temp 60 days",

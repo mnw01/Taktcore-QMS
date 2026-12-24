@@ -81,7 +81,7 @@ kind 产品类型（海绵床垫 / 弹簧床垫）、size 尺寸（产品资料�
 plan 测试时间（立即 / 2个月 / 6个月）、due 到期月份 'YYYY-MM'（= 留样月 + 0 / 2 / 6）。
 - 做了什么测试：各板块记录的 `json_extract(payload,'$.fields.retainId')` 等于样品编号。四个板块都可能有：cfr1633 阻燃、rollus、rolleu、comprec。
   例：`SELECT r.type, r.day, r.verdict, r.id FROM reports r WHERE json_extract(r.payload,'$.fields.retainId')='2612-04'`。
-- **做过阻燃（cfr1633）= 样品已烧掉**，清单上划掉、不能再选；其他测试可以在同一件上叠着做。
+- **阻燃（cfr1633）一件烧两面、一面一条记录**：同一样品编号有两条阻燃记录才在清单上划掉、不能再选；统计做过阻燃的件数按样品编号去重；其他测试可以在同一件上叠着做。
 - 「未测试」= 没有任何记录引用它；「到期未测」= 未测试且 due ≤ 本月；「已逾期」= 未测试且 due < 本月。
 
 ### 检查项的名字
