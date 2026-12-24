@@ -1044,5 +1044,37 @@ console.log("\n— 导入历史记录表：疲劳抗压减少按 N 原样存 / �
   ok("压缩恢复、美标 / 欧标滚压打印都叫「测试报告」，存 PDF 的文件名也是", src.includes('title:"压缩床垫恢复测试报告"') && src.split('title:"床垫滚压耐久测试报告（').length === 3 && !/title:"[^"]*测试记录/.test(src) && src.includes('ROLL_SPEC[RL.type].zh+"报告-"+'));
 }
 
+console.log("\n— 留样清单：重新导入按表更新已有的件（2026-12-24）—");
+{
+  const i = src.indexOf("function rtTypeNorm("), j = src.indexOf("async function rtSave(", i), k = src.indexOf("function pmSize3("), k2 = src.indexOf("\n}\n", k) + 3;
+  if (i < 0 || j < 0 || k < 0) throw new Error("切不出 rtMerge");
+  const ctx = vm.createContext({});
+  vm.runInContext('let RT=[], PMAT_BY_M={"C-GJ":["C-GJ","152*203*35cm","弹簧床垫"]}; const RT_PLAN_M={"立即":0,"2个月":2,"6个月":6}; const rtYmAdd=(ym,n)=>ym+"+"+n;' +
+    src.slice(k, k2) + src.slice(i, j) + ";globalThis.set=v=>{RT=v}; globalThis.get=()=>RT;", ctx);
+  const it = (id, sku, x = {}) => ({ id, ym: "2027-01", sku, type: "海绵床垫", size: "152*203*35cm", reason: "新SPU", n: 1, of: 1, plan: "立即", due: "2027-01+0", ...x });
+  const g = (sku, x = {}) => ({ sku, sys: "", type: "海绵床垫", size: "203.00*152.00*35.00", reason: "新SPU", qty: 1, plan: "立即", ...x });
+  const run = (rt, gs) => { ctx.set(rt); ctx.gs = gs; return vm.runInContext('rtMerge("2027-01",gs)', ctx); };
+  const old = [it("2701-01", "A", { type: "弹簧-独立袋", size: "203.00*152.00*35.00", remark: "0" }), it("2701-02", "B"), it("2701-03", "C", { type: "2513" }), it("2612-01", "A", { ym: "2026-12", type: "弹簧-大芯网", remark: "x" })];
+  const snap = JSON.stringify(old);
+  let m = run(old, [g("A", { type: "弹簧-独立袋" }), g("C", { type: "2513", size: "" }), g("D", { type: "弹簧-大芯网" })]);
+  const by = Object.fromEntries(m.items.map(x => [x.id, x]));
+  ok("新增 1、更新 2，编号不变", m.added === 1 && m.updated === 2 && m.items.length === 5 && by["2701-04"].sku === "D", JSON.stringify([m.added, m.updated]));
+  ok("类型归成两种；2513 看产品资料", by["2701-01"].type === "弹簧床垫" && by["2701-03"].type === "弹簧床垫" && by["2701-04"].type === "弹簧床垫");
+  ok("旧备注清掉，长*宽 写反的尺寸调成 宽*长", !("remark" in by["2701-01"]) && by["2701-01"].size === "152*203*35cm" && by["2701-03"].size === "152*203*35cm");
+  ok("表里没有的件、别的月都不动", JSON.stringify(by["2701-02"]) === JSON.stringify(old[1]) && JSON.stringify(by["2612-01"]) === JSON.stringify(old[3]));
+  ok("没改传进来的那份（点了取消不会留下半截改动）", JSON.stringify(old) === snap);
+  m = run(m.items, [g("A", { type: "弹簧-独立袋" }), g("C", { type: "2513", size: "" }), g("D", { type: "弹簧-大芯网" })]);
+  ok("原样再导一次 → 新增 0、更新 0", m.added === 0 && m.updated === 0);
+  m = run([it("2701-01", "A"), it("2701-02", "A", { plan: "6个月", due: "2027-01+6" })], [g("A", { plan: "6个月" }), g("A")]);
+  ok("同 SKU 两行换了行序 → 两件的测试时间不对调", m.updated === 0 && m.added === 0);
+  m = run([it("2701-01", "A")], [g("A", { plan: "2个月" })]);
+  ok("测试时间改了 → 到期月跟着改", m.items[0].plan === "2个月" && m.items[0].due === "2027-01+2");
+  m = run([it("2701-01", "A")], [g("A", { plan: "", reason: "", type: "", size: "" })]);
+  ok("表里是空格子 → 留原值", m.updated === 0);
+  ctx.a = [it("2608-03", "Z", { type: "弹簧-独立袋" }), it("2608-04", "C", { type: "2513", size: "203.00*152.00*35.00" }), it("2608-05", "Z")];
+  const nz = vm.runInContext("rtNorm(a)", ctx);
+  ok("早先导入的件读出来也归一；本来就对的原样返回", nz[0].type === "弹簧床垫" && nz[1].type === "弹簧床垫" && nz[1].size === "152*203*35cm" && nz[2] === ctx.a[2] && ctx.a[0].type === "弹簧-独立袋");
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

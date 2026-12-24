@@ -2414,7 +2414,7 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret td.rtid{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 #cfr1633 #ftret td.rtsku,#cfr1633 #ftret td.rtdue{white-space:nowrap}
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
-/* 做过阻燃 = 实物烧掉了：整行划掉，只留「备注」那格看得清是哪条记录 */
+/* 做过阻燃 = 实物烧掉了：整行划掉，只留「测试」那格看得清是哪条记录 */
 #cfr1633 #ftret tr.rtburn>td:not(.rtnc){text-decoration:line-through;color:var(--ink-3)}
 #cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
 #cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
@@ -2427,7 +2427,6 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret .rtlink:hover{border-color:var(--accent);color:var(--accent)}
 #cfr1633 #ftret .rtlink.fire{border-color:color-mix(in srgb,var(--no) 45%,transparent);color:var(--no)}
 #cfr1633 #ftret .rtdup{font-size:12px;color:var(--no);font-weight:600}
-#cfr1633 #ftret .rtrm{color:var(--ink-2)}
 
 /* ── 防火数据分析：KPI + 分布条 ──────────────────────────────────
    形状照抄制程的 .ipan-*（同一套 KPI 卡 / 横条），只是 fill 默认走 --accent-fill、
@@ -15932,7 +15931,8 @@ lockGate("#ftentryv", ()=>!!(FT && FT.locked));
      · 阻燃是破坏性测试：被任何一条阻燃记录选过就整行划掉，哪个板块都不能再选。
        滚压、压缩恢复可以叠加在同一件上（用户确认）。
      · 测试时间（立即 / 2个月 / 6个月）照表里那三列，到期月 = 留样月 + 0 / 2 / 6。
-     · 重导同一个月：同一 SKU 沿用原来的编号，已经被记录选用的件即使表里没了也留着。 */
+     · 重导同一个月：同一 SKU 沿用原来的编号，类型 / 尺寸 / 原因 / 测试时间按表更新
+       （用户 2026-12-24），表里没了的件也留着。 */
 const RT_ID="__retain";
 let RT=[];        /* [{id, ym:"2026-12", sku, type, size, reason, remark, n, of, plan, due}] */
 let RT_USE={};    /* 留样编号 → [{type, id, testDate, locked}]，从 meta 索引现算 */
@@ -15943,7 +15943,7 @@ const rtYmAdd = (ym,k) => { const a=ym.split("-").map(Number); return rtYm(new D
 const rtFind = id => RT.find(x=>x.id===id);
 async function rtLoad(){
   let rec=null; try{ rec=await dbGet(RT_ID); }catch(e){}
-  RT=(rec && rec.retain && Array.isArray(rec.retain.items)) ? rec.retain.items : [];
+  RT=rtNorm((rec && rec.retain && Array.isArray(rec.retain.items)) ? rec.retain.items : []);
   return RT;
 }
 async function rtRefreshUse(){
@@ -15985,12 +15985,12 @@ function rtPickRows(inp){
 }
 
 /* 读表：表头认「工厂SKU」「留样原因」两列就算找到，其余列有就用。
-   表里大部分列用不上（用户：只要 SKU、产品类型、尺寸、留样原因、留样数量、备注，另加测试时间）。 */
+   表里大部分列用不上（用户：只要 SKU、产品类型、尺寸、留样原因、留样数量，另加测试时间）。 */
 function rtFromXlsx(book, fname){
   const sheet=Object.values(book)[0]||[];
   const want={ sku:["工厂SKU","SKU","型号SKU","型号","品号"], sys:["系统品号"],
     type:["产品分类","产品类型","床垫类型","产品分类2"], size:["尺寸","规格"],
-    reason:["留样原因"], qty:["留样数量"], remark:["备注"],
+    reason:["留样原因"], qty:["留样数量"],
     p0:["立即测试"], p2:["2个月测试"], p6:["6个月测试"] };
   let hr=-1, col={};
   for(let rn=0; rn<sheet.length && hr<0; rn++){
@@ -16012,7 +16012,7 @@ function rtFromXlsx(book, fname){
     if(col.qty!=null){ qty=Math.round(Number(cell(row,"qty"))||0); if(qty<=0) continue; }
     const plan = yes(cell(row,"p0")) ? "立即" : yes(cell(row,"p2")) ? "2个月" : yes(cell(row,"p6")) ? "6个月" : "";
     groups.push({ sku, sys:cell(row,"sys"), type:cell(row,"type"), size:cell(row,"size"),
-                  reason:cell(row,"reason"), remark:cell(row,"remark"), qty, plan });
+                  reason:cell(row,"reason"), qty, plan });
   }
   /* 留样月**只认文件名**「26年12月份…」（用户 2026-12-17：「识别文件名不行吗」）。
      原来认不出时退回去取「业务交期月份」最多的那个月 —— 12 月那张表里 11、12 月混着，猜错了
@@ -16023,21 +16023,58 @@ function rtFromXlsx(book, fname){
   const ym=y+"-"+String(+fm[2]).padStart(2,"0");
   return { ym, groups };
 }
+/* 产品类型只有两种，筛选和各测试板块的下拉都按这两个词认。表里写过「弹簧-独立袋」「弹簧-大芯网」，
+   也写过「2513」这种认不出的 —— 后者看产品资料，资料里也没有才原样留着（用户 2026-12-24） */
+function rtTypeNorm(t, pm){
+  const k=s=>/弹簧/.test(s) ? "弹簧床垫" : /海绵/.test(s) ? "海绵床垫" : "";
+  t=String(t||"");
+  return k(t) || k(String(pm && pm[2] || "")) || t || String(pm && pm[2] || "");
+}
+/* 尺寸统一成产品资料的写法「宽*长*高cm」。27 年 1 月那张表写的是「长*宽*高」（203.00*152.00*35.00），
+   照抄的话 rtSizeCm 带到测试板块里长宽是反的。床垫的长不小于宽，第一个数更大就是写反了 */
+function rtSizeNorm(s){
+  const z=pmSize3(String(s||"").replace(/cm/ig,"")); if(!z) return String(s||"");
+  const n=x=>String(Math.round(x*100)/100);
+  return n(Math.min(z[0],z[1]))+"*"+n(Math.max(z[0],z[1]))+"*"+n(z[2])+"cm";
+}
+const rtPm = (sku, sys) => PMAT_BY_M[sku] || (sys && PMAT_BY_M[sys]) || PMAT_BY_M[sku+"-GJ"] || null;
+/* 早先导进来的件也按同一口径看：26 年 8 月有 1 件存的是「弹簧-独立袋」，那份表现在没有「留样原因」列、
+   导不了第二次。只在读出来时归一，不单独写库；下次导入存清单时跟着存进去 */
+const rtNorm = items => items.map(it=>{
+  const type=rtTypeNorm(it.type, rtPm(it.sku)), size=rtSizeNorm(it.size);
+  return type===(it.type||"") && size===(it.size||"") ? it : { ...it, type, size };
+});
 /* 把一个月的表并进清单 —— **增量**（用户 2026-12-17：「每次导入做成增量型的，原有的不清空」）。
-   已有的条目一律原样保留、编号不变；只把这次表里多出来的件追加进去：
-   同一个月同一 SKU 已经有 k 件，表里写 n 件，就只补 n-k 件（n≤k 不动）。
+   已有的件编号不变、一件不删；表里多出来的件追加进去：同一个月同一 SKU 已经有 k 件，
+   表里写 n 件，就补 n-k 件。对应上的已有件按表更新类型 / 尺寸 / 原因 / 测试时间，去掉早先
+   导进来的备注（用户 2026-12-24）；表里那一格是空的就留原值。
    编号 = 年月(YYMM)-序号[-件号]，序号接着这个月已有的最大号往下排。
-   返回 { items, added }，added 是这次新加的件数。 */
+   返回 { items, added, updated }：新加的件数、内容有变的件数。不改传进来的 RT。 */
 function rtMerge(ym, groups){
   const code=ym.slice(2,4)+ym.slice(5,7);
   const out=RT.slice(), ids=new Set(out.map(it=>it.id));
   const bySku={};
   out.filter(it=>it.ym===ym).forEach(it=>{ (bySku[it.sku]=bySku[it.sku]||[]).push(it); });
   const seqOf=id=>{ const m=/^\d{4}-(\d+)/.exec(id); return m ? +m[1] : 0; };
-  let next=out.filter(it=>it.ym===ym).reduce((mx,it)=>Math.max(mx,seqOf(it.id)),0), added=0;
-  groups.forEach(g=>{
-    const have=(bySku[g.sku]||[]).splice(0,g.qty);   /* 这一行对应上的已有件，用掉就不再给同 SKU 的下一行 */
-    const pm=PMAT_BY_M[g.sku] || (g.sys && PMAT_BY_M[g.sys]) || PMAT_BY_M[g.sku+"-GJ"] || null;
+  let next=out.filter(it=>it.ym===ym).reduce((mx,it)=>Math.max(mx,seqOf(it.id)),0), added=0, updated=0;
+  /* 每行对应上的已有件，用掉就不再给同 SKU 的下一行。先认测试时间也一样的 ——
+     同一 SKU 分两行、行序换了的话，不会把两件实物的测试时间对调 */
+  const take=(g,n,same)=>{ const a=bySku[g.sku]||[], r=[];
+    for(let i=0; i<a.length && r.length<n; ) (!same || a[i].plan===g.plan) ? r.push(a.splice(i,1)[0]) : i++;
+    return r; };
+  const got=groups.map(g=>take(g,g.qty,true));
+  groups.forEach((g,gi)=>got[gi].push(...take(g,g.qty-got[gi].length,false)));
+  groups.forEach((g,gi)=>{
+    const have=got[gi];
+    const pm=rtPm(g.sku, g.sys);
+    const type=rtTypeNorm(g.type,pm), size=rtSizeNorm(g.size || (pm ? pm[1] : ""));
+    have.forEach(it=>{
+      const plan=g.plan||it.plan, to={ type:type||it.type, size:size||it.size, reason:g.reason||it.reason, plan,
+        due:plan ? rtYmAdd(ym, RT_PLAN_M[plan]) : "" };
+      if(!it.remark && Object.keys(to).every(k=>(it[k]||"")===(to[k]||""))) return;
+      const nu={ ...it, ...to }; delete nu.remark;
+      out[out.indexOf(it)]=nu; updated++;
+    });
     const extra=g.qty-have.length;
     if(extra<=0) return;
     const seq=++next;
@@ -16045,12 +16082,11 @@ function rtMerge(ym, groups){
       let id=code+"-"+String(seq).padStart(2,"0")+(extra>1 ? "-"+k : "");
       while(ids.has(id)) id+="'";   /* 理论上撞不到，撞了也别让两件共用一个编号 */
       ids.add(id); added++;
-      out.push({ id, ym, sku:g.sku, type:g.type || (pm ? String(pm[2]||"") : ""),
-                 size:g.size || (pm ? String(pm[1]||"") : ""), reason:g.reason, remark:g.remark,
+      out.push({ id, ym, sku:g.sku, type, size, reason:g.reason,
                  n:k, of:extra, plan:g.plan, due:g.plan ? rtYmAdd(ym, RT_PLAN_M[g.plan]) : "" });
     }
   });
-  return { items:out, added };
+  return { items:out, added, updated };
 }
 async function rtSave(items){
   const rec={ id:RT_ID, type:"retain", updatedAt:Date.now(), fields:{}, retain:{ items },
@@ -16111,13 +16147,13 @@ async function rtRender(wantYm){
   const shown=fold && !RT_BURN_OPEN ? live : live.concat(burnt);
   const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
   tbl.innerHTML='<thead><tr>'+th("序号","seq")+th("样品编号")+th("SKU")+th("产品类型")+th("尺寸")+th("留样原因")+
-    th("留样数量","num")+th("测试时间")+th("备注")+'</tr></thead><tbody>'+
+    th("留样数量","num")+th("测试时间")+th("测试")+'</tr></thead><tbody>'+
     shown.map((it,i)=>{
       const s=stat(it);
-      /* 备注：表里原有的备注 + 做过的测试（阻燃排最前），点一下打开那条记录 */
+      /* 测试：做过的测试（阻燃排最前），点一下打开那条记录。表里的「备注」不读也不显示
+         （用户 2026-12-24：列名改成「测试」） */
       const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
-      const note=(it.remark ? '<span class="rtrm">'+esc(it.remark)+'</span>' : "")+
-        uses.map(u=>'<button type="button" class="rtlink'+(u.type==="cfr1633"?" fire":"")+'" data-rtt="'+esc(u.type)+'" data-rti="'+esc(u.id)+'">'+
+      const note=uses.map(u=>'<button type="button" class="rtlink'+(u.type==="cfr1633"?" fire":"")+'" data-rtt="'+esc(u.type)+'" data-rti="'+esc(u.id)+'">'+
           esc(tr(rtTypeZh(u.type)))+(u.testDate ? " "+esc(recDateTxt(u.testDate)) : "")+'</button>').join("")+
         (s.fire.length>1 ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
       const due = it.plan ? esc(tr(it.plan))+(it.due ? " · "+esc(it.due) : "")+(s.late ? " · "+esc(tr("已逾期")) : s.due ? " · "+esc(tr("本月到期")) : "") : "—";
@@ -16164,15 +16200,20 @@ $("#ftretpick").addEventListener("change",async e=>{
     let srv;
     try{ srv=await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json(); }
     catch(e){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
-    const have=new Set(RT.map(it=>it.id));
-    (((((srv.reports||[])[0]||{}).payload||{}).retain||{}).items||[]).forEach(it=>{ if(it && it.id && !have.has(it.id)){ RT.push(it); have.add(it.id); } });
+    /* 同一件两边都有：重导会更新已有件，所以以服务器为准，免得这台没同步到的旧内容把别人更新过的
+       盖回去；本机还有没传上去的改动时才留本机的 */
+    const cur=await dbGet(RT_ID).catch(()=>null), mine=!!cur && (cur.updatedAt||0)!==(cur.syncedAt||0);
+    const at=new Map(RT.map((it,i)=>[it.id,i]));
+    (((((srv.reports||[])[0]||{}).payload||{}).retain||{}).items||[]).forEach(it=>{ if(!it || !it.id) return;
+      if(!at.has(it.id)){ at.set(it.id,RT.length); RT.push(it); } else if(!mine) RT[at.get(it.id)]=it; });
+    RT=rtNorm(RT);
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
-    if(!m.added){ toast(tr("表里的留样都已在清单中，没有新增")); return; }
-    const msg=tr("留样月份")+P_COLON+r.ym+P_SEMI+"SKU "+r.groups.length+P_SEMI+tr("件数")+" "+pcs+P_SEMI+tr("新增")+" "+m.added+(LATIN?". ":"。")+
-      tr("已有的留样保留不动。");
+    if(!m.added && !m.updated){ toast(tr("表里的留样都已在清单中，没有新增或更新")); return; }
+    const msg=tr("留样月份")+P_COLON+r.ym+P_SEMI+"SKU "+r.groups.length+P_SEMI+tr("件数")+" "+pcs+P_SEMI+tr("新增")+" "+m.added+P_SEMI+tr("更新")+" "+m.updated+(LATIN?". ":"。")+
+      tr("已有样品的编号和测试记录不变。");
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
     await rtSave(m.items);
-    toast(tr("留样清单已导入")+P_COLON+r.ym+" · "+tr("新增")+" "+m.added+" "+tr("件"));
+    toast(tr("留样清单已导入")+P_COLON+r.ym+" · "+tr("新增")+" "+m.added+" · "+tr("更新")+" "+m.updated);
     rtRender(r.ym);
   }catch(err){ toast(tr("读取失败：")+(err && err.message || err)); }
 });
@@ -25576,8 +25617,9 @@ const I18N_ID={
   "表里没有读到留样数据": "Tidak ada data sampel simpan di tabel",
   "新增": "Baru",
   "文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入": "Nama file tidak memuat bulan simpan; ubah nama file seperti 「26年12月份留样筛选结果」 lalu impor lagi",
-  "已有的留样保留不动。": "Sampel simpan yang sudah ada tetap dipertahankan.",
-  "表里的留样都已在清单中，没有新增": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru",
+  "更新": "Diperbarui",
+  "已有样品的编号和测试记录不变。": "Nomor sampel dan catatan uji yang sudah ada tidak berubah.",
+  "表里的留样都已在清单中，没有新增或更新": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru atau berubah",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
   "没有可选的留样（做过阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah uji api tidak bisa dipilih lagi)",
@@ -27033,8 +27075,9 @@ const I18N_EN={
   "表里没有读到留样数据": "No retained sample data found in the sheet",
   "新增": "New",
   "文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入": "File name has no retention month; rename the file like \"26年12月份留样筛选结果\" and import again",
-  "已有的留样保留不动。": "Existing retained samples are kept unchanged.",
-  "表里的留样都已在清单中，没有新增": "All samples in the sheet are already in the list; nothing new",
+  "更新": "Updated",
+  "已有样品的编号和测试记录不变。": "Existing sample numbers and test records are unchanged.",
+  "表里的留样都已在清单中，没有新增或更新": "All samples in the sheet are already in the list; nothing new or changed",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header not found (must contain the columns \"工厂SKU\" and \"留样原因\")",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Retained sample list not imported yet; import it under \"Flammability Test → Retained Sample List\"",
   "没有可选的留样（做过阻燃的不能再选）": "No retained samples available (samples already flammability-tested can't be selected again)",
