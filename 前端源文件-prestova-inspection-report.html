@@ -1312,12 +1312,12 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
    原来写的是 min(68vh,700px)，在大屏上被 700 封死，行数上不去。
    两行 max-height 是给不认 dvh 的旧内核留的回退（认 dvh 的会用第二行）。 */
 /* 2026-11-29 用户：表格顶满时「实验室底下留了一点，其他的没留，都改成和实验室一样」。
-   实验室卡片头部比别的板块矮 4px，顶满时卡片底离屏幕底 5px，别的只剩 1px。别的板块减 4px（219），
-   实验室保持 215 —— 两边顶满时都留 5px 左右 */
-:root{ --recmaxh:calc(100vh - 219px); }
-@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 219px); } }
-#lab{ --recmaxh:calc(100vh - 215px); }
-@supports (height:100dvh){ #lab{ --recmaxh:calc(100dvh - 215px); } }
+   实验室卡片头部比别的板块矮 4px，顶满时卡片底离屏幕底 5px，别的只剩 1px。别的板块减 4px，
+   两边顶满时都留 5px 左右。2026-12-27 顶栏矮了 8px，这几个数跟着减 8（219 → 211、215 → 207） */
+:root{ --recmaxh:calc(100vh - 211px); }
+@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 211px); } }
+#lab{ --recmaxh:calc(100vh - 207px); }
+@supports (height:100dvh){ #lab{ --recmaxh:calc(100dvh - 207px); } }
 
 /* ── 共用：记录表上的操作按钮（清除筛选 / 导出 / 导入） ───────────────
    原来五个板块各写各的：成品检验和来料检验是 .frec-clear / .irec-clear（描边
@@ -1713,40 +1713,9 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 /* 品号标准表标题里的「+ 新增品号」「保存」也用 .recbtn（用户 2026-11-16 要跟清除筛选一个样）；
    .recbtn 是 font:inherit，在 h2 里会继承粗体，这里压回常规字重 */
 #lab .lcard > h2 > .recbtn{height:32px;font-weight:400}
-.frec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
-  border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
-/* ── 记录表「查看」的 hover：五个板块统一 ─────────────────────────────
-   以前只有实验室有（#lab .lrecbtn:hover），其余四个连一条 hover 规则都没有，
-   鼠标移上去毫无反馈。常态样式本来就几乎一样，只差这一下。
-   填色写死 #17458c 而不是 var(--accent)：深色下 --accent 是浅蓝 #7ea6e8，
-   配白字只有 2.3:1 —— 跟主操作按钮那次是同一个坑。
-   实验室这条同时管着「出检验报告」（也是 .lrecbtn），一起统一。 */
-.frec-open:hover,
+/* 实验室「出检验报告」的 hover */
 #lab .lrecbtn:hover{
   background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-}
-/* ── 「查看」按钮兼作锁状态：已提交实心蓝，未提交空心 ──────────────────
-   原来"已锁 / 未锁"全靠上面 .draft 那条 opacity:.6 —— 同一个颜色的深浅，
-   不是两个状态，车间光线下手机上认不出来。压暗保留不动（那条对比度是实测过
-   的，见 .draft 那段注释），锁的信号挪到按钮上：按钮本来就有实心/空心两个态，
-   不用往表里再塞新的视觉语言。
-   一律限定在记录表的 tbody 里：#lab .lrecbtn 同时是「出检验报告」(#lprt)，
-   那个按钮在表**外面**，写成裸的 .lrecbtn 会把它一起染成实心蓝。 */
-table.frec-table tbody tr:not(.draft) .frec-open{
-  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-}
-/* 实心蓝原本就是按钮的 hover 色，现在被拿去表示"已锁"了，两个态各自再找一档。
-   **少了这两条，鼠标一划过未锁的按钮就变实心蓝、看着像"锁上了"**，
-   刚立起来的信号当场就废。已锁的则是 hover 跟常态同色、等于没有反馈。
-   填色照旧写死 #17458c / #0f3269，不用 var(--accent)：深色下 --accent 是浅蓝
-   #7ea6e8，配白字只有 2.3:1。 */
-table.frec-table tbody tr:not(.draft) .frec-open:hover{
-  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-  filter:brightness(1.14);
-}
-table.frec-table tbody tr.draft .frec-open:hover{
-  background:color-mix(in srgb,var(--accent) 16%,transparent);
-  border-color:var(--accent);color:var(--accent);
 }
 /* ── 记录表「状态」「处理」两列（用户 2026-12-22）：六个检验板块；三个测试板块只有「状态」──────────────
    「已提交 ›」是打开记录的按钮，长得像文字；「处理」列的小标签点开处理单，没有的显示「—」。
@@ -2766,7 +2735,7 @@ table.frec-table tbody tr.draft .lockdot,
    .labsheet is unaffected: its print rules pin #000 on #fff explicitly. */
 
 #lab .lwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
-/* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 215px，是按别的板块「框下面只有卡片 19px 内边距」算的。
+/* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 207px，是按别的板块「框下面只有卡片 19px 内边距」算的。
    这里 .lwrap 底下还多 60px，表格一顶满整页就高出屏幕、多出一条页面滚动条（用户 2026-11-29：
    「实验室有滚动条其他的没有」）。电脑上这两屏去掉；手机底部要给提交条让位，另有规则 */
 @media screen and (min-width:761px){ #lab #lsheetv .lwrap,#lab #lstd .lwrap{padding-bottom:0} }
@@ -3035,13 +3004,6 @@ table.frec-table tbody tr.draft .lockdot,
   color:var(--ink-2);vertical-align:middle}
 #lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
   border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
-/* 记录表里的「查看」按钮跟另外四个板块统一：12.5px / padding 4px 10px /
-   --field-line 描边 / --field 底（.frec-open 及其三个同族的规格）。原来是
-   11.5px / 5px 9px / --accent 描边，同一个按钮五个板块两套长相。
-   限定在 table.lrec 里 —— .lrecbtn 同时是录入页那个「出检验报告」(#lprt)，
-   那是另一个位置的主操作按钮，不该跟着变。
-   用 --field 而不是 --paper，深色下就不用再补一条覆盖（--paper 是"纸"，深色下
-   仍是浅色）。已提交那行的实心蓝规则特异性更高，不受影响。 */
 /* ── 实验室的高亮条：画在 td 的 background-**image** 上 ────────────────
    另外四张表的高亮画在 tr 上就行，这张不行 —— 它的单元格自己带底色（超差红底
    td.over、操作列 td.act）。底色在 td、高亮在 tr，td 就把 tr 盖住了：三行的
@@ -3620,32 +3582,6 @@ table.frec-table tbody tr.draft .lockdot,
   #ipqc table.iprec-table tr:hover td,#oqc table.orec-table tr:hover td{
     background:color-mix(in srgb,var(--accent) 15%,transparent);
   }
-  /* 「查看」只换配色和圆角，尺寸不动 —— 它才是行高的实际决定者。
-     实验室那个叫 .lrecbtn，一起纳进来（漏掉它的话五张表就它一个是 4px 圆角）。
-     限定在 tbody 里：.lrecbtn 同时是录入页那个「出检验报告」(#lprt)，它在表外面。 */
-  .frec-open{
-    border-radius:var(--r-ctl);border-color:var(--field-line);
-    background:var(--card);color:var(--accent);
-  }
-  /* 「已锁 = 实心 / 草稿 = 空心」那套约定。**五个板块原来都写死 #17458c**
-     （改版前的 accent），换 token 之后跟同一张卡片上的「+ 新建」(--accent-fill
-     = #1f4fa8) 差一档，两个蓝并排放着能看出来。统一走 --accent-fill。
-     **只改底色，字体一概不动**：字号 12.5px、字重 400、内边距 4px 10px 全部
-     保持原值。这个按钮是记录表行高的实际决定者，评审时要求行高不变；
-     字重试过对齐成 600，评审下来也不要。 */
-  table.frec-table tbody tr:not(.draft) .frec-open{
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-  }
-  table.frec-table tbody tr:not(.draft) .frec-open:hover{
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-    filter:brightness(1.14);
-  }
-  /* 通用那条 hover（空心态划上去变实心蓝）也还写着旧蓝。它管得到的主要是
-     **表外面**的实验室「出检验报告」#lprt —— 那个按钮也是 .lrecbtn，但不在
-     tbody 里，上面几条限定在 tbody 的规则都罩不到它，只有这条通用的能管。
-     ⚠ 上一轮我扫「旧蓝残留」时只量了静态 backgroundColor，:hover 根本没被
-     覆盖到，所以报了 0 处 —— 是漏，不是没有。 */
-  .frec-open:hover,
   #lab .lrecbtn:hover{
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
   }
@@ -4382,7 +4318,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
    原来是按宽度铺满、整页往下滚，滚轮被页面占着，没法拿来缩放（用户 2026-10-30 要滚轮缩放）。
    框没放大时手机上仍可上下滑页面（pan-y），放大后手势全归缩放。 */
 #struct .ststage{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
-  height:calc(100vh - 230px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  height:calc(100vh - 222px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
   touch-action:pan-y}
 #struct .ststage.pz-on{touch-action:none}
 #struct .ststage .stimg{display:block;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff;
@@ -4408,9 +4344,13 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #struct .frec-table td.stkind{white-space:nowrap;color:var(--ink)}
 #struct .frec-table td.stname{color:var(--ink)}
 #struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink)}
+/* 更新时间接了「›」以后仍跟型号同字号同颜色，箭头本身照共用的 */
+#struct #strec-table .recst-b{font-size:13px}
+#struct #strec-table .recst-b:not(:hover){color:var(--ink)}
+#struct #strec-table .recst-a{font-size:12.5px}
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 /* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
-   双击 / 点「查看」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「查看」是手。 */
+   双击 / 点最后一列的「›」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「›」那格是手。 */
 #struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
   padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
@@ -9261,7 +9201,7 @@ function wireRowMark(sel, loadRec, lockSel, keyOf, curOf){
     try{ window.getSelection().removeAllRanges(); }catch(err){}
     const id=tr.dataset.row;
     const rows=[...tbl.querySelectorAll("tbody tr")].filter(x=>x.dataset.row===id);
-    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.recst-b,.frec-open")).find(Boolean);
+    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.recst-b")).find(Boolean);
     if(btn) btn.click();
   });
 }
@@ -11357,7 +11297,7 @@ const spcTipDate = d => d ? fmtD(d) : "";
    顶满时卡片底都离屏幕底约 5px（实验室原来就是这样）；记录表、物料 / 产品资料、标准表都算（用户：「标准表物料成品资料也要」）。最少 300px，跟 CSS 的 min-height 一样。
    手机上照旧用 CSS（底部还有提交条，整页本来就要滚）。卡片尺寸变了（切页面、行数变、筛选栏折行）
    和窗口缩放时重算；算出来一样就不写，免得 ResizeObserver 来回触发。 */
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
+const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#stjobs .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
                  "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap","#ncr .nc-lw"];
 const REC_GAP=4;   /* 上面取整会多出约 1px，实际留空 5px，跟实验室原来一样 */
 function recFit(){
@@ -17862,12 +17802,11 @@ async function stRender(){
       '<td class="stkind">'+esc(stKindLabel(stKind(r)))+'</td>'+
       '<td class="stlangs">'+(ls ? esc(ls) : '<span class="stnone">—</span>')+'</td>'+
       /* 带时分（用户 2026-11-17），跟生成任务列表的提交时间同一个格式 */
-      '<td>'+esc(r.updatedAt ? fmtDT(r.updatedAt) : "")+'</td>'+
-      '<td><button type="button" class="frec-open">查看</button></td></tr>';
+      '<td>'+recGoBtn(esc(r.updatedAt ? fmtDT(r.updatedAt) : ""))+'</td></tr>';
   }).join("");
   $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th><th>产品名称</th><th>类型</th><th>语言</th>'+
-    '<th>更新时间</th><th>操作</th></tr></thead><tbody>'+
-    (rows || '<tr><td class="frec-empty" colspan="7">'+(filtered ? '没有符合筛选的型号。' : '暂无结构示意图。')+'</td></tr>')+
+    '<th>更新时间</th></tr></thead><tbody>'+
+    (rows || '<tr><td class="frec-empty" colspan="6">'+(filtered ? '没有符合筛选的型号。' : '暂无结构示意图。')+'</td></tr>')+
     '</tbody>';
 }
 
@@ -18157,12 +18096,11 @@ async function stJobsRender(){
       '<td class="stsrc" title="'+esc(j.srcName||"")+'">'+esc(j.srcName||"")+'</td>'+
       '<td class="stmodel">'+esc(stJobTitle(r))+'</td>'+
       '<td>'+esc((j.langs||[]).map(stLangName).join(P_LIST))+'</td>'+
-      '<td>'+stJobPill(j.status)+(stJobWait(j) ? '<span class="stwait">'+esc(stWaitText(stJobWait(j)))+'</span>' : '')+'</td>'+
-      '<td><button type="button" class="frec-open">查看</button></td></tr>';
+      '<td>'+recGoBtn(stJobPill(j.status)+(stJobWait(j) ? '<span class="stwait">'+esc(stWaitText(stJobWait(j)))+'</span>' : ''))+'</td></tr>';
   }).join("");
-  $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
-    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '暂无生成任务。' : '暂无生成任务，请点击「+ 提交工艺单」并选择工艺单 xlsx。')+'</td></tr>'))+
-    (oldN ? '<tr class="stjob-more"><td colspan="7"><button type="button" id="stjob-more">'+
+  $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th></tr></thead><tbody>'+
+    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="6">'+(q ? '没有符合筛选的任务。' : isViewer() ? '暂无生成任务。' : '暂无生成任务，请点击「+ 提交工艺单」并选择工艺单 xlsx。')+'</td></tr>'))+
+    (oldN ? '<tr class="stjob-more"><td colspan="6"><button type="button" id="stjob-more">'+
       esc(LANG==="en"
         ? (ST_JOB_OLD ? "Hide "+oldN+" finished job"+(oldN===1?"":"s") : oldN+" finished job"+(oldN===1?"":"s")+", click to show")
         : LANG==="id"
@@ -18644,7 +18582,7 @@ async function stKindBackfill(recs){
 $("#strec-clear").addEventListener("click",()=>{ $("#strec-q").value=""; $("#strec-kind").value=""; stRender(); });
 $("#stjob-q").addEventListener("input",()=>stJobsRender());
 $("#stjob-clear").addEventListener("click",()=>{ $("#stjob-q").value=""; stJobsRender(); });
-/* 两张表都是：单击选中（高亮），双击或点「查看」才打开 —— 跟六个检验板块的记录表一样
+/* 两张表都是：单击选中（高亮），双击或点最后一列的「›」才打开 —— 跟六个检验板块的记录表一样
    （用户 2026-10-28）。原来单击整行就打开。选中的那条记在 ST_MARK，表重画（同步拉到新数据）
    时高亮还在；没点过就落在上次打开的那条上。 */
 let ST_MARK=null;
@@ -21085,8 +21023,11 @@ function ncCsv(){
    · 处理：不合格（ng）并且开过处理单的显示走到哪一步，点开处理单；其余是「—」。测试板块不开处理单，没有这一列。
    attr 是各板块自己认的属性名（data-rpt / data-iprpt / data-orpt），打开逻辑还在各板块原来的监听里 */
 function recStCell(id, locked, attr){
-  return '<button type="button" class="recst-b" '+attr+'="'+esc(id)+'" title="'+esc(tr("查看"))+'"><span class="lockdot" aria-hidden="true"></span>'+
-    esc(tr(locked?"已提交":"未提交"))+'<span class="recst-a" aria-hidden="true">›</span></button>';
+  return recGoBtn('<span class="lockdot" aria-hidden="true"></span>'+esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"');
+}
+/* 带「›」的打开按钮，所有记录表共用；结构示意图两张表接在最后一列（更新时间 / 状态）后面（用户 2026-12-27：「就像其他记录表那种统一一样的」） */
+function recGoBtn(inner, attr){
+  return '<button type="button" class="recst-b"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
 }
 /* 表头走 ncT：词典里的「处理」是报告上另一个意思（Proses / Action） */
 function recHdTh(at){ return '<th'+(at||"")+'>'+esc(ncT("thHandle"))+'</th>'; }
