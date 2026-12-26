@@ -3856,7 +3856,7 @@ table.frec-table tbody tr.draft .lockdot,
 
 /* ── 不合格处理（屏幕）（2026-12-21）──────────────────────────────────
    样子照用户看过的整页样图（v2）。类名一律 nc- 打头，规则一律挂在 #ncr / #ncrdlg 下（见 check-isolation.js）。 */
-#ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:16px}
+#ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:14px}
 #ncr .nc-card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);box-shadow:var(--sh-1);padding:18px 20px;min-width:0}
 #ncr .nc-card > h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
 #ncr .nc-empty{text-align:center;color:var(--ink-3);padding:24px}
@@ -3960,8 +3960,8 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-mdf{font-size:14px;font-weight:500}
 #ncr .nc-mmeta{font-size:12px;color:var(--ink-3)}
 /* 详情 */
-#ncr .nc-det{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-#ncr .nc-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+#ncr .nc-det{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+#ncr .nc-col{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* 关闭 ✕ 统一照用户管理那套：28×28，离卡片外沿 上 14 / 右 17 */
 #ncr .nc-top{position:relative}
 #ncr .nc-top > button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
@@ -4151,7 +4151,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-card > .nc-note{margin-top:10px}
 /* 数据分析 / 设置 */
 #ncr .nc-card.qpanel{padding:12px}
-#ncr .qgrid{gap:16px}
 #ncr .qgrid > .qpanel > .qbox{flex:1}
 #ncr .nc-lg{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);padding-top:7px;white-space:nowrap}
 #ncr .nc-lg i{width:10px;height:10px;border-radius:3px}
@@ -4212,10 +4211,9 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 @media (max-width:1100px){ #ncr .nc-det{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:900px){ #ncr .nc-limrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @media (max-width:760px){
-  #ncr .nc-wrap{padding:10px 10px 40px;gap:12px}
+  #ncr .nc-wrap{padding:10px 10px 40px}
   #ncr .nc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #ncr .nc-kpi{padding:12px 13px}
-  #ncr .qgrid{gap:12px}
   #ncr .nc-stph,#ncr .nc-stpr{grid-template-columns:72px minmax(0,1fr) 92px 34px;gap:8px;font-size:12px}
   #ncr .nc-kn{font-size:22px}
   #ncr .nc-tw{display:none}
@@ -4769,14 +4767,15 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qspc .qs-note{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
   .qspc .qs-empty{padding:32px 0;text-align:center;font-size:13px;color:var(--ink-3)}
   /* 数据分析分行：上面「月度 2 : 判定 1」，下面两列 / 三列；手机一律一列 */
-  .qgrid{display:grid;gap:18px;min-width:0}
+  .qgrid{display:grid;gap:14px;min-width:0}
   .qgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .qgrid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .qgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qgrid > .qpanel{margin:0;max-width:none;min-width:0}
   .qpanel > .qbox{flex:1}
-  #fdash > .qgrid{max-width:1180px;margin:18px auto}
-  #fdash > .qpanel{margin-top:18px}
+  #fdash > .qgrid{max-width:1180px;margin:14px auto}
+  #fdash > .frec-card{margin-bottom:14px}
+  #fdash > .qpanel{margin-top:14px}
   .qph > .qtm{flex:none;height:30px}
   .qph > .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
   /* 列表（各板块原来的绿红条 / 横条）在框里统一成：上面名称 + 数，下面一根细条 */
@@ -4804,9 +4803,9 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
 
   /* 数据分析 */
-  #iqc .iqdash{gap:18px}
+  #iqc .iqdash{gap:14px}
   #iqc .iqdash > .iqan-bar{margin-bottom:0}
-  #iqc .iqgrid{display:grid;gap:18px}
+  #iqc .iqgrid{display:grid;gap:14px}
   /* SPC 的物料下拉：编码 + 名称一行写完（用户 2026-12-19「加宽一点一行显示完」）。共用的 .qspc-sel select
      限宽 300px，桌面端的 base-select 放不下就折成两行；这里放宽，窄屏上最多占满一行、超出打省略号 */
   #iqc #id-spc-matw{max-width:100%;min-width:0}
@@ -4878,6 +4877,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
        实验室那边 .lwrap 留了 10px。统一成实验室那样：上 12px、左右 10px（用户 2026-11-29「实验室的才是对的」） */
     #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
     #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
+    #mod #fdash > .frec-card{margin-bottom:14px}
     #mod #fdash > .qgrid{margin-left:10px;margin-right:10px}      /* 成品数据分析中间几张跟上下的卡片一样宽 */
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
     /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
@@ -4914,7 +4914,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#rldash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
   @keyframes qcfade{from{opacity:0}to{opacity:1}}
   /* 各板块顶栏：跟控制台顶栏一样，画布底 + 底部细线，板块名改无衬线 */
-  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:48px}   /* 58 → 52 → 48（用户 2026-12-27：「上下菜单栏再窄一点」「和上面高度要一致」，收到 44 又说「上面砍太多了，改成48」「下面的不动」）：各板块顶栏、首页顶栏、侧边栏顶部都是 48，侧边栏底部留在 44；上面三处线要对齐 */
+  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:48px}   /* 58 → 52 → 48（用户 2026-12-27：「上下菜单栏再窄一点」「和上面高度要一致」，收到 44 又说「上面砍太多了，改成48」，底部最后定「左侧底部那条44改成46」）：各板块顶栏、首页顶栏、侧边栏顶部都是 48，侧边栏底部是 46；上面三处线要对齐 */
   .bar .brand{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
 }
 
@@ -5050,7 +5050,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #sidenav .sn-who b{font-size:13px;font-weight:500;color:var(--ink)}
 #sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
 /* 底部一条：收起按钮（照控制台放左下角，上面一条细线） */
-#sidenav .sn-bottom{flex:0 0 44px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
+#sidenav .sn-bottom{flex:0 0 46px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
 /* 名字那行右边：修改密码 / 退出登录两个小图标 */
 /* 头像中心对齐上面菜单图标、姓名对齐菜单文字（原来整行偏右 3px，用户 2026-11-21 指出） */
 #sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
@@ -5109,7 +5109,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
    成品检验录入页那张 A4 纸（#s1 / #s2）是纸，宽度不动。
    选择器都带板块根的 id：要压过「页面宽度：两档」那段的 #frec .frec-card / #irec .irec-card
    （一个 id），以及 #lab #lsheetv .lwrap（两个 id，单独列出来）。
-   板块外层有 4px 内边距，这里再给 8px，合起来两边各 12px（首页仍是 32px，用户 2026-12-27）。
+   板块外层有 6px 内边距，这里再给 8px，合起来两边各 14px（首页仍是 32px，用户 2026-12-27）。
    门槛原来是 1600，2026-11-14 降到 1280（= 侧边栏常驻的门槛，用户：「全部统一」）。
    1280~1599 这一档（1920 开 125% 缩放的电脑网页宽 1536 就在这里）原来还套着「两档」的上限：
    展开时记录表（1380）放得满、贴左，录入 / 数据分析（1180）放不满就居中，各页离侧边栏
@@ -5121,11 +5121,18 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
   body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
-  body.sn-on #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}      /* 边距只由外面那层给，不然两层叠加，上下排错开、中间变成 34px */
+  body.sn-on #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}      /* 边距只由外面那层给，不然两层叠加，上下排错开、中间也变宽 */
+}
+/* 平板、窄窗口（侧边栏收成抽屉）：原来这些卡片居中限宽 1180，窗口再窄就贴到两边，录入页那边却是 14px。统一 14 */
+@media screen and (min-width:761px) and (max-width:1279.98px){
+  #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
+  #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{max-width:none;margin-left:14px;margin-right:14px}
+  #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}
+  #iqc .iqwrap,#ipqc .ipwrap,#oqc .oqwrap,#cfr1633 .ftwrap,#roll .rlwrap,#struct .stwrap,#lab .lwrap,#lab #lsheetv .lwrap{max-width:none;padding-left:14px;padding-right:14px}
 }
 /* 顶栏到第一张卡片的间隙：电脑上 18 → 12px（用户 2026-11-30：「顶部菜单栏改矮后上面和表格间的间隙有点大」，
    顶栏 58 → 52 之后显得空）。记录表 / 物料 / 产品资料的表格框按实际位置算高（recFit），自动多出这 6px；
-   数据分析、录入页、标准表整体上移。卡片之间的间距不变（上下外边距合并，取大的 18）。手机上本来就是 12 */
+   数据分析、录入页、标准表整体上移。卡片之间是 14px（2026-12-27 起）。手机上本来就是 12 */
 @media screen and (min-width:761px){
   #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
   #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
@@ -5160,11 +5167,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      用户 2026-11-21 指出上下对不上） */
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
-  /* 板块页：这里 4px，加上卡片自己的 8px，两边各留 12px，跟顶栏到第一张卡片一样
-     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」）；
+  /* 板块页：这里 6px，加上卡片自己的 8px，两边各留 14px，跟卡片之间的间距一样；顶栏到第一张卡片是 12px，底部是 5px
+     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」，再定「除了上面统一12、下面5不变其他全部统一成14」）；
      顶栏用负边距撑回整宽，仍然贴边 */
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 4px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -4px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 6px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -6px}
 }
 @media screen and (max-width:1279.98px){
   /* 抽屉：平时推到屏幕外，.open 滑进来 */
