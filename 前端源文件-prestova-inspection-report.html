@@ -5679,9 +5679,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
   /* ── 搜索面板（Ctrl+K）── */
   #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
-  /* 中文菜单字距 4%（用户 2026-12-27 定；6% 试过，嫌不好看）：全站的 -1% 是给拉丁字母收紧用的，套在中文上偏挤。
+  /* 中文菜单字距 2%（用户 2026-12-27 比过原样、2%、4%、6% 后定）：全站的 -1% 是给拉丁字母收紧用的，套在中文上偏挤。
      只改侧边栏；表格里数字、编号多，不跟着加。印尼语、英文界面不变 */
-  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who small){letter-spacing:.04em}
+  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who small){letter-spacing:.02em}
   /* 菜单行距（用户 2026-12-27：「上下间距太大了」）：每行连间隙 36 → 30，小标题上下也收一点。
      只在侧边栏常驻的宽屏上；平板、手机的抽屉要用手指点，仍是 34 高 */
   @media (min-width:1280px){ #sidenav .sn-item{height:28px} }

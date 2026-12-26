@@ -4137,7 +4137,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   }
 
   #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
-  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who small){letter-spacing:.04em}
+  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who small){letter-spacing:.02em}
   @media (min-width:1280px){ #sidenav .sn-item{height:28px} }
   @media (min-width:1280px) and (min-height:761px){ #sidenav .sn-sec{padding:10px 12px 4px} }
   @media (max-height:820px){ #sidenav.mini .sn-item{height:26px} }
@@ -19611,7 +19611,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="bab640750d9a1665", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="fb7375e10caef0b0", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
