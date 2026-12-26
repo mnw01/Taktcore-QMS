@@ -4454,6 +4454,93 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .segnav button{letter-spacing:0;padding-left:8px;padding-right:8px}
   }
 
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,#frec,#ncr,#ncrdlg,body .bar,body .qacts,#acctwrap){--td:#525252;--ink-3:#7c7c7c}
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,#frec,#ncr,#ncrdlg,body .bar,body .qacts,#acctwrap){--td:#afafaf}
+  :root #sidenav .sn-item,:root #sidenav .sn-item.on,:root #sidenav .sn-item.on:hover{font-size:13px;font-weight:420}
+  :root #sidenav .sn-name b{font-weight:500}
+  :root #sidenav .sn-badge{background:var(--sunk);color:var(--ink-2)}
+  :root #sidenav .sn-badge.ng{background:var(--nobg);color:var(--no)}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark .brand,:root:root #home .hd-top .hd-title h1{font-weight:500;letter-spacing:.02em}
+  :root:root .bar.qbar .segnav button,:root:root .bar.qbar .segnav button.cur,:root:root .segnav button.cur,:root:root .segnav button.cur:hover{font-weight:420}
+  :root:root :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) :is(h2,h3):not(.bh,.sheet *,body .iqsheet *,body .oqsheet *,body .ftsheet *,body .labsheet *,body .rlsheet *){font-weight:500}
+  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash) :is([class$="card"] > h2,.qph h3,body .iqph h3){font-size:14px}
+  :root:root #home :is(.recent h2,.recent h2 > span,.hd-mod .nm,.hd-th){font-size:14px;font-weight:500}
+  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash,#ncr) [class*="kpi"] > .n{font-size:20px;font-weight:600;line-height:31px;letter-spacing:.01em}
+  :root:root #iqc .iqan-kpi > .n.long{font-size:min(20px,calc(178cqi / var(--len)))}
+  :root:root #ncr .nc-kn{font-size:20px;font-weight:600;line-height:31px}
+  :root:root #home :is(.hd-kpi .n,.hd-mod .rate){font-size:20px;line-height:28px}
+  :root:root #home .hd-mod .cnt b,:root:root #home .hd-kpi .d :is(.up,.dn){font-weight:420}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qmix-big b,body .iqmix-big b){font-size:22px}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qmix-leg b,body .iqmix-leg b,body .iqrow-v b,.qs-stats b,body .od-stats b){font-weight:500}
+  :root:root #ipqc .ipsum b{font-size:15px;font-weight:600}
+  :root:root :is(#iqc .irec-badge,#oqc .orec-badge,#iqc .iqbadge,#oqc .oqbadge,#lab .lbadge,.frec-badge,#ncr .nc-pill,#ncr .nc-tag,#iqc .iqsc-gr):not([hidden]){font-size:12px;font-weight:420;letter-spacing:.02em}
+  :root:root :is(#iqc .irec-badge,#oqc .orec-badge,.frec-badge):not([hidden]){display:inline-flex;align-items:center;height:20px;padding:0 6px;line-height:1}
+  :root:root .recst-b:not([hidden]),:root:root .recst-p{font-size:12px;padding:0 6px;font-weight:420}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) table:not(.sheet *,body .iqsheet *,body .oqsheet *,body .ftsheet *,body .labsheet *,body .rlsheet *) thead th{font-weight:420}
+  :root:root #lab table.lrec td:is(.vok,.vno,.over){font-weight:420}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct) :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) td.num.warn{font-weight:420}
+  :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td.seq,:root:root #ncr tr.nc-cur > td.nc-seq,:root:root #lab table.lrec tbody tr.cur > td:not(.nm){font-weight:420}
+  :root:root #lab :is(.lrate,.ldoffv){font-weight:420}
+  :root:root #iqc .iqsc-tot{font-size:14px;font-weight:600}
+  :root:root #ncr :is(.nc-mlb b,body .nc-am,body .nc-el){font-weight:420}
+  :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td:first-child,:root:root #ncr table.nc-t tbody tr.nc-cur > td:first-child{box-shadow:none}
+  @media (min-width:761px){
+    :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:is(.cur,body .nc-cur,:hover) > td:first-child{border-top-left-radius:8px;border-bottom-left-radius:8px}
+    :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:is(.cur,body .nc-cur,:hover) > td:last-child{border-top-right-radius:8px;border-bottom-right-radius:8px}
+  }
+  :root:root :is(.recnew,.bar button.recnew,#lab .lcard > h2 button.recnew,#uidlg .ud-acts button,#updbar button,#acctwrap .ac-btn,#ntcwrap .recbtn.key,#ncr .nc-btn,#ncrdlg .nc-btn,#picksheet .psbtn){font-weight:420;letter-spacing:.02em}
+  :root:root .recnew{border-color:transparent}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{font-weight:420;border-color:transparent}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not([data-v="entry"]) > [data-qlock]:not(.danger){background:var(--sunk);color:var(--ink)}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not([data-v="entry"]) > [data-qlock]:not(.danger):not(:disabled):hover{background:var(--sub-hov);color:var(--ink)}
+  :root:root :is(#iqc .iqprt,#oqc .oqprt,#cfr1633 .ftprt,#roll [class$="prt"],#lab .lcard > h2 button.key,body .prtfoot button.key){font-weight:420;font-size:14px;border-color:transparent}
+  :root:root :is(#iqc .iqdel,#ipqc .ipdx,#oqc .oqgdel){border-color:transparent;background:transparent;color:var(--ink-3);border-radius:7px}
+  :root:root :is(#iqc .iqdel,#ipqc .ipdx,#oqc .oqgdel):hover{background:var(--nobg);color:var(--no)}
+  :root:root :is(#iqc .iqadd,#ipqc .ipadd,#oqc .oqcard > h2 > button,#oqc .oqpgctl button){border:1px solid transparent;background:var(--sunk);color:var(--ink);font-weight:420;border-radius:8px}
+  :root:root :is(#iqc .iqadd,#ipqc .ipadd,#oqc .oqcard > h2 > button,#oqc .oqpgctl button):hover:not(:disabled){background:var(--sub-hov);color:var(--ink);border-color:transparent}
+  :root:root #ipqc .ipsb{border-color:transparent;background:var(--sunk);color:var(--ink-2)}
+  :root:root #oqc .oqcrow .rr button{border-color:transparent;background:var(--sunk);font-weight:500}
+  :root:root #oqc .oqcrow .rr button.ok.on{background:var(--okbg);color:var(--ok)}
+  :root:root #oqc .oqcrow .rr button.ng.on{background:var(--nobg);color:var(--no)}
+  :root:root :is(#iqc .iqitop label.tg,#lab .lrow .lname,#lab .lspec b,#ipqc td:is(.ctq,.it),#ipqc .ipsipt,#ipqc .ipsipx b){font-weight:420}
+  :root:root :is(#lab .lverd,#lab .lbrow .bv,#cfr1633 .ftverdict,#cfr1633 .ftmetrics b){font-weight:500}
+  :root:root #lab .lbrow .bn{font-size:14px;font-weight:500}
+  :root:root #oqc .oqpgh b,:root:root #cfr1633 h3.ftsub{font-weight:500}
+  :root:root #ncr .nc-steps :is(.nc-nm,body .nc-dn){font-weight:420}
+  :root:root #ncr .nc-steps .nc-tm{font-weight:420}
+  :root:root #ncr :is(.nc-tt b,body .nc-sdtop b){font-size:16px;font-weight:500}
+  :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:is(.cur,body .nc-cur) > td{background:var(--sunk)}
+  :root:root #ncr .nc-id{color:var(--ink)}
+  :root:root #ncr .nc-cnt{background:var(--ambg);color:var(--amtx);font-weight:420}
+  :root:root #oqc td :is(input,select){border-color:transparent;background-color:var(--field)}
+  :root:root #oqc tfoot td{font-weight:500}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qbox,body .iqbox){border:0;padding:0;background:none;border-radius:0}
+  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash,#ncr) [class$="-kpi"],:root:root #lab .lkpi,:root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash,#ncr) [class*="-kpi "]{background:var(--card);border:1px solid var(--card-line);border-radius:12px;box-shadow:none}
+  :root:root :is(.qph-ic,#iqc .iqph-ic){border:0;background:var(--sunk);border-radius:8px}
+  :root:root :is(#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#rllockbar){border-color:transparent;border-radius:8px;box-shadow:none;background:var(--blbg);color:var(--bltx);font-weight:420}
+  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:var(--sunk);color:var(--ink);font-weight:420}
+  @media (min-width:761px){
+    :root:root :is(#iqc .iqfield,#iqc .iqibody,#ipqc .ipfield,#oqc .oqfield,#cfr1633 .ftfield,#roll .rlfield,#lab .lfield,#ncr .nc-f):not(.sheet *) :is(input:not([type="checkbox"],[type="radio"],[type="file"]),select){height:28px;min-height:28px;padding:0 8px;border-radius:8px;font-size:14px;line-height:20px;box-sizing:border-box}
+    :root:root:root:root #iqc .iqfield select{height:auto;padding:4px 8px} 
+    :root:root #roll .rlfield textarea{padding:4px 8px;min-height:28px;border-radius:8px;font-size:14px;line-height:20px}
+    :root:root #ncr .nc-in:is(input,select){height:28px;padding:0 8px;font-size:14px}
+    :root:root #lab .lrow input[data-lv]{height:28px;padding:0 8px;font-size:14px;border-radius:8px}
+    :root:root #ipqc .ipsb{height:28px;min-height:28px}
+    :root:root #oqc td :is(input,select){height:28px;border-radius:8px;padding:0 8px;box-sizing:border-box}
+  }
+  :root:root #iqc .iqm + .iqm{border-top-style:solid}
+  #lab table.lrec tbody tr.cur > td:first-child{box-shadow:none}
+  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]{appearance:none;-webkit-appearance:none;flex:none;width:14px;height:14px;min-height:0;margin:0;padding:0;border:1px solid #999;border-radius:4px;background:var(--card) center/10px 9px no-repeat;cursor:pointer;vertical-align:-2px}
+  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]:checked{border-color:#171717;background-color:#171717;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 10 9' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 4.8 3.8 7.2 8.5 1.8' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+  :root[data-theme="dark"]:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]:checked{border-color:#ededed;background-color:#ededed;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 10 9' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 4.8 3.8 7.2 8.5 1.8' stroke='%23171717' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]:disabled{opacity:.5;cursor:default}
+  @media (min-width:761px){
+    #uidlg .ud-box{width:min(575px,calc(100vw - 30px))}
+    #uidlg .ud-t,#ncrdlg .nc-dbox > h4{padding-top:11px;padding-bottom:11px;font-size:16px}
+    #uidlg .ud-acts,#updbar .ua,#ncrdlg .nc-dbox > .nc-drow{padding:15px}
+    #uidlg .ud-m{line-height:1.5}
+  }
+
   :root :is(body .iqsheet,body .oqsheet,body .ftsheet,body .labsheet,body .rlsheet){--sans:"Inter Variable","Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-family:var(--sans);font-weight:400;letter-spacing:-.01em}
 }
 @media print{#cmdk{display:none!important}}
@@ -19773,7 +19860,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="aabe86987fc05653", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="5224801313c8686b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
