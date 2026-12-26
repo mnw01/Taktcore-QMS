@@ -333,10 +333,11 @@ function rtSize(s) {
 }
 
 /* 清单里的一件 → retain 表的一行（qa.mjs rebuildMasters 用；pmOf：型号 → {size, kind}）。
-   尺寸导入时没补上的，跟网页一样再按产品资料查一次 */
+   尺寸导入时没补上的，跟网页一样再按产品资料查一次。remark 列放管理员手动划掉时填的备注，空 = 没划掉
+   （导入表里的「备注」网页早就不读了） */
 export function retainRow(it, pmOf) {
   const sku = String(it.sku || ""), pm = pmOf(sku) || pmOf(sku + "-GJ") || {};
-  return [String(it.id), String(it.ym || ""), sku, rtType(it.type, pm.kind), rtSize(it.size) || String(pm.size || ""), String(it.reason || ""), String(it.remark || ""),
+  return [String(it.id), String(it.ym || ""), sku, rtType(it.type, pm.kind), rtSize(it.size) || String(pm.size || ""), String(it.reason || ""), it.off ? String(it.off.note || "已划掉") : "",
     Number(it.n) || 1, Number(it.of) || 1, String(it.plan || ""), String(it.due || "")];
 }
 
@@ -366,10 +367,10 @@ export const VIEWS = `
         FROM (SELECT * FROM retain_tests ORDER BY id, type<>'cfr1633', day) GROUP BY id),
       n AS (SELECT strftime('%Y-%m','now','+7 hours') ym)
     SELECT t.id, t.ym, t.sku, t.kind, t.size, t.reason, t.piece, t.of_n, t.plan, t.due,
-      CASE WHEN COALESCE(u.n,0) > 0 THEN '已测试' WHEN t.due = '' THEN '未排测试时间' WHEN t.due < n.ym THEN '已逾期' WHEN t.due = n.ym THEN '本月到期' ELSE '未到期' END AS status,
+      CASE WHEN COALESCE(u.n,0) > 0 THEN '已测试' WHEN t.remark <> '' THEN '已划掉' WHEN t.due = '' THEN '未排测试时间' WHEN t.due < n.ym THEN '已逾期' WHEN t.due = n.ym THEN '本月到期' ELSE '未到期' END AS status,
       COALESCE(u.tests,'') AS tests, COALESCE(u.n,0) AS tests_n, COALESCE(u.fire,0) AS fire_n, COALESCE(u.comprec,0) AS comprec_n, COALESCE(u.rollus,0) AS rollus_n, COALESCE(u.rolleu,0) AS rolleu_n,
       CASE WHEN COALESCE(u.fire,0) = 0 THEN '未做' WHEN u.fire = 1 THEN '已做一面' WHEN u.fire = 2 THEN '两面已做' ELSE '重复选用' END AS fire,
-      u.d0 AS first_test_day, u.d1 AS last_test_day
+      u.d0 AS first_test_day, u.d1 AS last_test_day, t.remark AS off_note
     FROM retain t LEFT JOIN u ON u.id = t.id, n;`;
 /* 函数：每个连接都要登记（qa-mcp.mjs 的 makeSql 打开副本时调）。出错的话把原因带给模型，它能照着改 */
 export function register(db) {

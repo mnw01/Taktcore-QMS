@@ -80,18 +80,20 @@ item_no = 处理单号（NCR-…），po = 供应商（来料）/ 车间 / 床�
 **问留样一律查 retain_status**（每件一行，状态已按网页的口径算好，是查询那一刻的最新结果）：
 - id 样品编号（如 2612-05，= 年月 + 序号；同一 SKU 留多件时带 -1、-2 后缀）、ym 留样月份 'YYYY-MM'、sku、kind 产品类型（海绵床垫 / 弹簧床垫）、
   size 尺寸（宽*长*高 cm）、reason 留样原因、piece / of_n 第几件 / 共几件、plan 测试时间（立即 / 2个月 / 6个月）、due 应测月份 'YYYY-MM'（= 留样月 + 0 / 2 / 6）。
-- status：未到期 / 本月到期（应测月份是本月，还没测）/ 已逾期（应测月份已过，还没测）/ 已测试 / 未排测试时间。做过任何一种测试就是「已测试」，不再算到期。
+- status：未到期 / 本月到期（应测月份是本月，还没测）/ 已逾期（应测月份已过，还没测）/ 已测试 / 未排测试时间 / 已划掉（没测过、管理员手动划掉的）。做过任何一种测试就是「已测试」，不再算到期。
+- off_note 管理员手动划掉时填的备注（空 = 没有手动划掉）：划掉的件不用再测、哪个板块都不能再选；测过之后再划掉的，status 仍是「已测试」。
 - tests 做过的测试和日期（文字，如「阻燃检验 2026-12-23、压缩恢复测试 2026-12-19」，空 = 还没测）、tests_n 记录数、first_test_day / last_test_day。
 - fire 阻燃进度：未做 / 已做一面 / 两面已做 / 重复选用。阻燃一件烧两面、一面一条记录：选满两次就在清单上划掉、哪个板块都不能再选；只做一面的还可以选。
   fire_n / comprec_n / rollus_n / rolleu_n 各测试的记录数（阻燃、压缩恢复、美标滚压、欧标滚压；后三种可以在同一件上叠着做）。
 要每条测试的结论、记录链接，查 **retain_tests**：id 样品编号、sku、ym、type 板块、test 测试名、day 日期、verdict 结论、locked 是否已提交、inspector、report_id 记录编号。
 例：
 - 现在该测的：`SELECT id, sku, plan, due, status FROM retain_status WHERE status IN ('本月到期','已逾期') ORDER BY due, id`。
-  阻燃只烧了一面的件在清单上算「已测试」，不在这个结果里：另查 `fire='已做一面'`，单独列成「阻燃还差一面」。
+  阻燃只烧了一面的件在清单上算「已测试」，不在这个结果里：另查 `fire='已做一面' AND off_note=''`，单独列成「阻燃还差一面」。
 - 以后每个月要测几件：`SELECT due, COUNT(*) FROM retain_status WHERE status='未到期' GROUP BY due ORDER BY due`
 - 做了什么测试：`SELECT id, sku, tests, fire FROM retain_status WHERE tests_n > 0 ORDER BY id`
-- 阻燃只做了一面的：`SELECT id, sku, tests FROM retain_status WHERE fire='已做一面'`
+- 阻燃只做了一面的：`SELECT id, sku, tests FROM retain_status WHERE fire='已做一面' AND off_note=''`
 清单里没有写「这件要做哪几种测试」，只有什么时候测；问到就照实说明。
+- 手动划掉的和原因：`SELECT id, sku, off_note, tests FROM retain_status WHERE off_note<>''`
 哪些产品要留样、留几件、测试时间怎么排，以及 reason（重点SPU / 数量前5 / 新SPU）的具体标准，系统里没有记录：先在 kb_text 搜「留样」，搜不到就说明系统里没有这份规定，不要按字面推测。
 
 ### supplier_score —— 供应商评分（来料检验「数据分析」那张表，已算好）

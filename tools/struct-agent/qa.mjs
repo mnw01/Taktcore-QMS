@@ -24,7 +24,7 @@ import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { VIEWS, retainRow } from "./qa-stats.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-12-26b";
+export const QA_VERSION = "2026-12-26c";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;

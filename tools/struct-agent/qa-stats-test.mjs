@@ -48,7 +48,7 @@ function fixture() {
   for (const [k, h] of ["94.96", "94.94", "94,95", "95", "94.96", "94.94"].entries()) { const roll = { basis: "内控", lim_rec: "95", store: "常温 60 天", H_0: "100" }; for (let j = 0; j < 8; j++) roll["H_72h_" + j] = h;
     add("comprec", { fields: { testDate: dmyAgo(k), sku: "B-2-GJ", mtype: k % 2 ? "弹簧床垫" : "海绵床垫", sampleNo: "E-" + k }, roll }, { locked: 1 }); }
   add("retain", { retain: { items: Array.from({ length: 60 }, (_, i) => { const k = int(-7, 1), plan = pick(["立即", "2个月", "6个月", ""]), a = { "立即": 0, "2个月": 2, "6个月": 6 }[plan];
-    return { id: "R-" + (i + 1), ym: ymAdd(k), sku: pick(["A-1", "B-2", "C-3"]), type: pick(["弹簧-独立袋", "海绵床垫", "2513", ""]), size: pick(["203.00*152.00*35.00", "152*203*30cm", "", "奇怪"]), reason: "新SPU", n: 1, of: 1, plan, due: plan ? ymAdd(k + a) : "" }; }) } }, { id: "__retain", locked: 0 });
+    return { id: "R-" + (i + 1), ym: ymAdd(k), sku: pick(["A-1", "B-2", "C-3"]), type: pick(["弹簧-独立袋", "海绵床垫", "2513", ""]), size: pick(["203.00*152.00*35.00", "152*203*30cm", "", "奇怪"]), reason: "新SPU", n: 1, of: 1, plan, due: plan ? ymAdd(k + a) : "", ...(i % 7 === 3 ? { off: { note: "报废 " + i, by: "x", at: 1 } } : {}) }; }) } }, { id: "__retain", locked: 0 });
   const H = 3600e3;
   for (let i = 0; i < 60; i++) { const at = Date.now() - int(0, 150) * 864e5, log = [], a2 = { lim: rnd() < 0.8 ? 72 : 0 }; let t = at;
     for (let k = int(0, 3); k > 0; k--) { log.push({ k: pick(["a1", "a4n"]), t }); if (rnd() < 0.8) log.push({ k: "a2", t: (t += int(10, 140) * H) }); t += H; }
@@ -81,9 +81,9 @@ const NAMES = ["metaOf", "lnum", "r2", "parseDMY", "fmtD", "toDateInput", "fromD
   "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "IPQC_NG_PCT", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
   "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
   "SPC_RULES", "spcWindow", "spcAt", "spcMean", "spcIMR", "spcLaney", "spcPExact", "spcRules", "spcCpk", "spcDec", "fqSpcRender", "iqSpcRender", "ipSpcRender", "ftSpcRender", "labSpcRender", "IPQC_WS",
-  "NC_H", "NC_DEF_NONE", "ncDefKey", "ncSupScores", "pmSize3", "rtTypeNorm", "rtSizeNorm", "rtPm", "rtNorm", "rtSpec", "rtYm", "rtRefreshUse", "rtFireUses", "RT_BURN", "rtTypeZh", "rtRender"];
+  "NC_H", "NC_DEF_NONE", "ncDefKey", "ncSupScores", "pmSize3", "rtTypeNorm", "rtSizeNorm", "rtPm", "rtNorm", "rtSpec", "rtYm", "rtRefreshUse", "rtFireUses", "RT_HAD", "rtOff", "rtGone", "RT_BURN", "rtTypeZh", "rtRender"];
 function page(recs) {
-  const els = {}, el = (s) => els[s] || (els[s] = { value: "", hidden: false, innerHTML: "", options: [{ value: "" }], textContent: "" });
+  const els = {}, el = (s) => els[s] || (els[s] = { value: "", hidden: false, innerHTML: "", options: [{ value: "" }], textContent: "", classList: { toggle() {} } });
   const c = vm.createContext({ console, $: el, SV: {}, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, esc: (s) => String(s), P_COLON: "：", P_COMMA: "，", P_LP: "（", P_RP: "）", P_LIST: "、", tShift: (s) => s, tProc: (_, p) => p, tPair: (w) => w, ipqcWsOf: () => ({}), ipn: String,
     spcSv: (s) => c.SV[s], spcSetSv: (s, v) => { c.SV[s] = v; }, spcEmpty: () => { c.OUT = null; }, spcDraw: (_, o) => { c.OUT = o; }, spcStats: (a) => Object.fromEntries(a.map((x) => [x[0], x[1]])), spcExtNote: (w) => { c.WIN = w; return ""; }, spcFew: () => "", spcTipDate: () => "", spcCpkCls: () => "",
     dashAnchor: () => c.ANCHOR, metaAll: async () => c.METAS, rtLoad: async () => {}, isAdmin: () => false, recDateTxt: (s) => s, oqcVerdict: () => "", rlGrid: () => null, rlHard: () => ({}),
@@ -193,11 +193,11 @@ for (const [d, want] of [["2026-05-31", "2026-02-28"], ["2026-12-26", "2026-09-2
 P.RT = P.rtNorm(recs.find((r) => r.id === "__retain").retain.items); for (const id of ["ym", "type", "plan", "st", "q"]) P.$("#ftret-" + id).value = "";
 await P.rtRender();
 const rows = [...P.$("#ftret-table").innerHTML.matchAll(/<tr( class="rtburn")?><td class="seq">\d+<\/td><td class="rtid">(.*?)<\/td><td class="rtsku">.*?<\/td><td>(.*?)<\/td><td>(.*?)<\/td>.*?<td class="rtdue(?: warn)?">(.*?)<\/td><td class="rtnc">(.*?)<\/td><\/tr>/g)];
-const st = new Map(q("SELECT id,kind,size,status,tests,fire_n,fire,plan,due FROM retain_status").map((r) => [r.id, r])), all = db.prepare("SELECT id,kind,size,status,tests,fire_n,fire,plan,due FROM retain_status").all();
+const st = new Map(q("SELECT id,kind,size,status,tests,fire_n,fire,plan,due,off_note FROM retain_status").map((r) => [r.id, r])), all = db.prepare("SELECT id,kind,size,status,tests,fire_n,fire,plan,due,off_note FROM retain_status").all();
 for (const r of all) st.set(r.id, r);
 ok("留样件数", rows.length === all.length && rows.length > 0, rows.length + "/" + all.length);
 for (const [, burn, id, kind, size, due, note] of rows) { const s = st.get(id), uses = [...note.matchAll(/data-rti="[^"]*">(.*?)<\/button>/g)].map((m) => m[1].replace(/(\d\d)\/(\d\d)\/(\d{4})/, "$3-$2-$1"));
-  ok("留样 " + id, !!s && !!burn === s.fire_n >= 2 && kind === (s.kind || "—") && size === (s.size || "—") && /已逾期/.test(due) === (s.status === "已逾期") && /本月到期/.test(due) === (s.status === "本月到期") && !!uses.length === (s.status === "已测试") &&
+  ok("留样 " + id, !!s && !!burn === (s.fire_n >= 2 || s.off_note !== "") && ((/class="rtoff"[^>]*>备注：(.*?)<\/span>/.exec(note) || [])[1] || "") === s.off_note && kind === (s.kind || "—") && size === (s.size || "—") && /已逾期/.test(due) === (s.status === "已逾期") && /本月到期/.test(due) === (s.status === "本月到期") && !!uses.length === (s.status === "已测试") &&
     /重复选用/.test(note) === (s.fire === "重复选用") && JSON.stringify(uses.slice().sort()) === JSON.stringify((s.tests ? s.tests.split("、") : []).sort()) && (due === "—") === !s.plan, [kind, size, due, note.slice(0, 160), JSON.stringify(s)].join(" | ")); }
 ok("每条测试的结论", db.prepare("SELECT COUNT(*) n FROM retain_tests t JOIN reports r ON r.id=t.report_id WHERE t.verdict IS NOT r.verdict OR t.locked IS NOT r.locked OR t.day IS NOT r.day").get().n === 0);
 /* 关联到别的表时只算一遍（MATERIALIZED 掉了会慢几百倍） */

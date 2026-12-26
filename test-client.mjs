@@ -1085,11 +1085,50 @@ console.log("\n— 留样清单：重新导入按表更新已有的件（2026-12
   ok("同 SKU 两行换了行序 → 两件的测试时间不对调", m.updated === 0 && m.added === 0);
   m = run([it("2701-01", "A")], [g("A", { plan: "2个月" })]);
   ok("测试时间改了 → 到期月跟着改", m.items[0].plan === "2个月" && m.items[0].due === "2027-01+2");
+  m = run([it("2701-01", "A", { off: { note: "报废", by: "x", at: 1 } })], [g("A", { plan: "2个月" })]);
+  ok("手动划掉的件重新导入 → 仍是划掉、不另补一件", m.added === 0 && m.items.length === 1 && m.items[0].off.note === "报废" && m.items[0].plan === "2个月");
   m = run([it("2701-01", "A")], [g("A", { plan: "", reason: "", type: "", size: "" })]);
   ok("表里是空格子 → 留原值", m.updated === 0);
   ctx.a = [it("2608-03", "Z", { type: "弹簧-独立袋" }), it("2608-04", "C", { type: "2513", size: "203.00*152.00*35.00" }), it("2608-05", "Z")];
   const nz = vm.runInContext("rtNorm(a)", ctx);
   ok("早先导入的件读出来也归一；本来就对的原样返回", nz[0].type === "弹簧床垫" && nz[1].type === "弹簧床垫" && nz[1].size === "152*203*35cm" && nz[2] === ctx.a[2] && ctx.a[0].type === "弹簧-独立袋");
+}
+
+console.log("\n— 留样清单：手动划掉 / 恢复，不冲掉别人的改动（2026-12-26）—");
+{
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const code = 'let RT=[], RT_USE={}; const RT_ID="__retain", RT_BURN=2, rtNorm=x=>x, rtFind=id=>RT.find(x=>x.id===id), rtFireUses=(id,x)=>(RT_USE[id]||[]).filter(u=>u.type==="cfr1633"&&u.id!==x);' +
+    cut("function recStamp(rec){", "/* 同一个浏览器开了两个标签页") + cut("async function rtLoad(){", "async function rtRefreshUse") + cut("const RT_HAD=", "/* 尺寸：导入时") + cut("async function rtSave(items){", "let RT_TOK=0;") +
+    ";globalThis.strike=rtStrike; globalThis.gone=(it,id)=>rtGone(it,id); globalThis.had=k=>RT_HAD.add(k);";
+  const wait = ms => new Promise(r => setTimeout(r, ms)), cl = x => structuredClone(x), T = Date.now() - 1e5;
+  const I = off => ["X", "Y", "Z"].map(id => ({ id, ...(off && off[id] ? { off: { note: off[id] } } : {}) }));
+  const mk = (db, srv, o = {}) => {
+    const w = { db, srv, up: true, toasts: 0, armed: 0 };
+    const push = () => { if (w.db.updatedAt > w.srv.at) w.srv = { at: w.db.updatedAt, items: cl(w.db.retain.items) }; else w.db = { ...w.db, updatedAt: w.srv.at, retain: { items: cl(w.srv.items) } }; w.db.syncedAt = w.db.updatedAt; };
+    const ctx = vm.createContext({ WHO: { name: "A" }, toast: () => { w.toasts++; }, tr: s => s, scheduleSync() {}, syncNow: async () => { await wait(1); if (w.up) push(); },
+      dbGet: async () => w.db && cl(w.db), dbPut: async r => { w.db = cl(r); }, api: async () => { if (o.off) throw 0; const s = cl(w.srv); await wait(1); if (o.mid) o.mid(w); return { json: async () => ({ reports: s.at ? [{ payload: { retain: { items: s.items } }, updatedAt: s.at }] : [] }) }; } });
+    vm.runInContext(code, ctx); w.ctx = ctx; w.push = push; w.txt = r => r.map(i => i.id + ":" + ((i.off || {}).note || "-")).join(" "); return w; };
+  const rec = (at, sy, off) => ({ id: "__retain", updatedAt: at, syncedAt: sy, retain: { items: I(off) } });
+  let w = mk(rec(T, T), { at: T, items: I() });
+  await w.ctx.strike("X", "n1"); await w.ctx.strike("Z", "n2"); w.push();
+  ok("连着划两件 → 两件都在", w.txt(w.srv.items) === "X:n1 Y:- Z:n2", w.txt(w.srv.items));
+  await w.ctx.strike("X", null); w.push();
+  ok("恢复 → 去掉备注，别的不动", w.txt(w.srv.items) === "X:- Y:- Z:n2" && !("off" in w.srv.items[0]));
+  w = mk(rec(T + 9, T + 9, { X: "n1" }), { at: T, items: I() });
+  await w.ctx.strike("Z", "n2");
+  ok("服务器回包比本机旧（上一次刚传到）→ 不拿旧的盖", w.txt(w.db.retain.items) === "X:n1 Y:- Z:n2", w.txt(w.db.retain.items));
+  w = mk(rec(T + 1, T, { X: "mine" }), { at: T + 5e4, items: I({ Y: "B" }) });
+  await w.ctx.strike("Z", "n2"); w.push();
+  ok("本机有没传上去的改动、别人又划了一件 → 别人的还在", /Y:B Z:n2/.test(w.txt(w.srv.items)), w.txt(w.srv.items));
+  w = mk(rec(T + 1, T, { X: "mine" }), { at: T, items: I() }); w.up = false;
+  ok("上一次的传不上去 → 不让改、提示", (await w.ctx.strike("Z", "n2")) === false && w.toasts === 1 && w.txt(w.db.retain.items) === "X:mine Y:- Z:-");
+  w = mk(rec(T, T), { at: Date.now() + 6e4, items: I({ Y: "B" }) });
+  await w.ctx.strike("X", "n1"); w.push();
+  ok("上一版是钟快 1 分钟的电脑存的 → 这次照样传得上", w.txt(w.srv.items) === "X:n1 Y:B Z:-", w.txt(w.srv.items));
+  w = mk(rec(T, T), { at: T, items: I() }, { off: true });
+  ok("断网 → 不改", (await w.ctx.strike("X", "n1")) === false && w.txt(w.db.retain.items) === "X:- Y:- Z:-");
+  w.ctx.had("r1|X");
+  ok("划掉的件别的记录不能选，原来就选了它的那条照样能用", w.ctx.gone({ id: "X", off: { note: "a" } }, "r2") && w.ctx.gone({ id: "X", off: { note: "a" } }) && !w.ctx.gone({ id: "X", off: { note: "a" } }, "r1"));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed\n");

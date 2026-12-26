@@ -2415,8 +2415,8 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret td.rtid{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 #cfr1633 #ftret td.rtsku,#cfr1633 #ftret td.rtdue{white-space:nowrap}
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
-/* 阻燃选满两次 = 实物两面都烧了：整行划掉，只留「测试」那格看得清是哪条记录 */
-#cfr1633 #ftret tr.rtburn>td:not(.rtnc){text-decoration:line-through;color:var(--ink-3)}
+/* 阻燃选满两次 = 实物两面都烧了，或管理员手动划掉：整行划掉，只留「测试」那格看得清是哪条记录 / 什么备注 */
+#cfr1633 #ftret tr.rtburn>td:not(.rtnc):not(.rtact){text-decoration:line-through;color:var(--ink-3)}
 #cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
 #cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
@@ -2428,6 +2428,11 @@ table.frec-table tbody tr.draft .lockdot,
 #cfr1633 #ftret .rtlink:hover{border-color:var(--accent);color:var(--accent)}
 #cfr1633 #ftret .rtlink.fire{border-color:color-mix(in srgb,var(--no) 45%,transparent);color:var(--no)}
 #cfr1633 #ftret .rtdup{font-size:12px;color:var(--no);font-weight:600}
+#cfr1633 #ftret .rtoff{font-size:12px;color:var(--ink-2);white-space:normal;overflow-wrap:anywhere;min-width:120px}
+/* 管理员多一列「操作」：格子左右收窄一点，1440 宽的屏上不出横向滚动条 */
+#cfr1633 #ftret table.rtadm th{padding-left:5px;padding-right:5px}
+#cfr1633 #ftret table.rtadm td{padding-left:5px;padding-right:5px}
+#cfr1633 #ftret td.rtact .recbtn{padding:3px 9px;font-size:12px}
 
 /* ── 防火数据分析：KPI + 分布条 ──────────────────────────────────
    形状照抄制程的 .ipan-*（同一套 KPI 卡 / 横条），只是 fill 默认走 --accent-fill、
@@ -11656,7 +11661,7 @@ function pmOpen(inp){
   if(inp.dataset.pm==="retain" && !RT.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（选过两次阻燃的不能再选）"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（已划掉的不能再选）"))+'</div>';
   }else if(/^iqsup/.test(inp.dataset.pm) && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有数据。"))+'</div>';
   }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^(nc|iqsup)/.test(inp.dataset.pm)){
@@ -15840,10 +15845,10 @@ FT_FIELDS.forEach(([id,k])=>{
   $("#"+id).addEventListener(ev,e=>{ FT.fields[k]=e.target.value; if(k==="phrr"||k==="thr") ftPaintVerdict();
     if(k==="sku"||k==="productType"||k==="craft") ftPaintRpt(); ftSave(); });
 });
-/* 样品编号（= 留样编号）：输入框兼作搜索框，打的字不直接存 —— 跟清单里某件的编号一致、且没被别的
-   阻燃记录选满两次，才算选了那件；否则不占任何一件（跟测试板块 rlOnEdit 同一规矩）。离开输入框时
+/* 样品编号（= 留样编号）：输入框兼作搜索框，打的字不直接存 —— 跟清单里某件的编号一致、且没有
+   划掉，才算选了那件；否则不占任何一件（跟测试板块 rlOnEdit 同一规矩）。离开输入框时
    框里留着的搜索字清掉，显示回已选的那件（2026-12-18 审查：原来打的字原样存成 retainId） */
-const ftRetainOk = v => !!(v && rtFind(v) && rtFireUses(v, FT && FT.id).length<RT_BURN);
+const ftRetainOk = v => { const it=v && rtFind(v); return !!it && !rtGone(it, FT && FT.id); };
 $("#ft-retain").addEventListener("input",e=>{
   if(!FT) return;
   const v=e.target.value.trim(), id=ftRetainOk(v) ? v : "";
@@ -16022,9 +16027,12 @@ lockGate("#ftentryv", ()=>!!(FT && FT.locked));
        滚压、压缩恢复可以叠加在同一件上（用户确认）。
      · 测试时间（立即 / 2个月 / 6个月）照表里那三列，到期月 = 留样月 + 0 / 2 / 6。
      · 重导同一个月：同一 SKU 沿用原来的编号，类型 / 尺寸 / 原因 / 测试时间按表更新
-       （用户 2026-12-24），表里没了的件也留着。 */
+       （用户 2026-12-24），表里没了的件也留着。
+     · 管理员可以填备注手动划掉一件（用户 2026-12-26），记在那件的 off:{note,by,at}：跟烧满两面的
+       一样整行划掉、收在最下面、哪个板块都不能再选，也不算到期；「恢复」就去掉 off。
+       已经选了它的测试记录不受影响。 */
 const RT_ID="__retain";
-let RT=[];        /* [{id, ym:"2026-12", sku, type, size, reason, remark, n, of, plan, due}] */
+let RT=[];        /* [{id, ym:"2026-12", sku, type, size, reason, remark, n, of, plan, due, off}] */
 let RT_USE={};    /* 留样编号 → [{type, id, testDate, locked}]，从 meta 索引现算 */
 const RT_PLAN_M={"立即":0,"2个月":2,"6个月":6};
 const rtTypeZh = t => t==="cfr1633" ? "阻燃检验" : ((ROLL_SPEC[t]||{}).zh || t);
@@ -16041,6 +16049,7 @@ async function rtRefreshUse(){
   (await metaAll()).forEach(m=>{
     const k=String(m.retainId||"").trim();
     if(!k || (m.type!=="cfr1633" && !ROLL_SPEC[m.type])) return;
+    RT_HAD.add(m.id+"|"+k);
     (map[k]=map[k]||[]).push({ type:m.type, id:m.id, testDate:m.testDate||"", locked:m.locked });
   });
   RT_USE=map;
@@ -16049,6 +16058,11 @@ async function rtRefreshUse(){
 /* 这件被哪几条阻燃记录用掉了。exceptId = 正在编辑的那条：它自己选的不算「已被别人烧掉」 */
 const RT_BURN=2;   /* 选满几次阻燃算用完 */
 const rtFireUses = (id, exceptId) => (RT_USE[id]||[]).filter(u=>u.type==="cfr1633" && u.id!==exceptId);
+/* 不能再选：管理员手动划掉的，或者被别的阻燃记录选满两次的。划掉之前就选了它的那条记录（exceptId）
+   照样能用它：在样品编号框里多打一个字再删掉，不能就此跟那件脱开 */
+const RT_HAD=new Set();   /* 「记录|留样编号」：这次打开页面以来见过的选用关系 */
+const rtOff = (it, exceptId) => !!it.off && !RT_HAD.has(exceptId+"|"+it.id);
+const rtGone = (it, exceptId) => rtOff(it, exceptId) || rtFireUses(it.id, exceptId).length>=RT_BURN;
 /* 尺寸：导入时从产品资料补；当时资料里没有、后来补导了的，显示时再查一次 */
 function rtSpec(it){
   if(it.size) return it.size;
@@ -16063,10 +16077,10 @@ function rtSizeCm(it){
   const cm=x=>String(Math.round(x*100)/100);
   return cm(z[1])+"×"+cm(z[0])+"×"+cm(z[2]);
 }
-/* 留样编号下拉的候选：去掉已被别的阻燃记录选满两次的，按到期月、编号排 */
+/* 留样编号下拉的候选：去掉已划掉的，按到期月、编号排 */
 function rtPickRows(inp){
   const cur = inp.closest("#cfr1633") ? FT : RL, curId = cur ? cur.id : "";
-  return RT.filter(it=>rtFireUses(it.id, curId).length<RT_BURN)
+  return RT.filter(it=>!rtGone(it, curId))
     .sort((a,b)=>(a.due||"9999-99").localeCompare(b.due||"9999-99") || a.id.localeCompare(b.id,"en",{numeric:true}))
     .map(it=>{
       const done=[...new Set((RT_USE[it.id]||[]).filter(u=>u.id!==curId).map(u=>tr(rtTypeZh(u.type))))];
@@ -16183,11 +16197,43 @@ async function rtSave(items){
   const rec={ id:RT_ID, type:"retain", updatedAt:Date.now(), fields:{}, retain:{ items },
               syncedAt:0, photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
   try{ const old=await dbGet(RT_ID); if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); } }catch(e){}
+  rec.updatedAt=Math.max(rec.updatedAt, RT_AT+1);   /* 上一版是钟快的电脑存的，也要比它新，不然服务器当旧的拒收 */
   await dbPut(rec); RT=items; scheduleSync(300);
 }
 
+/* 改清单之前先拿到最新的一份放进 RT，拿不到返回 false。清单是整条记录覆盖式同步，拿旧的改完推上去
+   会把别人改的（导入的别的月、划掉的件）整批冲掉（2026-12-18 / 2026-12-26 审查）：
+     · 本机上一次改动还没传完（连着划几件时常有）→ 先等它传完，传不上去就不让改；
+     · 服务器那份的回包可能是上一次改动传到之前读的，比本机还旧 → 比版本，旧的不用。 */
+let RT_AT=0;      /* RT 依据的是哪一版 */
+async function rtPull(){
+  const get=()=>dbGet(RT_ID).catch(()=>null), dirty=r=>!!r && (r.updatedAt||0)!==(r.syncedAt||0);
+  for(let k=0; k<4; k++){
+    if(dirty(await get())){ await Promise.resolve(syncNow()).catch(()=>{}); continue; }
+    let srv; try{ srv=((await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json()).reports||[])[0]; }catch(e){ return false; }
+    const cur=await get(); if(dirty(cur)) continue;
+    const at=(cur && cur.updatedAt)||0, use=srv && srv.payload && (srv.updatedAt||0)>=at;
+    RT=rtNorm((((use ? srv.payload : cur)||{}).retain||{}).items||[]);
+    RT_AT=use ? srv.updatedAt : at;
+    return true;
+  }
+  return false;
+}
+/* 手动划掉（note = 备注）/ 恢复（note = null）一件 */
+async function rtStrike(id, note){
+  if(!(await rtPull())){ toast(tr("修改留样清单需要联网，请联网后再试")); return false; }
+  if(!rtFind(id)) return false;
+  await rtSave(RT.map(it=>{
+    if(it.id!==id) return it;
+    const nu={ ...it }; delete nu.off;
+    if(note!=null) nu.off={ note, by:(WHO && (WHO.name||WHO.username))||"", at:Date.now() };
+    return nu;
+  }));
+  return true;
+}
+
 let RT_TOK=0;
-/* 阻燃选满两次（划掉）的那几件：排在最下面、默认收起，点「显示更多」才列出来（用户 2026-12-18）。
+/* 划掉的（阻燃选满两次、管理员手动划掉）那几件：排在最下面、默认收起，点「显示更多」才列出来（用户 2026-12-18）。
    状态筛选选了「已做阻燃」时照常全部列出，不收 */
 let RT_BURN_OPEN=false;
 /* wantYm：导入完要跳到的月份。下拉的选项要在下面重建后才有这个月，先赋 value 会落空（2026-12-18 审查） */
@@ -16205,7 +16251,7 @@ async function rtRender(wantYm){
   const stat=it=>{ const u=RT_USE[it.id]||[]; return { u, fire:u.filter(x=>x.type==="cfr1633"),
     /* due = 到了该测的月份还没测（含本月）；late = 该测的月份已经过去了，只有这种标红。
        导入当天「立即」那批全是本月到期，一片红反而看不出哪件真拖了 */
-    due:!u.length && !!it.due && it.due<=now, late:!u.length && !!it.due && it.due<now }; };
+    due:!u.length && !it.off && !!it.due && it.due<=now, late:!u.length && !it.off && !!it.due && it.due<now }; };
   const all=RT.slice().sort((a,b)=>b.ym.localeCompare(a.ym) || a.id.localeCompare(b.id,"en",{numeric:true}));
   const rows=all.filter(it=>{
     if(ym && it.ym!==ym) return false;
@@ -16214,7 +16260,7 @@ async function rtRender(wantYm){
     if(q && !(it.sku.toLowerCase().includes(q) || it.id.toLowerCase().includes(q))) return false;
     if(st){
       const s=stat(it);
-      if(st==="todo" && s.u.length) return false;
+      if(st==="todo" && (s.u.length || it.off)) return false;
       if(st==="due" && !s.due) return false;
       if(st==="done" && !s.u.length) return false;
       if(st==="fire" && !s.fire.length) return false;
@@ -16233,12 +16279,13 @@ async function rtRender(wantYm){
     tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("没有符合条件的留样。"))+'</td></tr></tbody>';
     return;
   }
-  const live=rows.filter(it=>stat(it).fire.length<RT_BURN), burnt=rows.filter(it=>stat(it).fire.length>=RT_BURN),
+  const live=rows.filter(it=>!rtGone(it)), burnt=rows.filter(it=>rtGone(it)), adm=isAdmin(),
         fold=st!=="fire" && burnt.length>0 && live.length>0;
   const shown=fold && !RT_BURN_OPEN ? live : live.concat(burnt);
   const th=(t,c)=>'<th'+(c?' class="'+c+'"':'')+'>'+esc(tr(t))+'</th>';
+  tbl.classList.toggle("rtadm",adm);
   tbl.innerHTML='<thead><tr>'+th("序号","seq")+th("样品编号")+th("SKU")+th("产品类型")+th("尺寸")+th("留样原因")+
-    th("留样数量","num")+th("测试时间")+th("测试")+'</tr></thead><tbody>'+
+    th("留样数量","num")+th("测试时间")+th("测试")+(adm?th("操作"):"")+'</tr></thead><tbody>'+
     shown.map((it,i)=>{
       const s=stat(it);
       /* 测试：做过的测试（阻燃排最前），点一下打开那条记录。表里的「备注」不读也不显示
@@ -16246,9 +16293,10 @@ async function rtRender(wantYm){
       const uses=s.u.slice().sort((a,b)=>(a.type==="cfr1633"?0:1)-(b.type==="cfr1633"?0:1) || String(a.testDate).localeCompare(String(b.testDate)));
       const note=uses.map(u=>'<button type="button" class="rtlink'+(u.type==="cfr1633"?" fire":"")+'" data-rtt="'+esc(u.type)+'" data-rti="'+esc(u.id)+'">'+
           esc(tr(rtTypeZh(u.type)))+(u.testDate ? " "+esc(recDateTxt(u.testDate)) : "")+'</button>').join("")+
-        (s.fire.length>RT_BURN ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "");
+        (s.fire.length>RT_BURN ? '<span class="rtdup">'+esc(tr("重复选用"))+'</span>' : "")+
+        (it.off ? '<span class="rtoff" title="'+esc([it.off.by, it.off.at ? new Date(it.off.at).toLocaleDateString("en-GB") : ""].filter(Boolean).join(" · "))+'">'+esc(tr("备注")+P_COLON+(it.off.note||""))+'</span>' : "");
       const due = it.plan ? esc(tr(it.plan))+(it.due ? " · "+esc(it.due) : "")+(s.late ? " · "+esc(tr("已逾期")) : s.due ? " · "+esc(tr("本月到期")) : "") : "—";
-      return '<tr'+(s.fire.length>=RT_BURN ? ' class="rtburn"' : '')+'>'+
+      return '<tr'+(rtGone(it) ? ' class="rtburn"' : '')+'>'+
         '<td class="seq">'+(i+1)+'</td>'+
         '<td class="rtid">'+esc(it.id)+'</td>'+
         '<td class="rtsku">'+esc(it.sku)+'</td>'+
@@ -16257,9 +16305,11 @@ async function rtRender(wantYm){
         '<td>'+esc(it.reason||"—")+'</td>'+
         '<td class="num">'+(it.of>1 ? it.n+" / "+it.of : "1")+'</td>'+
         '<td class="rtdue'+(s.late ? " warn" : "")+'">'+due+'</td>'+
-        '<td class="rtnc"><div class="rtnote">'+(note||"—")+'</div></td></tr>';
+        '<td class="rtnc"><div class="rtnote">'+(note||"—")+'</div></td>'+
+        /* 烧满两面的本来就划掉了，不用再划 */
+        (adm ? '<td class="rtact">'+(it.off || !rtGone(it) ? '<button type="button" class="recbtn" data-rtoff="'+esc(it.id)+'">'+esc(tr(it.off?"恢复":"划掉"))+'</button>' : "")+'</td>' : "")+'</tr>';
     }).join("")+
-    (fold ? '<tr class="rtmore"><td colspan="9"><button type="button" id="ftret-more">'+esc(tr(RT_BURN_OPEN?"收起":"显示更多"))+'</button></td></tr>' : '')+
+    (fold ? '<tr class="rtmore"><td colspan="'+(adm?10:9)+'"><button type="button" id="ftret-more">'+esc(tr(RT_BURN_OPEN?"收起":"显示更多"))+'</button></td></tr>' : '')+
     '</tbody>';
 }
 ["ftret-ym","ftret-type","ftret-plan","ftret-st"].forEach(id=>$("#"+id).addEventListener("change",rtRender));
@@ -16270,6 +16320,20 @@ $("#ftret-clear").addEventListener("click",()=>{
 });
 $("#ftret-table").addEventListener("click",async e=>{
   if(e.target.closest("#ftret-more")){ RT_BURN_OPEN=!RT_BURN_OPEN; rtRender(); return; }
+  const o=e.target.closest("[data-rtoff]");
+  if(o){
+    const id=o.dataset.rtoff, it=rtFind(id); if(!it || !isAdmin()) return;
+    const name=id+" · "+it.sku;
+    let note=null;
+    if(it.off){ if(!(await uiConfirm(name,{ title:tr("恢复这件留样？"), ok:tr("恢复") }))) return; }
+    else{
+      note=await uiDialog({ kind:"prompt", title:tr("划掉这件留样"), msg:name, placeholder:tr("备注"), ok:tr("划掉") });
+      if(note==null) return;
+      note=note.trim(); if(!note){ toast(tr("请填写备注")); return; }
+    }
+    if(await rtStrike(id,note)){ toast(tr(note==null?"已恢复":"已划掉")+P_COLON+id); rtRender(); }
+    return;
+  }
   const b=e.target.closest(".rtlink"); if(!b) return;
   const t=b.dataset.rtt, id=b.dataset.rti;
   history.replaceState(null,"","#/"+t);
@@ -16286,24 +16350,15 @@ $("#ftretpick").addEventListener("change",async e=>{
     const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
     if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
     await rtLoad(); await rtRefreshUse();
-    /* 本机这份可能不是最新的（另一台电脑导过别的月、这台还没同步到）。清单是整条记录覆盖式同步，
-       拿旧的并完推上去会把别的月整批冲掉 —— 先把服务器那份按编号并进来，联不上就不导（2026-12-18 审查） */
-    let srv;
-    try{ srv=await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json(); }
-    catch(e){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
-    /* 同一件两边都有：重导会更新已有件，所以以服务器为准，免得这台没同步到的旧内容把别人更新过的
-       盖回去；本机还有没传上去的改动时才留本机的 */
-    const cur=await dbGet(RT_ID).catch(()=>null), mine=!!cur && (cur.updatedAt||0)!==(cur.syncedAt||0);
-    const at=new Map(RT.map((it,i)=>[it.id,i]));
-    (((((srv.reports||[])[0]||{}).payload||{}).retain||{}).items||[]).forEach(it=>{ if(!it || !it.id) return;
-      if(!at.has(it.id)){ at.set(it.id,RT.length); RT.push(it); } else if(!mine) RT[at.get(it.id)]=it; });
-    RT=rtNorm(RT);
+    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
     if(!m.added && !m.updated){ toast(tr("表里的留样都已在清单中，没有新增或更新")); return; }
     const msg=tr("留样月份")+P_COLON+r.ym+P_SEMI+"SKU "+r.groups.length+P_SEMI+tr("件数")+" "+pcs+P_SEMI+tr("新增")+" "+m.added+P_SEMI+tr("更新")+" "+m.updated+(LATIN?". ":"。")+
       tr("已有样品的编号和测试记录不变。");
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
-    await rtSave(m.items);
+    /* 等人点「导入」的这段时间里别人可能改过清单：重新拿一次再并 */
+    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    await rtSave(rtMerge(r.ym, r.groups).items);
     toast(tr("留样清单已导入")+P_COLON+r.ym+" · "+tr("新增")+" "+m.added+" · "+tr("更新")+" "+m.updated);
     rtRender(r.ym);
   }catch(err){ toast(tr("读取失败：")+(err && err.message || err)); }
@@ -16768,7 +16823,7 @@ function rlOnEdit(e){
   if((bag[k]==null?"":bag[k])===v) return;
   bag[k]=v;
   /* 样品编号兼作留样编号：跟清单里某件的编号一致才算选了那件，改成别的就不再占着它 */
-  if(isF && k==="sampleNo") RL.fields.retainId = rtFind(String(v).trim()) ? String(v).trim() : "";
+  if(isF && k==="sampleNo") { const it=rtFind(String(v).trim()); RL.fields.retainId = it && !rtOff(it, RL.id) ? it.id : ""; }
   rlPaintCalc(); rlSave();
 }
 $("#rlentryv").addEventListener("input",rlOnEdit);
@@ -25872,7 +25927,7 @@ const I18N_ID={
   "表里的留样都已在清单中，没有新增或更新": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru atau berubah",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
-  "没有可选的留样（选过两次阻燃的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah dua kali uji api tidak bisa dipilih lagi)",
+  "没有可选的留样（已划掉的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah dicoret tidak bisa dipilih lagi)",
   "常温 180 天": "Suhu ruang 180 hari",
   "常温 90 天": "Suhu ruang 90 hari",
   "常温 60 天": "Suhu ruang 60 hari",
@@ -26012,6 +26067,14 @@ const I18N_ID={
   "检查项目": "Item pemeriksaan",
   "次/min": "kali/menit",
   "15 次/min": "15 kali/menit",
+  "修改留样清单需要联网，请联网后再试": "Mengubah daftar sampel memerlukan koneksi internet, silakan coba lagi setelah terhubung",
+  "划掉": "Coret",
+  "恢复": "Pulihkan",
+  "划掉这件留样": "Coret sampel simpan ini",
+  "恢复这件留样？": "Pulihkan sampel simpan ini?",
+  "请填写备注": "Isi keterangan",
+  "已划掉": "Dicoret",
+  "已恢复": "Dipulihkan",
   "导入留样清单需要联网，请联网后再试": "Impor daftar sampel memerlukan koneksi internet, silakan coba lagi setelah terhubung",
   "次/min，实测": "kali/menit, aktual",
   "每个阶段可放多张，点空格子添加": "Tiap tahap bisa beberapa foto, klik kotak kosong untuk menambah",
@@ -27340,7 +27403,7 @@ const I18N_EN={
   "表里的留样都已在清单中，没有新增或更新": "All samples in the sheet are already in the list; nothing new or changed",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header not found (must contain the columns \"工厂SKU\" and \"留样原因\")",
   "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Retained sample list not imported yet; import it under \"Flammability Test → Retained Sample List\"",
-  "没有可选的留样（选过两次阻燃的不能再选）": "No retained samples available (samples used in two flammability tests can't be selected again)",
+  "没有可选的留样（已划掉的不能再选）": "No retained samples available (crossed-out samples can't be selected again)",
   "常温 180 天": "Room temp 180 days",
   "常温 90 天": "Room temp 90 days",
   "常温 60 天": "Room temp 60 days",
@@ -27479,6 +27542,14 @@ const I18N_EN={
   "检查项目": "Check item",
   "次/min": "cycles/min",
   "15 次/min": "15 cycles/min",
+  "修改留样清单需要联网，请联网后再试": "Changing the retained sample list requires internet, please try again when online",
+  "划掉": "Cross out",
+  "恢复": "Restore",
+  "划掉这件留样": "Cross out this retained sample",
+  "恢复这件留样？": "Restore this retained sample?",
+  "请填写备注": "Enter a remark",
+  "已划掉": "Crossed out",
+  "已恢复": "Restored",
   "导入留样清单需要联网，请联网后再试": "Importing the retained sample list requires internet, please try again when online",
   "次/min，实测": "cycles/min, measured",
   "每个阶段可放多张，点空格子添加": "Each stage can hold several photos; tap an empty box to add",
