@@ -4137,7 +4137,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   }
 
   #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
-  @media (min-height:761px) and (max-height:930px){ #sidenav.mini .sn-item{height:32px} }
+  @media (max-height:930px){ #sidenav.mini .sn-item{height:32px} }
+  @media (max-height:895px){ #sidenav.mini .sn-item{height:28px} }
+  @media (max-height:820px){ #sidenav.mini .sn-item{height:26px} }
   #sidenav .sn-find kbd{transition:opacity .16s ease}
   #sidenav.mini .sn-find kbd{opacity:0}
   #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
@@ -19607,7 +19609,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="cee654b969a56821", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e4982600a2a853b8", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
