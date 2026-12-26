@@ -3737,6 +3737,12 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
   #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#roll .rlwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
 }
+@media screen and (min-width:761px){
+  #mod #frec-table tbody td:not([colspan]),#iqc #irec-table tbody td:not([colspan]),#ipqc #iprec-table tbody td:not([colspan]),
+  #oqc #orec-table tbody td:not([colspan]),#cfr1633 #ftrec-table tbody td:not([colspan]),#roll #rlrec-table tbody td:not([colspan]),
+  #struct #strec-table tbody td:not([colspan]),#struct #stjob-table tbody td:not([colspan]){padding-top:5px;padding-bottom:4px}
+  #cfr1633 #ftret .frec-table tbody td:not([colspan]){padding-top:6px;padding-bottom:6px} 
+}
 @media screen{
   body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
     background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px)!important;
@@ -19569,7 +19575,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="441784392e9480b4", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="bde233d346a7dba9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

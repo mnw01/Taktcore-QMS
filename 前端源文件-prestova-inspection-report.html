@@ -5138,6 +5138,15 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
   #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#roll .rlwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
 }
+/* 记录表行高 41 → 36（用户 2026-12-27：「41砍到多少合适」「按36改」）：「›」按钮 26 + 上 5 下 4 + 分隔线 1（不用 4.5：半像素会让状态列的字比同行高 1px）；字号、按钮不变。
+   手机要用手指点，仍是 41；实验室、不合格处理、物料 / 产品资料不动。
+   跨列的格子（没有记录、更多……）留原来的内边距，所以排除 colspan */
+@media screen and (min-width:761px){
+  #mod #frec-table tbody td:not([colspan]),#iqc #irec-table tbody td:not([colspan]),#ipqc #iprec-table tbody td:not([colspan]),
+  #oqc #orec-table tbody td:not([colspan]),#cfr1633 #ftrec-table tbody td:not([colspan]),#roll #rlrec-table tbody td:not([colspan]),
+  #struct #strec-table tbody td:not([colspan]),#struct #stjob-table tbody td:not([colspan]){padding-top:5px;padding-bottom:4px}
+  #cfr1633 #ftret .frec-table tbody td:not([colspan]){padding-top:6px;padding-bottom:6px}      /* 这张里是小按钮，高 23 */
+}
 /* 只在屏幕上：这条原来没包 @media screen，又带 !important，把打印段里
    html,body{background:#fff} 也压过去了 —— 打印开着 print-color-adjust:exact，
    方格纸就跟着印到了报告上（用户 2026-10-26，自 10-07 改版起）。 */
