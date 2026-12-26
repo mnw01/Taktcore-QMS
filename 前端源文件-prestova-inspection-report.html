@@ -5158,12 +5158,14 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 /* 竖排的头像 / 钥匙 / 退出居中在 x=34，跟上面菜单项的图标（左内衬 14 + 12、宽 16）对齐 */
 #sidenav.mini .sn-me{flex-direction:column;align-items:center;height:auto;gap:4px;width:40px;padding:6px 0}
-#sidenav.mini .sn-me .sn-who{display:none}
+#sidenav .sn-me{position:relative}
+#sidenav.mini .sn-me .sn-who{position:absolute;left:44px;top:4px}      /* 留在原处淡出，不占位 */
 /* 收起时小标题的字本来就看不见，却还占着一行高 —— 收成一条细分隔线，省出的高度
    正好放下竖排的头像 / 钥匙 / 退出，侧边栏不用滚（用户 2026-11-21） */
 #sidenav.mini .sn-body .sn-sec{font-size:0;line-height:0;height:0;padding:0;margin:5px 8px 4px 0;border-top:1px solid var(--card-line);opacity:1}
 /* 收起时头像圆圈不显示（只是装饰，名字本来就看不见），留钥匙和退出两个能点的 */
-#sidenav.mini .sn-me .sn-av{display:none}
+#sidenav .sn-me .sn-av{transition:opacity .16s ease}
+#sidenav.mini .sn-me .sn-av{position:absolute;left:9px;top:6px;opacity:0}
 #sidenav.mini .sn-body .sn-sec:first-child{margin-top:2px;border-top:0}
 /* 名字那行：姓名在上、角色在下两行（右边多了两个图标，挤在一行时角色会被截成「管理」） */
 #sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
@@ -5236,7 +5238,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      26px，64 宽时正好居中附近），所以收起过程中图标不跳，只是右边被裁掉。 */
   body.sn-on{padding-left:260px;transition:padding-left .22s cubic-bezier(.4,0,.2,1)}
   body.sn-on.sn-mini{padding-left:64px}
-  #sidenav{overflow:hidden;transition:width .22s cubic-bezier(.4,0,.2,1)}
+  #sidenav{overflow:hidden}      /* 宽度和里面的高度由 sideToggle 一起播 */
   #sidenav.mini{width:64px}
   #sidenav .sn-name,#sidenav .sn-tx,#sidenav .sn-badge,#sidenav .sn-who,#sidenav .sn-sec{transition:opacity .16s ease}
   #sidenav.mini .sn-name,#sidenav.mini .sn-tx,#sidenav.mini .sn-badge,#sidenav.mini .sn-who,#sidenav.mini .sn-sec{opacity:0;pointer-events:none}
@@ -5622,9 +5624,24 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     #picksheet .psbox{width:100%;box-sizing:border-box;border-radius:20px 20px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
   }
 
+  /* ── 收起 / 展开侧边栏、切换语言：用浏览器的画面过渡（View Transitions）──
+     收起：右边内容一次排好，旧画面和新画面靠左对齐、一起移过去，交叉淡变；侧边栏自己照常播（sideToggle）。
+     语言：整页重载，旧画面一直留到新语言的内容画好，再淡过去（setLang、build-standalone.js 的 <head>）。 */
+  html.side-vt body.sn-on{transition:none}
+  html.side-vt #sidenav :is(.sn-tx,.sn-who b,.sn-who small){text-overflow:clip}      /* 展开到一半时不闪省略号 */
+  html.side-vt::view-transition{pointer-events:none}
+  html.side-vt::view-transition-group(*){animation-duration:.22s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  html.side-vt::view-transition-old(root){display:none}
+  html.side-vt::view-transition-new(root){animation:none}
+  html.side-vt::view-transition-old(qc-main),html.side-vt::view-transition-new(qc-main){width:auto;height:auto;max-width:none;animation-duration:.13s;animation-timing-function:linear}
+  html.lang-in::view-transition-old(root),html.lang-in::view-transition-new(root){animation-duration:.24s}
+  html.lang-wait::view-transition-old(root),html.lang-wait::view-transition-new(root){animation-play-state:paused}
+
   /* ── 提示条、版本更新：跟弹窗同一个位置、同一种滑入（电脑顶部居中，手机贴底）── */
   #toast{inset:28px 0 auto;margin:0 auto;width:max-content;height:auto;min-width:220px;max-width:min(480px,calc(100vw - 30px));padding:10px 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;line-height:1.5;text-align:center;overflow:visible;
+    background:#fff;color:var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.12),0 10px 28px -4px rgba(0,0,0,.24);      /* 浅色主题浅底，深色主题深底；没有遮罩衬着，边线和投影比弹窗重一点 */
     transform:translateY(-28px);opacity:0;visibility:hidden;transition:transform .2s ease-in,opacity .15s linear,visibility 0s .2s}
+  :root[data-theme="dark"] #toast{background:#3d3c38;color:var(--ink);box-shadow:0 0 0 1px #5b5953,0 10px 28px -4px rgba(0,0,0,.65)}
   #toast.on{transform:none;opacity:1;visibility:visible;transition:transform .2s ease-out,opacity .15s linear}
   @starting-style{ #toast.on{transform:translateY(-28px);opacity:0} }
   @media (hover:hover){ #toast.on{pointer-events:auto;cursor:pointer} }
@@ -5662,7 +5679,10 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
   /* ── 搜索面板（Ctrl+K）── */
   #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
-  #sidenav.mini .sn-find kbd{display:none}
+  /* 多了「搜索」一项：收起时每行矮 2px，最下面的退出不被裁掉 */
+  @media (min-height:761px) and (max-height:930px){ #sidenav.mini .sn-item{height:32px} }
+  #sidenav .sn-find kbd{transition:opacity .16s ease}
+  #sidenav.mini .sn-find kbd{opacity:0}
   #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
   #cmdk{transform:translateY(-28px);transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
   #cmdk[open]{transform:none}
@@ -7858,7 +7878,33 @@ function setLang(v){
   /* 登录页的语言（qc-gate-lang）一起改：退出登录后登录页跟应用是同一种语言 */
   const l=v==="id"||v==="en"?v:"zh";
   try{ localStorage.setItem(LANG_KEY, l); localStorage.setItem("qc-gate-lang", l); }catch(e){}
+  /* 旧画面留着，新语言的内容画好再淡过去。浏览器对「刷新」不给过渡，所以换成打开同一页、
+     地址里临时带个 ?l=（<head> 里那段一进来就去掉）。不支持的浏览器照旧刷新。 */
+  if("onpagereveal" in window && /^http/.test(location.protocol) && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+    try{
+      sessionStorage.setItem("qc-langsw", JSON.stringify({t:Date.now(), y:scrollY, s:$("#snbody").scrollTop}));
+      const st=document.createElement("style"); st.textContent="@view-transition{navigation:auto}"; document.head.appendChild(st);
+      location.replace(location.pathname+"?l="+l+"-"+Date.now().toString(36)+location.hash);
+      return;
+    }catch(e){}
+  }
   location.reload();
+}
+/* 换完语言进来的：等眼前这一屏画好（最多 2.5 秒，<head> 里兜底），再放旧画面淡出 */
+function langReveal(opened){
+  const H=document.documentElement; if(!H.classList.contains("lang-wait")) return;
+  const at=window.QC_LANG_AT||{}, t0=performance.now(); let open=false;
+  Promise.resolve(opened).catch(()=>{}).then(()=>{ open=true; });      /* 打开板块的最后一步会滚回顶部，等它走完再还原位置 */
+  const step=()=>{
+    const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden);
+    const ok=open && root && !root.classList.contains("sw-wait") && (root.id==="home" ? !$("#hheat").classList.contains("hh-wait") && !root.classList.contains("hd-wait") : swReady(root));
+    if(!ok && performance.now()-t0<2500){ setTimeout(step,30); return; }
+    if(at.y) scrollTo(0,at.y); if(at.s) $("#snbody").scrollTop=at.s;
+    /* 只是换了语言，图表不用从头再播一遍入场 */
+    const still=()=>{ if(root && root.getAnimations) root.getAnimations({subtree:true}).forEach(a=>{ try{ a.finish(); }catch(e){} }); };
+    requestAnimationFrame(()=>{ still(); requestAnimationFrame(()=>{ still(); H.classList.remove("lang-wait"); }); });
+  };
+  step();
 }
 
 /* ── 角色：QC / 管理员 ─────────────────────────────────────────────────
@@ -21438,12 +21484,13 @@ async function renderHeat(rows, opt){
 let HEAT_RESIZE_T=0, HEAT_LAST_W=0;
 function heatWidthChanged(){
   clearTimeout(HEAT_RESIZE_T);
-  HEAT_RESIZE_T=setTimeout(()=>{
-    const host=$("#hheat");
-    if(!host || $("#home").hidden || !HEAT_LAST_ROWS) return;
-    const w=host.clientWidth; if(!w || w===HEAT_LAST_W) return;
-    HEAT_LAST_W=w; renderHeat(HEAT_LAST_ROWS);
-  },150);
+  HEAT_RESIZE_T=setTimeout(heatFit,150);
+}
+function heatFit(){
+  const host=$("#hheat");
+  if(!host || $("#home").hidden || !HEAT_LAST_ROWS) return;
+  const w=host.clientWidth; if(!w || w===HEAT_LAST_W) return;
+  HEAT_LAST_W=w; renderHeat(HEAT_LAST_ROWS);
 }
 /* 两路都听：卡片尺寸（滚动条出现 / 消失这类窗口没变的情况）+ 窗口 resize（横竖屏、
    拖窗口；跨过 760 断点时右边那一栏会挪到下面，可用宽度会跳）。heatWidthChanged
@@ -23415,9 +23462,7 @@ $("#sidenav").addEventListener("click",e=>{
   if(k==="lang"){ sideLangMenu(!SN_LANG_MENU || SN_LANG_MENU.hidden); return; }
   if(k==="toggle"){
     try{ localStorage.setItem(SIDE_MINI_KEY, sideMini()?"0":"1"); }catch(err){}
-    sideRender();
-    /* 等 0.22s 的收起 / 展开过渡走完再按新宽度重排日历 */
-    setTimeout(()=>{ try{ heatWidthChanged(); }catch(err){} }, 260);
+    sideToggle();
     return;
   }
   sideOpen(false);
@@ -23440,6 +23485,49 @@ $("#sidenav").addEventListener("click",e=>{
   SIDE_GO=k; SIDE_GO_SET=false; sideMark();
   afterFrame(()=>{ if(SIDE_GO!==k) return; SIDE_GO_SET=true; if(location.hash===h) SIDE_GO=""; location.hash=h; if(!SIDE_GO) sideMark(); });
 });
+/* 收起 / 展开（2026-12-27 重做，用户：「收起展开还是生硬」）。
+   原来生硬在三处：小标题一下变成细线，下面的菜单整体跳一截；退出、主题几个按钮直接换位置；
+   右边的大表每一帧都要重排，一帧几十毫秒。
+   现在：新版面一次排好，侧边栏的宽度、小标题高度、按钮位置从旧的量值平滑播到新的；
+   右边内容交给浏览器的画面过渡，不逐帧重排（不支持的浏览器仍用 body 的 padding 过渡）。 */
+const SIDE_MOVE={duration:220,easing:"cubic-bezier(.4,0,.2,1)"};
+let SIDE_VT=0;
+function sideSnap(){
+  const nav=$("#sidenav"), P=["height","paddingTop","paddingBottom","marginTop","marginRight","marginBottom","marginLeft","borderTopWidth"];
+  const pick=(e,ks)=>{ const c=getComputedStyle(e), o={}; ks.forEach(k=>{ o[k]=c[k]; }); return o; };
+  return { w:nav.offsetWidth, mini:nav.classList.contains("mini"),
+    secs:[...nav.querySelectorAll(".sn-body .sn-sec")].map(e=>({e, box:pick(e,P), tx:pick(e,["fontSize","lineHeight","color","borderTopColor"])})),
+    rows:[...nav.querySelectorAll(".sn-item")].map(e=>({e, h:e.offsetHeight})),
+    boxes:[...nav.querySelectorAll(".sn-me,.sn-bottom")].map(e=>({e, h:e.offsetHeight, pad:pick(e,["paddingTop","paddingBottom"]),
+      btns:[...e.querySelectorAll(".sn-btn")].map(b=>{ const r=b.getBoundingClientRect(), p=e.getBoundingClientRect(); return {b, x:r.left-p.left, y:r.top-p.top}; }) })) };
+}
+function sidePlay(a,b){
+  const go=(e,from,to)=>e.animate([from,to],SIDE_MOVE);
+  go($("#sidenav"),{width:a.w+"px"},{width:b.w+"px"});
+  a.secs.forEach((o,i)=>{ const n=b.secs[i]; if(!n || n.e!==o.e) return;
+    /* 小标题：字号不变、颜色淡掉，高度收成细线（反过来同理） */
+    const full=(a.mini?n:o).tx, line=(a.mini?o:n).tx.borderTopColor, fix={fontSize:full.fontSize,lineHeight:full.lineHeight,borderTopStyle:"solid",borderTopColor:line};
+    go(o.e,{...o.box,...fix,color:a.mini?"transparent":full.color},{...n.box,...fix,color:a.mini?full.color:"transparent"}); });
+  a.rows.forEach((o,i)=>{ const n=b.rows[i]; if(n && n.e===o.e && n.h!==o.h) go(o.e,{height:o.h+"px"},{height:n.h+"px"}); });
+  a.boxes.forEach((o,i)=>{ const n=b.boxes[i]; if(!n || n.e!==o.e) return;
+    const H=x=>({height:x.h+"px",flexBasis:x.h+"px",minHeight:"0"});
+    go(o.e,H(o),H(n));
+    o.btns.forEach((q,j)=>{ const t=n.btns[j]; if(t) go(q.b,{transform:"translate("+(q.x-t.x)+"px,"+(q.y-t.y)+"px)"},{transform:"none"}); }); });
+}
+function sideToggle(){
+  const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
+  const swap=()=>{ const a=sideSnap(); sideRender(); return [a,sideSnap()]; };
+  const late=()=>setTimeout(()=>{ try{ heatWidthChanged(); }catch(e){} }, 260);
+  if(!H.animate || matchMedia("(prefers-reduced-motion:reduce)").matches){ sideRender(); late(); return; }
+  if(!document.startViewTransition || !root){ const r=swap(); sidePlay(r[0],r[1]); late(); return; }
+  const n=++SIDE_VT, tag=[[root,"qc-main"],[$("#askwrap"),"qc-ask"],[$("#updbar"),"qc-upd"],[$("#toast"),"qc-toast"]];
+  const clear=()=>{ if(n!==SIDE_VT) return; tag.forEach(([e])=>{ e.style.viewTransitionName=""; }); H.classList.remove("side-vt"); };
+  tag.forEach(([e,v])=>{ e.style.viewTransitionName=e.hidden?"":v; }); H.classList.add("side-vt");
+  let r=null;
+  const vt=document.startViewTransition(()=>{ r=swap(); try{ heatFit(); }catch(e){} });
+  vt.ready.then(()=>sidePlay(r[0],r[1])).catch(()=>{});      /* 页面在后台时浏览器会跳过：版面已经换好，不播就是了 */
+  vt.finished.then(clear,clear);
+}
 /* 侧边栏宽度变了（收起 / 展开、横竖屏）：底色跟着量一次 */
 if(window.ResizeObserver) new ResizeObserver(()=>sideMark()).observe($("#snbody"));
 
@@ -31131,7 +31219,7 @@ applyRole();
   /* 处理单先从本机读一遍：记录表的处理情况、侧边栏角标不用等第一轮同步，离线打开也有 */
   ncLoadAll().then(sideSafeRender).catch(()=>{});
   sideNgRefresh().catch(()=>{});   /* 侧边栏不合格角标：不管停在哪一屏都要有 */
-  route();
+  langReveal(route());
   refreshPending();
   await syncNow();    /* also probes whether a backend exists at all */
   /* after the first sync, so the server's view is known before deleting */

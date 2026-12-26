@@ -93,6 +93,13 @@ const html = `<!doctype html>
    里、第一帧之前就打上 data-theme，不会先闪一下另一种颜色。 */
 try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-theme")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}
 if(document.documentElement.getAttribute("data-theme")==="dark")document.querySelector('meta[name="theme-color"]').content="#262624"
+/* 切换语言进来的（setLang）：打开画面过渡，旧画面先停住，等内容画好由 langReveal 放行；3 秒兜底。
+   只在这一次生效，平时打开、刷新都不沾。 */
+try{var ls=JSON.parse(sessionStorage.getItem("qc-langsw")||"null");sessionStorage.removeItem("qc-langsw");
+if(location.search.indexOf("?l=")===0)history.replaceState(null,"",location.pathname+location.hash);
+if(ls&&Date.now()-ls.t<15000){window.QC_LANG_AT=ls;var lh=document.documentElement;lh.classList.add("lang-in","lang-wait");
+var lc=document.createElement("style");lc.textContent="@view-transition{navigation:auto}html.lang-wait::view-transition-old(root),html.lang-wait::view-transition-new(root){animation-play-state:paused}";document.head.appendChild(lc);
+setTimeout(function(){lh.classList.remove("lang-wait")},3000)}}catch(e){}
 </script>
 <link rel="icon" type="image/png" href="${CO_ICON}">
 <link rel="apple-touch-icon" href="${CO_MARK}">
