@@ -50,12 +50,7 @@ body = body.replace(/<title>[\s\S]*?<\/title>\s*/, "");
 // 会卡住首屏；单独一个文件又要 worker 另开路由、离线缓存也要多管一个。
 // 许可证 OFL-1.1，允许嵌入，原文在 assets/fonts/LICENSE-Inter-OFL.txt。
 const INTER = fs.readFileSync(path.join(__dirname, "assets", "fonts", "inter-latin-wght-normal.woff2")).toString("base64");
-// 界面用的另一份 Inter（2026-12-26，照 ERPNext）：同一款字，固定在大字号字形（opsz 24）、字重 400~700、
-// 只留西欧字符，30 KB。跟上面那份分开放：报告版面和打印还用原来那份，换了会影响排版尺寸。
-const INTER_UI = fs.readFileSync(path.join(__dirname, "assets", "fonts", "inter-ui-wght-normal.woff2")).toString("base64");
-const fontFace = `@font-face{font-family:"Inter UI";font-style:normal;font-weight:400 700;font-display:swap;
-src:url(data:font/woff2;base64,${INTER_UI}) format("woff2-variations")}
-@font-face{font-family:"Inter Variable";font-style:normal;font-weight:100 900;font-display:swap;
+const fontFace = `@font-face{font-family:"Inter Variable";font-style:normal;font-weight:100 900;font-display:swap;
 src:url(data:font/woff2;base64,${INTER}) format("woff2-variations");
 unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}`;
 
@@ -87,7 +82,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fbfbfb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Prestova QMS">
@@ -97,7 +92,7 @@ const html = `<!doctype html>
 /* 浅色 / 深色：默认浅色，侧边栏左下角那颗按钮切换并记在 localStorage。放在 <head>
    里、第一帧之前就打上 data-theme，不会先闪一下另一种颜色。 */
 try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-theme")==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}
-if(document.documentElement.getAttribute("data-theme")==="dark")document.querySelector('meta[name="theme-color"]').content="#171717"
+if(document.documentElement.getAttribute("data-theme")==="dark")document.querySelector('meta[name="theme-color"]').content="#262624"
 </script>
 <link rel="icon" type="image/png" href="${CO_ICON}">
 <link rel="apple-touch-icon" href="${CO_MARK}">

@@ -102,7 +102,7 @@
    那段注释警告过、用户报过两次的坑。
    同理 --accent 系列只加在这个模块列表上，不动 :root：报告表单里那些
    background:var(--accent-soft) 的输入格是打印件的一部分。 */
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -117,7 +117,7 @@
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -129,7 +129,7 @@
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -140,7 +140,7 @@
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -4613,7 +4613,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 
   /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
      只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -4631,7 +4631,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
      板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -4640,7 +4640,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -5553,461 +5553,151 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 }
 @media print{#home .hd-tip{display:none}}
 
-/* ── 界面风格：ERPNext（2026-12-26）──────────────────────────────────────
-   用户：「它的字体啊，颜色搭配啊，都很舒服」「包括他的交互啊，页面切换弹窗」。照 ERPNext v16 桌面的
-   字体、配色、尺寸和动效重写屏幕这一层；没有搬它的代码（ERPNext 是 GPL），数值是量出来的。
-   · 整段在 @media screen 里，放在样式表最后：打印件一条都不沾。
-   · 权重：token 用 :root[data-theme] + 根节点 id，跟上面「界面视觉系统」那段同分，靠写在后面赢。
-     控件上的描边 / 底色尽量不去压原来那几十条规则，而是**在控件自己身上改 token**（--field-line、
-     --card、--accent …），原来的规则读到的就是新值。
-   · 弹窗 / 菜单的开合动画用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
-     hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。
-   · 报告版面（.iqsheet 等）在屏幕上量尺寸，字距 / 字重钉回原来的值，见最后。 */
+/* ── 搜索、提示、弹窗、切换板块（2026-12-27）──────────────────────────────
+   用户：「只保留搜索、提示、弹窗、板块菜单切换没那么生硬就行了」。样子和动效照 ERPNext（没有搬它的代码，
+   它是 GPL），颜色、字体用本系统原来的 token，别处的样式一律不动。
+   · 整段在 @media screen 里，打印件一条都不沾。
+   · 弹窗 / 提示的开合用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
+     hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。 */
 @media screen{
-  :root{
-    --ui-sans:"Inter UI","Inter Variable","Noto Sans SC","PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
-    --e-menu:cubic-bezier(.23,1,.32,1);
-    --sh-sm:0 0 1px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.14);
-    --sh-pop:0 0 0 1px rgba(0,0,0,.05),0 0 1.5px rgba(0,0,0,.25),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.1);
-    --sh-lg:0 0 1.5px rgba(0,0,0,.18),0 0 6px 3px rgba(0,0,0,.03),0 18px 22px -6px rgba(0,0,0,.1);
-  }
-  :root:not([data-theme="dark"]){--cf-canvas:#fff;--grid:transparent}
-  :root[data-theme="dark"]{--cf-canvas:#171717;--grid:transparent}
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,body .bar,body .qacts,body .prtfoot,body .frec-card,body .hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap,#cmdk,#toast,#updbar,#picksheet){
-    --ink:#171717;--ink-2:#525252;--ink-3:#737373;--hairline:#ededed;--rule-2:#e2e2e2;
-    --card:#fff;--card-line:#ededed;--field:#f3f3f3;--field-line:#e2e2e2;--deck:#fff;--bar-bg:#fff;
-    --seg-bg:#f3f3f3;--seg-on:#fff;--sunk:#f3f3f3;--sh-1:none;
-    --accent:#0375d3;--accent-soft:#e6f4ff;--accent-fill:#171717;--accent-on:#fff;
-    --ok:#14804d;--no:#b41d1d;--okbg:#e4faeb;--nobg:#ffe7e7;
-    --paper:#fff;--pass:#14804d;--fail:#b41d1d;
-    --td:#383838;--hov:#f8f8f8;--sel:#ededed;--line:#0d8ef8;--menu:#fff;--fill-hov:#383838;--sub-hov:#ededed;--ring:rgba(124,124,124,.25);
-    --ambg:#fff4d3;--amtx:#91400d;--blbg:#e6f4ff;--bltx:#0375d3;--redfill:#ce2c2c;
-    --r-card:12px;--r-ctl:8px;--r-seg:8px}
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,body .bar,body .qacts,body .prtfoot,body .frec-card,body .hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap,#cmdk,#toast,#updbar,#picksheet){
-    --ink:#e8e8e8;--ink-2:#afafaf;--ink-3:#999;--hairline:#2b2b2b;--rule-2:#424242;
-    --card:#1f1f1f;--card-line:#2e2e2e;--field:#292929;--field-line:#424242;--deck:#171717;--bar-bg:#171717;
-    --seg-bg:#292929;--seg-on:#424242;--sunk:#292929;--sh-1:none;
-    --accent:#76bef9;--accent-soft:#0a2e5c;--accent-fill:#ededed;--accent-on:#171717;
-    --ok:#7dc5a2;--no:#ff9d9d;--okbg:#0e3521;--nobg:#592222;
-    --paper:#1f1f1f;--pass:#7dc5a2;--fail:#ff9d9d;
-    --td:#d0d0d0;--hov:#1f1f1f;--sel:#2e2e2e;--line:#4aa3f5;--menu:#242424;--fill-hov:#d9d9d9;--sub-hov:#383838;--ring:rgba(150,150,150,.32);
-    --ambg:#452608;--amtx:#f4c25f;--blbg:#0a2e5c;--bltx:#76bef9;--redfill:#c23838;
-    --r-card:12px;--r-ctl:8px;--r-seg:8px}
-  :root[data-theme="dark"]{--sh-pop:0 0 0 1px #383838,0 24px 48px -8px rgba(0,0,0,.6);--sh-lg:0 0 0 1px #383838,0 18px 22px -6px rgba(0,0,0,.4)}
-  :root:not([data-theme="dark"]) #sidenav{--bar-bg:#f8f8f8;--sunk:#ededed}
-  :root[data-theme="dark"] #sidenav{--bar-bg:#1f1f1f;--sunk:#292929;--seg-on:#383838}
-
-  /* 字体：字重 420、字距 .02em（ERPNext 实测）。只写在各板块根节点上，不写 body */
-  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#frec,#fdash,body .bar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap,#cmdk,#toast,#updbar,#picksheet){
-    --sans:var(--ui-sans);font-family:var(--ui-sans);font-weight:420;letter-spacing:.02em;
-    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#frec,#fdash,body .bar,#acctwrap,#askwrap,#ncr,#ncrdlg) :is(input,select,textarea,button){letter-spacing:inherit}
-
-  /* 输入框：灰底无框，聚焦时一圈淡灰（改控件自己身上的 token，原来的描边 / 聚焦规则照旧生效） */
-  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#frec,#fdash,#acctwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
-    --field-line:transparent;--rule-2:transparent;--hairline:transparent;--paper:var(--field);--accent:#8a8a8a}
-  :root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#frec,#fdash,#ncr,#ncrdlg,#acctwrap) ::placeholder{color:var(--ink-3);opacity:.8}
-
-  /* ── 左侧菜单：224 宽，28 高的行，当前项白色浮起 ── */
-  #sidenav{width:224px;font-size:14px}
-  #sidenav .sn-brand{height:48px;flex-basis:48px;padding:0 10px 0 10px;gap:8px;border-bottom:0}
-  #sidenav .sn-logo{flex-basis:28px;width:28px;height:28px;border-radius:7px}
-  #sidenav .sn-name b{font-weight:600}
-  #sidenav .sn-body{padding:4px 8px}
-  #sidenav .sn-sec{font-size:12px;font-weight:420;padding:11px 8px 4px}
-  #sidenav .sn-sec:first-child{padding-top:4px}
-  #sidenav .sn-item{height:28px;padding:0 8px;gap:8px;margin:0 0 2px;font-size:14px;font-weight:420;letter-spacing:.02em;color:var(--ink-2)}
-  #sidenav .sn-item .sn-ic{color:var(--ink-2)}
-  #sidenav .sn-item.on,#sidenav .sn-item.on:hover{background:var(--seg-on);box-shadow:var(--sh-sm);color:var(--ink);font-weight:500}
-  #sidenav .sn-badge{font-size:12px;line-height:18px;min-width:18px;padding:0 6px;font-weight:420}
-  #sidenav .sn-badge.ng{font-weight:420}
-  #sidenav .sn-me{padding-left:5px;padding-right:0;gap:7px;height:38px}
-  #sidenav .sn-bottom{flex-basis:44px;padding:0 9px}
-  #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);box-shadow:0 0 0 1px var(--card-line)}
-  :root:not([data-theme="dark"]) #sidenav .sn-find kbd{background:#fff;box-shadow:0 0 0 1px #e2e2e2}
-  #snshade{background:rgba(0,0,0,.5)}
-  @media (min-width:1280px){
-    body.sn-on{padding-left:224px;transition:padding-left .3s ease-in-out}
-    body.sn-on.sn-mini{padding-left:48px}
-    #sidenav{transition:width .3s ease-in-out}
-    #sidenav.mini{width:48px}
-    #sidenav.mini .sn-find kbd{display:none}
-    #sidenav.mini .sn-body .sn-sec{margin:5px 6px 5px}
-    #sidenav.mini .sn-me{width:32px}
-    #sidenav.mini .sn-bottom{padding:8px 9px}
-    body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 16px}
-    body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -16px}
-    body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,body.sn-on #roll .frec-card,body.sn-on #struct .frec-card,
-    body.sn-on #iqc .irec-card,body.sn-on #ipqc .iprec-card,body.sn-on #oqc .orec-card,body.sn-on #fdash > .qgrid{margin-left:0;margin-right:0}
-    body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
-    body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{padding-left:0;padding-right:0}
-    body.sn-on #home{padding:0 16px 14px}
-    body.sn-on #home .hd-top{margin:0 -16px;padding:0 16px}
-  }
-  @media (max-width:1279.98px){ #sidenav{width:244px;transition:transform .25s cubic-bezier(.4,0,.2,1)} }
-
-  /* ── 顶栏：48 高，左边标题，右边同步 / 操作 ── */
-  .bar.qbar{min-height:48px;padding-top:0;padding-bottom:0}
-  .bar .brand{font-size:16px;font-weight:600;letter-spacing:.01em}
-  .bar.qbar .segnav{height:30px;padding:0 1px;border-radius:8px}
-  .segnav button,.bar.qbar .segnav button{font-size:14px;font-weight:420;color:var(--ink-2)}
-  .bar.qbar .segnav button{height:28px;min-height:28px;padding:0 9px}
-  .segnav button.cur,.segnav button.cur:hover,.bar.qbar .segnav button.cur{font-weight:500;color:var(--ink)}
-  .segnav .seg-ind{box-shadow:var(--sh-sm);border-radius:7px;transition-duration:.15s;transition-timing-function:ease-out}
-  .segnav button.cur,.segnav button.cur:hover{box-shadow:var(--sh-sm)}
-  .bar.qbar .segnav .seg-ind{top:1px;bottom:1px}
-  .bar.qbar .sync{font-size:13px;font-weight:420}
-  :is(#iqc,#ipqc) > .bar.qbar .iqtabn{background:none;padding:0;font-size:12px;font-weight:420}
-  /* 宽屏：记录表的标题、「+ 新建」、提交 / 删除都搬进顶栏（脚本 barHeads 搬节点）。.grp 和标题行都摊平，用 order 排 */
-  @media (min-width:1024px){
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar{padding-left:16px;padding-right:16px;gap:8px}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .grp,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh{display:contents!important}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .grp:last-child{margin:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh[hidden]{display:none!important}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .grp > *{order:3}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark{order:1;margin-right:0;flex:0 1 auto;min-width:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark svg,.bar.qbar .qmark > span:not(.brand){display:none}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark .brand{position:static;width:auto;height:auto;clip:auto;overflow:hidden;text-overflow:ellipsis}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > *{order:5;margin:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > h2{order:2;display:flex;align-items:center;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;font-size:0;line-height:21px;padding:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh :is(h2 span,h2 small),:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > .lhint{font-size:13px;font-weight:420;color:var(--ink-3);letter-spacing:.02em;margin:0;order:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1000 auto}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar :is(.segnav button,body .recnew,body .recbtn,body .sync,body .qacts button){white-space:nowrap;flex-shrink:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > h2:has(> :is(span,small)){flex-shrink:1000}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > h2.bh{font-size:0;margin:0}
-    #lab > .bar.qbar:has(> h2.bh:not([hidden])) .qmark{margin-left:-8px}   /* 标题行摊平后，那段不显示的标题文字还占一个间隔 */
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .segnav{order:3;flex:none;margin-left:6px;margin-right:auto}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .sync{order:4;margin-left:0;margin-right:4px}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > .qacts.qacts{order:6;margin:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > .recnew{order:7}
-    /* 标题搬走后，记录表直接铺在页面上，不再套一层卡片 */
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) .bh-card.bh-card{background:none;border:0;border-radius:0;box-shadow:none;padding:12px 0 8px;margin-top:0;margin-bottom:0}
-    #lab #lsheetv .lwrap,#ncr .nc-wrap.nc-lwrap{padding-top:0}
-    #ncr .nc-wrap.nc-lwrap{padding-left:0;padding-right:0}
-    body.sn-on #ncr .nc-wrap{padding-left:0;padding-right:0}
-    body.sn-on #ncr .nc-bar .nc-f input[type="text"],body.sn-on #ncr .nc-bar .nc-f input:not([type]){width:130px}
-  }
-  @media (min-width:1024px) and (max-width:1279.98px){
-    body.sn-on #home{padding:0 16px 14px}
-    body.sn-on #home .hd-top{margin:0 -16px;padding:0 16px}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) .bh-card.bh-card{margin-left:16px;margin-right:16px}
-    #lab #lsheetv .lwrap,#ncr .nc-wrap.nc-lwrap,body.sn-on #ncr .nc-wrap:has(.bh-card){padding-left:0;padding-right:0}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar [data-snmenu]{order:0;width:32px;height:32px;min-height:32px;padding:0;margin:0}
-  }
-  /* 印尼语 / 英语的标题和标签长：顶栏放不下时先收起标签图标和同步文字，把地方留给标题 */
-  @media (min-width:1024px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar{container:qbar/inline-size} }
-  @container qbar (max-width:1120px){
-    :root:not([lang^="zh"]) .bar.qbar .segnav .q-tic{display:none}
-    :root:not([lang^="zh"]) .bar.qbar .sync{font-size:0;gap:0}
-  }
-  body.sn-on #back,body.sn-on #iback{display:none}
-
-  /* ── 按钮：28 高；主操作近黑，其余灰底无框 ── */
-  .recnew,.bar button.recnew,#lab .lcard > h2 button.recnew{height:28px;min-height:28px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:.015em;line-height:1;
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);transition:background .12s}
-  .recnew:hover,.bar button.recnew:hover,#lab .lcard > h2 button.recnew:hover{background:var(--fill-hov);border-color:var(--fill-hov);color:var(--accent-on);filter:none}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#ntcwrap,#home) .recbtn:not(.key),:is(#ncr,#ncrdlg) .nc-btn:not(.nc-pri):not(.nc-ghost),#uidlg .ud-acts .ud-no,#acctwrap .ac-lnk,
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button:not([data-qlock]){--card:var(--sunk);--field:var(--sunk);--paper:var(--sunk);--field-line:transparent;--rule-2:transparent;--hairline:transparent;--seg-bg:var(--sub-hov);background:var(--sunk);border-color:transparent;font-weight:420}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#ntcwrap,#home) .recbtn:not(.key){color:var(--ink);border-radius:8px;font-size:14px;transition:background .12s}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#ntcwrap,#home) .recbtn:not(.key):hover{background:var(--sub-hov);border-color:transparent;color:var(--ink)}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]){background:var(--nobg);color:var(--no)}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--redfill);border-color:transparent;color:#fff}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:not(.danger):not(:disabled):hover{background:var(--fill-hov);border-color:var(--fill-hov);filter:none}
-  :is(#ncr,#ncrdlg) .nc-btn{font-size:14px;transition:background .12s}
-  :is(#ncr,#ncrdlg) .nc-btn:not(.nc-pri):not(.nc-ghost):not(.nc-danger){color:var(--ink)}
-  :is(#ncr,#ncrdlg) .nc-btn:not(.nc-pri):not(.nc-ghost):not(.nc-danger):hover{background:var(--sub-hov)}
-  :is(#ncr,#ncrdlg) .nc-btn.nc-pri:hover{background:var(--fill-hov);border-color:var(--fill-hov);filter:none}
-  :is(#ncr,#ncrdlg) .nc-btn.nc-danger.nc-danger:not(.nc-pri){background:var(--nobg);color:var(--no)}
-  :is(#ncr,#ncrdlg) .nc-btn.nc-danger.nc-danger:not(.nc-pri):hover{background:var(--redfill);color:#fff}
-  #acctwrap .ac-btn{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);border-radius:8px;font-weight:500}
-  :root[data-theme="dark"] #acctwrap .ac-btn{color:var(--accent-on)}
-  #ntcwrap .recbtn.key{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);border-radius:8px;font-weight:500}
-  @media (min-width:761px){
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{min-height:28px;height:28px;padding:0 10px;font-size:14px;font-weight:500}
-    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#home) .recbtn.recbtn{height:28px;min-height:28px;padding:0 10px}
-  }
-  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr,#ncrdlg,#uidlg,#acctwrap,#sidenav,#ntcwrap) button:focus-visible{outline:2px solid var(--ring);outline-offset:0}
-
-  /* ── 筛选栏：标签写在框里，一行排开（电脑）── */
-  @media (min-width:761px){
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar,body .irec-bar,body .iprec-bar,body .orec-bar,body .lrecbar,body .nc-bar,.iqan-bar){gap:8px;align-items:center;margin-bottom:10px}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field){
-      display:inline-flex;flex-direction:row;align-items:center;gap:6px;flex:0 1 auto!important;width:auto!important;min-width:0;height:28px;margin:0;padding:0 8px;border-radius:8px;background:var(--field)}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field)[hidden]{display:none}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field) > span{
-      font-size:14px;font-weight:420;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap;margin:0;flex:none}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field) :is(input,select):is(input,select){
-      height:26px;padding:0;border:0;background:none;box-shadow:none;outline:0;font-size:14px;width:auto;min-width:0;border-radius:0;flex:0 1 auto}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-field,body .irec-field,body .iprec-field,body .orec-field,body .lfield,body .nc-f,.iqan-field) input:is([type="text"],[type="search"],:not([type])){width:88px}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field) select{max-width:190px}
-    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-field,body .irec-field,body .iprec-field,body .orec-field,body .lfield,body .nc-f,.iqan-field):focus-within{box-shadow:0 0 0 2px var(--ring)}
-    #ncr .nc-bar .nc-chk{height:28px;min-height:28px;border-color:transparent;font-size:14px;font-weight:420}
-  }
-
-  /* ── 记录表：灰底圆角表头，行只有一条细线，编号加粗 ── */
-  @media (min-width:761px){
-    body.sn-on :is(#frec,#ftrec,#ftret,#rlrec,#strec,#stjobs) .frec-wrap,body.sn-on #iqc :is(#irec,#imat) .irec-wrap,body.sn-on #ipqc :is(#iprec,#ipmat) .iprec-wrap,body.sn-on #oqc #orec .orec-wrap,body.sn-on #ncr .nc-lw{border:0;border-radius:0}
-  }
-  :root table.frec-table,:root #iqc table.irec-table,:root #ipqc table.iprec-table,:root #oqc table.orec-table,:root #ncr table.nc-t{border-collapse:separate;border-spacing:0;border-right:0;font-size:14px}
-  :root table.frec-table thead th,:root #iqc table.irec-table thead th,:root #ipqc table.iprec-table thead th,:root #oqc table.orec-table thead th,:root #ncr table.nc-t thead th{
-    height:30px;padding:0 10px;font-size:14px;font-weight:420;letter-spacing:.02em;color:var(--ink-2);background:var(--sunk);box-shadow:none;border:0}
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) thead th:first-child{border-radius:8px 0 0 8px}
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) thead th:last-child{border-radius:0 8px 8px 0}
-  :root table.frec-table td,:root #iqc table.irec-table td,:root #ipqc table.iprec-table td,:root #oqc table.orec-table td,:root #ncr table.nc-t td{color:var(--td);padding:9px 10px;border-bottom-color:var(--card-line)}
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) td.seq{color:var(--ink-3)}
-  :root :is(#frec,#ftret,#rlrec,#strec) table.frec-table td.seq + td,:root #ftrec table.frec-table td.seq + td + td,:root #iqc table.irec-table td.seq + td,:root #ipqc table.iprec-table td.seq + td,:root #oqc table.orec-table td.seq + td{color:var(--ink);font-weight:600;letter-spacing:.015em}
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) :is(td,th).num{letter-spacing:0}
-  /* 未提交的行不再压暗：状态列已经是黄色标签，一眼分得开 */
-  :root table.frec-table tbody tr.draft>td,:root #iqc table.irec-table tbody tr.draft>td,:root #ipqc table.iprec-table tbody tr.draft>td,:root #oqc table.orec-table tbody tr.draft>td,:root #lab table.lrec tbody tr.draft>td{opacity:1}
-  /* 悬停 / 选中：灰阶，不用主色 */
-  @media (hover:hover){ :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:hover > td{background:var(--hov)} }
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td,:root #ncr table.nc-t tbody tr.nc-cur > td,
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur:hover > td,:root #ncr table.nc-t tbody tr.nc-cur:hover > td{background:var(--sel)}
-  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td:first-child,:root #ncr table.nc-t tbody tr.nc-cur > td:first-child{box-shadow:inset 3px 0 0 var(--accent-fill)}
-  #lab table.lrec tbody tr{--accent:#8a8a8a}
-  #lab table.lrec{font-size:13px}
-  :root #lab table.lrec thead th,:root #lab table.lmodel th,:root #lab table.lstdt thead th{background:var(--sunk);color:var(--ink-2);font-weight:420;font-size:12.5px}
-  #lab table.lrec td{color:var(--td)}
-  #lab table.lrec td.nm{color:var(--ink)}
-
-  /* 状态标签：浅底深字的药丸，合格 / 不合格 / 已提交 / 未提交同一个尺寸 */
-  .frec-badge,#iqc .iqbadge,#oqc .oqbadge,#lab .lbadge{font-size:13px;font-weight:420;line-height:20px;padding:0 8px;border-radius:99px;letter-spacing:.02em}
-  :root .recst-b:not([hidden]){height:20px;padding:0 8px;border-radius:99px;font-size:13px;font-weight:420;background:var(--blbg);color:var(--bltx);transition:filter .12s}
-  :root .recst-b .lockdot,:root .recst-b .recst-a{display:none}
-  :root tr.draft .recst-b:not([hidden]){background:var(--ambg);color:var(--amtx)}
-  :root .recst-b:not([hidden]):hover{filter:brightness(.95);color:var(--bltx)}
-  :root tr.draft .recst-b:not([hidden]):hover{color:var(--amtx)}
-  :root[data-theme="dark"] .recst-b:not([hidden]):hover{filter:brightness(1.25)}
-  /* 表里的「查看」：灰底小按钮，不用一整列实心黑 */
-  :root :is(#mod,#cfr1633,#roll,#struct) table.frec-table tbody tr .frec-open,:root #lab table.lrec tbody tr .lrecbtn{height:24px;padding:0 10px;border:0;border-radius:7px;background:var(--sunk);color:var(--ink);font-size:13px;filter:none}
-  :root :is(#mod,#cfr1633,#roll,#struct) table.frec-table tbody tr .frec-open:hover,:root #lab table.lrec tbody tr .lrecbtn:hover{background:var(--sub-hov);color:var(--ink);filter:none}
-  :root table.frec-table td:has(> .frec-open){padding-top:7px;padding-bottom:7px}
-  .recst-p{height:20px;padding:0 8px;font-size:13px;font-weight:420}
-  .recst-p.wait{background:var(--ambg);color:var(--amtx)}
-  :root #lab table.lrec .recst-b{height:20px;padding:0 7px;font-size:12px}
-  #ncr .nc-tag{font-weight:420;letter-spacing:.02em}
-
-  /* ── 首页 ── */
-  #home .hd-top{height:48px}
-  #home .hd-date,#home .hd-wx,#home .hd-ntc{font-weight:420}
-  #home :is(.hd-kpi,body .hd-mod,.hd-trend){border-radius:12px;box-shadow:none}
-  #home .hhcard{border-radius:12px;box-shadow:none}
-  #home .hd-kpi .mwm{display:none}
-  #home .hd-kpi > .spark{margin-right:0}
-  #home .hd-kpi .t,#home .hd-kpi .d,#home .hd-mod .ds,#home .hd-mod .cnt{font-size:13px;font-weight:420}
-  #home .hd-mod .nm{font-size:14px;font-weight:600;padding-left:24px;min-height:20px}
-  #home .hd-mod .mwm{left:16px;right:auto;top:15px;bottom:auto;width:16px;height:20px;color:var(--ink-3);z-index:1}
-  #home .hd-mod .mwm svg{stroke-width:1.7;width:16px;height:20px}
-  @media (max-width:760px){ #home .hd-mod .mwm{left:12px;top:12px} }
-  #home .hd-kpi .n,#home .hd-mod .rate{letter-spacing:0;font-size:24px}
-  #home .hd-kpi .n small,#home .hd-mod .rate small{font-weight:420;margin-left:4px}
-  #home .hd-kpi .d :is(.up,.dn){font-weight:500}
-  #home :is(.spark,.hd-trend svg){--accent:var(--line);color:var(--line)}
-  #home .recent{margin-top:24px}
-  :root[data-theme="dark"] #home .hhcard :is(.hh-grid,body .hh-leg,body .hh-mods){--sunk:#2e2e2e;--card:#1f1f1f}
-  #home .recent h2{letter-spacing:.015em;margin-bottom:10px}
-  #home .hd-kpis{margin-top:16px;gap:12px}
-  #home .hd-mods{gap:12px}
-  #home .recent > h2 > .ic{display:none}
-  body.sn-on #home :is(.hd-kpi,body .hd-mod,body .hd-trend,body .hhcard,.rrow):hover{transform:none;box-shadow:none;border-color:var(--rule-2)}
-  @media (min-width:1024px){
-    #home .hd-top .hd-title{margin:0;flex:0 0 auto;flex-wrap:nowrap;align-items:center;gap:10px}
-    #home .hd-top .hd-title h1{font-size:16px;letter-spacing:.01em}
-    #home .hd-top .hd-title h1 > .ic{display:none}
-    #home .hd-top .hd-lede{font-size:13px;white-space:nowrap}
-    #home .hd-top .hd-title ~ .hd-ntcw{flex:0 1 42%;margin-left:auto;margin-right:0;justify-content:flex-end}
-  }
-
-  /* ── 录入 ── */
-  /* 里面有输入框的灰底小卡片改成白底带边：输入框本身就是灰的，叠在一起分不出来 */
-  #ipqc .ipd,#ncr .nc-disp,#struct .stsubp{background:var(--card);border-color:var(--card-line);border-radius:10px}
-  :root table.frec-table td .recbtn.recbtn{height:24px;min-height:24px;padding:0 10px;font-size:13px;border-radius:7px}
-
-  :root[data-theme="dark"] #iqc .iqres{border-color:transparent}
-
-  /* ── 数据分析 ── */
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qtrend,.qspc){--accent:var(--line)}
-  :is(#iqc,#ncr,#mod,#ipqc,#oqc,#cfr1633,#roll,#lab) :is(.qpanel,.iqpanel){border-radius:12px;box-shadow:none}
-
-  /* ── 弹出菜单 / 下拉列表：圆角 12，行高 28，从触发处长出来 ── */
-  #pmpop{background:var(--menu);border:0;border-radius:12px;padding:6px;box-shadow:var(--sh-pop);font-size:14px;scrollbar-width:thin}
-  #pmpop .pmsugg-row{padding:5px 8px;border:0;border-radius:8px}
-  #pmpop .pmsugg-row:hover,#pmpop .pmsugg-row.on{background:var(--sunk)}
-  #pmpop .pmsugg-row b{font-weight:500}
-  #pmpop .pmsugg-row small{font-size:12px}
-  #pmpop .pmsugg-empty{font-size:13px;padding:6px 8px}
-  #iqc .iqsugg{background:var(--menu);border:0;border-radius:12px;box-shadow:var(--sh-pop);z-index:20}
-  #sidenav .sn-langmenu{background:var(--menu);border:0;border-radius:12px;padding:6px;box-shadow:var(--sh-pop)}
-  #sidenav .sn-langmenu button{height:28px;padding:0 8px;border-radius:8px;font-size:14px;font-weight:420}
-  #askwrap :is(.ak-menu,.ak-amenu){border-radius:12px;box-shadow:var(--sh-pop);border-color:transparent;background:var(--menu)}
-  #pmpop,#sidenav .sn-langmenu{transform-origin:top left;opacity:0;scale:.97;transition:opacity .14s var(--e-menu),scale .14s var(--e-menu),display .14s allow-discrete}
-  #sidenav .sn-langmenu{transform-origin:bottom left}
-  #pmpop[hidden]{transition:none}   /* 收起时内容马上清空，直接消失，不留一个空框淡出 */
-  #pmpop:not([hidden]),#sidenav .sn-langmenu:not([hidden]){opacity:1;scale:1;transition-duration:.18s}
-  #pmpop[hidden],#sidenav .sn-langmenu[hidden]{pointer-events:none}
-  @starting-style{ #pmpop:not([hidden]),#sidenav .sn-langmenu:not([hidden]){opacity:0;scale:.97} }
-  @supports (appearance:base-select){
-    @media (hover:hover) and (pointer:fine){
-      :root select:not(.sheet select)::picker(select){background:var(--menu,#fff);border:0;border-radius:12px;padding:6px;box-shadow:var(--sh-pop);font-family:var(--ui-sans);letter-spacing:.02em;
-        opacity:0;transform:scale(.97) translateY(2px);transform-origin:top left;transition:opacity .14s var(--e-menu),transform .14s var(--e-menu),display .14s allow-discrete,overlay .14s allow-discrete}
-      :root select:not(.sheet select):open::picker(select){opacity:1;transform:none;transition-duration:.18s}
-      @starting-style{ :root select:not(.sheet select):open::picker(select){opacity:0;transform:scale(.97) translateY(2px)} }
-      :root select:not(.sheet select) option{padding:5px 8px;border-radius:8px;font-size:14px;line-height:18px;font-weight:420}
-      :root select:not(.sheet select) option:hover,:root select:not(.sheet select) option:focus-visible{background:var(--sunk,#f3f3f3)}
-      :root select:not(.sheet select) option:checked{background:var(--sel,#ededed);font-weight:500}
-    }
-  }
+  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#picksheet,#cmdk,#toast,#updbar){
+    --dl-line:rgba(10,10,10,.1);--dl-mask:rgba(12,16,22,.5);
+    --dl-sh:0 0 0 1px rgba(0,0,0,.05),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.18)}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#picksheet,#cmdk,#toast,#updbar){
+    --dl-line:#3e3d39;--dl-mask:rgba(0,0,0,.6);--dl-sh:0 0 0 1px #3e3d39,0 24px 48px -8px rgba(0,0,0,.6)}
 
   /* ── 对话框：靠上，标题栏 + 细线 + 右上角关闭，底部按钮靠右；从上方滑下来 ── */
   #uidlg,#ncrdlg{margin:28px auto auto;opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
   #uidlg[open],#ncrdlg[open]{opacity:1}
-  #uidlg::backdrop,#ncrdlg::backdrop{background:rgba(56,56,56,.8);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg)::backdrop{background:rgba(36,36,36,.8)}
+  #uidlg::backdrop,#ncrdlg::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg)::backdrop{background:rgba(0,0,0,.6)}
   #uidlg[open]::backdrop,#ncrdlg[open]::backdrop{opacity:1}
   #uidlg[open] .ud-box,#uidlg[open]::backdrop{animation:none}
-  #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-15%);transition:transform .2s ease}
+  #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-28px);transition:transform .2s ease-out}
   #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
   @starting-style{
     #uidlg[open],#ncrdlg[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop{opacity:0}
-    #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-15%)}
+    #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-28px)}
   }
-  #uidlg .ud-box{display:block;position:relative;width:min(450px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--sh-pop);overflow:hidden}
+  #uidlg .ud-box{display:block;position:relative;width:min(480px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--dl-sh);overflow:hidden}
   #uidlg .ud-ic{display:none}
-  #uidlg .ud-t{margin:0;padding:12px 48px 12px 15px;font-size:16px;font-weight:500;line-height:1.4;letter-spacing:.015em;border-bottom:1px solid var(--card-line)}
-  #uidlg .ud-t{display:flex;align-items:baseline;gap:8px}
-  #uidlg.danger .ud-t::before,#uidlg[data-kind="alert"] .ud-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--line);transform:translateY(-1px)}
-  #uidlg.danger .ud-t::before{background:var(--redfill)}
-  #uidlg .ud-m{margin:0;padding:15px;font-size:14px;line-height:1.6;color:var(--ink-2);max-height:50vh;overflow:auto}
-  #uidlg .ud-in{margin:15px;width:calc(100% - 30px);height:32px}
+  #uidlg .ud-t{display:flex;align-items:baseline;gap:8px;margin:0;padding:12px 48px 12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #uidlg.danger .ud-t::before,#uidlg[data-kind="alert"] .ud-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
+  #uidlg.danger .ud-t::before{background:var(--no)}
+  #uidlg .ud-m{margin:0;padding:16px;font-size:14px;line-height:1.6;color:var(--ink-2);max-height:50vh;overflow:auto}
+  #uidlg .ud-in{margin:16px;width:calc(100% - 32px)}
   #uidlg .ud-m:not([hidden]) + .ud-in{margin-top:0}
-  #uidlg .ud-acts{margin:0;padding:10px 15px;border-top:1px solid var(--card-line)}
+  #uidlg .ud-acts{margin:0;padding:12px 16px;border-top:1px solid var(--dl-line)}
   #uidlg .ud-m[hidden] + .ud-in[hidden] + .ud-acts{border-top:0}
-  #uidlg .ud-acts button{height:28px;min-width:0;padding:0 10px;font-size:14px;font-weight:500;border-radius:8px;letter-spacing:.015em}
-  #uidlg .ud-acts .ud-no{color:var(--ink)}
-  #uidlg .ud-acts .ud-ok:hover{background:var(--fill-hov);border-color:var(--fill-hov);filter:none}
-  #uidlg.danger .ud-acts .ud-ok,#ncrdlg .nc-btn.nc-dangerfill{background:var(--redfill);border-color:var(--redfill);color:#fff;font-weight:500}
-  #uidlg.danger .ud-acts .ud-ok:hover,#ncrdlg .nc-btn.nc-dangerfill:hover{background:var(--redfill);border-color:var(--redfill);color:#fff;filter:brightness(.9)}
-  #uidlg .ud-x,#ncrdlg .nc-dx{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
+  #uidlg .ud-acts button{height:32px;min-width:64px;padding:0 14px}
+  #uidlg .ud-acts .ud-no{background:var(--sunk);border-color:transparent;color:var(--ink)}
+  #uidlg .ud-acts .ud-no:hover{background:var(--seg-bg)}
+  #uidlg .ud-x,#ncrdlg .nc-dx{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
   #uidlg .ud-x:hover,#ncrdlg .nc-dx:hover{background:var(--sunk);color:var(--ink)}
-  #ncrdlg .nc-dbox{position:relative;border:0;border-radius:12px;padding:0 15px;gap:12px;width:min(575px,calc(100vw - 30px));max-height:calc(100vh - 56px);box-shadow:var(--sh-pop)}
-  #ncrdlg .nc-dbox > h4{position:sticky;top:0;z-index:2;margin:0 -15px;padding:12px 48px 12px 15px;background:var(--card);border-bottom:1px solid var(--card-line);font-size:16px;font-weight:500;line-height:1.4;letter-spacing:.015em}
-  #ncrdlg .nc-dbox > .nc-drow{position:sticky;bottom:0;z-index:2;margin:0 -15px;padding:10px 15px;background:var(--card);border-top:1px solid var(--card-line)}
-  #ncrdlg .nc-dbox > .nc-drow .nc-btn{height:28px;padding:0 10px;min-width:0;font-weight:500}
-  #ncrdlg .nc-in{height:32px;padding:0 8px;font-size:14px}
-  #ncrdlg .nc-opt span{border-color:transparent;height:32px}
+  #ncrdlg .nc-dbox{position:relative;border:0;border-radius:12px;padding:0 16px;gap:12px;width:min(520px,calc(100vw - 30px));max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);box-shadow:var(--dl-sh)}
+  #ncrdlg .nc-dbox > h4{position:sticky;top:0;z-index:2;margin:0 -16px;padding:12px 48px 12px 16px;background:var(--card);border-bottom:1px solid var(--dl-line);line-height:1.5}
+  #ncrdlg .nc-dbox > .nc-drow{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px;background:var(--card);border-top:1px solid var(--dl-line)}
 
   /* 公告、修改密码 / 用户管理：同一种开合方式 */
-  #ntcwrap,#acctwrap{align-items:flex-start;padding:28px 15px;background:rgba(56,56,56,.8);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
-  :root[data-theme="dark"] :is(#ntcwrap,#acctwrap){background:rgba(36,36,36,.8)}
+  #ntcwrap,#acctwrap{align-items:flex-start;padding:28px 15px;background:var(--dl-mask);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
   #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:1}
   #ntcwrap[hidden]{pointer-events:none}
   #acctwrap[hidden]{transition:none}   /* 收起时内容马上清空，直接消失 */
-  #ntcwrap .ntcbox,#acctwrap .ac-box{border:0;border-radius:12px;box-shadow:var(--sh-pop);transform:translateY(-15%);transition:transform .2s ease;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  #ntcwrap .ntcbox,#acctwrap .ac-box{border:0;border-radius:12px;box-shadow:var(--dl-sh);transform:translateY(-28px);transition:transform .2s ease-out;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
   #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:none}
   @starting-style{
     #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:0}
-    #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:translateY(-15%)}
+    #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:translateY(-28px)}
   }
-  #ntcwrap .ntchead,#acctwrap .ac-head{padding:9px 10px 9px 15px;min-height:28px;font-size:16px;font-weight:500;letter-spacing:.015em;text-transform:none;color:var(--ink);border-color:var(--card-line)}
-  #ntcwrap .ntcbody{padding:6px 15px}
-  #ntcwrap .ntcnew{padding:12px 15px;border-color:var(--card-line)}
-  #acctwrap .ac-body{padding:15px}
-  #acctwrap .ac-tw{margin:0 -15px;padding:0 15px}
-  #acctwrap .ac-x,#ntcwrap #ntcx{border-radius:8px}
 
-  /* 照片来源（拍照 / 相册）：同一种框，手机上贴底 */
-  #picksheet{background:rgba(56,56,56,.8);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
-  :root[data-theme="dark"] #picksheet{background:rgba(36,36,36,.8)}
+  /* 照片来源（拍照 / 相册）：同一种开合，手机上贴底 */
+  #picksheet{background:var(--dl-mask);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
   #picksheet:not([hidden]){opacity:1}
   #picksheet[hidden]{pointer-events:none}
   @starting-style{ #picksheet:not([hidden]){opacity:0} }
-  #picksheet .psbox{border-radius:12px;padding:15px;background:var(--menu);box-shadow:var(--sh-pop)}
-  #picksheet .pstitle{font-size:16px;font-weight:500;letter-spacing:.015em}
-  #picksheet .psbtn{border:0;border-radius:8px;background:var(--sunk);color:var(--ink);font-weight:500;letter-spacing:.015em}
-  #picksheet .psbtn:hover{background:var(--sub-hov)}
-  #picksheet .pscancel{border-radius:8px;font-size:14px;color:var(--ink-2)}
+  #picksheet .psbox{border-radius:12px;box-shadow:var(--dl-sh)}
   @media (max-width:760px){
     #picksheet{place-items:end stretch;padding:0}
     #picksheet .psbox{width:100%;box-sizing:border-box;border-radius:20px 20px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
   }
 
-  /* ── 提示条：右下角，深底，从右边滑进来 ── */
-  #toast{left:auto;right:20px;bottom:12px;min-width:220px;max-width:min(400px,calc(100vw - 40px));padding:10px 16px;border-radius:10px;background:#383838;color:#fff;
-    font-size:14px;font-weight:500;line-height:1.5;letter-spacing:.015em;text-align:left;box-shadow:var(--sh-lg);transform:translateX(120%);opacity:0;visibility:hidden;
-    transition:transform .2s ease-in,opacity .2s ease-in,visibility 0s .2s}
+  /* ── 提示条：右下角，从右边滑进来 ── */
+  #toast{left:auto;right:20px;bottom:16px;min-width:220px;max-width:min(400px,calc(100vw - 40px));padding:10px 16px;border-radius:10px;font-size:14px;font-weight:500;line-height:1.5;text-align:left;
+    transform:translateX(120%);opacity:0;visibility:hidden;transition:transform .2s ease-in,opacity .2s ease-in,visibility 0s .2s}
   #toast.on{transform:none;opacity:1;visibility:visible;transition:transform .25s ease-out,opacity .25s ease-out}
   @media (hover:hover){ #toast.on{pointer-events:auto;cursor:pointer} }
-  /* 版本更新：ERPNext 那种消息框（绿点标题 + 说明 + 按钮）。放右下角、不盖遮罩：它只在有人正开着记录时出现，整屏挡住会打断填写 */
-  #updbar{left:auto;right:20px;bottom:12px;margin:0;width:min(360px,calc(100vw - 16px));max-width:none;display:block;padding:0;border-radius:12px;background:var(--menu);color:var(--ink);font-size:14px;box-shadow:var(--sh-pop);overflow:hidden;
+  /* 版本更新：绿点标题 + 说明 + 按钮。放右下角、不盖遮罩：它只在有人正开着记录时出现，整屏挡住会打断填写 */
+  :root #updbar{left:auto;right:20px;bottom:16px;margin:0;width:min(360px,calc(100vw - 16px));max-width:none;display:block;padding:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;box-shadow:var(--dl-sh);overflow:hidden;
     transform:translateX(120%);opacity:0;transition:transform .2s ease-in,opacity .2s ease-in,display .2s allow-discrete}
-  #updbar:not([hidden]){transform:none;opacity:1;transition-duration:.25s;transition-timing-function:ease-out}
-  @starting-style{ #updbar:not([hidden]){transform:translateX(120%);opacity:0} }
-  #updbar .ut{display:flex;align-items:center;gap:8px;padding:12px 15px;font-size:16px;font-weight:500;line-height:1.4;letter-spacing:.015em;border-bottom:1px solid var(--card-line)}
+  :root #updbar[hidden]{display:none}
+  :root #updbar:not([hidden]){transform:none;opacity:1;transition-duration:.25s;transition-timing-function:ease-out}
+  @starting-style{ :root #updbar:not([hidden]){transform:translateX(120%);opacity:0} }
+  #updbar .ut{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
   #updbar .ut::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
-  #updbar .um{display:block;padding:15px;line-height:1.6;color:var(--ink-2)}
-  #updbar .ua{display:flex;justify-content:flex-end;gap:8px;padding:10px 15px;border-top:1px solid var(--card-line)}
-  #updbar button{height:28px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:.015em;opacity:1}
+  #updbar .um{display:block;padding:16px;line-height:1.6;color:var(--ink-2)}
+  #updbar .ua{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #updbar button{height:32px;padding:0 14px;border-radius:var(--r-ctl);font-size:13.5px;opacity:1}
   #updbar .ul{background:var(--sunk);color:var(--ink)}
-  #updbar .ul:hover{background:var(--sub-hov)}
-  #updbar .ug,:root[data-theme="dark"] #updbar .ug{background:var(--accent-fill);color:var(--accent-on)}
-  #updbar .ug:hover{background:var(--fill-hov)}
-  :root[data-theme="dark"] #toast{background:#d9d9d9;color:#171717}
-  body:has(#updbar:not([hidden])) #toast{bottom:172px}
+  #updbar .ul:hover{background:var(--seg-bg)}
+  :root #updbar .ug.ug{background:var(--accent-fill);color:var(--accent-on)}
+  #updbar .ug:hover{filter:brightness(1.08)}
+  body:has(#updbar:not([hidden])) #toast{bottom:184px}
   /* 问答面板开着：提示条放到面板左边，不盖住输入框 */
   @media (min-width:900px){ body:has(#askwrap:not([hidden])) :is(#toast,#updbar){right:528px} }
   @media (max-width:576px){
     #toast{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;transform:translateY(120%)}
-    #updbar{left:8px;right:8px;width:auto;transform:translateY(120%)}
-    @starting-style{ #updbar:not([hidden]){transform:translateY(120%)} }
+    :root #updbar{left:8px;right:8px;width:auto;transform:translateY(120%)}
+    @starting-style{ :root #updbar:not([hidden]){transform:translateY(120%)} }
     #updbar button{height:40px;flex:1 1 0}
   }
   @media (max-width:760px){
     /* 手机底部有「提交并锁定 / 删除」操作条：提示放到它上面 */
-    body:has(.qacts:not([hidden])) :is(#toast,#updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
+    body:has(.qacts:not([hidden])) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
     body:has(#updbar:not([hidden])) #toast{bottom:calc(252px + env(safe-area-inset-bottom))}
-    /* 数据分析的小表：手机上保持原来的窄边距和小表头，不然名称列会被挤成一字一行 */
-    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll) .qbox.qbox-bare table[class*="rec-table"] :is(thead th,tbody td){padding-left:5px;padding-right:5px}
-    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll) .qbox.qbox-bare table[class*="rec-table"] thead th{font-size:11px}
   }
 
-  /* ── 页面切换：跟 ERPNext 一样直接换，不做淡入 ── */
-  :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#rldash,#lsheetv,#ldash,#lstd):not([hidden]){animation:none}
-
   /* ── 搜索面板（Ctrl+K）── */
-  #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;margin:28px auto auto;padding:0;border:0;border-radius:12px;background:var(--menu);color:var(--ink);box-shadow:var(--sh-pop);overflow:hidden}
-  #cmdk::backdrop{background:rgba(56,56,56,.8)}
-  :root[data-theme="dark"] #cmdk::backdrop{background:rgba(36,36,36,.8)}
-  #cmdk .ck-in{display:flex;align-items:center;gap:10px;height:48px;padding:0 15px;border-bottom:1px solid var(--card-line);color:var(--ink-3)}
+  #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
+  #sidenav.mini .sn-find kbd{display:none}
+  #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;margin:28px auto auto;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
+  #cmdk::backdrop{background:rgba(12,16,22,.5)}
+  :root[data-theme="dark"] #cmdk::backdrop{background:rgba(0,0,0,.6)}
+  #cmdk .ck-in{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-bottom:1px solid var(--dl-line);color:var(--ink-3)}
   #cmdk .ck-in svg{width:16px;height:16px;flex:none}
-  #cmdk .ck-in input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;font-size:16px;letter-spacing:inherit;color:var(--ink)}
+  #cmdk .ck-in input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
   #cmdk .ck-in input::placeholder{color:var(--ink-3)}
   #cmdk .ck-list{max-height:min(420px,calc(100vh - 160px));overflow:auto;padding:6px;scrollbar-width:thin}
-  #cmdk .ck-row{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;letter-spacing:inherit;text-align:left;cursor:pointer}
+  #cmdk .ck-row{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:5px 10px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer}
   #cmdk .ck-row.on{background:var(--sunk)}
   #cmdk .ck-row .ck-ic{flex:0 0 16px;height:16px;display:grid;place-items:center;color:var(--ink-3)}
   #cmdk .ck-row .ck-ic svg{width:16px;height:16px}
   #cmdk .ck-row b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
   #cmdk .ck-row small{font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:60px}
-  #cmdk .ck-row kbd,#cmdk .ck-ft kbd{font:inherit;font-size:12px;line-height:18px;min-width:18px;padding:0 5px;text-align:center;border-radius:5px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--rule-2)}
+  #cmdk .ck-row kbd,#cmdk .ck-ft kbd{font:inherit;font-size:12px;line-height:18px;min-width:18px;padding:0 5px;text-align:center;border-radius:5px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--card-line)}
   #cmdk .ck-row kbd{flex:none;visibility:hidden}
   #cmdk .ck-row.on kbd{visibility:visible}
   #cmdk .ck-no{padding:22px 8px;text-align:center;font-size:14px;color:var(--ink-3)}
-  #cmdk .ck-ft{display:flex;gap:16px;padding:9px 15px;border-top:1px solid var(--card-line);font-size:12px;color:var(--ink-3)}
+  #cmdk .ck-ft{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--dl-line);font-size:12px;color:var(--ink-3)}
   #cmdk .ck-ft span{display:inline-flex;align-items:center;gap:5px}
+
+  /* ── 切换板块：选中的底色滑过去（sideInd），内容等记录表画好再整块淡入（swWatch）── */
+  #sidenav .sn-body{position:relative;isolation:isolate}
+  #sidenav .sn-ind{position:absolute;z-index:-1;left:0;top:0;border-radius:8px;background:var(--sunk);pointer-events:none}
+  #sidenav .sn-body:has(> .sn-ind) .sn-item.on{background:transparent}
+  #sidenav .sn-item{transition:background-color .12s}
+  .sw-wait > :not(.bar,.hd-top){opacity:0!important}   /* !important 才压得住记录表自己那段 qcfade */
 
   /* ── 手机 ── */
   @media (max-width:760px){
     #cmdk{margin-top:8px;width:calc(100vw - 16px)}
     #cmdk .ck-ft{display:none}
     #cmdk .ck-row{min-height:44px}
-    #sidenav .sn-item{height:36px}
     #sidenav .sn-find kbd{display:none}
-    #sidenav .sn-langmenu button{height:40px}
     #ntcwrap,#acctwrap{padding:8px}
     #ntcwrap .ntcbox,#acctwrap .ac-box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
     #ncrdlg{margin-top:8px}
     #ncrdlg .nc-dbox{width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
     #ncrdlg .nc-dbox > .nc-drow .nc-btn{height:40px;flex:1 1 0}
-    #ncrdlg .nc-in{height:40px;font-size:16px}
     #uidlg .ud-acts button{height:40px;flex:1 1 0}
     /* 只有确认 / 提示（不带输入框）做成底部抽屉：带输入框的放底部会被手机键盘盖住 */
     #uidlg:has(.ud-in[hidden]){margin:auto 0 0;width:100%;max-width:none}
@@ -6018,119 +5708,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     #uidlg:has(.ud-in[hidden]) .ud-x{display:none}
     #uidlg:not(:has(.ud-in[hidden])){margin-top:8px}
   }
-
-  /* 手机顶栏位置紧：标签和同步文字用正常字距，印尼语标签不会被截得更多 */
-  @media (max-width:760px){
-    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .sync{font-size:12px;letter-spacing:0;padding-left:0;padding-right:0}
-    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .segnav button{letter-spacing:0;padding-left:8px;padding-right:8px}
-  }
-
-  /* ── 质感对齐（2026-12-27）：用户「根本没模仿到精髓」「排版就不用改了」。
-     数值是在真实 ERPNext 页面上量的：正文 / 按钮 / 标签 / 表头一律字重 420，标题 500，只有编号和数字用 600；
-     按钮、输入框没有描边；一屏只留一个黑按钮；数字卡 20px。位置和宽度不动，只动字重、字色、描边、底色 ── */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,#frec,#ncr,#ncrdlg,body .bar,body .qacts,#acctwrap){--td:#525252;--ink-3:#7c7c7c}
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,#frec,#ncr,#ncrdlg,body .bar,body .qacts,#acctwrap){--td:#afafaf}
-  /* 侧栏 13px，当前项只浮起、不加粗 */
-  :root #sidenav .sn-item,:root #sidenav .sn-item.on,:root #sidenav .sn-item.on:hover{font-size:13px;font-weight:420}
-  :root #sidenav .sn-name b{font-weight:500}
-  :root #sidenav .sn-badge{background:var(--sunk);color:var(--ink-2)}
-  :root #sidenav .sn-badge.ng{background:var(--nobg);color:var(--no)}
-  /* 顶栏标题 16 / 500；标签切换不加粗 */
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark .brand,:root:root #home .hd-top .hd-title h1{font-weight:500;letter-spacing:.02em}
-  :root:root .bar.qbar .segnav button,:root:root .bar.qbar .segnav button.cur,:root:root .segnav button.cur,:root:root .segnav button.cur:hover{font-weight:420}
-  /* 小标题：14 / 500 */
-  :root:root :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) :is(h2,h3):not(.bh,.sheet *,body .iqsheet *,body .oqsheet *,body .ftsheet *,body .labsheet *,body .rlsheet *){font-weight:500}
-  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash) :is([class$="card"] > h2,.qph h3,body .iqph h3){font-size:14px}
-  :root:root #home :is(.recent h2,.recent h2 > span,.hd-mod .nm,.hd-th){font-size:14px;font-weight:500}
-  /* 数字：20 / 600，不用 27px 的粗黑大字（行高照旧，卡片高度不变） */
-  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash,#ncr) [class*="kpi"] > .n{font-size:20px;font-weight:600;line-height:31px;letter-spacing:.01em}
-  :root:root #iqc .iqan-kpi > .n.long{font-size:min(20px,calc(178cqi / var(--len)))}
-  :root:root #ncr .nc-kn{font-size:20px;font-weight:600;line-height:31px}
-  :root:root #home :is(.hd-kpi .n,.hd-mod .rate){font-size:20px;line-height:28px}
-  :root:root #home .hd-mod .cnt b,:root:root #home .hd-kpi .d :is(.up,.dn){font-weight:420}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qmix-big b,body .iqmix-big b){font-size:22px}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qmix-leg b,body .iqmix-leg b,body .iqrow-v b,.qs-stats b,body .od-stats b){font-weight:500}
-  :root:root #ipqc .ipsum b{font-size:15px;font-weight:600}
-  /* 状态标签：12 / 420，高 20，左右 6 */
-  :root:root :is(#iqc .irec-badge,#oqc .orec-badge,#iqc .iqbadge,#oqc .oqbadge,#lab .lbadge,.frec-badge,#ncr .nc-pill,#ncr .nc-tag,#iqc .iqsc-gr):not([hidden]){font-size:12px;font-weight:420;letter-spacing:.02em}
-  :root:root :is(#iqc .irec-badge,#oqc .orec-badge,.frec-badge):not([hidden]){display:inline-flex;align-items:center;height:20px;padding:0 6px;line-height:1}
-  :root:root .recst-b:not([hidden]),:root:root .recst-p{font-size:12px;padding:0 6px;font-weight:420}
-  /* 表：表头和正文同一字重；判定、超标只靠颜色 */
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) table:not(.sheet *,body .iqsheet *,body .oqsheet *,body .ftsheet *,body .labsheet *,body .rlsheet *) thead th{font-weight:420}
-  :root:root #lab table.lrec td:is(.vok,.vno,.over){font-weight:420}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct) :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) td.num.warn{font-weight:420}
-  :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td.seq,:root:root #ncr tr.nc-cur > td.nc-seq,:root:root #lab table.lrec tbody tr.cur > td:not(.nm){font-weight:420}
-  :root:root #lab :is(.lrate,.ldoffv){font-weight:420}
-  :root:root #iqc .iqsc-tot{font-size:14px;font-weight:600}
-  :root:root #ncr :is(.nc-mlb b,body .nc-am,body .nc-el){font-weight:420}
-  /* 选中的行只变灰，不加左边的黑条 */
-  :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td:first-child,:root:root #ncr table.nc-t tbody tr.nc-cur > td:first-child{box-shadow:none}
-  @media (min-width:761px){
-    :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:is(.cur,body .nc-cur,:hover) > td:first-child{border-top-left-radius:8px;border-bottom-left-radius:8px}
-    :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:is(.cur,body .nc-cur,:hover) > td:last-child{border-top-right-radius:8px;border-bottom-right-radius:8px}
-  }
-  /* 按钮：420，无描边。一屏一个黑按钮：记录表是「+ 新建」，录入页是「提交并锁定」 */
-  :root:root :is(.recnew,.bar button.recnew,#lab .lcard > h2 button.recnew,#uidlg .ud-acts button,#updbar button,#acctwrap .ac-btn,#ntcwrap .recbtn.key,#ncr .nc-btn,#ncrdlg .nc-btn,#picksheet .psbtn){font-weight:420;letter-spacing:.02em}
-  :root:root .recnew{border-color:transparent}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{font-weight:420;border-color:transparent}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not([data-v="entry"]) > [data-qlock]:not(.danger){background:var(--sunk);color:var(--ink)}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not([data-v="entry"]) > [data-qlock]:not(.danger):not(:disabled):hover{background:var(--sub-hov);color:var(--ink)}
-  :root:root :is(#iqc .iqprt,#oqc .oqprt,#cfr1633 .ftprt,#roll [class$="prt"],#lab .lcard > h2 button.key,body .prtfoot button.key){font-weight:420;font-size:14px;border-color:transparent}
-  :root:root :is(#iqc .iqdel,#ipqc .ipdx,#oqc .oqgdel){border-color:transparent;background:transparent;color:var(--ink-3);border-radius:7px}
-  :root:root :is(#iqc .iqdel,#ipqc .ipdx,#oqc .oqgdel):hover{background:var(--nobg);color:var(--no)}
-  :root:root :is(#iqc .iqadd,#ipqc .ipadd,#oqc .oqcard > h2 > button,#oqc .oqpgctl button){border:1px solid transparent;background:var(--sunk);color:var(--ink);font-weight:420;border-radius:8px}
-  :root:root :is(#iqc .iqadd,#ipqc .ipadd,#oqc .oqcard > h2 > button,#oqc .oqpgctl button):hover:not(:disabled){background:var(--sub-hov);color:var(--ink);border-color:transparent}
-  :root:root #ipqc .ipsb{border-color:transparent;background:var(--sunk);color:var(--ink-2)}
-  :root:root #oqc .oqcrow .rr button{border-color:transparent;background:var(--sunk);font-weight:500}
-  :root:root #oqc .oqcrow .rr button.ok.on{background:var(--okbg);color:var(--ok)}
-  :root:root #oqc .oqcrow .rr button.ng.on{background:var(--nobg);color:var(--no)}
-  /* 录入：标签灰、细；填的值深色 */
-  :root:root :is(#iqc .iqitop label.tg,#lab .lrow .lname,#lab .lspec b,#ipqc td:is(.ctq,.it),#ipqc .ipsipt,#ipqc .ipsipx b){font-weight:420}
-  :root:root :is(#lab .lverd,#lab .lbrow .bv,#cfr1633 .ftverdict,#cfr1633 .ftmetrics b){font-weight:500}
-  :root:root #lab .lbrow .bn{font-size:14px;font-weight:500}
-  :root:root #oqc .oqpgh b,:root:root #cfr1633 h3.ftsub{font-weight:500}
-  :root:root #ncr .nc-steps :is(.nc-nm,body .nc-dn){font-weight:420}
-  :root:root #ncr .nc-steps .nc-tm{font-weight:420}
-  :root:root #ncr :is(.nc-tt b,body .nc-sdtop b){font-size:16px;font-weight:500}
-  :root:root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:is(.cur,body .nc-cur) > td{background:var(--sunk)}
-  :root:root #ncr .nc-id{color:var(--ink)}
-  :root:root #ncr .nc-cnt{background:var(--ambg);color:var(--amtx);font-weight:420}
-  :root:root #oqc td :is(input,select){border-color:transparent;background-color:var(--field)}
-  :root:root #oqc tfoot td{font-weight:500}
-  /* 不套双层框：图表直接画在卡片里；数字卡白底细边；小标题前的图标不加方块 */
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qbox,body .iqbox){border:0;padding:0;background:none;border-radius:0}
-  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash,#ncr) [class$="-kpi"],:root:root #lab .lkpi,:root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#fdash,#ncr) [class*="-kpi "]{background:var(--card);border:1px solid var(--card-line);border-radius:12px;box-shadow:none}
-  :root:root :is(.qph-ic,#iqc .iqph-ic){border:0;background:var(--sunk);border-radius:8px}
-  /* 锁定提示：浅底，不描边 */
-  :root:root :is(#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#rllockbar){border-color:transparent;border-radius:8px;box-shadow:none;background:var(--blbg);color:var(--bltx);font-weight:420}
-  :root:root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:var(--sunk);color:var(--ink);font-weight:420}
-  /* 录入框：28 高、圆角 8、左右 8 */
-  @media (min-width:761px){
-    :root:root :is(#iqc .iqfield,#iqc .iqibody,#ipqc .ipfield,#oqc .oqfield,#cfr1633 .ftfield,#roll .rlfield,#lab .lfield,#ncr .nc-f):not(.sheet *) :is(input:not([type="checkbox"],[type="radio"],[type="file"]),select){height:28px;min-height:28px;padding:0 8px;border-radius:8px;font-size:14px;line-height:20px;box-sizing:border-box}
-    :root:root:root:root #iqc .iqfield select{height:auto;padding:4px 8px}   /* 检验依据的名字长，放不下时折行 */
-    :root:root #roll .rlfield textarea{padding:4px 8px;min-height:28px;border-radius:8px;font-size:14px;line-height:20px}
-    :root:root #ncr .nc-in:is(input,select){height:28px;padding:0 8px;font-size:14px}
-    :root:root #lab .lrow input[data-lv]{height:28px;padding:0 8px;font-size:14px;border-radius:8px}
-    :root:root #ipqc .ipsb{height:28px;min-height:28px}
-    :root:root #oqc td :is(input,select){height:28px;border-radius:8px;padding:0 8px;box-sizing:border-box}
-  }
-  :root:root #iqc .iqm + .iqm{border-top-style:solid}
-  #lab table.lrec tbody tr.cur > td:first-child{box-shadow:none}
-  /* 勾选框：14px 圆角 4，勾上是黑底白勾 */
-  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]{appearance:none;-webkit-appearance:none;flex:none;width:14px;height:14px;min-height:0;margin:0;padding:0;border:1px solid #999;border-radius:4px;background:var(--card) center/10px 9px no-repeat;cursor:pointer;vertical-align:-2px}
-  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]:checked{border-color:#171717;background-color:#171717;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 10 9' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 4.8 3.8 7.2 8.5 1.8' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-  :root[data-theme="dark"]:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]:checked{border-color:#ededed;background-color:#ededed;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 10 9' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 4.8 3.8 7.2 8.5 1.8' stroke='%23171717' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-  :root:root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#ncr,#ncrdlg,#acctwrap,#ntcwrap) input[type="checkbox"]:disabled{opacity:.5;cursor:default}
-  /* 对话框：量到的是宽 575、标题栏 47、正文 15 内距、按钮条 59 */
-  @media (min-width:761px){
-    #uidlg .ud-box{width:min(575px,calc(100vw - 30px))}
-    #uidlg .ud-t,#ncrdlg .nc-dbox > h4{padding-top:11px;padding-bottom:11px;font-size:16px}
-    #uidlg .ud-acts,#updbar .ua,#ncrdlg .nc-dbox > .nc-drow{padding:15px}
-    #uidlg .ud-m{line-height:1.5}
-  }
-
-  /* 报告版面：长在板块根节点里、在屏幕上量尺寸（ftFitSheet、iqcMainPages），字体字距照旧，不能跟着变 */
-  :root :is(body .iqsheet,body .oqsheet,body .ftsheet,body .labsheet,body .rlsheet){--sans:"Inter Variable","Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-family:var(--sans);font-weight:400;letter-spacing:-.01em}
 }
 @media print{#cmdk{display:none!important}}
 </style>
@@ -8078,7 +7655,7 @@ const esc = s => String(s==null?"":s).replace(/[&<>"']/g,
   c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $  = (s,r)=> (r||document).querySelector(s);
 const el = (t,c,h)=>{const n=document.createElement(t); if(c)n.className=c; if(h!=null)n.innerHTML=h; return n;};
-/* 提示条：右下角滑入。鼠标停在上面不消失，移开重新计时；点一下收起（2026-12-26，照 ERPNext） */
+/* 提示条：右下角滑入。鼠标停在上面不消失，移开重新计时；点一下收起（2026-12-26） */
 let toastTimer, toastMs=2600;
 const toastArm=()=>{ clearTimeout(toastTimer); toastTimer=setTimeout(()=>$("#toast").classList.remove("on"), toastMs); };
 function toast(msg,ms){
@@ -17557,6 +17134,8 @@ function rlPaintHead(){
 }
 async function enterRoll(kind, back){
   const sp=ROLL_SPEC[kind]; if(!sp) return showHome();
+  /* 几个测试板块共用这张表：换了板块先清空，免得露出上一个板块的记录；本来就开着这一屏的也走一遍淡入 */
+  if(RL_KIND!==kind){ $("#rlrec-table").innerHTML=""; if(!$("#roll").hidden) swWatch($("#roll")); }
   CURRENT=kind; RL_KIND=kind;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#ncr"].forEach(s=>{ $(s).hidden=true; });
   $("#roll").hidden=false;
@@ -23430,6 +23009,7 @@ function sideRender(){
   $("#sidenav").classList.toggle("mini", mini);
   const role=isAdmin() ? tr("管理员") : isViewer() ? tr("观察者") : tr("检验员 QC");
   const av=isAdmin() ? "AD" : isViewer() ? "VW" : "QC";
+  const indFrom=sideIndAt();
   body.innerHTML=
     '<button type="button" class="sn-item sn-find" data-sn="find" title="'+esc(tr("搜索"))+' (Ctrl+K)"><span class="sn-ic">'+sideSvg("find")+'</span><span class="sn-tx">'+esc(tr("搜索"))+'</span><kbd>Ctrl K</kbd></button>'+
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
@@ -23468,6 +23048,7 @@ function sideRender(){
       (WHO ? '<button type="button" class="sn-btn sn-meb" data-sn="pw" title="'+esc(tr("修改密码"))+'" aria-label="'+esc(tr("修改密码"))+'">'+sideSvg("key")+'</button>' : '')+
       '<button type="button" class="sn-btn sn-meb" data-sn="logout" title="'+esc(tr("退出登录"))+'" aria-label="'+esc(tr("退出登录"))+'">'+sideSvg("out")+'</button>'+
     '</div>';
+  sideInd(indFrom);
   try{ if(SN_LANG_MENU) SN_LANG_MENU.hidden=true; }catch(e){}   // 侧边栏重画了，菜单对着的那一项已经换掉；try：启动时 let 还没走到
 }
 /* 语言那一项：地球 + **当前**语言，点开菜单选；后面的小箭头 2026-11-24 去掉（用户 2026-11-21：
@@ -23510,6 +23091,22 @@ function sideInitials(s){
 function sideSetNotice(n){ if(SIDE_NTC===n) return; SIDE_NTC=n; sideSafeRender(); }
 /* 这三个会被 showHome / enterModule / renderHeat / 公告角标调用 —— 侧边栏画不出来
    也不能让进板块、画首页跟着失败，所以吞掉异常 */
+/* 选中的底色单独一层，换板块时滑过去（跟顶栏分段标签的 .seg-ind 一个做法）。侧边栏每次都整段重画，
+   所以先记下它此刻画在哪（滑到一半也算），重画后从那里接着滑到新的一项 */
+function sideIndAt(){
+  const ind=$("#snbody .sn-ind"); if(!ind || !ind.offsetWidth) return null;
+  return ind.getBoundingClientRect().top-ind.parentNode.getBoundingClientRect().top+ind.parentNode.scrollTop;
+}
+function sideInd(from){
+  const body=$("#snbody"), on=body.querySelector(".sn-item.on"); let ind=body.querySelector(".sn-ind");
+  if(!on){ if(ind) ind.remove(); return; }
+  if(!ind){ ind=document.createElement("i"); ind.className="sn-ind"; ind.setAttribute("aria-hidden","true"); body.appendChild(ind); }
+  const w=on.offsetWidth; if(!w){ ind.remove(); return; }      /* 抽屉没打开过、还没有尺寸：先用按钮自己的底色 */
+  const to=on.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop;
+  ind.style.cssText="left:"+on.offsetLeft+"px;width:"+w+"px;height:"+on.offsetHeight+"px;transform:translateY("+to+"px)";
+  if(from!=null && Math.abs(from-to)>1 && ind.animate && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+    ind.animate([{transform:"translateY("+from+"px)"},{transform:"translateY("+to+"px)"}],{duration:220,easing:"cubic-bezier(.4,0,.2,1)"});
+}
 function sideSafeRender(){ try{ sideRender(); }catch(e){ console.error("sideRender", e); } }
 function sideSync(key){ SIDE_CUR=key; sideSafeRender(); }
 function sideSetNg(n, day, by){
@@ -23814,8 +23411,51 @@ $("#sidenav").addEventListener("click",e=>{
     if(!$("#home").hidden){ if(SIDE_NG_DAY && HEAT_LAST_ROWS){ HEAT_SEL=SIDE_NG_DAY; renderHeat(HEAT_LAST_ROWS); } $("#hheat").scrollIntoView({behavior:"smooth",block:"center"}); return; }
     SIDE_TO_CAL=true; location.hash="#/"; return;
   }
+  /* 底色在点下去那一刻就滑，不等板块打开 */
+  if(b.classList.contains("sn-item") && !b.classList.contains("on")){
+    const from=sideIndAt(), was=$("#snbody .sn-item.on"); if(was) was.classList.remove("on");
+    b.classList.add("on"); sideInd(from);
+  }
   location.hash = k==="home" ? "#/" : "#/"+k;
 });
+/* 侧边栏宽度变了（收起 / 展开、横竖屏）：底色跟着量一次 */
+if(window.ResizeObserver) new ResizeObserver(()=>sideInd(null)).observe($("#snbody"));
+
+/* ── 换板块时内容淡入（2026-12-27）────────────────────────────────────
+   原来是先露出空壳、把空壳淡进来，记录表过几十到几百毫秒才忽然蹦出来（慢电脑接近一秒）。现在新板块的内容
+   先不露出来，等表画好再整块淡入；最多等 SW_MAX，超时先露出来，表到了只淡表身。
+   只管透明度，不碰 hidden：各板块怎么开、落在哪一屏照旧。 */
+const SW_ROOTS=["#home","#mod","#lab","#iqc","#ipqc","#oqc","#cfr1633","#roll","#struct","#ncr"], SW_MAX=600;
+let SW_TOK=0;
+/* 正开着的记录表；开着的是录入页 / 数据分析就没有 */
+function swList(root){
+  return root.id==="ncr" ? root.querySelector(".nc-lwrap")
+    : [...root.querySelectorAll("#frec,#irec,#iprec,#orec,#ftrec,#rlrec,#lsheetv,#strec")].find(e=>e.getClientRects().length) || null;
+}
+function swReady(root){
+  if(root.id==="home") return true;
+  const v=swList(root); if(!v) return root.id!=="ncr";
+  /* 实验室读数据时那行「读取中…」没有表头，不算；测试板块一条都没有时表身是空的，也算画好了 */
+  return !!v.querySelector("thead") && !!v.querySelector(v.id==="rlrec" ? "tbody" : "tbody tr");
+}
+function swFade(els){ els.forEach(e=>{ if(e.animate) e.animate([{opacity:0},{opacity:1}],{duration:200,easing:"ease-out"}); }); }
+function swWatch(root){
+  const tok=++SW_TOK, t0=performance.now(); let late=false;
+  SW_ROOTS.forEach(s=>$(s).classList.remove("sw-wait"));
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  root.classList.add("sw-wait");
+  const show=()=>{ root.classList.remove("sw-wait"); swFade([...root.children].filter(e=>!e.matches(".bar,.hd-top") && e.getClientRects().length)); };
+  const tick=()=>{
+    if(tok!==SW_TOK) return;
+    const ms=performance.now()-t0;
+    if(swReady(root)){ if(late) swFade([...swList(root).querySelectorAll("tbody")]); else show(); return; }
+    if(!late && ms>SW_MAX){ late=true; show(); }
+    if(ms<5000) setTimeout(tick,16);
+  };
+  tick();
+}
+{ const obs=new MutationObserver(ms=>{ const r=ms.map(m=>m.target).filter(n=>!n.hidden && ms.some(m=>m.target===n && m.oldValue!==null)).pop(); if(r) swWatch(r); });
+  SW_ROOTS.forEach(s=>obs.observe($(s),{attributes:true,attributeFilter:["hidden"],attributeOldValue:true})); }
 SIDE_MQ.addEventListener("change",()=>{ sideOpen(false); sideRender(); setTimeout(()=>{ try{ heatWidthChanged(); }catch(err){} },60); });
 /* sideInit() 在 boot() 开头调 —— 要用 tr()，词典在文件更后面才声明 */
 
@@ -23843,52 +23483,6 @@ function segInit(){
     if(window.ResizeObserver) new ResizeObserver(()=>{ if(!nav.offsetWidth) placed=false; place(); }).observe(nav);
     place();
   });
-}
-
-/* ── 顶栏标题（2026-12-26，照 ERPNext：标题和操作都在顶栏一行）────────────────
-   记录表卡片里那行标题（名称 + 范围条数、「+ 新建」、提交并锁定 / 删除）在宽屏上整行搬进本板块的顶栏，
-   表格直接铺在页面上；窄于 1024 搬回原处。搬的是节点本身，监听、id、qActsPlace 都照旧。
-   hidden 跟着原来那一屏走：看录入页 / 数据分析时标题行不显示。样式见「界面风格」那段的 .bh。 */
-const BH=[], BH_MQ=matchMedia("(min-width:1024px)");
-function bhAdd(head, bar, before){
-  const slot=document.createComment("bh"); head.before(slot);
-  const chain=[]; for(let n=slot.parentNode; n && n!==bar.parentNode && n!==document.body; n=n.parentNode) chain.push(n);
-  const o={ head, bar, slot, chain, before, card:slot.parentNode.closest(".frec-card,.irec-card,.iprec-card,.orec-card,.lcard,.nc-card") };
-  BH.push(o); bhPlace(o); return o;
-}
-function bhPlace(o){
-  const wide=BH_MQ.matches, inBar=o.head.parentNode===o.bar;
-  if(wide && !inBar) o.bar.insertBefore(o.head, o.before||null);
-  else if(!wide && inBar) o.slot.after(o.head);
-  o.head.classList.toggle("bh", wide);
-  if(o.card) o.card.classList.toggle("bh-card", wide);
-  bhSync(o);
-}
-function bhSync(o){
-  const h=BH_MQ.matches && o.chain.some(n=>n.hidden);
-  if(o.head.hidden!==h) o.head.hidden=h;
-}
-function barHeads(){
-  const obs=new MutationObserver(()=>BH.forEach(bhSync));
-  [["#mod","#frec .frec-head"],["#iqc","#irec .irec-head"],["#iqc","#imat .irec-head"],["#ipqc","#iprec .iprec-head"],["#ipqc","#ipmat .iprec-head"],
-   ["#oqc","#orec .orec-head"],["#cfr1633","#ftrec .frec-head"],["#cfr1633","#ftret .frec-head"],["#roll","#rlrec .frec-head"],
-   ["#struct","#strec .frec-head"],["#struct","#stjobs .frec-head"],["#lab","#lsheetv .dtitle"]].forEach(([root,sel])=>{
-    const h=$(sel), bar=$(root+" > .bar"); if(!h || !bar) return;
-    bhAdd(h, bar).chain.forEach(n=>obs.observe(n,{attributes:true,attributeFilter:["hidden"]}));
-  });
-  bhAdd($("#home .hd-title"), $("#home .hd-top"), $("#hdntcw"));
-  /* 不合格处理的记录表每次都整段重画：画出新的标题行就换掉顶栏里那条，换到别的页面就撤掉 */
-  const nb=$("#ncbody"), bar=$("#ncr > .bar"); let nc=null;
-  const ncSync=()=>{
-    const h=nb.querySelector(".nc-lhead"); if(!h && nc && nc.slot.isConnected) return;
-    if(nc){ if(nc.head.parentNode===nc.bar) nc.head.remove(); BH.splice(BH.indexOf(nc),1); nc=null; }
-    if(h) nc=bhAdd(h, bar);
-    recFitSoon();
-  };
-  new MutationObserver(ncSync).observe(nb,{childList:true}); ncSync();
-  BH_MQ.addEventListener("change",()=>{ BH.forEach(bhPlace); recFitSoon(); });
-  /* 在板块里换标签页也回到最上面 */
-  document.addEventListener("click",e=>{ if(e.target.closest(".bar .segnav button")) window.scrollTo(0,0); });
 }
 
 /* ── 搜索面板 Ctrl+K（2026-12-26，照 ERPNext 的搜索框）──────────────────────
@@ -31480,10 +31074,6 @@ applyRole();
     navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{});
   } }catch(e){}
   try{ segInit(); }catch(e){ console.error("segInit", e); }
-  try{ barHeads(); }catch(e){ console.error("barHeads", e); }
-  /* 界面改用 Inter UI 以后，报告版面用的 Inter Variable 屏幕上没人用，要到打印那一刻才加载：ftFitSheet 先量高度，
-     字体没到就按后备字体量，会多挤出一页。开机先加载好 */
-  if(document.fonts && document.fonts.load) document.fonts.load('14px "Inter Variable"').catch(()=>{});
   /* 公告角标先亮：只读本机一条记录，不用等下面的建索引 / 迁移 / 首页统计
      （原来排在那一串后面，慢电脑上要两三秒才出来） */
   try{ await noticeLoad(); noticePaintBadge(); }catch(e){}
