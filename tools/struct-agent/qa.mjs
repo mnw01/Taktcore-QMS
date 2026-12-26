@@ -21,9 +21,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
+import { VIEWS, retainRow } from "./qa-stats.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-12-03";
+export const QA_VERSION = "2026-12-26";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -233,7 +234,7 @@ function labJudge(lab, std) {
   const all = [0, 1, 2].map(one);
   return all.includes("不合格") ? "不合格" : all.includes("合格") ? "合格" : all.includes("-") ? "-" : "";
 }
-function derive(type, p, std) {
+export function derive(type, p, std) {   /* 导出给 qa-stats-test.mjs */
   const f = p.fields || {};
   let v = "", ng = null;
   if (type === "fqc") v = AR[(p.checks || {}).verdict] || "待判定";
@@ -293,7 +294,7 @@ export function makeQa(ctx) {
       CREATE TABLE IF NOT EXISTS kb_docs(id TEXT PRIMARY KEY, name TEXT, uploaded TEXT, parts INTEGER, chars INTEGER, stamp TEXT);
       CREATE TABLE IF NOT EXISTS kb_text(doc_id TEXT, doc_name TEXT, loc TEXT, seq INTEGER, text TEXT);
       CREATE INDEX IF NOT EXISTS ix_kb_doc ON kb_text(doc_id);
-      INSERT OR REPLACE INTO meta VALUES('schema', '${SCHEMA}');`);
+      INSERT OR REPLACE INTO meta VALUES('schema', '${SCHEMA}');${VIEWS}`);
     return (db = d);
   }
   const tx = (d, fn) => { d.exec("BEGIN"); try { fn(); d.exec("COMMIT"); } catch (e) { d.exec("ROLLBACK"); throw e; } };
@@ -505,15 +506,12 @@ export function makeQa(ctx) {
     const is = d.prepare("INSERT INTO lab_std VALUES(?,?,?,?,?,?,?,?)");
     const std = cfgPayload(d, "__labstd").std || [];
     for (const s of std) if (s && s.m) is.run(s.m, s.d ?? null, s.h ?? null, s.rb ?? null, s.p ?? null, s.cs ?? null, s.fh ?? null, s.fi ?? null);
-    /* 留样清单（阻燃检验顶栏，配置记录 __retain）：一件一行。尺寸导入时没补上的，跟网页一样再按产品资料查一次 */
-    const sizeQ = d.prepare("SELECT size FROM products WHERE model=? OR model=? LIMIT 1");
+    /* 留样清单（阻燃检验顶栏，配置记录 __retain）：一件一行，见 retainRow */
+    const pmQ = d.prepare("SELECT size, kind FROM products WHERE model=?");
     const irt = d.prepare("INSERT OR REPLACE INTO retain VALUES(?,?,?,?,?,?,?,?,?,?,?)");
     for (const it of (cfgPayload(d, "__retain").retain || {}).items || []) {
       if (!it || !it.id) continue;
-      const sku = String(it.sku || "");
-      const size = String(it.size || "") || String((sizeQ.get(sku, sku + "-GJ") || {}).size || "");
-      irt.run(String(it.id), String(it.ym || ""), sku, String(it.type || ""), size, String(it.reason || ""), String(it.remark || ""),
-              Number(it.n) || 1, Number(it.of) || 1, String(it.plan || ""), String(it.due || ""));
+      irt.run(...retainRow(it, (m) => pmQ.get(m)));
     }
     /* 实验室判定按现行标准整体重算（用户 2026-12-07）。判定是记录拉进副本那一刻按当时的标准算的，
        标准表改了而实验室记录本身没改，增量和 6 小时全量核对都不会再拉它们，判定就一直是旧标准的

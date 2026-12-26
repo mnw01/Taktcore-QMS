@@ -413,6 +413,7 @@ node build-standalone.js
 | `node qc-worker/test.mjs` | 真实 `worker.js` + 内存 SQLite：路由、鉴权、角色、账号、last-write-wins、锁定、配置记录保护、时钟校验、照片上传、删除版本闸、不合格处理的流程与权限等（当前 774 项） | ✅ |
 | `cd qc-worker && npm test` | 上述测试，加上以 `wrangler deploy --dry-run` 打包后的产物再测一次 | ✅ |
 | `node test-client.mjs` | 客户端：`api()` 超时分档与错误分类、空记录判定与清理（只在同步完全成功后、删除带版本）、`tx()` 事务中止、实验室标准表种子不落库、照片待办、换域名跳转、不合格处理的超时与统计口径、自动开单与数批、换人登录后的上传、流程设置合并（当前 187 项） | ❌ |
+| `node tools/struct-agent/qa-stats-test.mjs` | 问答的供应商评分、SPC、留样状态与网页源码中的算法对拍；修改网页算法后须运行 | ❌ |
 | `node tools/struct-agent/quota-test.mjs` | 画图服务对 Claude 额度提示的识别 | ❌ |
 | `node 参考资料/serve-test.mjs 8801 index.html <driver.js>` | 端到端：真实后端 + 浏览器内注入脚本 | ❌ |
 | `node 参考资料/dashtest.js` | 实验室看板计算与真实历史数据对拍（需本机历史数据文件） | ❌ |
@@ -527,6 +528,7 @@ npm run migrate:new -- <名称>     # 新建迁移文件
 | `agent.mjs` | 画图服务主程序：领取结构图任务，按 `mattress-structure-diagram` skill 出图并回传；同时启动问答服务 |
 | `qa.mjs` | 问答服务：维护本机只读数据副本 `mirror.db`，调用 Claude 回答问题 |
 | `qa-mcp.mjs` | 问答使用的唯一工具：对 `mirror.db` 执行只读 SELECT 的最小 MCP 服务器 |
+| `qa-stats.mjs` | 问答用的计算结果：供应商评分、SPC 控制图、留样清单状态（与网页同一套算法，查询时现算） |
 | `qa-guide.md` | 提供给问答模型的数据说明 |
 | `hub.mjs` | 通知通道客户端（断线退避重连，心跳检测） |
 | `kb_extract.py` | 知识库资料抽取文字（PDF / Word / Excel / 文本） |

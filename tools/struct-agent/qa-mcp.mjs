@@ -11,6 +11,7 @@
 import { DatabaseSync } from "node:sqlite";
 import readline from "node:readline";
 import { pathToFileURL } from "node:url";
+import { register } from "./qa-stats.mjs";   /* 供应商评分 / SPC / 留样状态的函数，视图要用 */
 
 const MAX_ROWS = 300, MAX_CHARS = 60000;
 
@@ -23,7 +24,7 @@ export const SQL_TOOL = {
 /* 返回 (query) => { text } | { err } */
 export function makeSql(dbFile) {
   let db = null;
-  const open = () => db || (db = new DatabaseSync(dbFile, { readOnly: true }));
+  const open = () => { if (!db) { db = new DatabaseSync(dbFile, { readOnly: true }); register(db); } return db; };
   return (q) => {
     const s = String(q || "").trim().replace(/;\s*$/, "");
     if (!/^(select|with)\b/i.test(s)) return { err: "只能执行 SELECT（或 WITH … SELECT）查询。" };
@@ -34,7 +35,8 @@ export function makeSql(dbFile) {
     const total = rows.length;
     let out = rows.slice(0, MAX_ROWS), text = JSON.stringify(out);
     while (text.length > MAX_CHARS && out.length > 1) { out = out.slice(0, Math.floor(out.length / 2)); text = JSON.stringify(out); }
-    if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS);
+    /* 一行就超了（spc_list 整张清单塞在一格里）：截断的 JSON 会让模型漏答，直接叫它换个写法 */
+    if (text.length > MAX_CHARS) return { err: "结果太长（一行就超过 " + MAX_CHARS + " 字符）。请只取需要的列；spc_list 用 json_each 展开后再选列，不要直接 SELECT 整个返回值。" };
     const note = out.length < total ? `\n（共 ${total} 行，只返回前 ${out.length} 行；需要全貌请用 GROUP BY / LIMIT 缩小）` : `\n（${total} 行）`;
     return { text: text + note };
   };

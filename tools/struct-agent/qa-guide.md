@@ -75,14 +75,64 @@ item_no = 处理单号（NCR-…），po = 供应商（来料）/ 车间 / 床�
 - log[] 操作记录 {t 时间, by 姓名, k 动作, x 内容}。
 算不算已关单看 status：来料单是 qclosed / closed，其他来源只有 closed。关单日期：来料单取 end0，没有 end0 就取 steps[4].e 与 lanes.e1.e 中较晚的；其他来源取 log 里最后一条 k='closed' 的 t。
 
-### retain —— 留样清单（阻燃检验顶栏「留样清单」，每月导入《留样筛选结果》）
-一件实物一行：id 样品编号（如 2612-05，= 年月 + 序号；同一 SKU 留多件时带 -1、-2 后缀）、ym 留样月份 'YYYY-MM'、sku、
-kind 产品类型（海绵床垫 / 弹簧床垫）、size 尺寸（产品资料里的「宽*长*高 cm」）、reason 留样原因、remark 备注、piece / of_n 第几件 / 共几件、
-plan 测试时间（立即 / 2个月 / 6个月）、due 到期月份 'YYYY-MM'（= 留样月 + 0 / 2 / 6）。
-- 做了什么测试：各板块记录的 `json_extract(payload,'$.fields.retainId')` 等于样品编号。四个板块都可能有：cfr1633 阻燃、rollus、rolleu、comprec。
-  例：`SELECT r.type, r.day, r.verdict, r.id FROM reports r WHERE json_extract(r.payload,'$.fields.retainId')='2612-04'`。
-- **阻燃（cfr1633）一件烧两面、一面一条记录**：同一样品编号有两条阻燃记录才在清单上划掉、不能再选；统计做过阻燃的件数按样品编号去重；其他测试可以在同一件上叠着做。
-- 「未测试」= 没有任何记录引用它；「到期未测」= 未测试且 due ≤ 本月；「已逾期」= 未测试且 due < 本月。
+### 留样清单（阻燃检验顶栏「留样清单」，每月导入《留样筛选结果》）
+**问留样一律查 retain_status**（每件一行，状态已按网页的口径算好，是查询那一刻的最新结果）：
+- id 样品编号（如 2612-05，= 年月 + 序号；同一 SKU 留多件时带 -1、-2 后缀）、ym 留样月份 'YYYY-MM'、sku、kind 产品类型（海绵床垫 / 弹簧床垫）、
+  size 尺寸（宽*长*高 cm）、reason 留样原因、piece / of_n 第几件 / 共几件、plan 测试时间（立即 / 2个月 / 6个月）、due 应测月份 'YYYY-MM'（= 留样月 + 0 / 2 / 6）。
+- status：未到期 / 本月到期（应测月份是本月，还没测）/ 已逾期（应测月份已过，还没测）/ 已测试 / 未排测试时间。做过任何一种测试就是「已测试」，不再算到期。
+- tests 做过的测试和日期（文字，如「阻燃检验 2026-12-23、压缩恢复测试 2026-12-19」，空 = 还没测）、tests_n 记录数、first_test_day / last_test_day。
+- fire 阻燃进度：未做 / 已做一面 / 两面已做 / 重复选用。阻燃一件烧两面、一面一条记录：选满两次就在清单上划掉、哪个板块都不能再选；只做一面的还可以选。
+  fire_n / comprec_n / rollus_n / rolleu_n 各测试的记录数（阻燃、压缩恢复、美标滚压、欧标滚压；后三种可以在同一件上叠着做）。
+要每条测试的结论、记录链接，查 **retain_tests**：id 样品编号、sku、ym、type 板块、test 测试名、day 日期、verdict 结论、locked 是否已提交、inspector、report_id 记录编号。
+例：
+- 现在该测的：`SELECT id, sku, plan, due, status FROM retain_status WHERE status IN ('本月到期','已逾期') ORDER BY due, id`。
+  阻燃只烧了一面的件在清单上算「已测试」，不在这个结果里：另查 `fire='已做一面'`，单独列成「阻燃还差一面」。
+- 以后每个月要测几件：`SELECT due, COUNT(*) FROM retain_status WHERE status='未到期' GROUP BY due ORDER BY due`
+- 做了什么测试：`SELECT id, sku, tests, fire FROM retain_status WHERE tests_n > 0 ORDER BY id`
+- 阻燃只做了一面的：`SELECT id, sku, tests FROM retain_status WHERE fire='已做一面'`
+清单里没有写「这件要做哪几种测试」，只有什么时候测；问到就照实说明。
+哪些产品要留样、留几件、测试时间怎么排，以及 reason（重点SPU / 数量前5 / 新SPU）的具体标准，系统里没有记录：先在 kb_text 搜「留样」，搜不到就说明系统里没有这份规定，不要按字面推测。
+
+### supplier_score —— 供应商评分（来料检验「数据分析」那张表，已算好）
+每家供应商一行，**直接查，不要自己算**：`SELECT * FROM supplier_score`（默认分数低的在前，不评级的在最后）。
+固定按近 3 个月（from_day ～ to_day）、满分 100：
+- quality_50 来料合格率 50 分（lots 已提交且有判定的批次、lots_ok 合格批次）；return_20 退货 20 分，处置里有退货的处理单每张扣 5（returns 张数）；
+  d8_15 供应商 8D 按时 15 分（d8_due 应交、d8_ontime 首次按时；没有应交的给满分）；repeat_15 重复问题 15 分，同一种不良第 2 张处理单起每张扣 5（repeats 次数）。
+- total 总分、grade 等级：A ≥ 90、B ≥ 70、C ≥ 60、D < 60；近 3 个月不到 5 批的「不评级」，排名时单独说明。claim_usd 扣款金额（美金），只作参考、不计分。
+退货、8D、重复三项来自不合格处理单；处理单还很少时这三项多半是满分，分数主要反映来料合格率，回答时说明这一点。
+问别的时间段的供应商表现，评分没有，改查来料检验记录的合格率，并说明不是评分。
+
+### SPC 控制图（各板块「数据分析」里的控制图，已算好）
+问答不能画图，用文字和表格说明；要看图请到对应板块的「数据分析」。**控制限、异常点、Cpk 一律查下面这些，不要自己算**。
+- **spc_summary**：全部控制图一张一行，区间 = 本月（跟打开网页时一样）。有三百多张，**只取需要的列，不要 SELECT ***（太长会被截掉后面的板块）：
+  `SELECT module_name, item_name, grp, group_name, points_in_range, extended, abnormal_in_range, last_abnormal_day FROM spc_summary WHERE abnormal_in_range > 0`
+  可以跟别的表关联。spc() / spc_list() 不要放在别的表的每一行上逐行调用，会很慢。
+- **spc_list(板块, 起, 止, 筛选)**：同样的内容，区间自己定。返回 JSON 数组，要展开：
+  `SELECT value->>'$.group' AS grp, value->>'$.item_name' AS item, value->>'$.abnormal' AS abnormal FROM json_each(spc_list('lab','2026-11-01','2026-11-30'))`
+- **spc(板块, 项目, 分组, 起, 止, 筛选)**：一张图的明细（abnormal_points 异常点和原因、out_of_std_points 超标准的点、values 全部点）：
+  `SELECT spc('lab','hard','GSMF3020','2026-11-01','2026-11-30')`。日期写 'YYYY-MM-DD'，不填或 NULL = 本月。先查列表再看明细，不要一张张试。
+
+| 板块 | 项目（item） | 分组（group；视图里叫 grp） | 一个点 | 筛选（JSON，可不填） |
+|---|---|---|---|---|
+| lab 实验室 | den 密度、hard 硬度、reb 回弹率、ifd 40% 抗压硬度、cs 永久压缩变形率 | 海绵型号 | 一批（上中下平均） | 无 |
+| ipqc 制程 | reject 不良率 | 车间和工序（写法见表下） | 一个班次 | {"shift":"早班"} |
+| fqc 成品 | reject 每周拒收比例（分组填 ''）、nw 单件净重 | nw：产品型号 | 一周 / 一份 | {"model":"…"}、{"mattress":"弹簧床垫"} |
+| iqc 来料 | reject 每周不合格比例（分组填 ''）、g 克重、t 厚度、lb 幅宽、mo 湿度、w 重量偏差、ln 长度偏差、nw 净重偏差 | 物料编码 | 一周 / 一批 | {"supplier":"…"}、{"cat":"类别"} |
+| cfr1633 阻燃 | phrr、thr | 海绵床垫 / 弹簧床垫 | 一条记录（一面） | {"sku":"…"} |
+
+制程的分组是车间和工序中间加一条竖线，如 `spc('ipqc','reject','弹簧床垫车间|围边')`。
+列的意思：points 点数、points_in_range 区间内的点数；extended = 1 表示区间内不足 20 个点，已向前补点（最多补到最近 25 个，从 first_day 起），**回答时要说明**；不足 8 个点的图不算、不在列表里。
+补过点的图，center、cpk、abnormal、out_of_std 都含所问区间之前的点。**问「本月 / 某段时间」一律用 abnormal_in_range、out_of_std_in_range**（只数区间内的）；
+points_in_range = 0 表示这段时间没有数据，问这段时间的 Cpk、超标准时加 points_in_range > 0 排除。
+center 中心线（平均）、lcl / ucl 控制下限 / 上限（制程按平均检查数量；每周比例的图没有固定上限，看 latest_week_limit 最近一周达到几份算异常）、
+std_lo / std_hi 标准下限 / 上限、std_ref 最近一批的标准（来料，只作对照）、out_of_std 超标准的点数（NULL = 这张图不判标准；实验室按单支判：上、中、下有一支超出标准，这一批就算，所以平均值可能仍在标准内，看明细里的「上中下」）、cpk 过程能力（≥ 1.33 良好，< 1 不足；NULL = 没有标准）、
+abnormal 异常点数、last_abnormal_day 最近一次异常、last_value 最新一个点。
+一个点同时触发判异和移动极差超限时，abnormal 算 2 个（跟网页一样），abnormal_points 只列一行。
+每周比例的图，日期都是那一周的周一；跨月的那一周按周日算在哪个月。
+筛选里 supplier、model、sku 可以只写一部分；cat、mattress、shift 先按全名找，没有再按包含找。
+比例类的值单位都是 %。
+异常点 = 超出控制限 / 连续 9 点在中心线同一侧 / 连续 6 点持续上升或下降 / 移动极差超限；比例类只判变差的方向。
+**控制限和标准不是一回事**：控制限由数据本身算出来，看过程稳不稳；标准看合不合格。异常不等于不合格，没有异常也不等于合格，两样分开说。
 
 ### 检查项的名字
 - 成品 checks：pk1 唛头/标签不正确、pk2 条码扫不出、pk3 包装方式与工艺单不符、pk4 包装材料与工艺单不符、pk5 箱内漏放/错放标签说明书、pk6 标签/说明书/防火布内容错误、fa1 严重异味、fa2 脏污/异物、fa3 漏放/错放标签、fa4 湿度不达标、fa5 线头/跳线、fa6 拉链不顺、fa7 布套起皱/撕裂、fa8 内外布套太松太大、fa9 回弹不良。值为 'reject' 的就是不合格项。
@@ -102,6 +152,7 @@ created_by / created_at 原来谁建的。删除时内容已清空，**删之前
 
 ### 账号
 - users —— username 用户名、name 名字、role 角色（admin 管理员 / qc 检验员 / viewer 观察者）。
+- QC 人员的能力评分（管理员手动打的分）不提供给问答：问到就说明问答不提供，管理员可在「用户管理」查看，本人可在侧边栏自己的名字下面查看；不要用检验份数、不良数替人打分。检验份数可以查。
 - created_by / updated_by / deleted_by 存的是**用户名**，回答时用 users 换成名字，写成「名字（用户名）」。
   特殊值：'@qc' / '@admin' = 2026-11-23 之前用共用口令登录的，看不出是哪个人；'@agent' = 系统的画图 / 问答服务；
   空 = 2026-11-21 开始记录之前建的。
@@ -136,7 +187,7 @@ created_by / created_at 原来谁建的。删除时内容已清空，**删之前
 
 ## 查询提示
 - 先用 `SELECT type, COUNT(*) FROM reports GROUP BY type` 之类的小查询确认数据在不在，再写大查询。
-- reports 里 id 以 __ 开头的是配置记录（标准表、物料主档、留样清单等），统计记录数时排除；留样清单查 retain 表，不要去拆 __retain。
+- reports 里 id 以 __ 开头的是配置记录（标准表、物料主档、留样清单等），统计记录数时排除；留样清单查 retain_status，不要去拆 __retain。
 - 问「有多少不合格」一般指检验记录（verdict = '不合格'），问「处理单 / 开单 / 关单 / 8D / 扣款」才查 type = 'ncr'。
 - 按月统计用 `substr(day,1,7)`。
 - 展开数组：`SELECT r.id, g.value->>'$.sku' FROM reports r, json_each(r.payload,'$.oqc.goods') g WHERE r.type='oqc'`。
