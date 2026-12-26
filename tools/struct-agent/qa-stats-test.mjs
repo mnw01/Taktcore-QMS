@@ -41,6 +41,12 @@ function fixture() {
   for (let i = 0; i < 800; i++) add("fqc", { fields: { inspDate: dmyAgo(int(0, 260)), itemNo: rnd() < 0.02 ? "" : "PO-" + i, po: rnd() < 0.5 ? "" : "INV-" + i, desc: pick(["A-1", "B-2-GJ", "C-3"]), mattress: pick(["弹簧床垫", "海绵床垫"]), nw: rnd() < 0.3 ? "" : num(gauss(32, 0.8), 2) }, checks: { verdict: rnd() < 0.03 ? "reject" : "accept" } });
   for (let i = 0; i < 260; i++) add("cfr1633", { fields: { testDate: dmyAgo(int(0, 200)), productType: pick(["弹簧床垫", "海绵床垫"]), sku: pick(["A-1", "B-2-GJ"]), itemNo: "x", po: "", phrr: rnd() < 0.03 ? "" : num(gauss(110, 40), 1), thr: num(gauss(8, 3), 1), remark: "kasur " + int(1, 3) + " sisi " + int(1, 2), retainId: rnd() < 0.25 ? "R-" + int(1, 60) : "" } });
   for (let i = 0; i < 40; i++) add(pick(["rollus", "rolleu", "comprec"]), { fields: { testDate: dmyAgo(int(0, 90)), sku: "A-1", retainId: "R-" + int(1, 60), sampleNo: "x" }, roll: { basis: "无依据，仅记录" } });
+  for (let i = 0; i < 160; i++) { const h = pick([20, 25, 30.5]), b = gauss(97, 1.2), roll = { basis: "内控", lim_rec: pick(["95", "95", "96,5", ""]), store: pick(["常温 7 天", "常温 60 天", "高温 70 ℃ / 72 h"]), H_0: rnd() < 0.03 ? "" : num(h, 1), f25_1: "300", f65_1: pick(["0,0", "820"]) };
+    for (const s of ["1h", "24h", "48h", "72h"]) for (let j = 0; j < 8; j++) roll["H_" + s + "_" + j] = rnd() < 0.05 ? "" : num(h * gauss(b, 0.5) / 100, 1);
+    add("comprec", { fields: { testDate: rnd() < 0.02 ? "" : dmyAgo(int(0, 200)), sku: pick(["A-1", "B-2-GJ"]), mtype: pick(["弹簧床垫", "海绵床垫", "海绵床垫", ""]), sampleNo: "S-" + int(1, 99) }, roll }); }
+  /* 一位小数的边界：94.96 显示 95.0 算合格，94.94 显示 94.9 算不合格 */
+  for (const [k, h] of ["94.96", "94.94", "94,95", "95", "94.96", "94.94"].entries()) { const roll = { basis: "内控", lim_rec: "95", store: "常温 60 天", H_0: "100" }; for (let j = 0; j < 8; j++) roll["H_72h_" + j] = h;
+    add("comprec", { fields: { testDate: dmyAgo(k), sku: "B-2-GJ", mtype: k % 2 ? "弹簧床垫" : "海绵床垫", sampleNo: "E-" + k }, roll }, { locked: 1 }); }
   add("retain", { retain: { items: Array.from({ length: 60 }, (_, i) => { const k = int(-7, 1), plan = pick(["立即", "2个月", "6个月", ""]), a = { "立即": 0, "2个月": 2, "6个月": 6 }[plan];
     return { id: "R-" + (i + 1), ym: ymAdd(k), sku: pick(["A-1", "B-2", "C-3"]), type: pick(["弹簧-独立袋", "海绵床垫", "2513", ""]), size: pick(["203.00*152.00*35.00", "152*203*30cm", "", "奇怪"]), reason: "新SPU", n: 1, of: 1, plan, due: plan ? ymAdd(k + a) : "" }; }) } }, { id: "__retain", locked: 0 });
   const H = 3600e3;
@@ -73,15 +79,16 @@ const cut = (name) => {
 };
 const NAMES = ["metaOf", "lnum", "r2", "parseDMY", "fmtD", "toDateInput", "fromDateInput", "labRangeOf", "iqcNormItem", "iqcBlankRow", "iqcBlankItem", "iqcNum", "iqcUnit", "IQC_SPC", "iqcSpcSum", "iqcAutoVerdict", "iqcVerdict",
   "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "IPQC_NG_PCT", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
+  "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
   "SPC_RULES", "spcWindow", "spcAt", "spcMean", "spcIMR", "spcLaney", "spcPExact", "spcRules", "spcCpk", "spcDec", "fqSpcRender", "iqSpcRender", "ipSpcRender", "ftSpcRender", "labSpcRender", "IPQC_WS",
   "NC_H", "NC_DEF_NONE", "ncDefKey", "ncSupScores", "pmSize3", "rtTypeNorm", "rtSizeNorm", "rtPm", "rtNorm", "rtSpec", "rtYm", "rtRefreshUse", "rtFireUses", "RT_BURN", "rtTypeZh", "rtRender"];
 function page(recs) {
   const els = {}, el = (s) => els[s] || (els[s] = { value: "", hidden: false, innerHTML: "", options: [{ value: "" }], textContent: "" });
   const c = vm.createContext({ console, $: el, SV: {}, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, esc: (s) => String(s), P_COLON: "：", P_COMMA: "，", P_LP: "（", P_RP: "）", P_LIST: "、", tShift: (s) => s, tProc: (_, p) => p, tPair: (w) => w, ipqcWsOf: () => ({}), ipn: String,
     spcSv: (s) => c.SV[s], spcSetSv: (s, v) => { c.SV[s] = v; }, spcEmpty: () => { c.OUT = null; }, spcDraw: (_, o) => { c.OUT = o; }, spcStats: (a) => Object.fromEntries(a.map((x) => [x[0], x[1]])), spcExtNote: (w) => { c.WIN = w; return ""; }, spcFew: () => "", spcTipDate: () => "", spcCpkCls: () => "",
-    dashAnchor: () => c.ANCHOR, metaAll: async () => c.METAS, rtLoad: async () => {}, isAdmin: () => false, recDateTxt: (s) => s, oqcVerdict: () => "", rlMeta: (m, r) => { m.retainId = String(r.fields.retainId || "").trim(); },
+    dashAnchor: () => c.ANCHOR, metaAll: async () => c.METAS, rtLoad: async () => {}, isAdmin: () => false, recDateTxt: (s) => s, oqcVerdict: () => "", rlGrid: () => null, rlHard: () => ({}),
     ROLL_SPEC: { rollus: { zh: "美标滚压测试" }, rolleu: { zh: "欧标滚压测试" }, comprec: { zh: "压缩恢复测试" } }, ANCHOR: null, OUT: null });
-  vm.runInContext("var SPC_MIN=" + /const SPC_MIN=([^;]+);/.exec(src)[1].replace(/ /g, "") + "; var FT_PHRR_LIMIT=" + /const FT_PHRR_LIMIT=([^;]+);/.exec(src)[1] + "; var FT_SPC_PG='', IP_SPC_PG='', LAB_SPC_PG='', LAB_CACHE=[], LAB_STD=[], PMAT_BY_M={}, RT=[], RT_USE={}, RT_TOK=0, RT_BURN_OPEN=true;\n" + NAMES.map(cut).join("\n"), c);
+  vm.runInContext("var SPC_MIN=" + /const SPC_MIN=([^;]+);/.exec(src)[1].replace(/ /g, "") + "; var FT_PHRR_LIMIT=" + /const FT_PHRR_LIMIT=([^;]+);/.exec(src)[1] + "; var FT_SPC_PG='', IP_SPC_PG='', LAB_SPC_PG='', CR_SPC_MT='', LAB_CACHE=[], LAB_STD=[], PMAT_BY_M={}, RT=[], RT_USE={}, RT_TOK=0, RT_BURN_OPEN=true;\n" + NAMES.map(cut).join("\n"), c);
   c.LAB_STD = recs.find((r) => r.id === "__labstd").std; for (const m of recs.find((r) => r.id === "__ipqcmat").mat) c.PMAT_BY_M[m[0]] = m;
   c.METAS = recs.filter((r) => /^(fqc|iqc|ipqc|lab|cfr1633|rollus|rolleu|comprec)$/.test(r.type)).sort((a, b) => (a.id < b.id ? -1 : 1)).map((r) => c.metaOf(r));
   c.LABS = recs.filter((r) => r.type === "lab" && r.locked).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -89,7 +96,7 @@ function page(recs) {
 }
 
 /* ── 对拍 ─────────────────────────────────────────────────────────── */
-const parts = ((process.argv.find((a) => a.startsWith("--part=")) || "").slice(7) || "lab,ipqc,fqc,iqc,cfr1633,other").split(",");
+const parts = ((process.argv.find((a) => a.startsWith("--part=")) || "").slice(7) || "lab,ipqc,fqc,iqc,cfr1633,comprec,other").split(",");
 const real = process.argv.slice(2).find((a) => !a.startsWith("--")); let file = real, recs;
 if (real) { const d = new DatabaseSync(real, { readOnly: true }); recs = d.prepare("SELECT id,type,updated_at,locked,payload FROM reports").all().map((r) => { const p = JSON.parse(r.payload); delete p._calc; return { ...p, id: r.id, type: r.type, updatedAt: r.updated_at, locked: r.locked }; }); d.close(); }
 else { recs = fixture(); file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "qa-stats-")), "m.db"); buildDb(recs, file); }
@@ -132,15 +139,19 @@ function same(name, w, o) {
   if (st["标准"] && o.std_ref != null) ok(name + " 参考标准", parseFloat(st["标准"]) === o.std_ref);
 }
 const T = new Date(), today = ymd(T);
+/* 压缩恢复的筛选值从数据里取：真实副本里不一定有写死的那个，挑不到会报错 */
+const CR_ALL = recs.filter((r) => r.type === "comprec" && r.locked && P.parseDMY((r.fields || {}).testDate)), CR_1 = CR_ALL[0];
+const CR_F = [{}, ...(CR_1 && CR_1.fields.sku ? [{ sku: CR_1.fields.sku.slice(0, 2).toLowerCase() }] : []), ...(CR_1 && CR_1.roll.store ? [{ store: CR_1.roll.store }] : [])];
+if (parts.includes("comprec")) for (const m of P.METAS.filter((x) => x.type === "comprec")) { const v = (db.prepare("SELECT verdict v FROM reports WHERE id=?").get(m.id) || {}).v || ""; ok("压缩恢复结论 " + m.id, (m.rlVerdict || "待判定") === v, m.rlVerdict + "/" + v); }
 /* 每个板块几种区间：当月（默认）、上个月、近 3 个月；来料 / 制程是起止日期 */
 for (const rg of ["cur", "1", "3"]) {
   const w = P.labRangeOf(rg, null); let from = ymd(w.from), to = ymd(new Date(w.to.getTime() - 1));
   const args = rg === "cur" ? [null, null] : [from, to];
-  P.els["#fd-range"] = { value: rg }; P.els["#ftd-range"] = { value: rg }; P.els["#ld-range"] = { value: rg };
+  P.els["#fd-range"] = { value: rg }; P.els["#ftd-range"] = { value: rg }; P.els["#ld-range"] = { value: rg }; P.els["#rld-range"] = { value: rg };
   P.$("#id-from").value = P.$("#ipd-from").value = from; P.$("#id-to").value = P.$("#ipd-to").value = rg === "cur" ? today : to;
-  for (const [mod, F] of [["fqc", [{}, { mattress: "弹簧床垫" }, { model: "b-2" }]], ["iqc", [{}, { supplier: "JJY" }, { supplier: "j y" }]], ["ipqc", [{}, { shift: "早班" }]], ["cfr1633", [{}, { sku: "b-" }]], ["lab", [{}]]].filter(([m]) => parts.includes(m))) for (const fl of F) {
+  for (const [mod, F] of [["fqc", [{}, { mattress: "弹簧床垫" }, { model: "b-2" }]], ["iqc", [{}, { supplier: "JJY" }, { supplier: "j y" }]], ["ipqc", [{}, { shift: "早班" }]], ["cfr1633", [{}, { sku: "b-" }]], ["comprec", CR_F], ["lab", [{}]]].filter(([m]) => parts.includes(m))) for (const fl of F) {
     const fj = Object.keys(fl).length ? JSON.stringify(fl) : null, tag = [mod, rg, fj || ""].join(" ");
-    P.$("#fd-item").value = fl.model || ""; P.$("#fd-mattress").value = fl.mattress || ""; P.$("#id-supplier").value = fl.supplier || ""; P.$("#ipd-shift").value = fl.shift || ""; P.$("#ftd-sku").value = fl.sku || "";
+    P.$("#fd-item").value = fl.model || ""; P.$("#fd-mattress").value = fl.mattress || ""; P.$("#id-supplier").value = fl.supplier || ""; P.$("#ipd-shift").value = fl.shift || ""; P.$("#ftd-sku").value = P.$("#rld-sku").value = fl.sku || ""; P.$("#rld-store").value = fl.store || "";
     const seen = []; const go = async (item, grp, fn) => { P.OUT = undefined; await fn(); same(tag + " " + item + " " + grp, P.OUT, one(mod, item, grp, ...args, fj)); if (P.OUT) seen.push(item + "|" + grp); };
     if (mod === "fqc") {
       P.SV["#fd-spc-kind"] = "p"; await go("reject", "", P.fqSpcRender);
@@ -153,6 +164,8 @@ for (const rg of ["cur", "1", "3"]) {
       for (const ws of P.IPQC_WS) for (const p of ws.procs) { const g = ws.zh + "|" + p[0]; P.$("#ipd-spc-grp").value = g; await go("reject", g, P.ipSpcRender); }
     } else if (mod === "cfr1633") {
       for (const it of ["phrr", "thr"]) for (const ty of ["海绵床垫", "弹簧床垫"]) { P.SV["#ftd-spc-item"] = it; P.SV["#ftd-spc-type"] = ty; await go(it, ty, P.ftSpcRender); }
+    } else if (mod === "comprec") {
+      for (const ty of ["海绵床垫", "弹簧床垫"]) { P.SV["#rld-spc-type"] = ty; await go("rec72", ty, P.crSpcRender); }
     } else {
       const lo = Math.min(w.from.getTime(), P.labRangeOf("t12", null).from.getTime()); P.LAB_CACHE = P.LABS.filter((r) => { const d = P.parseDMY(r.fields.testDate); return d && d.getTime() >= lo; });
       P.labSpcRender(); for (const m of opts("#ld-spc-model")) for (const it of P.LAB_ITEMS) { P.$("#ld-spc-model").value = m; P.SV["#ld-spc-item"] = it.k; await go(it.k, m, P.labSpcRender); }
@@ -193,7 +206,7 @@ console.log("留样清单：对了", rows.length, "件");
 
 /* 写错了要给得出能照着改的话 */
 for (const [s, re] of [["SELECT spc('xx','a','')", /板块只有/], ["SELECT spc('lab','hard','GS20','01/12/2026',NULL)", /YYYY-MM-DD/], ["SELECT spc_list('lab',NULL,NULL,'{\"supplier\":\"x\"}')", /不支持按/], ["SELECT spc_list('iqc',NULL,NULL,'JY')", /JSON/], ["SELECT spc_list('iqc',NULL,NULL,'{\"cat\":\"没有这类\"}')", /可用的有/], ["SELECT spc_list('iqc',NULL,NULL,'{\"supplier\":\"没有这家\"}')", /没有供应商/], ["SELECT replace(hex(zeroblob(40000)),'0','x')", /结果太长/]]) ok("报错 " + s, re.test(run(s).err || ""), JSON.stringify(run(s)));
-ok("spc_summary 五个板块", q("SELECT COUNT(DISTINCT module) n FROM spc_summary")[0].n === 5 || !!real);
+ok("spc_summary 六个板块", q("SELECT COUNT(DISTINCT module) n FROM spc_summary")[0].n === 6 || !!real);
 }
 db.close();
 console.log("\n" + pass + " 通过，" + fail + " 失败"); process.exit(fail ? 1 : 0);

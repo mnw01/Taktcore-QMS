@@ -1044,6 +1044,22 @@ console.log("\n— 导入历史记录表：疲劳抗压减少按 N 原样存 / �
   ok("压缩恢复、美标 / 欧标滚压打印都叫「测试报告」，存 PDF 的文件名也是", src.includes('title:"压缩床垫恢复测试报告"') && src.split('title:"床垫滚压耐久测试报告（').length === 3 && !/title:"[^"]*测试记录/.test(src) && src.includes('ROLL_SPEC[RL.type].zh+"报告-"+'));
 }
 
+console.log("\n— 压缩恢复测试：默认内控 / 95%，自动判定（2026-12-26）—");
+{
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const ctx = vm.createContext({ uid: () => "u", today: () => "26/12/2026" });
+  vm.runInContext(cut("const lnum = v", "const r2 ") + cut("const ROLL_SPEC=", "/* ── 录入页：按标准画卡片") + cut("const rlHasData =", "/* 判定依据、允许值、存放条件的默认值") + ";globalThis.K={blank:rlBlank,verdict:rlVerdict,has:rlHasData};", ctx);
+  const K = ctx.K, rec = (h, x = {}) => { const r = K.blank("comprec"); r.roll.H_0 = "100"; if (h !== "") for (let i = 0; i < 8; i++) r.roll["H_72h_" + i] = h; Object.assign(r.roll, x); return r; };
+  const b = K.blank("comprec");
+  ok("新记录默认内控、允许值 95", b.roll.basis === "内控" && b.roll.lim_rec === "95");
+  ok("只有默认值的算空记录", K.has(b) === false && K.has(rec("")) === true && K.has(K.blank("rollus")) === false);
+  ok("美标 / 欧标默认不变", K.blank("rollus").roll.basis === "无依据，仅记录" && !("lim_rec" in K.blank("rolleu").roll));
+  ok("72 小时高度没填：未判定", K.verdict(rec("")) === "");
+  ok("97.5% 合格、94.9% 不合格", K.verdict(rec("97.5")) === "合格" && K.verdict(rec("94,9")) === "不合格");
+  ok("显示成 95.0% 的 94.96% 算合格", K.verdict(rec("94.96")) === "合格" && K.verdict(rec("94.94")) === "不合格");
+  ok("人选的结论优先；以前的「仅记录」照旧", K.verdict(rec("90", { concl: "合格" })) === "合格" && K.verdict(rec("90", { basis: "无依据，仅记录", lim_rec: "" })) === "仅记录");
+}
+
 console.log("\n— 留样清单：重新导入按表更新已有的件（2026-12-24）—");
 {
   const i = src.indexOf("function rtTypeNorm("), j = src.indexOf("async function rtSave(", i), k = src.indexOf("function pmSize3("), k2 = src.indexOf("\n}\n", k) + 3;

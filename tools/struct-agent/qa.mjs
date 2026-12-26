@@ -24,7 +24,7 @@ import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
 import { VIEWS, retainRow } from "./qa-stats.mjs";
 import { makeNap } from "./hub.mjs";
 
-export const QA_VERSION = "2026-12-26";
+export const QA_VERSION = "2026-12-26b";
 /* 知识库抽字的版本：kb_extract.py 的切法 / 出处写法改了就加 1，已经抽过的资料会全部重抽（见 kbOne 的 stamp）。
    2：Word 按条款切、Excel 每行带行号、回报页数 / 表数（2026-11-27） */
 const KB_VER = 2;
@@ -124,7 +124,7 @@ function rlItems(type, r) {
   const fin = (k, auto) => (r[k] === "OK" || r[k] === "NG" ? r[k] : auto);
   if (type === "comprec") {
     const v = crCalc(r).rate["72h"], l = lim("lim_rec");
-    const a = l != null && v != null ? (v < l ? "NG" : "OK") : "";
+    const a = l != null && v != null ? (Math.round(v * 10) / 10 < l ? "NG" : "OK") : "";   /* 按显示的一位小数比，跟网页 crLow 一样 */
     return [{ k: "j_r", name: "72 小时恢复率", allow: "≥ " + (r.lim_rec || "") + " %", act: v == null ? null : rr(v), unit: "%", fin: fin("j_r", a) }];
   }
   const h = rlGrid(type, r, "h");

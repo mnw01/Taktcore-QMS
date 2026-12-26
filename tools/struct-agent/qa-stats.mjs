@@ -1,7 +1,7 @@
 /* 数据问答的「算好的结果」：供应商评分、SPC 控制图、留样清单状态（用户 2026-12-26：问答要能答这些）。
    规则都在网页里，模型只看原始记录算不出跟网页一样的数，所以在这里照同一套算法算好，用 SQL 直接查：
      · 视图 supplier_score               供应商评分（近 3 个月，跟来料数据分析那张表一样）
-     · 视图 spc_summary                  五个板块全部控制图，默认区间（当月，跟打开网页时一样）
+     · 视图 spc_summary                  六个板块全部控制图，默认区间（当月，跟打开网页时一样）
      · 函数 spc_list(板块, 起, 止, 筛选)   同上，区间自己定，返回 JSON 数组
      · 函数 spc(板块, 项目, 分组, 起, 止, 筛选)  一张图的全部点、控制限、异常点，返回 JSON
      · 视图 retain_status / retain_tests 留样清单每件的状态 / 每件做过的每个测试
@@ -126,7 +126,7 @@ const spcDec = (s) => (!(s > 0) ? 2 : Math.max(0, Math.min(3, Math.ceil(-Math.lo
 /* ── SPC：各板块挑点 ──────────────────────────────────────────────────
    一张图 = { module, item, group, name, unit, kind: p / laney / imr, all: 按时间排好的点, … }
    点：t 日期、v 值、x / n 不良数 / 检查数、id 记录编号、label 这个点是什么、oos 超标准 */
-const MODS = { lab: "实验室", ipqc: "制程检验", fqc: "成品检验", iqc: "来料检验", cfr1633: "阻燃检验" };
+const MODS = { lab: "实验室", ipqc: "制程检验", fqc: "成品检验", iqc: "来料检验", cfr1633: "阻燃检验", comprec: "压缩恢复测试" };
 const LAB_ITEMS = [["den", "密度", "kg/m³"], ["hard", "硬度", "ASKER-F"], ["reb", "回弹率", "%"], ["ifd", "40% 抗压硬度", "N"], ["cs", "永久压缩变形率", "% (90%)"]];
 const IQC_SPC = [{ k: "g", zh: "克重" }, { k: "t", zh: "厚度" }, { k: "lb", zh: "幅宽" }, { k: "mo", zh: "湿度", usl: true },
   { k: "w", zh: "重量偏差", dev: true }, { k: "ln", zh: "长度偏差", dev: true }, { k: "nw", zh: "净重偏差", dev: true }];
@@ -221,6 +221,17 @@ function charts(db, mod, R, f) {
           .map((r) => { const v = lnum(r.f[it]), rk = String(r.f.remark || "").trim(); return { t: r.t, rk, v, id: r.id, label: [String(r.f.sku || "").trim(), rk].filter(Boolean).join(" · "), oos: v > usl }; })
           .sort((a, b) => a.t - b.t || kasur(a.rk) - kasur(b.rk) || a.rk.localeCompare(b.rk)) });
     }
+  } else if (mod === "comprec") {
+    /* 72 小时恢复率：8 点平均高度 ÷ 压缩前高度。每条跟自己的允许值比（没填按内控 95），按显示的一位小数比，跟网页 crLow 一样 */
+    const st = pick(rows, (r) => (r.p.roll || {}).store, f.store, "存放条件"), rs = some(st, st.filter((r) => has(r.f.sku, f.sku)), f.sku, "品号");
+    for (const type of ["海绵床垫", "弹簧床垫"])
+      out.push({ module: mod, item: "rec72", item_name: "72 小时恢复率", group: type, unit: "%", kind: "imr", floor0: false, lastLsl: true, hasStd: true,
+        all: rs.filter((r) => String(r.f.mtype || "").trim() === type).map((r) => {
+          const q = r.p.roll || {}, H0 = lnum(q.H_0), hs = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => lnum(q["H_72h_" + i])).filter((x) => x != null);
+          if (!H0 || !hs.length) return null;
+          const v = mean(hs) / H0 * 100, L = lnum(q.lim_rec), l = L == null ? 95 : L, no = String(r.f.sampleNo || "").trim();
+          return { t: r.t, v, l, no, id: r.id, label: [String(r.f.sku || "").trim(), no, String(q.store || "").trim()].filter(Boolean).join(" · "), oos: Math.round(v * 10) / 10 < l };
+        }).filter(Boolean).sort((a, b) => a.t - b.t || a.no.localeCompare(b.no)) });
   } else if (mod === "lab") {
     const std = new Map(db.prepare("SELECT * FROM lab_std").all().map((s) => [s.model, s]));
     const rs = rows.filter((r) => r.p.lab && r.t >= R.labLo);   /* 网页数据分析最多往前读 12 个月 */
@@ -251,6 +262,7 @@ function evalChart(c, R, full) {
     extra = { total_ng: P.reduce((a, p) => a + p.x, 0), total_checked: P.reduce((a, p) => a + p.n, 0) };
   } else {
     s = spcIMR(v, c.floor0); dec = spcDec(s.sigma);
+    if (c.lastLsl) lsl = P[P.length - 1].l;
     if (c.dev) unit = "%";
     else if (c.lastStd) { const q = [...P].reverse().find((p) => p.sd != null); unit = (q && q.un) || P[P.length - 1].un || ""; stdRef = q ? q.sd : null; if (c.uslFromStd) usl = stdRef; }
   }
@@ -288,7 +300,7 @@ function rangeOf(mod, from, to, now) {
   const fromT = dayT(f0), [ty, tm] = t0.split("-").map(Number);
   return { fromT, toDay: t0, /* 实验室补点最多往前读 12 个月（从区间结束那个月数，= 网页把基准日期放在那个月） */ labLo: Math.min(fromT, Date.UTC(ty, tm - 12, 1)) };
 }
-const FILTERS = { fqc: ["model", "mattress"], iqc: ["supplier", "cat"], ipqc: ["shift"], cfr1633: ["sku"], lab: [] };
+const FILTERS = { fqc: ["model", "mattress"], iqc: ["supplier", "cat"], ipqc: ["shift"], cfr1633: ["sku"], comprec: ["sku", "store"], lab: [] };
 function filtersOf(mod, s) {
   if (!s) return {};
   let f; try { f = JSON.parse(s); } catch (_) { throw new Error("筛选要写成 JSON，如 '{\"supplier\":\"JY\"}'"); }
@@ -341,7 +353,7 @@ const jcols = (a) => a.map((k) => `c.value->>'$.${k}' AS ${k === "group" ? "grp"
 export const VIEWS = `
   DROP VIEW IF EXISTS supplier_score; DROP VIEW IF EXISTS spc_summary; DROP VIEW IF EXISTS retain_status; DROP VIEW IF EXISTS retain_tests;
   CREATE VIEW supplier_score AS WITH x AS MATERIALIZED (SELECT ${jcols(COLS.supplier_score)} FROM json_each(supplier_scores()) c) SELECT * FROM x;
-  CREATE VIEW spc_summary AS WITH x AS MATERIALIZED (SELECT ${jcols(COLS.spc_summary)} FROM json_each('["lab","ipqc","fqc","iqc","cfr1633"]') m, json_each(spc_list(m.value)) c) SELECT * FROM x;
+  CREATE VIEW spc_summary AS WITH x AS MATERIALIZED (SELECT ${jcols(COLS.spc_summary)} FROM json_each('["lab","ipqc","fqc","iqc","cfr1633","comprec"]') m, json_each(spc_list(m.value)) c) SELECT * FROM x;
   CREATE VIEW retain_tests AS
     SELECT t.id AS id, t.sku AS sku, t.ym AS ym, r.type AS type,
       CASE r.type WHEN 'cfr1633' THEN '阻燃检验' WHEN 'rollus' THEN '美标滚压测试' WHEN 'rolleu' THEN '欧标滚压测试' ELSE '压缩恢复测试' END AS test,
