@@ -5552,6 +5552,483 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #home .hd-kpi .n{font-size:20px}
 }
 @media print{#home .hd-tip{display:none}}
+
+/* ── 界面风格：ERPNext（2026-12-26）──────────────────────────────────────
+   用户：「它的字体啊，颜色搭配啊，都很舒服」「包括他的交互啊，页面切换弹窗」。照 ERPNext v16 桌面的
+   字体、配色、尺寸和动效重写屏幕这一层；没有搬它的代码（ERPNext 是 GPL），数值是量出来的。
+   · 整段在 @media screen 里，放在样式表最后：打印件一条都不沾。
+   · 权重：token 用 :root[data-theme] + 根节点 id，跟上面「界面视觉系统」那段同分，靠写在后面赢。
+     控件上的描边 / 底色尽量不去压原来那几十条规则，而是**在控件自己身上改 token**（--field-line、
+     --card、--accent …），原来的规则读到的就是新值。
+   · 弹窗 / 菜单的开合动画用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
+     hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。
+   · 报告版面（.iqsheet 等）在屏幕上量尺寸，字距 / 字重钉回原来的值，见最后。 */
+@media screen{
+  :root{
+    --ui-sans:"Inter UI","Inter Variable","Noto Sans SC","PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    --e-menu:cubic-bezier(.23,1,.32,1);
+    --sh-sm:0 0 1px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.14);
+    --sh-pop:0 0 0 1px rgba(0,0,0,.05),0 0 1.5px rgba(0,0,0,.25),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.1);
+    --sh-lg:0 0 1.5px rgba(0,0,0,.18),0 0 6px 3px rgba(0,0,0,.03),0 18px 22px -6px rgba(0,0,0,.1);
+  }
+  :root:not([data-theme="dark"]){--cf-canvas:#fff;--grid:transparent}
+  :root[data-theme="dark"]{--cf-canvas:#171717;--grid:transparent}
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,body .bar,body .qacts,body .prtfoot,body .frec-card,body .hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap,#cmdk,#toast,#updbar,#picksheet){
+    --ink:#171717;--ink-2:#525252;--ink-3:#737373;--hairline:#ededed;--rule-2:#e2e2e2;
+    --card:#fff;--card-line:#ededed;--field:#f3f3f3;--field-line:#e2e2e2;--deck:#fff;--bar-bg:#fff;
+    --seg-bg:#f3f3f3;--seg-on:#fff;--sunk:#f3f3f3;--sh-1:none;
+    --accent:#0375d3;--accent-soft:#e6f4ff;--accent-fill:#171717;--accent-on:#fff;
+    --ok:#14804d;--no:#b41d1d;--okbg:#e4faeb;--nobg:#ffe7e7;
+    --paper:#fff;--pass:#14804d;--fail:#b41d1d;
+    --td:#383838;--hov:#f8f8f8;--sel:#ededed;--line:#0d8ef8;--menu:#fff;--fill-hov:#383838;--sub-hov:#ededed;--ring:rgba(124,124,124,.25);
+    --ambg:#fff4d3;--amtx:#91400d;--blbg:#e6f4ff;--bltx:#0375d3;--redfill:#ce2c2c;
+    --r-card:12px;--r-ctl:8px;--r-seg:8px}
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,body .bar,body .qacts,body .prtfoot,body .frec-card,body .hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap,#cmdk,#toast,#updbar,#picksheet){
+    --ink:#e8e8e8;--ink-2:#afafaf;--ink-3:#999;--hairline:#2b2b2b;--rule-2:#424242;
+    --card:#1f1f1f;--card-line:#2e2e2e;--field:#292929;--field-line:#424242;--deck:#171717;--bar-bg:#171717;
+    --seg-bg:#292929;--seg-on:#424242;--sunk:#292929;--sh-1:none;
+    --accent:#76bef9;--accent-soft:#0a2e5c;--accent-fill:#ededed;--accent-on:#171717;
+    --ok:#7dc5a2;--no:#ff9d9d;--okbg:#0e3521;--nobg:#592222;
+    --paper:#1f1f1f;--pass:#7dc5a2;--fail:#ff9d9d;
+    --td:#d0d0d0;--hov:#1f1f1f;--sel:#2e2e2e;--line:#4aa3f5;--menu:#242424;--fill-hov:#d9d9d9;--sub-hov:#383838;--ring:rgba(150,150,150,.32);
+    --ambg:#452608;--amtx:#f4c25f;--blbg:#0a2e5c;--bltx:#76bef9;--redfill:#c23838;
+    --r-card:12px;--r-ctl:8px;--r-seg:8px}
+  :root[data-theme="dark"]{--sh-pop:0 0 0 1px #383838,0 24px 48px -8px rgba(0,0,0,.6);--sh-lg:0 0 0 1px #383838,0 18px 22px -6px rgba(0,0,0,.4)}
+  :root:not([data-theme="dark"]) #sidenav{--bar-bg:#f8f8f8;--sunk:#ededed}
+  :root[data-theme="dark"] #sidenav{--bar-bg:#1f1f1f;--sunk:#292929;--seg-on:#383838}
+
+  /* 字体：字重 420、字距 .02em（ERPNext 实测）。只写在各板块根节点上，不写 body */
+  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#frec,#fdash,body .bar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap,#cmdk,#toast,#updbar,#picksheet){
+    --sans:var(--ui-sans);font-family:var(--ui-sans);font-weight:420;letter-spacing:.02em;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#frec,#fdash,body .bar,#acctwrap,#askwrap,#ncr,#ncrdlg) :is(input,select,textarea,button){letter-spacing:inherit}
+
+  /* 输入框：灰底无框，聚焦时一圈淡灰（改控件自己身上的 token，原来的描边 / 聚焦规则照旧生效） */
+  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#frec,#fdash,#acctwrap,#uidlg,#ncr,#ncrdlg,#ntcwrap) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
+    --field-line:transparent;--rule-2:transparent;--hairline:transparent;--paper:var(--field);--accent:#8a8a8a}
+  :root :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#frec,#fdash,#ncr,#ncrdlg,#acctwrap) ::placeholder{color:var(--ink-3);opacity:.8}
+
+  /* ── 左侧菜单：224 宽，28 高的行，当前项白色浮起 ── */
+  #sidenav{width:224px;font-size:14px}
+  #sidenav .sn-brand{height:48px;flex-basis:48px;padding:0 10px 0 10px;gap:8px;border-bottom:0}
+  #sidenav .sn-logo{flex-basis:28px;width:28px;height:28px;border-radius:7px}
+  #sidenav .sn-name b{font-weight:600}
+  #sidenav .sn-body{padding:4px 8px}
+  #sidenav .sn-sec{font-size:12px;font-weight:420;padding:11px 8px 4px}
+  #sidenav .sn-sec:first-child{padding-top:4px}
+  #sidenav .sn-item{height:28px;padding:0 8px;gap:8px;margin:0 0 2px;font-size:14px;font-weight:420;letter-spacing:.02em;color:var(--ink-2)}
+  #sidenav .sn-item .sn-ic{color:var(--ink-2)}
+  #sidenav .sn-item.on,#sidenav .sn-item.on:hover{background:var(--seg-on);box-shadow:var(--sh-sm);color:var(--ink);font-weight:500}
+  #sidenav .sn-badge{font-size:12px;line-height:18px;min-width:18px;padding:0 6px;font-weight:420}
+  #sidenav .sn-badge.ng{font-weight:420}
+  #sidenav .sn-me{padding-left:5px;padding-right:0;gap:7px;height:38px}
+  #sidenav .sn-bottom{flex-basis:44px;padding:0 9px}
+  #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);box-shadow:0 0 0 1px var(--card-line)}
+  :root:not([data-theme="dark"]) #sidenav .sn-find kbd{background:#fff;box-shadow:0 0 0 1px #e2e2e2}
+  #snshade{background:rgba(0,0,0,.5)}
+  @media (min-width:1280px){
+    body.sn-on{padding-left:224px;transition:padding-left .3s ease-in-out}
+    body.sn-on.sn-mini{padding-left:48px}
+    #sidenav{transition:width .3s ease-in-out}
+    #sidenav.mini{width:48px}
+    #sidenav.mini .sn-find kbd{display:none}
+    #sidenav.mini .sn-body .sn-sec{margin:5px 6px 5px}
+    #sidenav.mini .sn-me{width:32px}
+    #sidenav.mini .sn-bottom{padding:8px 9px}
+    body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 16px}
+    body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -16px}
+    body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,body.sn-on #roll .frec-card,body.sn-on #struct .frec-card,
+    body.sn-on #iqc .irec-card,body.sn-on #ipqc .iprec-card,body.sn-on #oqc .orec-card,body.sn-on #fdash > .qgrid{margin-left:0;margin-right:0}
+    body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
+    body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{padding-left:0;padding-right:0}
+    body.sn-on #home{padding:0 16px 14px}
+    body.sn-on #home .hd-top{margin:0 -16px;padding:0 16px}
+  }
+  @media (max-width:1279.98px){ #sidenav{width:244px;transition:transform .25s cubic-bezier(.4,0,.2,1)} }
+
+  /* ── 顶栏：48 高，左边标题，右边同步 / 操作 ── */
+  .bar.qbar{min-height:48px;padding-top:0;padding-bottom:0}
+  .bar .brand{font-size:16px;font-weight:600;letter-spacing:.01em}
+  .bar.qbar .segnav{height:30px;padding:0 1px;border-radius:8px}
+  .segnav button,.bar.qbar .segnav button{font-size:14px;font-weight:420;color:var(--ink-2)}
+  .bar.qbar .segnav button{height:28px;min-height:28px;padding:0 9px}
+  .segnav button.cur,.segnav button.cur:hover,.bar.qbar .segnav button.cur{font-weight:500;color:var(--ink)}
+  .segnav .seg-ind{box-shadow:var(--sh-sm);border-radius:7px;transition-duration:.15s;transition-timing-function:ease-out}
+  .segnav button.cur,.segnav button.cur:hover{box-shadow:var(--sh-sm)}
+  .bar.qbar .segnav .seg-ind{top:1px;bottom:1px}
+  .bar.qbar .sync{font-size:13px;font-weight:420}
+  :is(#iqc,#ipqc) > .bar.qbar .iqtabn{background:none;padding:0;font-size:12px;font-weight:420}
+  /* 宽屏：记录表的标题、「+ 新建」、提交 / 删除都搬进顶栏（脚本 barHeads 搬节点）。.grp 和标题行都摊平，用 order 排 */
+  @media (min-width:1024px){
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar{padding-left:16px;padding-right:16px;gap:8px}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .grp,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh{display:contents!important}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .grp:last-child{margin:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh[hidden]{display:none!important}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .grp > *{order:3}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark{order:1;margin-right:0;flex:0 1 auto;min-width:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark svg,.bar.qbar .qmark > span:not(.brand){display:none}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .qmark .brand{position:static;width:auto;height:auto;clip:auto;overflow:hidden;text-overflow:ellipsis}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > *{order:5;margin:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > h2{order:2;display:flex;align-items:center;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;font-size:0;line-height:21px;padding:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh :is(h2 span,h2 small),:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > .lhint{font-size:13px;font-weight:420;color:var(--ink-3);letter-spacing:.02em;margin:0;order:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1000 auto}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar :is(.segnav button,body .recnew,body .recbtn,body .sync,body .qacts button){white-space:nowrap;flex-shrink:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > h2:has(> :is(span,small)){flex-shrink:1000}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > h2.bh{font-size:0;margin:0}
+    #lab > .bar.qbar:has(> h2.bh:not([hidden])) .qmark{margin-left:-8px}   /* 标题行摊平后，那段不显示的标题文字还占一个间隔 */
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .segnav{order:3;flex:none;margin-left:6px;margin-right:auto}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .sync{order:4;margin-left:0;margin-right:4px}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > .qacts.qacts{order:6;margin:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar > .bh > .recnew{order:7}
+    /* 标题搬走后，记录表直接铺在页面上，不再套一层卡片 */
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) .bh-card.bh-card{background:none;border:0;border-radius:0;box-shadow:none;padding:12px 0 8px;margin-top:0;margin-bottom:0}
+    #lab #lsheetv .lwrap,#ncr .nc-wrap.nc-lwrap{padding-top:0}
+    #ncr .nc-wrap.nc-lwrap{padding-left:0;padding-right:0}
+    body.sn-on #ncr .nc-wrap{padding-left:0;padding-right:0}
+    body.sn-on #ncr .nc-bar .nc-f input[type="text"],body.sn-on #ncr .nc-bar .nc-f input:not([type]){width:130px}
+  }
+  @media (min-width:1024px) and (max-width:1279.98px){
+    body.sn-on #home{padding:0 16px 14px}
+    body.sn-on #home .hd-top{margin:0 -16px;padding:0 16px}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) .bh-card.bh-card{margin-left:16px;margin-right:16px}
+    #lab #lsheetv .lwrap,#ncr .nc-wrap.nc-lwrap,body.sn-on #ncr .nc-wrap:has(.bh-card){padding-left:0;padding-right:0}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar [data-snmenu]{order:0;width:32px;height:32px;min-height:32px;padding:0;margin:0}
+  }
+  /* 印尼语 / 英语的标题和标签长：顶栏放不下时先收起标签图标和同步文字，把地方留给标题 */
+  @media (min-width:1024px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar{container:qbar/inline-size} }
+  @container qbar (max-width:1120px){
+    :root:not([lang^="zh"]) .bar.qbar .segnav .q-tic{display:none}
+    :root:not([lang^="zh"]) .bar.qbar .sync{font-size:0;gap:0}
+  }
+  body.sn-on #back,body.sn-on #iback{display:none}
+
+  /* ── 按钮：28 高；主操作近黑，其余灰底无框 ── */
+  .recnew,.bar button.recnew,#lab .lcard > h2 button.recnew{height:28px;min-height:28px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:.015em;line-height:1;
+    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);transition:background .12s}
+  .recnew:hover,.bar button.recnew:hover,#lab .lcard > h2 button.recnew:hover{background:var(--fill-hov);border-color:var(--fill-hov);color:var(--accent-on);filter:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#ntcwrap,#home) .recbtn:not(.key),:is(#ncr,#ncrdlg) .nc-btn:not(.nc-pri):not(.nc-ghost),#uidlg .ud-acts .ud-no,#acctwrap .ac-lnk,
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button:not([data-qlock]){--card:var(--sunk);--field:var(--sunk);--paper:var(--sunk);--field-line:transparent;--rule-2:transparent;--hairline:transparent;--seg-bg:var(--sub-hov);background:var(--sunk);border-color:transparent;font-weight:420}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#ntcwrap,#home) .recbtn:not(.key){color:var(--ink);border-radius:8px;font-size:14px;transition:background .12s}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#ntcwrap,#home) .recbtn:not(.key):hover{background:var(--sub-hov);border-color:transparent;color:var(--ink)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]){background:var(--nobg);color:var(--no)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--redfill);border-color:transparent;color:#fff}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:not(.danger):not(:disabled):hover{background:var(--fill-hov);border-color:var(--fill-hov);filter:none}
+  :is(#ncr,#ncrdlg) .nc-btn{font-size:14px;transition:background .12s}
+  :is(#ncr,#ncrdlg) .nc-btn:not(.nc-pri):not(.nc-ghost):not(.nc-danger){color:var(--ink)}
+  :is(#ncr,#ncrdlg) .nc-btn:not(.nc-pri):not(.nc-ghost):not(.nc-danger):hover{background:var(--sub-hov)}
+  :is(#ncr,#ncrdlg) .nc-btn.nc-pri:hover{background:var(--fill-hov);border-color:var(--fill-hov);filter:none}
+  :is(#ncr,#ncrdlg) .nc-btn.nc-danger.nc-danger:not(.nc-pri){background:var(--nobg);color:var(--no)}
+  :is(#ncr,#ncrdlg) .nc-btn.nc-danger.nc-danger:not(.nc-pri):hover{background:var(--redfill);color:#fff}
+  #acctwrap .ac-btn{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);border-radius:8px;font-weight:500}
+  :root[data-theme="dark"] #acctwrap .ac-btn{color:var(--accent-on)}
+  #ntcwrap .recbtn.key{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);border-radius:8px;font-weight:500}
+  @media (min-width:761px){
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{min-height:28px;height:28px;padding:0 10px;font-size:14px;font-weight:500}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#struct,#ncr,#home) .recbtn.recbtn{height:28px;min-height:28px;padding:0 10px}
+  }
+  :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr,#ncrdlg,#uidlg,#acctwrap,#sidenav,#ntcwrap) button:focus-visible{outline:2px solid var(--ring);outline-offset:0}
+
+  /* ── 筛选栏：标签写在框里，一行排开（电脑）── */
+  @media (min-width:761px){
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar,body .irec-bar,body .iprec-bar,body .orec-bar,body .lrecbar,body .nc-bar,.iqan-bar){gap:8px;align-items:center;margin-bottom:10px}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field){
+      display:inline-flex;flex-direction:row;align-items:center;gap:6px;flex:0 1 auto!important;width:auto!important;min-width:0;height:28px;margin:0;padding:0 8px;border-radius:8px;background:var(--field)}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field)[hidden]{display:none}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field) > span{
+      font-size:14px;font-weight:420;color:var(--ink-3);letter-spacing:.02em;white-space:nowrap;margin:0;flex:none}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field) :is(input,select):is(input,select){
+      height:26px;padding:0;border:0;background:none;box-shadow:none;outline:0;font-size:14px;width:auto;min-width:0;border-radius:0;flex:0 1 auto}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-field,body .irec-field,body .iprec-field,body .orec-field,body .lfield,body .nc-f,.iqan-field) input:is([type="text"],[type="search"],:not([type])){width:88px}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-bar .frec-field,.irec-bar .irec-field,.iprec-bar .iprec-field,.orec-bar .orec-field,.lrecbar .lfield,.nc-bar .nc-f,.iqan-bar .iqan-field) select{max-width:190px}
+    body.sn-on :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) :is(.frec-field,body .irec-field,body .iprec-field,body .orec-field,body .lfield,body .nc-f,.iqan-field):focus-within{box-shadow:0 0 0 2px var(--ring)}
+    #ncr .nc-bar .nc-chk{height:28px;min-height:28px;border-color:transparent;font-size:14px;font-weight:420}
+  }
+
+  /* ── 记录表：灰底圆角表头，行只有一条细线，编号加粗 ── */
+  @media (min-width:761px){
+    body.sn-on :is(#frec,#ftrec,#ftret,#rlrec,#strec,#stjobs) .frec-wrap,body.sn-on #iqc :is(#irec,#imat) .irec-wrap,body.sn-on #ipqc :is(#iprec,#ipmat) .iprec-wrap,body.sn-on #oqc #orec .orec-wrap,body.sn-on #ncr .nc-lw{border:0;border-radius:0}
+  }
+  :root table.frec-table,:root #iqc table.irec-table,:root #ipqc table.iprec-table,:root #oqc table.orec-table,:root #ncr table.nc-t{border-collapse:separate;border-spacing:0;border-right:0;font-size:14px}
+  :root table.frec-table thead th,:root #iqc table.irec-table thead th,:root #ipqc table.iprec-table thead th,:root #oqc table.orec-table thead th,:root #ncr table.nc-t thead th{
+    height:30px;padding:0 10px;font-size:14px;font-weight:420;letter-spacing:.02em;color:var(--ink-2);background:var(--sunk);box-shadow:none;border:0}
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) thead th:first-child{border-radius:8px 0 0 8px}
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) thead th:last-child{border-radius:0 8px 8px 0}
+  :root table.frec-table td,:root #iqc table.irec-table td,:root #ipqc table.iprec-table td,:root #oqc table.orec-table td,:root #ncr table.nc-t td{color:var(--td);padding:9px 10px;border-bottom-color:var(--card-line)}
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) td.seq{color:var(--ink-3)}
+  :root :is(#frec,#ftret,#rlrec,#strec) table.frec-table td.seq + td,:root #ftrec table.frec-table td.seq + td + td,:root #iqc table.irec-table td.seq + td,:root #ipqc table.iprec-table td.seq + td,:root #oqc table.orec-table td.seq + td{color:var(--ink);font-weight:600;letter-spacing:.015em}
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) :is(td,th).num{letter-spacing:0}
+  /* 未提交的行不再压暗：状态列已经是黄色标签，一眼分得开 */
+  :root table.frec-table tbody tr.draft>td,:root #iqc table.irec-table tbody tr.draft>td,:root #ipqc table.iprec-table tbody tr.draft>td,:root #oqc table.orec-table tbody tr.draft>td,:root #lab table.lrec tbody tr.draft>td{opacity:1}
+  /* 悬停 / 选中：灰阶，不用主色 */
+  @media (hover:hover){ :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table,#ncr table.nc-t) tbody tr:hover > td{background:var(--hov)} }
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td,:root #ncr table.nc-t tbody tr.nc-cur > td,
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur:hover > td,:root #ncr table.nc-t tbody tr.nc-cur:hover > td{background:var(--sel)}
+  :root :is(table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table) tbody tr.cur > td:first-child,:root #ncr table.nc-t tbody tr.nc-cur > td:first-child{box-shadow:inset 3px 0 0 var(--accent-fill)}
+  #lab table.lrec tbody tr{--accent:#8a8a8a}
+  #lab table.lrec{font-size:13px}
+  :root #lab table.lrec thead th,:root #lab table.lmodel th,:root #lab table.lstdt thead th{background:var(--sunk);color:var(--ink-2);font-weight:420;font-size:12.5px}
+  #lab table.lrec td{color:var(--td)}
+  #lab table.lrec td.nm{color:var(--ink)}
+
+  /* 状态标签：浅底深字的药丸，合格 / 不合格 / 已提交 / 未提交同一个尺寸 */
+  .frec-badge,#iqc .iqbadge,#oqc .oqbadge,#lab .lbadge{font-size:13px;font-weight:420;line-height:20px;padding:0 8px;border-radius:99px;letter-spacing:.02em}
+  :root .recst-b:not([hidden]){height:20px;padding:0 8px;border-radius:99px;font-size:13px;font-weight:420;background:var(--blbg);color:var(--bltx);transition:filter .12s}
+  :root .recst-b .lockdot,:root .recst-b .recst-a{display:none}
+  :root tr.draft .recst-b:not([hidden]){background:var(--ambg);color:var(--amtx)}
+  :root .recst-b:not([hidden]):hover{filter:brightness(.95);color:var(--bltx)}
+  :root tr.draft .recst-b:not([hidden]):hover{color:var(--amtx)}
+  :root[data-theme="dark"] .recst-b:not([hidden]):hover{filter:brightness(1.25)}
+  /* 表里的「查看」：灰底小按钮，不用一整列实心黑 */
+  :root :is(#mod,#cfr1633,#roll,#struct) table.frec-table tbody tr .frec-open,:root #lab table.lrec tbody tr .lrecbtn{height:24px;padding:0 10px;border:0;border-radius:7px;background:var(--sunk);color:var(--ink);font-size:13px;filter:none}
+  :root :is(#mod,#cfr1633,#roll,#struct) table.frec-table tbody tr .frec-open:hover,:root #lab table.lrec tbody tr .lrecbtn:hover{background:var(--sub-hov);color:var(--ink);filter:none}
+  :root table.frec-table td:has(> .frec-open){padding-top:7px;padding-bottom:7px}
+  .recst-p{height:20px;padding:0 8px;font-size:13px;font-weight:420}
+  .recst-p.wait{background:var(--ambg);color:var(--amtx)}
+  :root #lab table.lrec .recst-b{height:20px;padding:0 7px;font-size:12px}
+  #ncr .nc-tag{font-weight:420;letter-spacing:.02em}
+
+  /* ── 首页 ── */
+  #home .hd-top{height:48px}
+  #home .hd-date,#home .hd-wx,#home .hd-ntc{font-weight:420}
+  #home :is(.hd-kpi,body .hd-mod,.hd-trend){border-radius:12px;box-shadow:none}
+  #home .hhcard{border-radius:12px;box-shadow:none}
+  #home .hd-kpi .mwm{display:none}
+  #home .hd-kpi > .spark{margin-right:0}
+  #home .hd-kpi .t,#home .hd-kpi .d,#home .hd-mod .ds,#home .hd-mod .cnt{font-size:13px;font-weight:420}
+  #home .hd-mod .nm{font-size:14px;font-weight:600;padding-left:24px;min-height:20px}
+  #home .hd-mod .mwm{left:16px;right:auto;top:15px;bottom:auto;width:16px;height:20px;color:var(--ink-3);z-index:1}
+  #home .hd-mod .mwm svg{stroke-width:1.7;width:16px;height:20px}
+  @media (max-width:760px){ #home .hd-mod .mwm{left:12px;top:12px} }
+  #home .hd-kpi .n,#home .hd-mod .rate{letter-spacing:0;font-size:24px}
+  #home .hd-kpi .n small,#home .hd-mod .rate small{font-weight:420;margin-left:4px}
+  #home .hd-kpi .d :is(.up,.dn){font-weight:500}
+  #home :is(.spark,.hd-trend svg){--accent:var(--line);color:var(--line)}
+  #home .recent{margin-top:24px}
+  :root[data-theme="dark"] #home .hhcard :is(.hh-grid,body .hh-leg,body .hh-mods){--sunk:#2e2e2e;--card:#1f1f1f}
+  #home .recent h2{letter-spacing:.015em;margin-bottom:10px}
+  #home .hd-kpis{margin-top:16px;gap:12px}
+  #home .hd-mods{gap:12px}
+  #home .recent > h2 > .ic{display:none}
+  body.sn-on #home :is(.hd-kpi,body .hd-mod,body .hd-trend,body .hhcard,.rrow):hover{transform:none;box-shadow:none;border-color:var(--rule-2)}
+  @media (min-width:1024px){
+    #home .hd-top .hd-title{margin:0;flex:0 0 auto;flex-wrap:nowrap;align-items:center;gap:10px}
+    #home .hd-top .hd-title h1{font-size:16px;letter-spacing:.01em}
+    #home .hd-top .hd-title h1 > .ic{display:none}
+    #home .hd-top .hd-lede{font-size:13px;white-space:nowrap}
+    #home .hd-top .hd-title ~ .hd-ntcw{flex:0 1 42%;margin-left:auto;margin-right:0;justify-content:flex-end}
+  }
+
+  /* ── 录入 ── */
+  /* 里面有输入框的灰底小卡片改成白底带边：输入框本身就是灰的，叠在一起分不出来 */
+  #ipqc .ipd,#ncr .nc-disp,#struct .stsubp{background:var(--card);border-color:var(--card-line);border-radius:10px}
+  :root table.frec-table td .recbtn.recbtn{height:24px;min-height:24px;padding:0 10px;font-size:13px;border-radius:7px}
+
+  :root[data-theme="dark"] #iqc .iqres{border-color:transparent}
+
+  /* ── 数据分析 ── */
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab,#ncr) :is(.qtrend,.qspc){--accent:var(--line)}
+  :is(#iqc,#ncr,#mod,#ipqc,#oqc,#cfr1633,#roll,#lab) :is(.qpanel,.iqpanel){border-radius:12px;box-shadow:none}
+
+  /* ── 弹出菜单 / 下拉列表：圆角 12，行高 28，从触发处长出来 ── */
+  #pmpop{background:var(--menu);border:0;border-radius:12px;padding:6px;box-shadow:var(--sh-pop);font-size:14px;scrollbar-width:thin}
+  #pmpop .pmsugg-row{padding:5px 8px;border:0;border-radius:8px}
+  #pmpop .pmsugg-row:hover,#pmpop .pmsugg-row.on{background:var(--sunk)}
+  #pmpop .pmsugg-row b{font-weight:500}
+  #pmpop .pmsugg-row small{font-size:12px}
+  #pmpop .pmsugg-empty{font-size:13px;padding:6px 8px}
+  #iqc .iqsugg{background:var(--menu);border:0;border-radius:12px;box-shadow:var(--sh-pop);z-index:20}
+  #sidenav .sn-langmenu{background:var(--menu);border:0;border-radius:12px;padding:6px;box-shadow:var(--sh-pop)}
+  #sidenav .sn-langmenu button{height:28px;padding:0 8px;border-radius:8px;font-size:14px;font-weight:420}
+  #askwrap :is(.ak-menu,.ak-amenu){border-radius:12px;box-shadow:var(--sh-pop);border-color:transparent;background:var(--menu)}
+  #pmpop,#sidenav .sn-langmenu{transform-origin:top left;opacity:0;scale:.97;transition:opacity .14s var(--e-menu),scale .14s var(--e-menu),display .14s allow-discrete}
+  #sidenav .sn-langmenu{transform-origin:bottom left}
+  #pmpop[hidden]{transition:none}   /* 收起时内容马上清空，直接消失，不留一个空框淡出 */
+  #pmpop:not([hidden]),#sidenav .sn-langmenu:not([hidden]){opacity:1;scale:1;transition-duration:.18s}
+  #pmpop[hidden],#sidenav .sn-langmenu[hidden]{pointer-events:none}
+  @starting-style{ #pmpop:not([hidden]),#sidenav .sn-langmenu:not([hidden]){opacity:0;scale:.97} }
+  @supports (appearance:base-select){
+    @media (hover:hover) and (pointer:fine){
+      :root select:not(.sheet select)::picker(select){background:var(--menu,#fff);border:0;border-radius:12px;padding:6px;box-shadow:var(--sh-pop);font-family:var(--ui-sans);letter-spacing:.02em;
+        opacity:0;transform:scale(.97) translateY(2px);transform-origin:top left;transition:opacity .14s var(--e-menu),transform .14s var(--e-menu),display .14s allow-discrete,overlay .14s allow-discrete}
+      :root select:not(.sheet select):open::picker(select){opacity:1;transform:none;transition-duration:.18s}
+      @starting-style{ :root select:not(.sheet select):open::picker(select){opacity:0;transform:scale(.97) translateY(2px)} }
+      :root select:not(.sheet select) option{padding:5px 8px;border-radius:8px;font-size:14px;line-height:18px;font-weight:420}
+      :root select:not(.sheet select) option:hover,:root select:not(.sheet select) option:focus-visible{background:var(--sunk,#f3f3f3)}
+      :root select:not(.sheet select) option:checked{background:var(--sel,#ededed);font-weight:500}
+    }
+  }
+
+  /* ── 对话框：靠上，标题栏 + 细线 + 右上角关闭，底部按钮靠右；从上方滑下来 ── */
+  #uidlg,#ncrdlg{margin:28px auto auto;opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #uidlg[open],#ncrdlg[open]{opacity:1}
+  #uidlg::backdrop,#ncrdlg::backdrop{background:rgba(56,56,56,.8);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg)::backdrop{background:rgba(36,36,36,.8)}
+  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop{opacity:1}
+  #uidlg[open] .ud-box,#uidlg[open]::backdrop{animation:none}
+  #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-15%);transition:transform .2s ease}
+  #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
+  @starting-style{
+    #uidlg[open],#ncrdlg[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop{opacity:0}
+    #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-15%)}
+  }
+  #uidlg .ud-box{display:block;position:relative;width:min(450px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--sh-pop);overflow:hidden}
+  #uidlg .ud-ic{display:none}
+  #uidlg .ud-t{margin:0;padding:12px 48px 12px 15px;font-size:16px;font-weight:500;line-height:1.4;letter-spacing:.015em;border-bottom:1px solid var(--card-line)}
+  #uidlg .ud-t{display:flex;align-items:baseline;gap:8px}
+  #uidlg.danger .ud-t::before,#uidlg[data-kind="alert"] .ud-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--line);transform:translateY(-1px)}
+  #uidlg.danger .ud-t::before{background:var(--redfill)}
+  #uidlg .ud-m{margin:0;padding:15px;font-size:14px;line-height:1.6;color:var(--ink-2);max-height:50vh;overflow:auto}
+  #uidlg .ud-in{margin:15px;width:calc(100% - 30px);height:32px}
+  #uidlg .ud-m:not([hidden]) + .ud-in{margin-top:0}
+  #uidlg .ud-acts{margin:0;padding:10px 15px;border-top:1px solid var(--card-line)}
+  #uidlg .ud-m[hidden] + .ud-in[hidden] + .ud-acts{border-top:0}
+  #uidlg .ud-acts button{height:28px;min-width:0;padding:0 10px;font-size:14px;font-weight:500;border-radius:8px;letter-spacing:.015em}
+  #uidlg .ud-acts .ud-no{color:var(--ink)}
+  #uidlg .ud-acts .ud-ok:hover{background:var(--fill-hov);border-color:var(--fill-hov);filter:none}
+  #uidlg.danger .ud-acts .ud-ok,#ncrdlg .nc-btn.nc-dangerfill{background:var(--redfill);border-color:var(--redfill);color:#fff;font-weight:500}
+  #uidlg.danger .ud-acts .ud-ok:hover,#ncrdlg .nc-btn.nc-dangerfill:hover{background:var(--redfill);border-color:var(--redfill);color:#fff;filter:brightness(.9)}
+  #uidlg .ud-x,#ncrdlg .nc-dx{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
+  #uidlg .ud-x:hover,#ncrdlg .nc-dx:hover{background:var(--sunk);color:var(--ink)}
+  #ncrdlg .nc-dbox{position:relative;border:0;border-radius:12px;padding:0 15px;gap:12px;width:min(575px,calc(100vw - 30px));max-height:calc(100vh - 56px);box-shadow:var(--sh-pop)}
+  #ncrdlg .nc-dbox > h4{position:sticky;top:0;z-index:2;margin:0 -15px;padding:12px 48px 12px 15px;background:var(--card);border-bottom:1px solid var(--card-line);font-size:16px;font-weight:500;line-height:1.4;letter-spacing:.015em}
+  #ncrdlg .nc-dbox > .nc-drow{position:sticky;bottom:0;z-index:2;margin:0 -15px;padding:10px 15px;background:var(--card);border-top:1px solid var(--card-line)}
+  #ncrdlg .nc-dbox > .nc-drow .nc-btn{height:28px;padding:0 10px;min-width:0;font-weight:500}
+  #ncrdlg .nc-in{height:32px;padding:0 8px;font-size:14px}
+  #ncrdlg .nc-opt span{border-color:transparent;height:32px}
+
+  /* 公告、修改密码 / 用户管理：同一种开合方式 */
+  #ntcwrap,#acctwrap{align-items:flex-start;padding:28px 15px;background:rgba(56,56,56,.8);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
+  :root[data-theme="dark"] :is(#ntcwrap,#acctwrap){background:rgba(36,36,36,.8)}
+  #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:1}
+  #ntcwrap[hidden]{pointer-events:none}
+  #acctwrap[hidden]{transition:none}   /* 收起时内容马上清空，直接消失 */
+  #ntcwrap .ntcbox,#acctwrap .ac-box{border:0;border-radius:12px;box-shadow:var(--sh-pop);transform:translateY(-15%);transition:transform .2s ease;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:none}
+  @starting-style{
+    #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:0}
+    #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:translateY(-15%)}
+  }
+  #ntcwrap .ntchead,#acctwrap .ac-head{padding:9px 10px 9px 15px;min-height:28px;font-size:16px;font-weight:500;letter-spacing:.015em;text-transform:none;color:var(--ink);border-color:var(--card-line)}
+  #ntcwrap .ntcbody{padding:6px 15px}
+  #ntcwrap .ntcnew{padding:12px 15px;border-color:var(--card-line)}
+  #acctwrap .ac-body{padding:15px}
+  #acctwrap .ac-tw{margin:0 -15px;padding:0 15px}
+  #acctwrap .ac-x,#ntcwrap #ntcx{border-radius:8px}
+
+  /* 照片来源（拍照 / 相册）：同一种框，手机上贴底 */
+  #picksheet{background:rgba(56,56,56,.8);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
+  :root[data-theme="dark"] #picksheet{background:rgba(36,36,36,.8)}
+  #picksheet:not([hidden]){opacity:1}
+  #picksheet[hidden]{pointer-events:none}
+  @starting-style{ #picksheet:not([hidden]){opacity:0} }
+  #picksheet .psbox{border-radius:12px;padding:15px;background:var(--menu);box-shadow:var(--sh-pop)}
+  #picksheet .pstitle{font-size:16px;font-weight:500;letter-spacing:.015em}
+  #picksheet .psbtn{border:0;border-radius:8px;background:var(--sunk);color:var(--ink);font-weight:500;letter-spacing:.015em}
+  #picksheet .psbtn:hover{background:var(--sub-hov)}
+  #picksheet .pscancel{border-radius:8px;font-size:14px;color:var(--ink-2)}
+  @media (max-width:760px){
+    #picksheet{place-items:end stretch;padding:0}
+    #picksheet .psbox{width:100%;box-sizing:border-box;border-radius:20px 20px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  }
+
+  /* ── 提示条：右下角，深底，从右边滑进来 ── */
+  #toast{left:auto;right:20px;bottom:12px;min-width:220px;max-width:min(400px,calc(100vw - 40px));padding:10px 16px;border-radius:10px;background:#383838;color:#fff;
+    font-size:14px;font-weight:500;line-height:1.5;letter-spacing:.015em;text-align:left;box-shadow:var(--sh-lg);transform:translateX(120%);opacity:0;visibility:hidden;
+    transition:transform .2s ease-in,opacity .2s ease-in,visibility 0s .2s}
+  #toast.on{transform:none;opacity:1;visibility:visible;transition:transform .25s ease-out,opacity .25s ease-out}
+  @media (hover:hover){ #toast.on{pointer-events:auto;cursor:pointer} }
+  /* 版本更新：ERPNext 那种消息框（绿点标题 + 说明 + 按钮）。放右下角、不盖遮罩：它只在有人正开着记录时出现，整屏挡住会打断填写 */
+  #updbar{left:auto;right:20px;bottom:12px;margin:0;width:min(360px,calc(100vw - 16px));max-width:none;display:block;padding:0;border-radius:12px;background:var(--menu);color:var(--ink);font-size:14px;box-shadow:var(--sh-pop);overflow:hidden;
+    transform:translateX(120%);opacity:0;transition:transform .2s ease-in,opacity .2s ease-in,display .2s allow-discrete}
+  #updbar:not([hidden]){transform:none;opacity:1;transition-duration:.25s;transition-timing-function:ease-out}
+  @starting-style{ #updbar:not([hidden]){transform:translateX(120%);opacity:0} }
+  #updbar .ut{display:flex;align-items:center;gap:8px;padding:12px 15px;font-size:16px;font-weight:500;line-height:1.4;letter-spacing:.015em;border-bottom:1px solid var(--card-line)}
+  #updbar .ut::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  #updbar .um{display:block;padding:15px;line-height:1.6;color:var(--ink-2)}
+  #updbar .ua{display:flex;justify-content:flex-end;gap:8px;padding:10px 15px;border-top:1px solid var(--card-line)}
+  #updbar button{height:28px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:.015em;opacity:1}
+  #updbar .ul{background:var(--sunk);color:var(--ink)}
+  #updbar .ul:hover{background:var(--sub-hov)}
+  #updbar .ug,:root[data-theme="dark"] #updbar .ug{background:var(--accent-fill);color:var(--accent-on)}
+  #updbar .ug:hover{background:var(--fill-hov)}
+  :root[data-theme="dark"] #toast{background:#d9d9d9;color:#171717}
+  body:has(#updbar:not([hidden])) #toast{bottom:172px}
+  /* 问答面板开着：提示条放到面板左边，不盖住输入框 */
+  @media (min-width:900px){ body:has(#askwrap:not([hidden])) :is(#toast,#updbar){right:528px} }
+  @media (max-width:576px){
+    #toast{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;transform:translateY(120%)}
+    #updbar{left:8px;right:8px;width:auto;transform:translateY(120%)}
+    @starting-style{ #updbar:not([hidden]){transform:translateY(120%)} }
+    #updbar button{height:40px;flex:1 1 0}
+  }
+  @media (max-width:760px){
+    /* 手机底部有「提交并锁定 / 删除」操作条：提示放到它上面 */
+    body:has(.qacts:not([hidden])) :is(#toast,#updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
+    body:has(#updbar:not([hidden])) #toast{bottom:calc(252px + env(safe-area-inset-bottom))}
+    /* 数据分析的小表：手机上保持原来的窄边距和小表头，不然名称列会被挤成一字一行 */
+    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll) .qbox.qbox-bare table[class*="rec-table"] :is(thead th,tbody td){padding-left:5px;padding-right:5px}
+    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll) .qbox.qbox-bare table[class*="rec-table"] thead th{font-size:11px}
+  }
+
+  /* ── 页面切换：跟 ERPNext 一样直接换，不做淡入 ── */
+  :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#rldash,#lsheetv,#ldash,#lstd):not([hidden]){animation:none}
+
+  /* ── 搜索面板（Ctrl+K）── */
+  #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;margin:28px auto auto;padding:0;border:0;border-radius:12px;background:var(--menu);color:var(--ink);box-shadow:var(--sh-pop);overflow:hidden}
+  #cmdk::backdrop{background:rgba(56,56,56,.8)}
+  :root[data-theme="dark"] #cmdk::backdrop{background:rgba(36,36,36,.8)}
+  #cmdk .ck-in{display:flex;align-items:center;gap:10px;height:48px;padding:0 15px;border-bottom:1px solid var(--card-line);color:var(--ink-3)}
+  #cmdk .ck-in svg{width:16px;height:16px;flex:none}
+  #cmdk .ck-in input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;font-size:16px;letter-spacing:inherit;color:var(--ink)}
+  #cmdk .ck-in input::placeholder{color:var(--ink-3)}
+  #cmdk .ck-list{max-height:min(420px,calc(100vh - 160px));overflow:auto;padding:6px;scrollbar-width:thin}
+  #cmdk .ck-row{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;letter-spacing:inherit;text-align:left;cursor:pointer}
+  #cmdk .ck-row.on{background:var(--sunk)}
+  #cmdk .ck-row .ck-ic{flex:0 0 16px;height:16px;display:grid;place-items:center;color:var(--ink-3)}
+  #cmdk .ck-row .ck-ic svg{width:16px;height:16px}
+  #cmdk .ck-row b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+  #cmdk .ck-row small{font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:60px}
+  #cmdk .ck-row kbd,#cmdk .ck-ft kbd{font:inherit;font-size:12px;line-height:18px;min-width:18px;padding:0 5px;text-align:center;border-radius:5px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--rule-2)}
+  #cmdk .ck-row kbd{flex:none;visibility:hidden}
+  #cmdk .ck-row.on kbd{visibility:visible}
+  #cmdk .ck-no{padding:22px 8px;text-align:center;font-size:14px;color:var(--ink-3)}
+  #cmdk .ck-ft{display:flex;gap:16px;padding:9px 15px;border-top:1px solid var(--card-line);font-size:12px;color:var(--ink-3)}
+  #cmdk .ck-ft span{display:inline-flex;align-items:center;gap:5px}
+
+  /* ── 手机 ── */
+  @media (max-width:760px){
+    #cmdk{margin-top:8px;width:calc(100vw - 16px)}
+    #cmdk .ck-ft{display:none}
+    #cmdk .ck-row{min-height:44px}
+    #sidenav .sn-item{height:36px}
+    #sidenav .sn-find kbd{display:none}
+    #sidenav .sn-langmenu button{height:40px}
+    #ntcwrap,#acctwrap{padding:8px}
+    #ntcwrap .ntcbox,#acctwrap .ac-box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    #ncrdlg{margin-top:8px}
+    #ncrdlg .nc-dbox{width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    #ncrdlg .nc-dbox > .nc-drow .nc-btn{height:40px;flex:1 1 0}
+    #ncrdlg .nc-in{height:40px;font-size:16px}
+    #uidlg .ud-acts button{height:40px;flex:1 1 0}
+    /* 只有确认 / 提示（不带输入框）做成底部抽屉：带输入框的放底部会被手机键盘盖住 */
+    #uidlg:has(.ud-in[hidden]){margin:auto 0 0;width:100%;max-width:none}
+    #uidlg:has(.ud-in[hidden]) .ud-box{width:100%;border-radius:20px 20px 0 0;padding-top:14px;padding-bottom:max(6px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+    #uidlg[open]:has(.ud-in[hidden]) .ud-box{transform:none;transition-duration:.25s}
+    @starting-style{ #uidlg[open]:has(.ud-in[hidden]) .ud-box{transform:translateY(100%)} }
+    #uidlg:has(.ud-in[hidden]) .ud-box::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule-2)}
+    #uidlg:has(.ud-in[hidden]) .ud-x{display:none}
+    #uidlg:not(:has(.ud-in[hidden])){margin-top:8px}
+  }
+
+  /* 手机顶栏位置紧：标签和同步文字用正常字距，印尼语标签不会被截得更多 */
+  @media (max-width:760px){
+    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .sync{font-size:12px;letter-spacing:0;padding-left:0;padding-right:0}
+    :root :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#lab,#ncr) > .bar.qbar .segnav button{letter-spacing:0;padding-left:8px;padding-right:8px}
+  }
+
+  /* 报告版面：长在板块根节点里、在屏幕上量尺寸（ftFitSheet、iqcMainPages），字体字距照旧，不能跟着变 */
+  :root :is(body .iqsheet,body .oqsheet,body .ftsheet,body .labsheet,body .rlsheet){--sans:"Inter Variable","Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-family:var(--sans);font-weight:400;letter-spacing:-.01em}
+}
+@media print{#cmdk{display:none!important}}
 </style>
 
 <nav id="sidenav" aria-label="导航">
@@ -7328,15 +7805,20 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <!-- 发了新版、但此刻不便自动刷新时的提示条（见脚本「发新版后刷新」） -->
-<div id="updbar" hidden role="status" aria-live="polite"><span class="um">系统已更新至新版本。</span><button type="button" class="ug" id="updgo">立即刷新</button><button type="button" class="ul" id="updlater">稍后</button></div>
+<div id="updbar" hidden role="status" aria-live="polite"><b class="ut">版本更新</b><span class="um">系统已更新至新版本，请刷新页面。</span><span class="ua"><button type="button" class="ul" id="updlater">稍后</button><button type="button" class="ug" id="updgo">立即刷新</button></span></div>
 <!-- 确认 / 提示对话框：uiConfirm / uiAlert / uiPrompt 用（见样式表「确认 / 提示对话框」） -->
 <dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
   <span class="ud-ic" aria-hidden="true"></span>
   <h3 class="ud-t" id="ud-t"></h3>
+  <button type="button" class="ud-x" aria-label="关闭">✕</button>
   <p class="ud-m" id="ud-m"></p>
   <input class="ud-in" id="ud-in" autocomplete="off" hidden>
   <div class="ud-acts"><button type="button" class="ud-no">取消</button><button type="submit" class="ud-ok">确定</button></div>
 </form></dialog>
+<!-- 搜索面板（Ctrl+K / 左侧菜单「搜索」），见脚本「搜索面板」 -->
+<dialog id="cmdk" aria-label="搜索"><div class="ck-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="ck-q" type="text" role="combobox" aria-expanded="true" aria-controls="ck-list" autocomplete="off" spellcheck="false" enterkeyhint="go"></div>
+  <div class="ck-list" id="ck-list" role="listbox"></div>
+  <div class="ck-ft" id="ck-ft"></div></dialog>
 <!-- 共用的型号 / 类型建议下拉，挂在 body 上避免被板块内的滚动容器裁掉 -->
 <div id="pmpop" hidden></div>
 
@@ -7492,11 +7974,16 @@ const esc = s => String(s==null?"":s).replace(/[&<>"']/g,
   c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $  = (s,r)=> (r||document).querySelector(s);
 const el = (t,c,h)=>{const n=document.createElement(t); if(c)n.className=c; if(h!=null)n.innerHTML=h; return n;};
-let toastTimer;
+/* 提示条：右下角滑入。鼠标停在上面不消失，移开重新计时；点一下收起（2026-12-26，照 ERPNext） */
+let toastTimer, toastMs=2600;
+const toastArm=()=>{ clearTimeout(toastTimer); toastTimer=setTimeout(()=>$("#toast").classList.remove("on"), toastMs); };
 function toast(msg,ms){
   const t=$("#toast"); t.textContent=msg; t.classList.add("on");
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("on"), ms||2600);
+  toastMs=ms||2600; toastArm();
 }
+$("#toast").addEventListener("mouseenter",()=>clearTimeout(toastTimer));
+$("#toast").addEventListener("mouseleave",toastArm);
+$("#toast").addEventListener("click",e=>{ clearTimeout(toastTimer); e.currentTarget.classList.remove("on"); });
 /* 线条图标：24 格、1.7 线宽，跟侧边栏图标同一画法；颜色跟文字走（currentColor） */
 const UI_SVG=p=>'<svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const UI_ICO={
@@ -7532,7 +8019,7 @@ function uiDialog(o){
       if(m){ title=m[1]; msg=m[2]; } else { title=msg; msg=""; }
     }
     msg=msg.trim();
-    d.classList.toggle("danger", !!o.danger);
+    d.classList.toggle("danger", !!o.danger); d.dataset.kind=o.kind;
     $(".ud-ic",d).innerHTML=UI_ICO[o.danger ? "warn" : o.kind==="alert" ? "info" : o.kind==="prompt" ? "doc" : "ask"];
     $(".ud-t",d).textContent=title;
     const m=$(".ud-m",d); m.textContent=msg; m.hidden=!msg;
@@ -7542,7 +8029,7 @@ function uiDialog(o){
     ok.textContent=o.ok || tr("确定");
     let val=false;
     const done=v=>{ val=v; if(d.open) d.close(); };
-    no.onclick=()=>done(false);
+    no.onclick=()=>done(false); $(".ud-x",d).onclick=()=>done(o.kind==="alert");
     $("form",d).onsubmit=e=>{ e.preventDefault(); done(true); };
     d.onclick=e=>{ if(e.target===d) done(o.kind==="alert"); };       /* 点框外 = 取消（提示框 = 知道了） */
     d.onkeydown=e=>{ if(e.key==="Escape") e.stopPropagation(); };      /* 别让底下的问答面板 / 账号浮层也跟着关 */
@@ -20500,7 +20987,7 @@ $("#ncrdlg").addEventListener("close",()=>pmClose());
 function ncDlgHide(d){ if(typeof d.close==="function") d.close(); else d.removeAttribute("open"); }
 function ncDlg(html, onOk){
   pmClose();      /* 候选弹层可能还挂在对话框里，换内容之前先收回去 */
-  const d=$("#ncrdlg"); d.innerHTML='<form method="dialog" class="nc-dbox">'+html+'</form>';
+  const d=$("#ncrdlg"); d.innerHTML='<form method="dialog" class="nc-dbox">'+html+'<button type="button" class="nc-dx" data-ncx aria-label="'+tr("关闭")+'">✕</button></form>';
   const f=$("form",d); let busy=false;
   /* 提交过程中再点一次不算：手动开单连点两次会开出两张 */
   f.onsubmit=async e=>{ e.preventDefault(); if(busy) return; busy=true;
@@ -21697,6 +22184,7 @@ function noticeClose(){
 }
 $("#ntcbtn").addEventListener("click",noticeOpen);
 $("#ntcx").addEventListener("click",noticeClose);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !e.isComposing && !$("#ntcwrap").hidden){ e.preventDefault(); noticeClose(); } });   /* preventDefault：别让底下的问答面板也跟着关 */
 /* 点浮层背景（不是内容框）也关掉 —— 跟批次选择器一个手感 */
 $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeClose(); });
 
@@ -22710,6 +23198,9 @@ function viewResume(key, back, row){
 }
 async function route(){
   snapView();
+  /* 换页：开着的菜单和对话框一起收掉（照 ERPNext） */
+  pmClose(); if(SN_LANG_MENU) sideLangMenu(false);
+  document.querySelectorAll("dialog[open]").forEach(ncDlgHide);
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
   let back=LAST_VIEW[h];
   if(back){
@@ -22718,6 +23209,7 @@ async function route(){
     if(back.id && (!r || r.deleted)){ delete LAST_VIEW[h]; back=null; }
     else if(viewResume(h, back, r)) return;
   }
+  window.scrollTo(0,0);      /* 换页回到最上面；回到原来那条记录的走上面 viewResume，滚动位置照旧还原 */
   if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
   if(ROLL_SPEC[h]) return enterRoll(h, back);   /* 测试：滚压测试，同上不在 MODULES 里 */
   if(h==="ncr") return enterNcr();               /* 不合格处理，同上 */
@@ -22727,7 +23219,8 @@ async function route(){
   await enterModule(m.id, rid);
   if(rid) viewRestoreScroll(back);
 }
-window.addEventListener("hashchange",route);
+let ROUTING=Promise.resolve();      /* 当前这次换页；搜索面板要等它打开完再点标签 */
+window.addEventListener("hashchange",()=>{ ROUTING=route(); });
 
 /* ── 侧边栏 / 手机抽屉（样式见 #sidenav 那段）─────────────────────────
    点哪项就改 hash，跟原来首页卡片走同一条路由；「不合格日历」= 回首页并滚到
@@ -22739,6 +23232,7 @@ const SIDE_IC={
   home:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>',
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2M12 13.5h2M16 13.5h.01M8 17h2M12 17h2"/>',
   tog:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
+  find:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
@@ -22833,6 +23327,7 @@ function sideRender(){
   const role=isAdmin() ? tr("管理员") : isViewer() ? tr("观察者") : tr("检验员 QC");
   const av=isAdmin() ? "AD" : isViewer() ? "VW" : "QC";
   body.innerHTML=
+    '<button type="button" class="sn-item sn-find" data-sn="find" title="'+esc(tr("搜索"))+' (Ctrl+K)"><span class="sn-ic">'+sideSvg("find")+'</span><span class="sn-tx">'+esc(tr("搜索"))+'</span><kbd>Ctrl K</kbd></button>'+
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
@@ -23204,6 +23699,7 @@ $("#sidenav").addEventListener("click",e=>{
   }
   sideOpen(false);
   /* 「系统」那几项点的是原来首页右上角那组按钮（藏在侧边栏底部），逻辑一行不改 */
+  if(k==="find"){ ckOpen(); return; }
   if(k==="notice"){ $("#ntcbtn").click(); return; }
   if(k==="ask"){ askOpen(); return; }
   if(k==="logout"){ $("#logout").click(); return; }
@@ -23244,6 +23740,147 @@ function segInit(){
     place();
   });
 }
+
+/* ── 顶栏标题（2026-12-26，照 ERPNext：标题和操作都在顶栏一行）────────────────
+   记录表卡片里那行标题（名称 + 范围条数、「+ 新建」、提交并锁定 / 删除）在宽屏上整行搬进本板块的顶栏，
+   表格直接铺在页面上；窄于 1024 搬回原处。搬的是节点本身，监听、id、qActsPlace 都照旧。
+   hidden 跟着原来那一屏走：看录入页 / 数据分析时标题行不显示。样式见「界面风格」那段的 .bh。 */
+const BH=[], BH_MQ=matchMedia("(min-width:1024px)");
+function bhAdd(head, bar, before){
+  const slot=document.createComment("bh"); head.before(slot);
+  const chain=[]; for(let n=slot.parentNode; n && n!==bar.parentNode && n!==document.body; n=n.parentNode) chain.push(n);
+  const o={ head, bar, slot, chain, before, card:slot.parentNode.closest(".frec-card,.irec-card,.iprec-card,.orec-card,.lcard,.nc-card") };
+  BH.push(o); bhPlace(o); return o;
+}
+function bhPlace(o){
+  const wide=BH_MQ.matches, inBar=o.head.parentNode===o.bar;
+  if(wide && !inBar) o.bar.insertBefore(o.head, o.before||null);
+  else if(!wide && inBar) o.slot.after(o.head);
+  o.head.classList.toggle("bh", wide);
+  if(o.card) o.card.classList.toggle("bh-card", wide);
+  bhSync(o);
+}
+function bhSync(o){
+  const h=BH_MQ.matches && o.chain.some(n=>n.hidden);
+  if(o.head.hidden!==h) o.head.hidden=h;
+}
+function barHeads(){
+  const obs=new MutationObserver(()=>BH.forEach(bhSync));
+  [["#mod","#frec .frec-head"],["#iqc","#irec .irec-head"],["#iqc","#imat .irec-head"],["#ipqc","#iprec .iprec-head"],["#ipqc","#ipmat .iprec-head"],
+   ["#oqc","#orec .orec-head"],["#cfr1633","#ftrec .frec-head"],["#cfr1633","#ftret .frec-head"],["#roll","#rlrec .frec-head"],
+   ["#struct","#strec .frec-head"],["#struct","#stjobs .frec-head"],["#lab","#lsheetv .dtitle"]].forEach(([root,sel])=>{
+    const h=$(sel), bar=$(root+" > .bar"); if(!h || !bar) return;
+    bhAdd(h, bar).chain.forEach(n=>obs.observe(n,{attributes:true,attributeFilter:["hidden"]}));
+  });
+  bhAdd($("#home .hd-title"), $("#home .hd-top"), $("#hdntcw"));
+  /* 不合格处理的记录表每次都整段重画：画出新的标题行就换掉顶栏里那条，换到别的页面就撤掉 */
+  const nb=$("#ncbody"), bar=$("#ncr > .bar"); let nc=null;
+  const ncSync=()=>{
+    const h=nb.querySelector(".nc-lhead"); if(!h && nc && nc.slot.isConnected) return;
+    if(nc){ if(nc.head.parentNode===nc.bar) nc.head.remove(); BH.splice(BH.indexOf(nc),1); nc=null; }
+    if(h) nc=bhAdd(h, bar);
+    recFitSoon();
+  };
+  new MutationObserver(ncSync).observe(nb,{childList:true}); ncSync();
+  BH_MQ.addEventListener("change",()=>{ BH.forEach(bhPlace); recFitSoon(); });
+  /* 在板块里换标签页也回到最上面 */
+  document.addEventListener("click",e=>{ if(e.target.closest(".bar .segnav button")) window.scrollTo(0,0); });
+}
+
+/* ── 搜索面板 Ctrl+K（2026-12-26，照 ERPNext 的搜索框）──────────────────────
+   页面（左侧菜单各项 + 各板块的标签页）和本机已同步的检验 / 测试 / 不合格单记录。只查索引里的字段
+   （品号、PO、柜号、供应商、批号、检验员、日期 …），不读照片；空格隔开的几段都要对上。 */
+const CK={ rows:[], at:0, pages:[], recs:null, timer:0 };
+const ckNorm=s=>String(s).toLowerCase();
+function ckPages(){
+  const out=[];
+  document.querySelectorAll("#snbody .sn-item[data-sn]").forEach(b=>{
+    const k=b.dataset.sn; if(k==="find" || k==="lang") return;
+    const name=b.querySelector(".sn-tx").textContent, ic=b.querySelector(".sn-ic").innerHTML.replace(/rbw\d+/g,"rbwck");
+    out.push({ ic, t:name, s:"", go:()=>b.isConnected ? b.click() : $('#snbody [data-sn="'+k+'"]').click() });
+    const root=k==="fqc" ? "#mod" : ROLL_SPEC[k] ? "#roll" : "#"+k;
+    if(!/^(lab|iqc|ipqc|fqc|oqc|cfr1633|rollus|rolleu|comprec|ncr)$/.test(k)) return;
+    if(k==="ncr") ncPaintBar();      /* 它的标签进过一次板块才画 */
+    document.querySelectorAll(root+" > .bar .segnav button").forEach((x,i)=>{
+      if(!i) return;      /* 第一个标签就是记录表，跟板块本身是同一页 */
+      /* 三个测试板块共用一条顶栏，「数据分析」只有压缩恢复有；hidden 是上次进的那个板块留下的，不能照它判断 */
+      if(ROLL_SPEC[k] ? k!=="comprec" : x.hidden) return;
+      const lb=(x.childNodes.length ? [...x.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join("") : x.textContent).trim();
+      if(lb && !out.some(p=>p.t===name && p.s===lb)) out.push({ ic, t:name, s:lb, go:()=>ckTab(k, root, x) });
+    });
+  });
+  return out;
+}
+/* 先进板块，等它整个打开完再点那个标签：进板块最后一步会落在记录表，点早了会被盖回去 */
+function ckTab(k, root, btn){
+  const click=()=>{ if(SIDE_CUR===k && btn.isConnected && !btn.hidden) btn.click(); };
+  if(!$(root).hidden && SIDE_CUR===k){ click(); return; }
+  addEventListener("hashchange",()=>ROUTING.then(click),{once:true});
+  location.hash="#/"+k;
+}
+async function ckRecs(){
+  const ncs={}; NC_ALL.forEach(r=>{ ncs[r.id]=r; });
+  return (await metaAll()).filter(m=>m.type==="ncr" || !CFG_TYPES.includes(m.type)).map(m=>{
+    const mod=moduleById(m.type), roll=ROLL_SPEC[m.type], nc=m.type==="ncr" ? ncs[m.id] : null;
+    const zh=m.type==="ncr" ? ncT("ncr") : roll ? tr(roll.zh) : mod ? tr(mod.zh) : ""; if(!zh) return null;
+    const d=reportDayOf(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+    const t=m.type==="ncr" ? (m.nc.no || (nc ? ncNo(nc.ncr) : "NCR")) : roll ? [m.sku,m.sampleNo].filter(Boolean).join(" · ")||tr("未命名")
+          : m.type==="cfr1633" ? m.sku||tr("未命名") : m.type==="oqc" ? [m.container,m.podi].filter(Boolean).join(" · ")||tr("未命名")
+          : m.type==="lab" ? [m.model||m.itemNo,m.ymd].filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+    const ex=m.type==="ncr" ? (nc ? [nc.ncr.item,nc.ncr.where].filter(Boolean).join(" · ") : "") : m.name||m.desc||m.videoNo||m.seal||"";
+    const hay=ckNorm(Object.keys(m).filter(k=>typeof m[k]==="string" && k!=="id" && k!=="type" && k!=="verdict").map(k=>m[k]).concat(t,ex,zh,day).join(" \u0001 "));
+    return { id:m.id, type:m.type, t, s:[zh,day,ex].filter(Boolean).join(" · "), hay, tl:ckNorm(t), at:m.updatedAt||0 };
+  }).filter(Boolean);
+}
+const ckIcon=type=>type==="ncr" ? sideSvg("ncr") : ROLL_SPEC[type] ? rlSvg(type) : micon(type);
+function ckRender(){
+  clearTimeout(CK.timer); CK.timer=0;
+  const q=ckNorm($("#ck-q").value.trim()), parts=q.split(/\s+/).filter(Boolean), hit=h=>parts.every(p=>h.includes(p));
+  const pages=CK.pages.filter(p=>q ? hit(ckNorm(p.t+" "+p.s)) : !p.s);
+  let recs=[];
+  if(q && CK.recs) recs=CK.recs.filter(r=>hit(r.hay)).sort((a,b)=>(b.tl.startsWith(q)-a.tl.startsWith(q)) || (b.at-a.at)).slice(0,30)
+    .map(r=>({ ic:ckIcon(r.type), t:r.t, s:r.s, go:()=>askOpenRec(r.id).then(()=>window.scrollTo(0,0)) }));
+  CK.rows=pages.concat(recs); CK.at=0; CK.wait=!!q && !CK.recs;
+  $("#ck-list").innerHTML=CK.rows.length ? CK.rows.map((r,i)=>'<button type="button" class="ck-row'+(i?'':' on')+'" role="option" id="ckr'+i+'" aria-selected="'+(!i)+'" tabindex="-1" data-ck="'+i+'"><span class="ck-ic">'+r.ic+'</span><b>'+esc(r.t)+'</b><small>'+esc(r.s)+'</small><kbd>↵</kbd></button>').join("")
+    : '<div class="ck-no">'+esc(q && !CK.recs ? L3("正在读取记录…","Memuat data…","Loading records…") : L3("没有匹配的结果","Tidak ada hasil","No matching results"))+'</div>';
+  $("#ck-list").scrollTop=0; ckMark(0);
+}
+function ckMark(i){
+  CK.at=i;
+  $("#ck-list").querySelectorAll(".ck-row").forEach((x,n)=>{ x.classList.toggle("on",n===i); x.setAttribute("aria-selected",String(n===i)); });
+  const x=$("#ck-list").querySelector(".ck-row.on"); if(x) $("#ck-q").setAttribute("aria-activedescendant",x.id); else $("#ck-q").removeAttribute("aria-activedescendant");
+  return x;
+}
+function ckOpen(){
+  const d=$("#cmdk"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
+  sideOpen(false); pmClose();
+  $("#ck-q").value=""; $("#ck-q").placeholder=L3("搜索板块、品号、PO、单号","Cari menu, nomor item, PO, nomor dokumen","Search pages, item no., PO, document no.");
+  $("#ck-ft").innerHTML='<span><kbd>↑</kbd><kbd>↓</kbd>'+L3("移动","Navigasi","Navigate")+'</span><span><kbd>↵</kbd>'+L3("打开","Buka","Open")+'</span><span><kbd>Ctrl K</kbd>'+L3("关闭","Tutup","Close")+'</span>';
+  CK.pages=ckPages(); CK.recs=null; CK.enter=false; ckRender(); d.showModal(); $("#ck-q").focus();
+  ckRecs().then(r=>{ CK.recs=r; if(!d.open || !$("#ck-q").value.trim()) return; ckRender(); if(CK.enter) ckGo(0); }).catch(e=>{ CK.recs=[]; console.error("ckRecs",e); });
+}
+const ckClose=()=>{ const d=$("#cmdk"); if(d.open) d.close(); };
+function ckGo(i){ const r=CK.rows[i]; if(!r) return; ckClose(); r.go(); }
+$("#cmdk").addEventListener("close",()=>{ CK.recs=null; CK.rows=[]; });
+$("#cmdk").addEventListener("mousedown",e=>{ if(e.target.id==="cmdk") ckClose(); });
+$("#cmdk").addEventListener("click",e=>{ const b=e.target.closest("[data-ck]"); if(b) ckGo(+b.dataset.ck); });
+$("#cmdk").addEventListener("mousemove",e=>{ const b=e.target.closest("[data-ck]"); if(b && +b.dataset.ck!==CK.at) ckMark(+b.dataset.ck); });
+$("#cmdk").addEventListener("keydown",e=>{
+  if(e.isComposing) return;
+  if(e.key==="Escape"){ e.stopPropagation(); return; }      /* 只关搜索，不连后面的问答面板一起关 */
+  /* 扫码枪输完马上带回车：列表还是上一次的，先按现在的字重画；记录还没读出来就等读完再打开 */
+  if(CK.timer && /^(Enter|Arrow(Up|Down))$/.test(e.key)) ckRender();
+  const n=CK.rows.length;
+  if((e.key==="ArrowDown" || e.key==="ArrowUp") && n){ e.preventDefault(); const x=ckMark((CK.at+(e.key==="ArrowDown"?1:n-1))%n); if(x) x.scrollIntoView({block:"nearest"}); }
+  else if(e.key==="Enter"){ e.preventDefault(); if(CK.wait && !n) CK.enter=true; else ckGo(CK.at); }
+});
+$("#ck-q").addEventListener("input",()=>{ CK.enter=false; clearTimeout(CK.timer); CK.timer=setTimeout(ckRender,50); });
+document.addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase()!=="k") return;
+  e.preventDefault();
+  if($("#cmdk").open) ckClose();
+  else if(!document.querySelector("#acctwrap:not([hidden]),#ntcwrap:not([hidden]),#lightbox:not([hidden])")) ckOpen();
+});
 
 /* ── 首页数据看板 ──────────────────────────────────────────────────────
    口径跟不合格日历一模一样：只算已提交锁定的；按检验日期落月（reportDayOf）；
@@ -26233,7 +26870,8 @@ const I18N_ID={
      公告**正文**不在这里，也翻不了：那是管理员当场打的字，不是固定词条。
      写公告的人自己决定用中文还是印尼语，原文照登。这里只有外壳文案。 */
   "公告": "Pengumuman",
-  "系统已更新至新版本。": "Sistem telah diperbarui ke versi baru.",
+  "版本更新": "Pembaruan versi",
+  "系统已更新至新版本，请刷新页面。": "Sistem telah diperbarui ke versi baru, silakan muat ulang halaman.",
   "立即刷新": "Muat ulang",
   "稍后": "Nanti",
   "暂无公告。": "Belum ada pengumuman.",
@@ -27698,7 +28336,8 @@ const I18N_EN={
   "无法使用本地存储（可能处于隐私模式），记录不会被保存": "Local storage unavailable (private mode?) — records will not be saved",
   "会话已过期，正在重新加载": "Session expired — reloading",
   "公告": "Announcements",
-  "系统已更新至新版本。": "The system has been updated to a new version.",
+  "版本更新": "Version updated",
+  "系统已更新至新版本，请刷新页面。": "The system has been updated to a new version. Please refresh the page.",
   "立即刷新": "Refresh now",
   "稍后": "Later",
   "暂无公告。": "No announcements.",
@@ -30737,6 +31376,10 @@ applyRole();
     navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{});
   } }catch(e){}
   try{ segInit(); }catch(e){ console.error("segInit", e); }
+  try{ barHeads(); }catch(e){ console.error("barHeads", e); }
+  /* 界面改用 Inter UI 以后，报告版面用的 Inter Variable 屏幕上没人用，要到打印那一刻才加载：ftFitSheet 先量高度，
+     字体没到就按后备字体量，会多挤出一页。开机先加载好 */
+  if(document.fonts && document.fonts.load) document.fonts.load('14px "Inter Variable"').catch(()=>{});
   /* 公告角标先亮：只读本机一条记录，不用等下面的建索引 / 迁移 / 首页统计
      （原来排在那一串后面，慢电脑上要两三秒才出来） */
   try{ await noticeLoad(); noticePaintBadge(); }catch(e){}
