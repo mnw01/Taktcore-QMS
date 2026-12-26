@@ -5679,6 +5679,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
   /* ── 搜索面板（Ctrl+K）── */
   #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
+  /* 中文菜单字距 6%（用户 2026-12-27 看过 2% / 4% / 6% 对比后定）：全站的 -1% 是给拉丁字母收紧用的，套在中文上偏挤。
+     只改侧边栏；表格里数字、编号多，不跟着加。印尼语、英文界面不变 */
+  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who){letter-spacing:.06em}
   /* 多了「搜索」一项：矮屏收起时行距收紧，最下面的退出不用滚动就看得到 */
   @media (max-height:930px){ #sidenav.mini .sn-item{height:32px} }
   @media (max-height:895px){ #sidenav.mini .sn-item{height:28px} }
@@ -23218,6 +23221,7 @@ function sideInit(){
   $("#snlogo").innerHTML='<img src="'+CO_MARK+'" alt="">';
   $("#snsub").textContent=tr("品质管理系统");
   $("#sidenav .sn-name").classList.toggle("two", LATIN);
+  $("#sidenav").classList.toggle("cjk", !LATIN);
   $("#sidenav .sn-tog").innerHTML=sideSvg("tog");
   /* 单机副本 / artifact 里没有 <head> 那段，这里补打一次（默认浅色） */
   if(!document.documentElement.getAttribute("data-theme")){
