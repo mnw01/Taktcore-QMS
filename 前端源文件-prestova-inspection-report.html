@@ -172,7 +172,7 @@ body{
 }
 input,textarea,button,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important} *::backdrop{transition:none!important}}
 
 [hidden]{display:none!important}
 
@@ -442,7 +442,8 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap[hidden]{display:none}
 @media print{#askwrap{display:none!important}}
 /* 问答面板开着时，提示条（#toast，平时 z-index 80）要盖在面板（94）上面，不然手机上面板铺满，
-   「提问没有发出去」「所选模型不能识别图片」这类提示被挡住看不见（2026-12-03 附图时发现）。只在面板开着时生效 */
+   「提问没有发出去」「所选模型不能识别图片」这类提示被挡住看不见（2026-12-03 附图时发现）。
+   2026-12-27 起提示条是 popover、自己在最顶层，这条只给不支持 popover 的旧浏览器用 */
 body:has(#askwrap:not([hidden])) #toast{z-index:95}
 /* 打开从右边滑进来、淡入；关闭滑出去、淡出（用户 2026-11-27）。关闭的动画在 askClose 里：先加 ak-out，动画放完再藏 */
 #askwrap:not([hidden]){animation:akIn .24s cubic-bezier(.2,.8,.2,1)}
@@ -1085,10 +1086,6 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   border:1px solid var(--card-line);border-radius:12px;padding:22px 22px 18px;
   box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);
   display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;align-items:start}
-#uidlg .ud-ic{grid-column:1;grid-row:1 / span 3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
-  background:var(--accent-soft);color:var(--accent)}
-#uidlg.danger .ud-ic{background:color-mix(in srgb,var(--no) 13%,var(--card));color:var(--no)}
-#uidlg .ud-ic svg{width:19px;height:19px}
 #uidlg .ud-t{grid-column:2;margin:7px 0 0;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink);
   overflow-wrap:anywhere;white-space:pre-line}
 #uidlg .ud-m{grid-column:2;margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
@@ -1104,11 +1101,6 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
 #uidlg.danger .ud-acts .ud-ok{background:var(--no);border-color:var(--no);color:var(--card)}   /* 深色下 --no 是浅红，白字看不清，字用卡片底色 */
 #uidlg .ud-acts .ud-ok:hover{filter:brightness(1.08)}
 #uidlg .ud-acts button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#uidlg[open] .ud-box{animation:udIn .16s cubic-bezier(.2,.8,.2,1)}
-#uidlg[open]::backdrop{animation:udFade .16s ease-out}
-@keyframes udIn{from{opacity:0;transform:translateY(6px) scale(.98)}}
-@keyframes udFade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){#uidlg[open] .ud-box,#uidlg[open]::backdrop{animation:none}}
 @media screen and (max-width:520px){
   #uidlg .ud-box{padding:20px 18px 16px}
   #uidlg .ud-acts button{flex:1 1 0;height:40px}
@@ -1243,33 +1235,13 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
 .prod-hd{font-size:9.5pt;font-weight:700;margin-bottom:1.6mm}
 
 /* ── toast ────────────────────────────────────────────────────────── */
-#toast{
-  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(8px);
-  background:var(--ink);color:#fff;padding:9px 16px;border-radius:5px;font-size:13px;
-  box-shadow:0 8px 26px -8px rgba(0,0,0,.5);opacity:0;pointer-events:none;
-  transition:opacity .18s,transform .18s;z-index:80;max-width:min(90vw,420px);text-align:center;
-}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #toast{background:#f4f5f7;color:#16191d}}
-:where(:root[data-theme="dark"]) #toast{background:#f4f5f7;color:#16191d}
-/* ── 新版本提示条（2026-12-06）：跟 toast 同一个位置、同一套配色，但常驻、带按钮。
-   它在的时候 toast 往上让，两个不叠在一起。左右都钉 0 再 margin:auto 居中、宽度按内容：用 left:50% 平移的话，
-   手机上可用宽度只剩一半，文字会被挤成一字一行。 ── */
-#updbar{position:fixed;left:0;right:0;bottom:22px;margin:0 auto;width:max-content;z-index:81;display:flex;align-items:center;gap:6px;
-  max-width:min(94vw,460px);padding:7px 7px 7px 16px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;
-  box-shadow:0 8px 26px -8px rgba(0,0,0,.5)}
+/* 样子和位置在下面「搜索、提示、弹窗、切换板块」那段（@media screen），这里只留两处都要的 */
+#toast{position:fixed;left:0;right:0;bottom:22px;pointer-events:none;z-index:80}      /* 不认 inset 的旧浏览器靠这里的位置，不然会掉到整页最下面 */
+/* ── 新版本提示条（2026-12-06）：跟 toast 同一个位置，但常驻、带按钮。它在的时候 toast 往下让（手机往上让） ── */
+#updbar{position:fixed;left:0;right:0;bottom:22px;z-index:81}
 #updbar[hidden]{display:none}
-#updbar .um{flex:1 1 auto;min-width:0;line-height:1.4}
-#updbar button{flex:0 0 auto;height:30px;padding:0 12px;border-radius:5px;border:0;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
-#updbar .ug{background:#fff;color:var(--ink)}
-#updbar .ul{background:none;color:inherit;opacity:.75}
-#updbar .ul:hover{opacity:1}
+#updbar button{border:0;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
 #updbar button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-body:has(#updbar:not([hidden])) #toast{bottom:74px}
-@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #updbar{background:#f4f5f7;color:#16191d}
-  :where(:root:not([data-theme="light"])) #updbar .ug{background:#16191d;color:#f4f5f7}}
-:where(:root[data-theme="dark"]) #updbar{background:#f4f5f7;color:#16191d}
-:where(:root[data-theme="dark"]) #updbar .ug{background:#16191d;color:#f4f5f7}
 @media print{#updbar{display:none!important}}
 
 
@@ -1941,6 +1913,7 @@ table.frec-table tbody tr.draft .lockdot,
 :root[data-theme="dark"] #iqc .iqfield input.iqfixed{background:var(--sunk);color:var(--ink-2);cursor:default}
 #iqc .iqfield input.iqfixed:focus{outline:none}
 #iqc .iqhint{font-size:11.5px;color:var(--ink-3);font-weight:400}
+#iqc #id-scope{line-height:1.5;margin-top:8px}      /* 数据分析的区间说明，跟其他板块一样离上面 8px */
 /* 批次选择器的空态。外壳（.plbox/.plday/.plrow…）走 check-isolation 的 SHARED
    白名单，跟成品检验/实验室共用，只有这一条空态文字是本板块自己的 */
 #iqc .iqempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
@@ -4712,7 +4685,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   /* 所有屏幕宽度都从左排，只把「已同步」推到最右（用户 2026-12-07：「所有的屏幕尺寸都要靠左不要有这种居中的」）。
      原来是两端分散：761~900px 两组 .grp 是 display:contents，☰ / 板块图标 / 标签直接摊在顶栏上被拉开，
      板块图标落到正中间。宽屏两组还在时，靠第二组 margin-left:auto 推到右边，跟原来一样 */
-  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:52px;padding-top:6px;padding-bottom:6px}
+  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:44px;padding-top:2px;padding-bottom:2px}
   .bar.qbar > .grp{align-items:center}
   .bar.qbar > .grp:last-child,.bar.qbar .sync{margin-left:auto}
   /* 顶栏里别的东西（菜单 ☰、图标、同步）不许被标签挤扁；窄屏标签放不下就横着滑 */
@@ -4893,7 +4866,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   /* 数据分析 */
   #iqc .iqdash{gap:18px}
   #iqc .iqdash > .iqan-bar{margin-bottom:0}
-  #iqc .iqdash > #id-scope{margin:-8px 0 0}
   #iqc .iqgrid{display:grid;gap:18px}
   /* SPC 的物料下拉：编码 + 名称一行写完（用户 2026-12-19「加宽一点一行显示完」）。共用的 .qspc-sel select
      限宽 300px，桌面端的 base-select 放不下就折成两行；这里放宽，窄屏上最多占满一行、超出打省略号 */
@@ -4966,6 +4938,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
        实验室那边 .lwrap 留了 10px。统一成实验室那样：上 12px、左右 10px（用户 2026-11-29「实验室的才是对的」） */
     #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
     #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
+    #mod #fdash > .qgrid{margin-left:10px;margin-right:10px}      /* 成品数据分析中间几张跟上下的卡片一样宽 */
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
     /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
        选中的才显示文字；七个板块一个样。文字还在按钮里（字号 0），读屏照样读得到。
@@ -5001,7 +4974,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#rldash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
   @keyframes qcfade{from{opacity:0}to{opacity:1}}
   /* 各板块顶栏：跟控制台顶栏一样，画布底 + 底部细线，板块名改无衬线 */
-  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:52px}   /* 58 → 52（用户 2026-11-29：顶栏收窄一点，左边栏顶部、首页顶栏同步收，线要对齐） */
+  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:44px}   /* 58 → 52 → 44（用户 2026-12-27：「上下菜单栏再窄一点」「和上面高度要一致」）：各板块顶栏、首页顶栏、侧边栏顶部和底部都是 44，线要对齐 */
   .bar .brand{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
 }
 
@@ -5073,7 +5046,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     select:not(.sheet select) option:disabled{color:var(--ink-3);cursor:default}
   }
 }
-#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:52px;flex:0 0 52px;padding:0 14px 0 18px;
+#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:44px;flex:0 0 44px;box-sizing:border-box;padding:0 14px 0 18px;
   border-bottom:1px solid var(--card-line)}
 /* 公司标志（房子 + 叶子，米色底，从实验室报告页眉那张 logo 裁出来的），两个主题都一样 */
 #sidenav .sn-logo{flex:0 0 30px;width:30px;height:30px;border-radius:8px;overflow:hidden;
@@ -5137,7 +5110,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #sidenav .sn-who b{font-size:13px;font-weight:500;color:var(--ink)}
 #sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
 /* 底部一条：收起按钮（照控制台放左下角，上面一条细线） */
-#sidenav .sn-bottom{flex:0 0 48px;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
+#sidenav .sn-bottom{flex:0 0 44px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
 /* 名字那行右边：修改密码 / 退出登录两个小图标 */
 /* 头像中心对齐上面菜单图标、姓名对齐菜单文字（原来整行偏右 3px，用户 2026-11-21 指出） */
 #sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
@@ -5178,8 +5151,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #sidenav .sn-item{height:30px}
   #sidenav .sn-sec{padding:8px 12px 3px}
   #sidenav .sn-body{padding:6px 14px}
-  #sidenav .sn-bottom{flex-basis:44px}
-  /* 品牌栏 58 高不动：它要跟右边顶栏的底线接成一条 */
 }
 /* 原来的右上角那组：只做「被点的那个按钮」，不显示 */
 #sidenav .sn-foot{display:none}
@@ -5194,11 +5165,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
    侧边栏、各板块顶栏、首页顶栏都是实底，盖住格子 —— 格子只露在内容区。 */
 /* 大屏（27 寸 2560×1440 这类）：各板块的录入页 / 记录表 / 数据分析 / 标准表原来都限在
    1180~1380px 居中，侧边栏右边还剩 2300px，两边空出一大片，首页却是铺满的（用户
-   2026-10-07：「27 寸屏幕看起来很难看」）。≥1600 时改成跟首页一样铺满、左右留 32px。
+   2026-10-07：「27 寸屏幕看起来很难看」）。≥1600 时改成跟首页一样铺满。
    成品检验录入页那张 A4 纸（#s1 / #s2）是纸，宽度不动。
    选择器都带板块根的 id：要压过「页面宽度：两档」那段的 #frec .frec-card / #irec .irec-card
    （一个 id），以及 #lab #lsheetv .lwrap（两个 id，单独列出来）。
-   板块外层已经有 24px 内边距，这里再给 8px，合起来跟首页一样离侧边栏 32px。
+   板块外层有 4px 内边距，这里再给 8px，合起来两边各 12px（首页仍是 32px，用户 2026-12-27）。
    门槛原来是 1600，2026-11-14 降到 1280（= 侧边栏常驻的门槛，用户：「全部统一」）。
    1280~1599 这一档（1920 开 125% 缩放的电脑网页宽 1536 就在这里）原来还套着「两档」的上限：
    展开时记录表（1380）放得满、贴左，录入 / 数据分析（1180）放不满就居中，各页离侧边栏
@@ -5210,6 +5181,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
   body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
+  body.sn-on #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}      /* 边距只由外面那层给，不然两层叠加，上下排错开、中间变成 34px */
 }
 /* 顶栏到第一张卡片的间隙：电脑上 18 → 12px（用户 2026-11-30：「顶部菜单栏改矮后上面和表格间的间隙有点大」，
    顶栏 58 → 52 之后显得空）。记录表 / 物料 / 产品资料的表格框按实际位置算高（recFit），自动多出这 6px；
@@ -5234,7 +5206,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 
 @media screen and (min-width:1280px){
   /* 收起 / 展开：宽度 0.22s 平滑过渡、内容区跟着走，文字淡出而不是一下消失
-     （用户嫌原来「啪」地变太生硬）。图标位置在两种宽度下不变（左内衬 14 + 12 =
+     （用户嫌原来「啪」地变太生硬）。2026-12-27 起由 sideToggle 播画面过渡，这里的 padding 过渡只给不支持的浏览器用。图标位置在两种宽度下不变（左内衬 14 + 12 =
      26px，64 宽时正好居中附近），所以收起过程中图标不跳，只是右边被裁掉。 */
   body.sn-on{padding-left:260px;transition:padding-left .22s cubic-bezier(.4,0,.2,1)}
   body.sn-on.sn-mini{padding-left:64px}
@@ -5248,10 +5220,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      用户 2026-11-21 指出上下对不上） */
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
-  /* 板块页：内容跟侧边栏之间留 24px（记录表 1380 宽，1440 的屏上会贴着侧边栏）；
+  /* 板块页：这里 4px，加上卡片自己的 8px，两边各留 12px，跟顶栏到第一张卡片一样
+     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」）；
      顶栏用负边距撑回整宽，仍然贴边 */
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 24px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 4px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -4px}
 }
 @media screen and (max-width:1279.98px){
   /* 抽屉：平时推到屏幕外，.open 滑进来 */
@@ -5269,9 +5242,9 @@ body.sn-on #back,body.sn-on #iback,body.sn-on #pback,
 body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 @media print{#sidenav,#snshade{display:none!important}}
 
-/* ── 首页顶部：顶栏（52px，底部细线，面包屑）+ 标题 / 说明 ─────────── */
+/* ── 首页顶部：顶栏（44px，底部细线，面包屑）+ 标题 / 说明 ─────────── */
 /* 首页顶栏钉在顶上，往下翻也在（各板块的顶栏本来就是 sticky） */
-#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:52px;background:var(--cf-canvas,#fbfbfb);
+#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:44px;background:var(--cf-canvas,#fbfbfb);
   border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
 /* 滚动公告（用户 2026-12-06，替换原来的面包屑）：喇叭 + 公告，**一次一条、上下滚动**（用户：「上下滚动」）。
    每条的标题和正文接成一行，放不下用省略号；停 5 秒后向上滑走，下一条从下面滑上来。
@@ -5532,7 +5505,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,41,.07),0 14px 30px -16px rgba(15,23,41,.4)}
 /* 手机：板块卡片两列，小折线挪到大数字下面整宽 —— 一张一行的话六张要滑好几屏 */
 @media (max-width:560px){
-  #home .hd-top{margin:0 -14px;padding:0 14px;height:54px}
+  #home .hd-top{margin:0 -14px;padding:0 14px}
   #home .hd-date{display:none}
   #home .hd-title{margin-top:20px}
   #home .hd-kpis{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:18px}
@@ -5562,19 +5535,22 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
    · 弹窗 / 提示的开合用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
      hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。 */
 @media screen{
-  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#picksheet,#cmdk,#toast,#updbar){
+  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
     --dl-line:rgba(10,10,10,.1);--dl-mask:rgba(12,16,22,.5);
     --dl-sh:0 0 0 1px rgba(0,0,0,.05),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.18)}
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#picksheet,#cmdk,#toast,#updbar){
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
     --dl-line:#3e3d39;--dl-mask:rgba(0,0,0,.6);--dl-sh:0 0 0 1px #3e3d39,0 24px 48px -8px rgba(0,0,0,.6)}
 
+  /* 深色下 --sunk 跟卡片底色几乎一样：搜索选中的一行、「取消」「稍后」看不出来 */
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
+
   /* ── 对话框：靠上，标题栏 + 细线 + 右上角关闭，底部按钮靠右；从上方滑下来 ── */
-  #uidlg,#ncrdlg,#cmdk{margin:28px auto auto;opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #uidlg,#ncrdlg,#cmdk{position:fixed;inset-block:0;margin:28px auto auto;opacity:0}      /* 位置写死：不支持 overlay 过渡的浏览器一关就退出最顶层，不写会先跳到页面底部 */
+  #uidlg,#ncrdlg{transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
   #uidlg[open],#ncrdlg[open],#cmdk[open]{opacity:1}
   #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
   :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk)::backdrop{background:rgba(0,0,0,.6)}
   #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:1}
-  #uidlg[open] .ud-box,#uidlg[open]::backdrop{animation:none}
   #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-28px);transition:transform .2s ease-out}
   #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
   #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]){pointer-events:none}   /* 收起的那 0.2 秒点不到 */
@@ -5583,7 +5559,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-28px)}
   }
   #uidlg .ud-box{display:block;position:relative;width:min(480px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--dl-sh);overflow:hidden}
-  #uidlg .ud-ic{display:none}
   #uidlg .ud-t{display:flex;align-items:baseline;gap:8px;margin:0;padding:12px 48px 12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
   #uidlg.danger .ud-t::before,#uidlg[data-kind="alert"] .ud-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
   #uidlg.danger .ud-t::before{background:var(--no)}
@@ -5597,6 +5572,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #uidlg .ud-acts .ud-no:hover{background:var(--seg-bg)}
   #uidlg .ud-x,#ncrdlg .nc-dx{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
   #uidlg .ud-x:hover,#ncrdlg .nc-dx:hover{background:var(--sunk);color:var(--ink)}
+  #ncrdlg#ncrdlg:has(.nc-dimg){margin:auto}      /* 看大图居中 */
   #ncrdlg .nc-dbox{position:relative;border:0;border-radius:12px;padding:0 16px;gap:12px;width:min(520px,calc(100vw - 30px));max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);box-shadow:var(--dl-sh)}
   #ncrdlg .nc-dbox > h4{position:sticky;top:0;z-index:2;margin:0 -16px;padding:12px 48px 12px 16px;background:var(--card);border-bottom:1px solid var(--dl-line);line-height:1.5}
   #ncrdlg .nc-dbox > .nc-drow{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px;background:var(--card);border-top:1px solid var(--dl-line)}
@@ -5611,17 +5587,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   @starting-style{
     #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:0}
     #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:translateY(-28px)}
-  }
-
-  /* 照片来源（拍照 / 相册）：同一种开合，手机上贴底 */
-  #picksheet{background:var(--dl-mask);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
-  #picksheet:not([hidden]){opacity:1}
-  #picksheet[hidden]{pointer-events:none}
-  @starting-style{ #picksheet:not([hidden]){opacity:0} }
-  #picksheet .psbox{border-radius:12px;box-shadow:var(--dl-sh)}
-  @media (max-width:760px){
-    #picksheet{place-items:end stretch;padding:0}
-    #picksheet .psbox{width:100%;box-sizing:border-box;border-radius:20px 20px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
   }
 
   /* ── 收起 / 展开侧边栏、切换语言：用浏览器的画面过渡（View Transitions）──
@@ -5657,12 +5622,12 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #updbar .ut::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
   #updbar .um{display:block;padding:16px;line-height:1.6;color:var(--ink-2)}
   #updbar .ua{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--dl-line)}
-  #updbar button{height:32px;padding:0 14px;border-radius:var(--r-ctl);font-size:13.5px;opacity:1}
+  #updbar button{height:32px;padding:0 14px;border-radius:var(--r-ctl);font-size:13.5px}
   #updbar .ul{background:var(--sunk);color:var(--ink)}
   #updbar .ul:hover{background:var(--seg-bg)}
   :root #updbar .ug.ug{background:var(--accent-fill);color:var(--accent-on)}
   #updbar .ug:hover{filter:brightness(1.08)}
-  body:has(#updbar:not([hidden])) #toast{top:208px;bottom:auto}
+  body:has(#updbar:not([hidden])) #toast{top:216px;bottom:auto}
   /* 问答面板开着：在面板左边那一块里居中，不盖住对话 */
   @media (min-width:900px){ body:has(#askwrap:not([hidden])) :is(#toast,:root #updbar){right:508px;max-width:calc(100vw - 538px)} }
   @media (max-width:760px){
@@ -5675,6 +5640,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden])) :is(#toast,:root #updbar),
     body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden])) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
     body:has(#updbar:not([hidden])) #toast{top:auto;bottom:calc(252px + env(safe-area-inset-bottom))}
+    html:not([lang^="zh"]) body:has(#updbar:not([hidden])) #toast{bottom:calc(280px + env(safe-area-inset-bottom))}      /* 英语、印尼语的说明折两行 */
   }
 
   /* ── 搜索面板（Ctrl+K）── */
@@ -5716,7 +5682,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #sidenav .sn-body:has(> .sn-ind) .sn-item.on{background:transparent}
   #sidenav .sn-item:hover{background:transparent}   /* 悬停只把图标变深，灰底只留给选中的那一块 */
   #sidenav .sn-item:hover .sn-ic{color:var(--ink)}
-  .sw-wait > :not(.bar,.hd-top){opacity:0!important}   /* !important 才压得住记录表自己那段 qcfade */
+  .sw-wait > :not(.bar,.hd-top){opacity:0!important;pointer-events:none}   /* !important 才压得住记录表自己那段 qcfade */
 
   /* ── 手机 ── */
   @media (max-width:760px){
@@ -7519,7 +7485,6 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="updbar" hidden role="status" aria-live="polite"><b class="ut">版本更新</b><span class="um">系统已更新至新版本，请刷新页面。</span><span class="ua"><button type="button" class="ul" id="updlater">稍后</button><button type="button" class="ug" id="updgo">立即刷新</button></span></div>
 <!-- 确认 / 提示对话框：uiConfirm / uiAlert / uiPrompt 用（见样式表「确认 / 提示对话框」） -->
 <dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
-  <span class="ud-ic" aria-hidden="true"></span>
   <h3 class="ud-t" id="ud-t"></h3>
   <button type="button" class="ud-x" aria-label="关闭">✕</button>
   <p class="ud-m" id="ud-m"></p>
@@ -7709,10 +7674,7 @@ const UI_SVG=p=>'<svg class="uico" viewBox="0 0 24 24" fill="none" stroke="curre
 const UI_ICO={
   cam:  UI_SVG('<path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/>'),
   doc:  UI_SVG('<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>'),
-  plus: UI_SVG('<path d="M12 5.5v13M5.5 12h13"/>'),
-  warn: UI_SVG('<path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 16.6v.1"/>'),
-  info: UI_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>'),
-  ask:  UI_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2-2.3 3.5M12 16.7v.1"/>')
+  plus: UI_SVG('<path d="M12 5.5v13M5.5 12h13"/>')
 };
 /* ── 确认 / 提示对话框（2026-12-04 换掉浏览器自带的 confirm / alert / prompt）──────
    uiConfirm(msg,{title,ok,danger}) → Promise<boolean>
@@ -7740,7 +7702,6 @@ function uiDialog(o){
     }
     msg=msg.trim();
     d.classList.toggle("danger", !!o.danger); d.dataset.kind=o.kind;
-    $(".ud-ic",d).innerHTML=UI_ICO[o.danger ? "warn" : o.kind==="alert" ? "info" : o.kind==="prompt" ? "doc" : "ask"];
     $(".ud-t",d).textContent=title;
     const m=$(".ud-m",d); m.textContent=msg; m.hidden=!msg;
     const inp=$(".ud-in",d); inp.hidden=o.kind!=="prompt"; inp.value=o.value||""; inp.placeholder=o.placeholder||"";
@@ -7785,7 +7746,7 @@ function today(){
       value 的 option 其 value 就是文字，一翻 select.value 全乱。
    2. **不要靠读 textContent 来判断状态。** 那层文字可能已经是印尼语了。
 
-   切换语言直接 reload：所有编辑 400ms 内就落库了，reload 比维护"翻回中文"
+   切换语言整页重新打开（setLang）：所有编辑 400ms 内就落库了，重开比维护"翻回中文"
    的还原逻辑可靠得多（还原要么泄漏节点引用，要么碰上重名词条还原错）。 */
 const LANG_KEY="qc-lang";
 let LANG="zh";
@@ -7889,9 +7850,9 @@ function setLang(v){
      地址里临时带个 ?l=（<head> 里那段一进来就去掉）。不支持的浏览器照旧刷新。 */
   if("onpagereveal" in window && /^http/.test(location.protocol) && !matchMedia("(prefers-reduced-motion:reduce)").matches){
     try{
-      sessionStorage.setItem("qc-langsw", JSON.stringify({t:Date.now(), y:scrollY, s:$("#snbody").scrollTop}));
+      sessionStorage.setItem("qc-langsw", JSON.stringify({t:Date.now(), y:scrollY, s:$("#snbody").scrollTop, h:location.hash}));
       const st=document.createElement("style"); st.textContent="@view-transition{navigation:auto}"; document.head.appendChild(st);
-      location.replace(location.pathname+"?l="+l+"-"+Date.now().toString(36)+location.hash);
+      location.replace(location.pathname+"?l="+l+location.hash);
       return;
     }catch(e){}
   }
@@ -7899,14 +7860,15 @@ function setLang(v){
 }
 /* 换完语言进来的：等眼前这一屏画好（最多 2.5 秒，<head> 里兜底），再放旧画面淡出 */
 function langReveal(opened){
-  const H=document.documentElement; if(!H.classList.contains("lang-wait")) return;
-  const at=window.QC_LANG_AT||{}, t0=performance.now(); let open=false;
+  const H=document.documentElement; if(!window.QC_LANG_AT) return;      /* 不看 lang-wait：打开超过 3 秒它已被兜底去掉，滚动位置照样要还原 */
+  const at=window.QC_LANG_AT, t0=performance.now(); let open=false;
   Promise.resolve(opened).catch(()=>{}).then(()=>{ open=true; });      /* 打开板块的最后一步会滚回顶部，等它走完再还原位置 */
   const step=()=>{
     const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden);
     const ok=open && root && !root.classList.contains("sw-wait") && (root.id==="home" ? !$("#hheat").classList.contains("hh-wait") && !root.classList.contains("hd-wait") : swReady(root));
     if(!ok && performance.now()-t0<2500){ setTimeout(step,30); return; }
-    if(at.y) scrollTo(0,at.y); if(at.s) $("#snbody").scrollTop=at.s;
+    /* 页面已经提前露出来（超过 3 秒）、人又动过的，就不再替他滚 */
+    if(H.classList.contains("lang-wait") || (location.hash===at.h && !scrollY && !$("#snbody").scrollTop)){ if(at.y) scrollTo(0,at.y); if(at.s) $("#snbody").scrollTop=at.s; }
     /* 只是换了语言，图表不用从头再播一遍入场 */
     const still=()=>{ if(root && root.getAnimations) root.getAnimations({subtree:true}).forEach(a=>{ try{ a.finish(); }catch(e){} }); };
     requestAnimationFrame(()=>{ still(); requestAnimationFrame(()=>{ still(); H.classList.remove("lang-wait"); }); });
@@ -17200,7 +17162,8 @@ function rlPaintHead(){
 async function enterRoll(kind, back){
   const sp=ROLL_SPEC[kind]; if(!sp) return showHome();
   /* 几个测试板块共用这张表：换了板块先清空，免得露出上一个板块的记录；本来就开着这一屏的也走一遍淡入 */
-  if(RL_KIND!==kind){ $("#rlrec-table").innerHTML=""; if(!$("#roll").hidden) swWatch($("#roll")); }
+  if(RL_KIND!==kind) $("#rlrec-table").innerHTML="";
+  const again=RL_KIND!==kind && !$("#roll").hidden;
   CURRENT=kind; RL_KIND=kind;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#ncr"].forEach(s=>{ $(s).hidden=true; });
   $("#roll").hidden=false;
@@ -17217,6 +17180,7 @@ async function enterRoll(kind, back){
   if(!RL || RL.type!==kind) RL=ghost(rlBlank(kind));
   rlPaintAll();
   rlShow("rec");
+  if(again) swWatch($("#roll"));      /* 要等落在记录表再看：还开着记录时没有表可等，会先露出空表 */
   pmLoad().catch(()=>{});
   rtLoad().then(()=>rtRefreshUse()).catch(()=>{});   /* 留样编号的候选 */
   try{
@@ -20749,7 +20713,7 @@ function ncDlg(html, onOk){
   let down=false; d.onmousedown=e=>{ down=e.target===d; };      /* 选候选、拖选文字时在空白处松开，不关对话框 */
   d.onclick=e=>{ if(e.target===d && down) ncDlgHide(d); };
   ncDlgShow(d);
-  const first=f.querySelector("input,select,textarea"); if(first) first.focus();
+  const first=f.querySelector("input:not([type=hidden]),select,textarea"); if(first) first.focus();
 }
 function ncDlgImg(url, name){
   const d=$("#ncrdlg");
@@ -22629,9 +22593,10 @@ async function askOpenRec(id){
   if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
   if(t==="ncr"){ if(innerWidth<=720) askClose(); ncOpen(id); return; }
   /* 测试三个板块不在 MODULES 里，走 enterRoll（跟留样清单里的链接同一条路） */
-  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
+  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); snapView(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
   if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
+  snapView();      /* 不走 route()，离开的那条要自己记，不然回去打开的是更早那条 */
   history.replaceState(null,"","#/"+t);
   await enterModule(t,id);
 }
@@ -22947,11 +22912,14 @@ function viewResume(key, back, row){
   if(key==="struct") stRender().catch(()=>{});
   return true;
 }
-async function route(){
+async function route(first){
   snapView();
-  /* 换页：开着的菜单和对话框一起收掉（照 ERPNext） */
-  pmClose(); if(SN_LANG_MENU) sideLangMenu(false);
-  document.querySelectorAll("dialog[open]").forEach(ncDlgHide);
+  /* 换页：开着的菜单和对话框一起收掉（照 ERPNext）。刚打开页面那一次（boot）不算换页：慢电脑上读库要几秒，
+     这时已经打开的搜索框、退出确认不能自己关掉，也不滚回顶部 */
+  if(!first){
+    pmClose(); if(SN_LANG_MENU) sideLangMenu(false);
+    document.querySelectorAll("dialog[open]").forEach(ncDlgHide);
+  }
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
   let back=LAST_VIEW[h];
   if(back){
@@ -22960,7 +22928,7 @@ async function route(){
     if(back.id && (!r || r.deleted)){ delete LAST_VIEW[h]; back=null; }
     else if(viewResume(h, back, r)) return;
   }
-  window.scrollTo(0,0);      /* 换页回到最上面；回到原来那条记录的走上面 viewResume，滚动位置照旧还原 */
+  if(!first) window.scrollTo(0,0);      /* 换页回到最上面；回到原来那条记录的走上面 viewResume，滚动位置照旧还原 */
   if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
   if(ROLL_SPEC[h]) return enterRoll(h, back);   /* 测试：滚压测试，同上不在 MODULES 里 */
   if(h==="ncr") return enterNcr();               /* 不合格处理，同上 */
@@ -23499,18 +23467,18 @@ $("#sidenav").addEventListener("click",e=>{
    现在：新版面一次排好，侧边栏的宽度、小标题高度、按钮位置从旧的量值平滑播到新的；
    右边内容交给浏览器的画面过渡，不逐帧重排（不支持的浏览器仍用 body 的 padding 过渡）。 */
 const SIDE_MOVE={duration:220,easing:"cubic-bezier(.4,0,.2,1)"};
-let SIDE_VT=0;
+let SIDE_VT=0, SIDE_RUN=[];
 function sideSnap(){
   const nav=$("#sidenav"), P=["height","paddingTop","paddingBottom","marginTop","marginRight","marginBottom","marginLeft","borderTopWidth"];
   const pick=(e,ks)=>{ const c=getComputedStyle(e), o={}; ks.forEach(k=>{ o[k]=c[k]; }); return o; };
   return { w:nav.offsetWidth, mini:nav.classList.contains("mini"),
     secs:[...nav.querySelectorAll(".sn-body .sn-sec")].map(e=>({e, box:pick(e,P), tx:pick(e,["fontSize","lineHeight","color","borderTopColor"])})),
     rows:[...nav.querySelectorAll(".sn-item")].map(e=>({e, h:e.offsetHeight})),
-    boxes:[...nav.querySelectorAll(".sn-me,.sn-bottom")].map(e=>({e, h:e.offsetHeight, pad:pick(e,["paddingTop","paddingBottom"]),
+    boxes:[...nav.querySelectorAll(".sn-me,.sn-bottom")].map(e=>({e, h:e.offsetHeight,
       btns:[...e.querySelectorAll(".sn-btn")].map(b=>{ const r=b.getBoundingClientRect(), p=e.getBoundingClientRect(); return {b, x:r.left-p.left, y:r.top-p.top}; }) })) };
 }
 function sidePlay(a,b){
-  const go=(e,from,to)=>e.animate([from,to],SIDE_MOVE);
+  const go=(e,from,to)=>{ SIDE_RUN.push(e.animate([from,to],SIDE_MOVE)); };
   go($("#sidenav"),{width:a.w+"px"},{width:b.w+"px"});
   a.secs.forEach((o,i)=>{ const n=b.secs[i]; if(!n || n.e!==o.e) return;
     /* 小标题：字号不变、颜色淡掉，高度收成细线（反过来同理） */
@@ -23524,7 +23492,7 @@ function sidePlay(a,b){
 }
 function sideToggle(){
   const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
-  const swap=()=>{ const a=sideSnap(); sideRender(); return [a,sideSnap()]; };
+  const swap=()=>{ const a=sideSnap(); SIDE_RUN.splice(0).forEach(x=>x.cancel()); sideRender(); return [a,sideSnap()]; };      /* 连点两次：从眼前的位置接着走，先停掉上一次，不然量到的终点是半路 */
   const late=()=>setTimeout(()=>{ try{ heatWidthChanged(); }catch(e){} }, 260);
   if(!H.animate || matchMedia("(prefers-reduced-motion:reduce)").matches){ sideRender(); late(); return; }
   if(!document.startViewTransition || !root){ const r=swap(); sidePlay(r[0],r[1]); late(); return; }
@@ -23614,9 +23582,13 @@ function ckPages(){
   document.querySelectorAll("#snbody .sn-item[data-sn]").forEach(b=>{
     const k=b.dataset.sn; if(k==="find" || k==="lang") return;
     const name=b.querySelector(".sn-tx").textContent, ic=b.querySelector(".sn-ic").innerHTML.replace(/rbw\d+/g,"rbwck");
-    out.push({ ic, t:name, s:"", go:()=>b.isConnected ? b.click() : $('#snbody [data-sn="'+k+'"]').click() });
-    const root=k==="fqc" ? "#mod" : ROLL_SPEC[k] ? "#roll" : "#"+k;
-    if(!/^(lab|iqc|ipqc|fqc|oqc|cfr1633|rollus|rolleu|comprec|ncr)$/.test(k)) return;
+    const root=k==="fqc" ? "#mod" : ROLL_SPEC[k] ? "#roll" : "#"+k, tabs=/^(lab|iqc|ipqc|fqc|oqc|cfr1633|rollus|rolleu|comprec|ncr)$/.test(k);
+    out.push({ ic, t:name, s:"", go:()=>{
+      /* 已经在这个板块里（数据分析、开着记录）：地址没变，点菜单不会动，改点它的第一个标签 */
+      if(tabs && SIDE_CUR===k && !$(root).hidden){ $(root+" > .bar .segnav button").click(); window.scrollTo(0,0); return; }
+      (b.isConnected ? b : $('#snbody [data-sn="'+k+'"]')).click();
+    } });
+    if(!tabs) return;
     if(k==="ncr") ncPaintBar();      /* 它的标签进过一次板块才画 */
     document.querySelectorAll(root+" > .bar .segnav button").forEach((x,i)=>{
       if(!i) return;      /* 第一个标签就是记录表，跟板块本身是同一页 */
@@ -23640,14 +23612,17 @@ async function ckRecs(){
   return (await metaAll()).filter(m=>m.type==="ncr" || !CFG_TYPES.includes(m.type)).map(m=>{
     const mod=moduleById(m.type), roll=ROLL_SPEC[m.type], nc=m.type==="ncr" ? ncs[m.id] : null;
     const zh=m.type==="ncr" ? ncT("ncr") : roll ? tr(roll.zh) : mod ? tr(mod.zh) : ""; if(!zh) return null;
-    const d=reportDayOf(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
-    const t=m.type==="ncr" ? (m.nc.no || (nc ? ncNo(nc.ncr) : "NCR")) : roll ? [m.sku,m.sampleNo].filter(Boolean).join(" · ")||tr("未命名")
+    const nt=nc && nc.ncr;
+    /* 处理单看开单日，三个测试看测试日期：reportDayOf 不认这几类，会退回最后修改日 */
+    const d=m.type==="ncr" ? (nt && nt.at ? new Date(nt.at) : null) : roll ? parseDMY(m.testDate) : reportDayOf(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+    const t=m.type==="ncr" ? ((m.nc||{}).no || (nt ? ncNo(nt) : "NCR")) : roll ? [m.sku,m.sampleNo].filter(Boolean).join(" · ")||tr("未命名")
           : m.type==="cfr1633" ? m.sku||tr("未命名") : m.type==="oqc" ? [m.container,m.podi].filter(Boolean).join(" · ")||tr("未命名")
-          : m.type==="lab" ? [m.model||m.itemNo,m.ymd].filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
-    const ex=m.type==="ncr" ? (nc ? [nc.ncr.item,nc.ncr.where].filter(Boolean).join(" · ") : "") : m.name||m.desc||m.videoNo||m.seal||"";
+          : m.type==="lab" ? [m.model||m.itemNo,m.po||m.ymd].filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+    const ex=m.type==="ncr" ? (nt ? [nt.model,nt.where?tr(nt.where):""].filter(Boolean).join(" · ") : "") : m.name||m.desc||m.videoNo||m.seal||"";
     /* vals：整个字段正好等于输入的排最前（扫码 N-100 不能先开 N-1001） */
-    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t));
-    const hay=vals.concat(ckNorm(ex),ckNorm(zh),day).join(" \u0001 ");
+    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t), nt && nt.model ? ckNorm(nt.model).trim() : []);
+    const more=nt ? [nt.def,nt.where,nt.proc,nt.lot,ncDefTx(nt),tr(nt.where||""),tr(nt.proc||"")].filter(Boolean).map(ckNorm) : [];      /* 跟处理单列表的搜索同一个口径 */
+    const hay=vals.concat(more,ckNorm(ex),ckNorm(zh),day).join(" \u0001 ");
     return { id:m.id, type:m.type, t, s:[zh,day,ex].filter(Boolean).join(" · "), hay, vals, tl:ckNorm(t), at:m.updatedAt||0 };
   }).filter(Boolean);
 }
@@ -23685,7 +23660,7 @@ function ckMark(i){
 function ckOpen(){
   const d=$("#cmdk"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
   sideOpen(false); pmClose();
-  $("#ck-q").value=""; $("#ck-q").placeholder=L3("搜索板块、品号、PO、单号","Cari menu, nomor item, PO, nomor dokumen","Search pages, item no., PO, document no.");
+  $("#ck-q").value=""; $("#ck-q").placeholder=L3("搜索板块、品号、PO、单号","Cari menu, nomor item, PO, dokumen","Search pages, item no., PO, doc no.");
   CK.pages=ckPages(); CK.recs=null; CK.enter=false; CK.open=(CK.open||0)+1; ckRender(); d.showModal(); $("#ck-q").focus();
   const n=CK.open; setTimeout(()=>{ if(d.open && n===CK.open) ckLoad(); },260);      /* 整理一万多条索引要占一会儿，等弹出动画走完；先打了字就马上读 */
 }
@@ -23698,7 +23673,7 @@ function ckLoad(){
       if($("#ck-q").value.trim() && !CK.rows.length){ clearTimeout(CK.timer); $("#ck-list").hidden=false; $("#ck-list").innerHTML='<div class="ck-no">'+esc(L3("读取记录失败，请重试","Gagal memuat data, coba lagi","Could not load records, please try again"))+'</div>'; } });
 }
 const ckClose=()=>{ const d=$("#cmdk"); if(d.open) d.close(); };
-function ckGo(i){ const r=CK.rows[i]; if(!r) return; ckClose(); r.go(); }
+function ckGo(i){ const r=CK.rows[i]; if(!r) return; ckClose(); pmClose(); iqcSuggClose(); r.go(); }      /* 关掉后焦点回到原来那一格，会把它的候选下拉又带出来 */
 $("#cmdk").addEventListener("close",()=>{ CK.recs=null; CK.rows=[]; });
 $("#cmdk").addEventListener("mousedown",e=>{ if(e.target.id==="cmdk") ckClose(); });
 $("#cmdk").addEventListener("click",e=>{ const b=e.target.closest("[data-ck]"); if(b) ckGo(+b.dataset.ck); });
@@ -31227,7 +31202,7 @@ applyRole();
   /* 处理单先从本机读一遍：记录表的处理情况、侧边栏角标不用等第一轮同步，离线打开也有 */
   ncLoadAll().then(sideSafeRender).catch(()=>{});
   sideNgRefresh().catch(()=>{});   /* 侧边栏不合格角标：不管停在哪一屏都要有 */
-  langReveal(route());
+  langReveal(route(true));
   refreshPending();
   await syncNow();    /* also probes whether a backend exists at all */
   /* after the first sync, so the server's view is known before deleting */
