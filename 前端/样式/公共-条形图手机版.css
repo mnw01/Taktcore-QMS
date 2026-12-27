@@ -1,0 +1,25 @@
+/* ── 分析屏的条形图：手机版 ────────────────────────────────────────
+   六个板块的看板里有两种条，桌面上都是「标签 | 条 | 数字」三列：
+     月度条  .qc-bar（六个板块共用）              标签是月份这种短词
+     明细条  #iqc .iqan-item / #ipqc .ipan-item / #oqc .oqan-item /
+             #cfr1633 .ftan-item / #lab .litem           标签是整句检验项目
+   两侧那两列写死了 64~150px，手机上不缩，条就被挤没了。375 宽实测条长：
+     实验室明细 26px · 制程/防火 46px · 来料 56px · 三张月度 82~104px
+   两种条的毛病不一样，分开治：
+     月度条 —— 一个月一行才好上下比长短，所以保持一行，只把两侧从固定宽
+               改成 auto（按内容量体），条从 104px 拿回约 165px。
+     明细条 —— 标签是整句话，本来就得独占一行。改成两行：
+               第一行 标签 + 右对齐的数字，第二行 整宽的条。
+               装柜原来是「标签 / 条 / 数字」三行、数字孤零零靠左，收成两行。
+   源码里三个 span 的顺序是 标签 → 条 → 数字，要把条挪到第二行、数字提到
+   第一行右边，只能显式排位，靠自动流排不出来。
+   ⚠ 选择器**不能折行**：换行后以 `.track{` 开头会被 check-isolation 当成
+     「别处的无作用域裸类规则」挡下来（它是按行首认的）。
+   整段只在 ≤560px 生效：桌面一个像素不动，打印件也不涉及（看板不打印）。 */
+@media (max-width:560px){
+  .qc-bar{grid-template-columns:auto 1fr auto}
+  #iqc .iqan-item,#ipqc .ipan-item,#oqc .oqan-item,#cfr1633 .ftan-item,#lab .litem,#fdash .fd-dist-item{grid-template-columns:1fr auto;gap:5px 10px}
+  #iqc .iqan-item > span:first-child,#ipqc .ipan-item > span:first-child,#oqc .oqan-item > span:first-child,#cfr1633 .ftan-item > span:first-child,#lab .litem > span:first-child,#fdash .fd-dist-item > span:first-child{grid-area:1 / 1}
+  #iqc .iqan-item .track,#ipqc .ipan-item .track,#oqc .oqan-item .track,#cfr1633 .ftan-item .track,#lab .litem .track,#fdash .fd-dist-item .track{grid-area:2 / 1 / 3 / -1}
+  #iqc .iqan-item .num,#ipqc .ipan-item .num,#oqc .oqan-item .num,#cfr1633 .ftan-item .num,#lab .litem .num,#fdash .fd-dist-item .num{grid-area:1 / 2}
+}

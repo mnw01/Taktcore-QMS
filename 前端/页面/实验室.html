@@ -1,0 +1,242 @@
+<!-- ══ 实验室 ════════════════════════════════════════════════════════ -->
+<section id="lab" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" id="lback" title="返回板块">← 板块</button>
+    <span class="qmark" title="实验室"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3h5.6M10.4 3v6.1L5.3 17.6A2 2 0 0 0 7 20.6h10a2 2 0 0 0 1.7-3l-5.1-8.5V3"/><path d="M7.7 14.4h8.6"/></svg><span class="brand">实验室</span></span>
+    <span class="segnav">
+      <button type="button" id="lsheetbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="ldashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="lstdbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg>标准表</button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="lsync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="lwrap" id="labv">
+<div id="llockbar" hidden></div>
+  <section class="lcard">
+    <h2>批次信息<button type="button" class="plx" id="le-close" title="关闭" data-lockok>✕</button></h2>
+    <div class="lhead">
+      <label class="lfield"><span>品名 / 品号</span>
+        <select id="lmodel"></select></label>
+      <label class="lfield wide"><span>批号</span>
+        <span class="lbatch">
+          <input type="date" class="segd" id="lbt-ymd" title="批号日期">
+          <select class="segn" id="lbt-seq" title="当天流水号"></select>
+          <select class="segl" id="lbt-line" title="机台 / 线别代号"></select>
+        </span></label>
+      <label class="lfield"><span>测试日期</span>
+        <input type="date" id="lbt-date"></label>
+      <label class="lfield"><span>测试备注</span>
+        <input id="lbt-note" placeholder="选填"></label>
+    </div>
+  </section>
+
+  <section class="lcard">
+    <h2>物性测试 <span class="lhint" id="lstdname"></span></h2>
+    <div class="lgrid" id="lgrid"></div>
+
+    <div class="lfat">
+      <div class="row">
+        <label class="tg"><input type="checkbox" id="lfat-on"> 8 万次疲劳测试</label>
+        <label class="lfield"><span>取样支</span>
+          <select id="lfat-at"><option value="0">上</option><option value="1">中</option><option value="2">下</option></select></label>
+        <label class="lfield"><span id="lfat-hcap">厚度减少 %</span>
+          <input id="lfat-h" inputmode="decimal"></label>
+        <label class="lfield"><span id="lfat-icap">抗压硬度减少 N</span>
+          <input id="lfat-i" inputmode="decimal"></label>
+        <span class="lhint" id="lfat-abs"></span>
+      </div>
+    </div>
+
+    <!-- 测试照片（用户 2026-12-07）：物性测试卡片里、批次判定上方；默认 1 格，末尾一格空照片格点了就多一格（2026-12-18 前是「增加照片」按钮），
+         加出来的格子右上角 ✕ 连格一起去掉；只在系统里看，不印进实验室检验报告 -->
+    <div class="lphsec">
+      <h3 class="lphsec-t">测试照片</h3>
+      <div class="lphotos" id="lb-photo-wrap">
+        <div class="lphbox lphbox-add" id="lb-photo-add" title="点击上传或拖入照片">
+          <span class="lphlabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg><span>添加照片</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lsum">
+      <span>批次判定</span>
+      <span class="lbadge na" id="lverdict">—</span>
+      <select id="lvoverride">
+        <option value="">自动判定</option>
+        <option value="合格">人工改判：合格</option>
+        <option value="不合格">人工改判：不合格</option>
+      </select>
+      <label class="lfield why" id="lwhywrap" hidden><span>改判理由</span>
+        <input id="lwhy" placeholder="超出公差范围需部门经理签字判定用途"></label>
+    </div>
+  </section>
+
+  <!-- 检验报告信息常态显示（用户 2026-11-20：去掉「出检验报告」按钮和 ✕，不用再点出来）。
+       打印按钮跟阻燃「报告信息」一样靠右。 -->
+  <section class="lcard" id="lrpt">
+    <h2>检验报告信息
+      <button type="button" id="lrpt-print" class="key" data-lockok>打印报告 / 存 PDF</button>
+    </h2>
+    <div class="lhead">
+      <label class="lfield"><span>报告编号</span>
+        <span class="lbatch">
+          <input class="segd" id="lr-no" maxlength="10" inputmode="numeric" placeholder="26071701">
+          <span class="lstep"><button type="button" data-rno="1">▲</button><button type="button" data-rno="-1">▼</button></span>
+        </span></label>
+      <label class="lfield"><span>检验类别</span>
+        <select id="lr-kind">
+          <option value="来料">来料</option><option value="样品" selected>样品</option>
+          <option value="小批量试产">小批量试产</option>
+          <option value="中批量试产">中批量试产</option><option value="成品">成品</option>
+        </select></label>
+      <label class="lfield"><span>委托单位 / 供应商</span><input id="lr-sup"></label>
+      <label class="lfield"><span>物料名称</span><input id="lr-mat" placeholder="蓝色海绵"></label>
+      <label class="lfield"><span>物料品号</span><input id="lr-no2"></label>
+      <label class="lfield"><span>规格型号</span><input id="lr-spec" placeholder="30*30*5"></label>
+      <label class="lfield"><span>抽样数量</span><input id="lr-qty" placeholder="3 片"></label>
+      <label class="lfield"><span>抽样日期</span><input id="lr-sdate" placeholder="YYYY/MM/DD"></label>
+      <label class="lfield"><span>检验依据</span><input id="lr-basis"></label>
+      <label class="lfield"><span>检验日期</span><input id="lr-idate" placeholder="YYYY/MM/DD"></label>
+      <label class="lfield"><span>检验环境 温度 ℃</span><input id="lr-temp" inputmode="decimal" placeholder="26"></label>
+      <label class="lfield"><span>检验环境 相对湿度 %RH</span><input id="lr-rh" inputmode="decimal" placeholder="60"></label>
+      <!-- 结论 / 反馈（用户 2026-12-11）：原来叫「备注 / 说明」、排在综合判定后面；改名并挪到判定前面。
+           数据还是 rpt.remark，老记录里写过的照样显示、照样打印 -->
+      <label class="lfield" style="grid-column:1/-1"><span>结论 / 反馈</span>
+        <input id="lr-remark" placeholder="海绵气孔过大，孔径不均匀。"></label>
+      <label class="lfield"><span>综合判定</span>
+        <select id="lr-overall">
+          <option value="">未判定</option>
+          <option value="合格">合格</option><option value="有条件通过">有条件通过</option><option value="不合格">不合格</option>
+        </select></label>
+    </div>
+  </section>
+
+  <section class="lcard">
+    <h2>当天批次 <span class="lhint" id="ldaycount"></span></h2>
+    <div class="lday" id="lday"></div>
+  </section>
+</div>
+
+<!-- 标准表维护 -->
+<div id="lstd" hidden>
+  <div class="lwrap">
+    <section class="lcard">
+      <h2>品号标准表
+        <button type="button" class="recbtn" id="lstd-add">+ 新增品号</button>
+        <button type="button" class="recbtn" id="lstd-close">保存</button>
+      </h2>
+      <p class="lhint">密度、硬度、回弹、40% 抗压、压缩 5 项的公差自动推算：密度 ±5%、硬度 ±5、40% 抗压 ±10%。疲劳厚度减少、抗压硬度减少默认为 6%、35%，留空采用默认值，填写后以所填数值作为该品号的阈值。抗压硬度减少的百分比以该样品疲劳前实测的 40% 抗压硬度为基准，而非标准值。回弹留空表示该品号不测回弹（如再生绵、GSM 系列）。</p>
+      <div class="lstdwrap">
+        <table class="lstdt" id="lstdt"></table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 记录表 -->
+<div id="lsheetv" hidden>
+  <div class="lwrap">
+    <section class="lcard">
+      <h2 class="dtitle">实验室 <span class="lhint" id="lrec-scope"></span>
+        <button type="button" class="recnew" id="lnew">+ 新批次</button>
+    <!-- 提交并锁定 / 删除（用户 2026-11-29：放记录表右上方；录入页时整组挪到第一张卡片右上角，见 qActsPlace）。点选一行之前不出现 -->
+    <span class="qacts" id="lacts"><span class="qacts-sel" id="lacts-sel"></span><button type="button" data-lockok data-qlock id="llockbtn">提交并锁定</button><button type="button" data-lockok id="ldel" class="danger">删除</button></span>
+      </h2>
+      <div class="lrecbar">
+        <label class="lfield" style="flex:0 0 150px"><span>范围</span>
+          <select id="lrec-range">
+            <option value="day">当天</option>
+            <option value="month" selected>当月</option>
+            <option value="1">上个月</option>
+            <option value="3">近 3 个月</option>
+            <option value="6">近 6 个月</option>
+            <option value="12">近 12 个月</option>
+            <option value="all">全部（最近 200 批）</option>
+          </select></label>
+        <label class="lfield" style="flex:0 0 170px"><span>批号</span>
+          <input type="date" id="lrec-date"></label>
+        <label class="lfield" style="flex:0 0 160px"><span>品号</span>
+          <select id="lrec-model"><option value="">全部品号</option></select></label>
+        <label class="lfield" style="flex:0 0 130px"><span>判定</span>
+          <select id="lrec-verdict">
+            <option value="">全部</option>
+            <option value="合格">合格</option>
+            <option value="不合格">不合格</option>
+          </select></label>
+        <button type="button" class="recbtn" id="lrec-clear">清除筛选</button>
+        <button type="button" class="recbtn" id="lcsv">导出数据</button>
+        <button type="button" class="recbtn" id="ld-import">导入数据</button>
+      </div>
+      <div class="lrecwrap" id="lrec-wrap"><table class="lrec" id="lrec-table"></table></div>
+    </section>
+  </div>
+</div>
+
+<!-- 数据看板 -->
+<div id="ldash" hidden>
+  <div class="lwrap">
+    <section class="lcard">
+      <h2 class="dtitle">实验室
+      </h2>
+      <!-- 筛选自己一行，不再塞进 h2 —— 跟来料 (.iqan-bar) / 制程 (.iprec-bar) /
+           成品 (.frec-bar) 一致。复用 .lrecbar：实验室记录表那一屏的筛选栏就是它，
+           align-items:flex-end 现成的，实验室自己两屏也就统一了。
+           塞在 h2 里带来过两个毛病，挪出来这两个补丁就都不用了：h2 是
+           align-items:center，按钮跟输入框中线对齐、不上不下；h2 又是
+           font-weight:700，而 .lfield 的控件写 `font:inherit`，简写把粗细也
+           继承了过去，「上个月」比别的板块黑一大截。 -->
+      <div class="lrecbar">
+        <label class="lfield" style="flex:0 0 130px"><span>区间</span>
+          <select id="ld-range">
+            <option value="cur" selected>当月</option>
+            <option value="1">上个月</option>
+            <option value="3">近 3 个月</option>
+            <option value="6">近 6 个月</option>
+            <option value="12">近 12 个月</option>
+            <option value="all">全部</option>
+          </select></label>
+          <label class="lfield" style="flex:0 0 150px"><span>基准日期</span><input type="date" id="ld-date"></label>
+        <label class="lfield" style="flex:0 0 150px"><span>品号</span>
+          <select id="ld-model"><option value="">全部品号</option></select></label>
+        <button type="button" class="recbtn" id="ld-clear">清除筛选</button>
+      </div>
+      <div class="lkpis" id="ld-kpis"></div>
+      <p class="lnote" id="ld-scope"></p>
+    </section>
+
+    <div class="qgrid qgrid-21">
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月 · 按批计，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="ld-months"></div></div>
+</section>
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不合格项分析</h3><p>同一支可能多项同时超差</p></div></div>
+  <div class="qbox"><div class="litems" id="ld-items"></div></div>
+</section>
+</div>
+
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按品号</h3><p>偏移 = 实测均值相对公差带中心的偏离，±1.0 表示位于公差边界</p></div></div>
+  <div class="qbox qbox-bare"><div class="lmt"><table class="lmodel" id="ld-models"></table></div>
+      <p class="lnote">回弹仅有下限、压缩仅有上限，不存在公差带中心，因此仅统计超差率。偏移长期偏向同一方向（如硬度持续大于 +1），表明工艺或标准存在系统性偏差，而非单批波动。</p></div>
+</section>
+
+<section class="lcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR）：每批取上 / 中 / 下三支的平均值作为一个点，按品号、测试项分别计算</p></div></div>
+  <div class="qspc-bar"><span class="segnav qtm" id="ld-spc-item"><button type="button" data-sv="den" class="cur">密度</button><button type="button" data-sv="hard">硬度</button><button type="button" data-sv="reb">回弹率</button><button type="button" data-sv="ifd">40% 抗压硬度</button><button type="button" data-sv="cs">永久压缩变形率</button></span><label class="qspc-sel"><span>品号</span><select id="ld-spc-model"></select></label></div>
+  <div class="qbox"><div class="qspc" id="ld-spc"></div></div>
+</section>
+  </div>
+</div>
+
+
+<!-- 打印用：实验室检验报告 -->
+<div class="labsheet" id="lsheet"></div>
+<input type="file" id="lbpick" accept="image/*" hidden>
+</section>
+

@@ -16,6 +16,7 @@ console.log("测试对象:", process.argv[2] || "src/worker.js（源码）");
 import { schemaSQL } from "./load-schema.mjs";
 import { readFileSync as readSrc } from "node:fs";
 import { NCF } from "./src/ncr-flow.js";
+import { readFrontend } from "../frontend-source.js";
 
 const db = new DatabaseSync(":memory:");
 db.exec(schemaSQL()); // exec takes the whole script, comments included
@@ -110,9 +111,7 @@ console.log("\n— unauthenticated —");
   ok("GET / serves the passcode gate, not the app", r.status === 200 && body.includes("Passcode") && !body.includes("ASSET_HTML"));
   /* 登录页标签页图标 = 公司标志，跟前端源文件里的 CO_MARK 是同一张（两边各存一份，这里防走样） */
   {
-    const { readFileSync } = await import("node:fs");
-    const srcPath = new URL("../前端源文件-prestova-inspection-report.html", import.meta.url);
-    const srcText = readFileSync(srcPath, "utf8");
+    const srcText = readFrontend();
     const m = /const CO_MARK="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(srcText);
     const mi = /const CO_ICON="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/.exec(srcText);
     const icon = /<link rel="icon" type="image\/png" href="([^"]+)">/.exec(body);
@@ -1418,7 +1417,7 @@ console.log("\n— 不合格处理单（ncr / ncrcfg，2026-12-21）—");
   {
     const cut = (x) => x.replace(/\r\n/g, "\n").split("/*==ncr-flow:start==*/")[1].split("/*==ncr-flow:end==*/")[0];
     const root = new URL("../", import.meta.url), here = (f) => readSrc(new URL(f, root), "utf8");
-    ok("页面和服务端的处理单规则一字不差", cut(here("qc-worker/src/ncr-flow.js")) === cut(here("前端源文件-prestova-inspection-report.html")));
+    ok("页面和服务端的处理单规则一字不差", cut(here("qc-worker/src/ncr-flow.js")) === cut(readFrontend()));
     ok("单号按印尼时间的日期算", NCF.noDay(Date.UTC(2026, 11, 21, 18)) === "NCR-261222-" && NCF.make("x", { at: 1 }, NCF.cfgNorm()).no === "");
   }
   /* 附件放宽到 30MB（nf 开头的槽位），照片仍是 8MB */
@@ -2292,7 +2291,7 @@ console.log("\n— 换域名（2026-12-20，prestova.app）—");
 {
   const { readFileSync } = await import("node:fs");
   const wsrc = readFileSync(new URL("./src/worker.js", import.meta.url), "utf8");
-  const fsrc = readFileSync(new URL("../前端源文件-prestova-inspection-report.html", import.meta.url), "utf8");
+  const fsrc = readFrontend();
   const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
   const wFrom = /const MOVE_FROM = "([^"]+)"/.exec(wsrc), wTo = /const MOVE_TO = "([^"]+)"/.exec(wsrc);
   const fm = /const MOVE_FROM="([^"]+)", MOVE_TO="([^"]+)"/.exec(fsrc);

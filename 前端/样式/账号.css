@@ -1,0 +1,116 @@
+/* ── 账号浮层：修改密码 / 用户管理（2026-11-21）──────────────────────────
+   外壳照公告浮层的样子（同样的底、边、圆角、投影），但类名自己一套、全部限定在
+   #acctwrap 底下，不往外漏也不吃别处的规则。 */
+#acctwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
+  display:flex;align-items:center;justify-content:center;padding:16px}
+#acctwrap[hidden]{display:none}
+#acctwrap .ac-box{background:var(--paper);color:var(--ink);border:1px solid var(--hairline);border-radius:10px;
+  width:min(440px,100%);max-height:min(86vh,860px);max-height:min(86dvh,860px);
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px -14px rgba(20,26,36,.5)}
+/* 用户管理：加宽到 1240（用户 2026-12-17「加宽一点不要用左右滑动」），笔记本 / 台式屏上表格整张放下、不出横向滚动条 */
+#acctwrap.wide .ac-box{width:min(1240px,100%)}
+#acctwrap .ac-head{display:flex;align-items:center;gap:8px;padding:13px 16px 13px 22px;flex:0 0 auto;
+  border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
+#acctwrap .ac-t{flex:1 1 auto}
+/* 用户管理的搜索（用户 2026-12-17「这个位置加个搜索筛选」）：紧跟在标题后面，关闭 ✕ 推到最右 */
+#acctwrap.wide .ac-t{flex:0 0 auto}
+#acctwrap .ac-q{flex:0 1 380px;min-width:0;height:32px;margin-left:18px;padding:0 10px;font:inherit;font-size:13px;
+  letter-spacing:normal;text-transform:none;color:var(--ink);background:var(--field,transparent);
+  border:1px solid var(--field-line,var(--hairline));border-radius:6px}
+#acctwrap .ac-q::placeholder{color:var(--ink-3)}
+#acctwrap .ac-q:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#acctwrap.wide .ac-x{margin-left:auto}
+#acctwrap .ac-x{border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:15px;
+  width:28px;height:28px;border-radius:6px}
+#acctwrap .ac-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#acctwrap .ac-body{flex:1 1 auto;min-height:0;overflow:auto;padding:18px 22px 20px}
+#acctwrap .ac-f{display:grid;gap:6px;margin-bottom:14px}
+#acctwrap .ac-f label{font-size:13px;font-weight:500;color:var(--ink-2)}
+#acctwrap input,#acctwrap select{font:inherit;font-size:14px;color:var(--ink);background:var(--paper);
+  border:1px solid var(--rule-2);border-radius:6px;height:36px;padding:0 10px;box-sizing:border-box;width:100%}
+#acctwrap input:focus,#acctwrap select:focus{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);
+  outline-offset:1px;border-color:var(--accent)}
+#acctwrap .ac-hint{font-size:12px;color:var(--ink-3);margin:0}
+#acctwrap .ac-err{font-size:13px;color:var(--fail);min-height:1.2em}
+#acctwrap .ac-err:empty{min-height:0}
+#acctwrap .ac-ok{font-size:13.5px;color:var(--pass);line-height:1.6}
+#acctwrap .ac-row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#acctwrap .ac-btn{font:inherit;font-size:13px;font-weight:600;height:34px;padding:0 16px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--accent);background:var(--accent);color:#fff}
+@media screen{:root[data-theme="dark"] #acctwrap .ac-btn{color:#08202e}}
+@media print{#acctwrap{display:none!important}}
+#acctwrap .ac-btn:disabled{opacity:.6;cursor:default}
+#acctwrap .ac-lnk{font:inherit;font-size:12.5px;font-weight:500;height:28px;padding:0 9px;border-radius:5px;cursor:pointer;
+  border:1px solid var(--rule-2);background:transparent;color:var(--ink-2);white-space:nowrap}
+#acctwrap .ac-lnk:hover{border-color:var(--accent);color:var(--accent)}
+#acctwrap .ac-lnk.danger:hover{border-color:var(--fail);color:var(--fail)}
+/* 用户表：窄屏横向滚，页面本身不横滚 */
+#acctwrap .ac-lede{margin:0 0 14px;font-size:13px;color:var(--ink-2);line-height:1.55}
+#acctwrap .ac-tw{overflow-x:auto;margin:0 -22px;padding:0 22px}
+#acctwrap table{border-collapse:collapse;width:100%;min-width:880px;font-size:13px}
+/* 能力评分（用户 2026-12-17）：QC 才有。条长 = 分数；≥80 绿、<60 红、中间用主色；
+   点一下改分。下面一行是系统统计的近 30 天检验份数，只做参考 */
+#acctwrap td.sk{white-space:nowrap;width:180px;min-width:170px}
+/* <button> 本身不当 flex / grid 容器：iOS Safari 上按钮做布局容器时分数会跑出格子、压到「最近使用」上
+   （用户 2026-12-17 手机截图）。按钮只当块，里面套一层 .ac-skin 做两列：条 | 分数 */
+#acctwrap .ac-sk{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;padding:3px 0;margin:0;
+  cursor:pointer;font:inherit;color:inherit;text-align:left;border-radius:4px;-webkit-appearance:none;appearance:none}
+#acctwrap .ac-skin{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
+#acctwrap .ac-sk:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#acctwrap .ac-skbar{display:block;min-width:0;height:8px;border-radius:4px;background:var(--rule-2);overflow:hidden}
+#acctwrap .ac-skbar i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+#acctwrap .ac-skbar i.lv-ok{background:var(--ok)}
+#acctwrap .ac-skbar i.lv-low{background:var(--no)}
+#acctwrap .ac-sk b{display:block;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#acctwrap .ac-sk b.na{font-weight:400;font-size:12px;color:var(--ink-3)}
+#acctwrap .ac-sk:hover b.na{color:var(--accent)}
+#acctwrap td.sk small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:1px;font-variant-numeric:tabular-nums}
+#acctwrap td.sk .na-role{color:var(--ink-3)}
+#acctwrap th{text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;
+  padding:8px 10px;white-space:nowrap;
+  /* 表头固定：表格在 .ac-tw 里滚，表头贴在它顶上。合并边框的 border 不跟着 sticky 走，底线改用内阴影 */
+  position:sticky;top:0;z-index:1;background:var(--paper);box-shadow:inset 0 -1px 0 var(--hairline)}
+/* 用户列表那一页：临时密码固定在上面（用户 2026-11-24），只有下面的表格滚。底部说明 2026-11-26 删了 */
+#acctwrap .ac-body.ac-ulist{display:flex;flex-direction:column;overflow:hidden;padding-top:8px;padding-bottom:0}
+#acctwrap .ac-ulist > *{flex:0 0 auto}
+#acctwrap .ac-ulist > .ac-tw{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px}
+#acctwrap th.sq,#acctwrap td.sq{width:1%;text-align:right;padding-right:4px;white-space:nowrap}
+#acctwrap td.sq{color:var(--ink-3);font-variant-numeric:tabular-nums}
+#acctwrap td{padding:9px 10px;border-bottom:1px solid color-mix(in srgb,var(--hairline) 70%,transparent);vertical-align:middle}
+#acctwrap tr:last-child td{border-bottom:0}
+#acctwrap td.nm b{font-weight:600}
+#acctwrap td.nm small{display:block;color:var(--ink-3);font-size:12px;margin-top:1px}
+#acctwrap td.tm{color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+#acctwrap td.ops{white-space:nowrap;text-align:right}
+#acctwrap td.ops .ac-lnk + .ac-lnk{margin-left:6px}
+#acctwrap td select{height:30px;width:auto;min-width:118px;font-size:13px;padding:0 6px}
+/* 表头「角色」旁的筛选下拉（2026-12-01） */
+#acctwrap th.rl select{height:26px;width:auto;min-width:0;margin-left:8px;padding:0 4px;
+  font-size:12px;font-weight:500;letter-spacing:0;color:var(--ink-2);vertical-align:middle}
+#acctwrap tr.ac-none td{padding:22px 10px;text-align:center;color:var(--ink-3)}
+#acctwrap tr.off td{color:var(--ink-3)}
+#acctwrap tr.off td.nm b{text-decoration:line-through}
+/* 「已停用（N）」折叠行 */
+#acctwrap tr.ac-offhd td{padding:12px 6px 6px;border-bottom:1px solid var(--hairline)}
+#acctwrap .ac-offtog{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-3);background:transparent;border:0;
+  display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;border-radius:5px;cursor:pointer}
+#acctwrap .ac-offtog:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#acctwrap .ac-offtog svg{width:12px;height:12px;transition:transform .15s}
+#acctwrap .ac-offtog[aria-expanded="true"] svg{transform:rotate(90deg)}
+#acctwrap .ac-chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;
+  vertical-align:1px;border:1px solid currentColor}
+#acctwrap .ac-chip.off{color:var(--fail)}
+#acctwrap .ac-chip.me{color:var(--accent)}
+#acctwrap .ac-chip.pw{color:var(--ink-3)}
+#acctwrap .ac-saved{color:var(--pass);font-size:12px;margin-left:6px}
+/* 重置密码后显示临时密码的那一块 */
+#acctwrap .ac-temp{margin:0 0 16px;padding:12px 14px;border-radius:8px;border:1px solid var(--accent);
+  background:color-mix(in srgb,var(--accent) 7%,transparent);font-size:13px;line-height:1.6}
+#acctwrap .ac-temp code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:17px;font-weight:700;
+  letter-spacing:.06em;color:var(--ink);user-select:all}
+@media (max-width:560px){
+  #acctwrap{padding:8px}
+  #acctwrap .ac-box{max-height:92vh;max-height:92dvh}
+  #acctwrap .ac-body{padding:14px 14px 16px}
+  #acctwrap .ac-tw{margin:0 -14px;padding:0 14px}
+}

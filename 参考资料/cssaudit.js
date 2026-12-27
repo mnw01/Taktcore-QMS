@@ -1,8 +1,6 @@
 /* 找出「旧样式里有裸的单类规则」且「实验室板块也在用」的 class 名。
    这类名字会让老规则悄悄套到新 DOM 上（.pg 就是这么把报告页变成三列网格的）。 */
-const fs = require('fs');
-const F = 'H:/我的云端硬盘/开发/荣升检查报告/前端源文件-prestova-inspection-report.html';
-const src = fs.readFileSync(F, 'utf8');
+const src = require('../frontend-source').readFrontend();
 
 const style = src.slice(0, src.indexOf('</style>'));
 const cut = style.indexOf('/* ── 实验室：录入界面');

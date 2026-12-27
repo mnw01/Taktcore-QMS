@@ -1,0 +1,49 @@
+<!-- 数据问答（2026-11-26）：右侧抽屉，只给管理员。内容由 askRender() 画；样式在「── 数据问答」那段 -->
+<div id="askwrap" hidden role="dialog" aria-labelledby="aktitle">
+  <div class="ak-head">
+    <span class="ak-logo" id="aklogo" aria-hidden="true"></span>
+    <div class="ak-ttl"><b id="aktitle">AI 智能问答</b><span class="ak-st" id="akst"><i></i><span id="aksttx"></span></span></div>
+    <button type="button" class="ak-ib" id="aknew" title="新对话" aria-label="新对话"></button>
+    <button type="button" class="ak-ib" id="akhist" title="历史对话" aria-label="历史对话"></button>
+    <button type="button" class="ak-ib" id="akkb" title="知识库资料" aria-label="知识库资料"></button>
+    <span class="ak-sep" aria-hidden="true"></span>
+    <button type="button" class="ak-ib" id="akx" title="关闭" aria-label="关闭"></button>
+  </div>
+  <div class="ak-body" id="akbody"></div>
+  <div class="ak-foot">
+    <div class="ak-box">
+      <!-- 提问附图（用户 2026-12-03：「拍照问这个工艺做的对不对」）：选好还没发出去的图片，askPaintThumbs() 画 -->
+      <div class="ak-thumbs" id="akthumbs" hidden></div>
+      <textarea id="akin" rows="2" placeholder="输入问题，按 Enter 发送"></textarea>
+      <div class="ak-tools">
+        <!-- 「+」：拍照 / 图片 / 文件（用户 2026-12-03）。问答服务的心跳里模型带 vision 字段（新版服务）才显示；
+             没有能看图的模型时只留「文件」。菜单往上开，askAttMenu() 开关 -->
+        <div class="ak-attw" id="akattw" hidden>
+          <button type="button" class="ak-att" id="akatt" title="添加图片或文件" aria-label="添加图片或文件" aria-haspopup="menu" aria-expanded="false"></button>
+          <div class="ak-amenu" id="akamenu" role="menu" aria-label="添加图片或文件" hidden>
+            <button type="button" class="ak-ai" role="menuitem" data-att="cam"><span class="ak-aic" data-ic="cam"></span>拍照</button>
+            <button type="button" class="ak-ai" role="menuitem" data-att="img"><span class="ak-aic" data-ic="img"></span>图片</button>
+            <button type="button" class="ak-ai" role="menuitem" data-att="doc"><span class="ak-aic" data-ic="doc"></span>文件</button>
+          </div>
+        </div>
+        <!-- 模型：选项来自问答服务的心跳（那台电脑 config.json 的 qaModels），老版本服务没有就不显示 -->
+        <!-- 模型选择：自己画的弹出菜单（浏览器自带的下拉框样式改不了，用户 2026-11-27 嫌难看）。
+             隐藏的 select 只存当前值，askModel() 读它 -->
+        <div class="ak-model" id="akopts" hidden>
+          <select id="akmodel" hidden aria-hidden="true" tabindex="-1"></select>
+          <button type="button" class="ak-mbtn" id="akmbtn" aria-haspopup="menu" aria-expanded="false" title="选择模型"><span id="akmname"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 6 4.5 9 7.5"/></svg></button>
+          <div class="ak-menu" id="akmenu" role="menu" aria-label="模型" hidden></div>
+        </div>
+        <button type="button" class="ak-send" id="aksend" title="发送" aria-label="发送"></button>
+      </div>
+    </div>
+    <p class="ak-disc">回答依据系统检验数据与知识库资料生成，重要数据请核对原记录。</p>
+  </div>
+  <input type="file" id="akfile" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.xls,.txt,.md,.csv">
+  <input type="file" id="akimg" multiple hidden accept="image/*">
+  <input type="file" id="akcam" hidden accept="image/*" capture="environment">
+  <input type="file" id="akdoc" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.xls,.txt,.md,.csv,image/*">
+
+</div>
+<!-- /数据问答 -->
+

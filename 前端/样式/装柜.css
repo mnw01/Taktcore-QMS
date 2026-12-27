@@ -1,0 +1,312 @@
+/* ── 装柜检验：录入界面 ────────────────────────────────────────────
+   自成一屏（跟 #lab/#iqc 一样），不走 fqc 的 #mod/CHECKS 引擎：这个板块
+   同时有「从计划表导入的货物明细表」「10 项固定检查」「三组可增张的照片」，
+   形状跟哪个现有板块都不一样。深色 token 照例在 #oqc 上重新声明一份
+   （--ink 全局不反色是为了打印页，屏幕要自己补）。 */
+/* 宽度跟另外五个板块统一成 1180。原来是 1280，说是留给货物明细表 ——
+   实测那张表 min-width 940px，1180 时卡片里还有 1110px 可用，余量 170px，
+   跟数据多少无关，用不着单独放宽。 */
+#oqc .oqwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+#oqc .oqcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
+  border-radius:6px;padding:14px 16px}
+/* 每日出货（用户 2026-12-20）：按装柜日期，每天一根柱；区间超过 92 天改成按天的折线。
+   虚线是「有出货的天」的平均，只作参考 —— 出货量跟着订单和船期走，不是稳定过程，不画控制限。 */
+#oqc .oqday{position:relative}
+#oqc .oqday .od-stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12.5px;color:var(--ink-3);margin:2px 0 12px}
+#oqc .oqday .od-stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-left:6px}
+#oqc .oqday .od-plot{position:relative;height:190px;touch-action:pan-y}
+#oqc .oqday .od-plot + .od-plot{margin-top:14px}
+#oqc .oqday svg{display:block;width:100%;height:100%;overflow:visible}
+#oqc .oqday .od-gl{stroke:var(--hairline);stroke-width:1}
+#oqc .oqday .od-ax{fill:var(--ink-3);font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+#oqc .oqday .od-cap{fill:var(--ink-3);font-size:11.5px;font-weight:600}
+#oqc .oqday .od-bar{fill:var(--accent)}
+#oqc .oqday .od-bar.on{fill:var(--ink)}
+#oqc .oqday .od-ln{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#oqc .oqday .od-pt{fill:var(--accent)}
+#oqc .oqday .od-avg{stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:5 4}
+#oqc .oqday .od-avgl{fill:var(--ink-3);font-size:11px;font-variant-numeric:tabular-nums}
+#oqc .oqday .od-cx{stroke:var(--ink-3);stroke-width:1}
+#oqc .oqday .od-hot{fill:var(--accent);stroke:var(--card);stroke-width:2}
+#oqc .oqday .od-tip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--card);
+  font-size:12px;line-height:1.55;border-radius:8px;padding:6px 10px;transform:translate(-50%,calc(-100% - 10px));box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#oqc .oqday .od-tip.od-below{transform:translate(-50%,14px)}
+#oqc .oqday .od-tip[hidden]{display:none}
+#oqc .oqday .od-tip b{font-size:13px}
+#oqc .oqday .od-note{margin:10px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
+#oqc .oqday .od-empty{padding:32px 0;text-align:center;font-size:13px;color:var(--ink-3)}
+@media (max-width:760px){ #oqc .oqday .od-plot{height:170px} }
+#oqc .oqcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
+#oqc .oqcard > h2 button{border:1px solid color-mix(in srgb,currentColor 26%,transparent);
+  background:transparent;color:inherit;border-radius:4px;padding:4px 9px;font-size:12px;
+  font-weight:400;cursor:pointer}
+#oqc .oqcard > h2 button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+/* 这条 :hover **不能省**：上面那条把 background 写成 transparent，权重 (1,2,2)
+   压过通用的 .plx:hover (0,2,0)，不在同权重上再写一次，鼠标移上去毫无反馈。
+   另外四个板块都写了。 */
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#oqc .oqcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#oqc .oqcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#oqc .oqhint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
+/* 140px，跟来料 / 制程 / 防火统一。原来是 150：375 屏上卡片实际可用宽度 306，
+   两栏门槛 150*2+14=314，就差 8px 过不去，整行塌成单列 —— 柜号、封条号、装柜
+   日期、提货方、检验员五个字段各占一整行，现场要多滑一倍的屏。
+   **这个值只能往下调不能往上调。** */
+#oqc .oqhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
+#oqc .oqfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+#oqc .oqfield.wide{grid-column:1/-1}
+#oqc .oqfield > span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+#oqc .oqfield input,#oqc .oqfield select{font:inherit;font-size:14px;padding:7px 9px;
+  border:1px solid var(--rule-2);border-radius:4px;background:var(--paper);color:var(--ink);
+  width:100%;min-width:0}
+#oqc .oqfield input:focus,#oqc .oqfield select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+
+/* 货物明细：列多，窄屏横向滚动（跟实验室记录表一个做法，不上冻结列那套） */
+#oqc .oqgwrap{overflow-x:auto}
+#oqc table.oqg{border-collapse:collapse;width:100%;min-width:940px;font-size:12.5px}
+#oqc table.oqg th,#oqc table.oqg td{border-bottom:1px solid var(--hairline);padding:5px 6px;
+  text-align:left;white-space:nowrap;vertical-align:middle}
+#oqc table.oqg th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;
+  border-bottom:1px solid var(--rule-2)}
+#oqc table.oqg input,#oqc table.oqg select{font:inherit;font-size:12.5px;padding:4px 6px;
+  border:1px solid var(--rule-2);border-radius:3px;background:var(--paper);color:var(--ink);
+  width:100%;min-width:0}
+#oqc table.oqg td.num input{text-align:right;font-variant-numeric:tabular-nums}
+#oqc table.oqg tr.diff td.num.act input{border-color:var(--no);color:var(--no);background:var(--nobg)}
+#oqc table.oqg tfoot td{font-weight:700;border-top:1px solid var(--rule-2);border-bottom:0;
+  font-variant-numeric:tabular-nums}
+#oqc table.oqg tfoot td.bad{color:var(--no)}
+#oqc .oqgdel{border:1px solid var(--rule-2);background:var(--paper);color:var(--ink-3);
+  border-radius:3px;cursor:pointer;font:inherit;font-size:12px;line-height:1;padding:5px 7px}
+#oqc .oqgdel:hover{border-color:var(--no);color:var(--no)}
+/* 空表时把 min-width 撤掉：那 940px 是给九列数据用的，只放一句"还没有货物
+   明细"时会把提示语顶到横向滚动区外面，手机上只看得见前半句。 */
+#oqc table.oqg:has(.oqgempty){min-width:0}
+/* td 那条 nowrap 是 (1,1,2)，比 `#oqc .oqgempty` 的 (1,1,0) 特异性高，所以这里必须写成 td.oqgempty 才压得住，否则整句不折行、还是顶出去 */
+#oqc table.oqg td.oqgempty{color:var(--ink-3);padding:14px 4px;text-align:center;white-space:normal;line-height:1.5}
+
+/* 检验项目：一行一项，√ / × 两个按钮 + 备注 */
+#oqc .oqchecks{display:flex;flex-direction:column;gap:0}
+#oqc .oqcrow{display:grid;grid-template-columns:26px 1fr auto minmax(140px,220px);gap:10px;
+  align-items:center;padding:8px 0;border-top:1px solid var(--hairline)}
+#oqc .oqcrow:first-child{border-top:0}
+#oqc .oqcrow .n{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#oqc .oqcrow .t{font-size:13px;line-height:1.35}
+#oqc .oqcrow .rr{display:flex;gap:6px;flex:0 0 auto}
+#oqc .oqcrow .rr button{width:34px;height:30px;border:1px solid var(--rule-2);border-radius:4px;
+  background:var(--paper);color:var(--ink-3);cursor:pointer;font-size:15px;line-height:1;padding:0}
+/* 选中态（.on.ok / .on.ng）的配色**故意放到深色补丁之后**，见那一段的注释 */
+#oqc .oqcrow input.note{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--rule-2);
+  border-radius:4px;background:var(--paper);color:var(--ink);width:100%;min-width:0}
+/* 窄屏改成两行：第一行是序号 + 检查项文字（占满），第二行是 √ × + 备注。
+   原来四列硬挤在 375 上，文字列只剩 30 来 px，整句竖着排下来没法看。 */
+@media(max-width:680px){
+  #oqc .oqcrow{grid-template-columns:24px auto 1fr;gap:8px 10px;padding:11px 0}
+  #oqc .oqcrow .n{align-self:start;padding-top:2px}
+  #oqc .oqcrow .t{grid-column:2 / -1}
+  #oqc .oqcrow .rr{grid-column:2}
+  #oqc .oqcrow input.note{grid-column:3}
+}
+
+/* 照片：三组，每组若干格，可继续加 */
+#oqc .oqpg{margin-top:4px}
+#oqc .oqpg + .oqpg{margin-top:16px;padding-top:14px;border-top:1px solid var(--hairline)}
+#oqc .oqpgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#oqc .oqpgh b{font-size:13px;font-weight:700;color:var(--ink-2)}
+#oqc .oqpgh span{font-size:11.5px;color:var(--ink-3)}
+/* 加/减一张是网格里的**最后一个格子**，不在标题栏上。这样它永远跟在
+   最后一张照片后面 —— 手机上一行只放得下两张，十几张照片就是七八行，
+   按钮钉在顶上的话每加一张都要把视线拉回去找。
+   align-self:start + aspect-ratio 让它跟同排的照片框一样高、顶边对齐
+   （照片格子下面还有个备注输入框，所以整格比图片高）。 */
+#oqc .oqpgctl{aspect-ratio:4/3;align-self:start;border:1px dashed var(--rule-2);
+  border-radius:5px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:8px}
+#oqc .oqpgctl button{border:1px dashed var(--rule-2);background:transparent;
+  color:var(--ink-2);border-radius:4px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+#oqc .oqpgctl button:hover:not(:disabled){border-style:solid;border-color:var(--accent);color:var(--accent)}
+#oqc .oqpgctl button:disabled{opacity:.4;cursor:default}
+#oqc .oqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#oqc .oqslot{position:relative}
+#oqc .oqimg{position:relative;aspect-ratio:4/3;border:1px solid var(--rule-2);border-radius:5px;
+  overflow:hidden;background:var(--accent-soft);display:flex;align-items:center;justify-content:center}
+#oqc .oqimg img{width:100%;height:100%;object-fit:cover;display:none}
+#oqc .oqimg.has img{display:block;cursor:zoom-in}
+/* 跟成品检验一样上下分两半：上面拍照（capture，单张）、下面相册（multiple）。
+   安卓 Chrome 上 multiple 的 input 不给相机项，所以必须两个 input。 */
+/* 跟成品检验一样上下分两半：上面拍照（capture，单张）、下面相册（multiple）。
+   安卓 Chrome 上 multiple 的 input 不给相机项，所以必须两个 input。 */
+#oqc .oqimg .oqcam{position:absolute;inset:0 0 42% 0;border:0;background:transparent;
+  color:var(--ink-3);cursor:pointer;font:inherit;font-size:12.5px;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border-bottom:1px dashed var(--rule-2)}
+#oqc .oqimg .oqcam .camico{font-size:19px;line-height:1}
+#oqc .oqimg.has .oqcam{display:none}
+#oqc .oqimg .oqadd{position:absolute;inset:58% 0 0 0;border:0;background:transparent;color:var(--ink-3);
+  cursor:pointer;font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px}
+#oqc .oqimg.has .oqadd{display:none}
+#oqc .oqimg .oqadd svg.uico{width:20px;height:20px}
+/* 鼠标移上去 / 照片拖进来高亮**虚线**框（用户 2026-11-20，跟防火格子一样）。outline 画在格子内侧，
+   不改 border，格子不会跳；拖进来再加一层底色。悬停只给有鼠标的设备，手机上 :hover 会粘住。 */
+@media (hover:hover){ #oqc .oqimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+/* 有照片的格子移上去是**实线**（跟防火 .ftpbox.has 一样，用户 2026-11-21） */
+@media (hover:hover){ #oqc .oqimg.has:hover{outline-style:solid} }
+#oqc .oqimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
+  background:color-mix(in srgb,var(--accent) 16%,var(--accent-soft))}
+/* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段 */
+#oqc .oqimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#oqc .oqimg.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#oqc .oqimg.ploading .oqcam,#oqc .oqimg.ploading .oqadd,
+#oqc .oqimg.pmissing .oqcam,#oqc .oqimg.pmissing .oqadd{display:none}
+#oqc .oqimg.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #oqc .oqimg.ploading .pwait{animation:none} }
+/* 跟来料 / 阻燃的 ✕ 同一个样子（用户 2026-12-04）：22px 圆，原来是 24px 圆角方块 */
+#oqc .oqimg .oqx{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;display:none;padding:0;
+  align-items:center;justify-content:center}
+#oqc .oqimg.has .oqx{display:flex}
+#oqc .oqcapi{margin-top:4px;font:inherit;font-size:11.5px;padding:4px 6px;border:1px solid var(--rule-2);
+  border-radius:3px;background:var(--paper);color:var(--ink);width:100%}
+
+#oqc .oqsum{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
+  border-top:1px solid var(--hairline)}
+#oqc .oqsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--field-line);
+  border-radius:4px;background:var(--field);color:var(--ink)}
+#oqc .oqsum .why{flex:1 1 220px;min-width:0}
+#oqc .oqbadge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
+#oqc .oqbadge.ok{background:var(--okbg);color:var(--ok)}
+#oqc .oqbadge.no{background:var(--nobg);color:var(--no)}
+#oqc .oqbadge.na{background:var(--accent-soft);color:var(--ink-3)}
+/* 出报告的按钮跟着结论走，不放顶部工具栏——打的是"当前这一柜"，放在判定旁边
+   位置更自然，也跟实验室「出检验报告」的摆法一致 */
+/* 只管尺寸位置；蓝底白字和 hover 走全局那条「主操作按钮」，别在这里重写
+   —— 用 border 简写会连 border-color 一起覆盖掉。 */
+#oqc .oqprt{margin-left:auto;font:inherit;font-size:13px;padding:7px 14px;border-radius:4px;
+  border-width:1px;border-style:solid;cursor:pointer}
+
+/* 深色表面补丁——放在上面所有用 var(--paper) 画这些选择器的基础规则之后 */
+@media(prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) #oqc .oqcard{background:#30302e;border-color:#3e3d39}
+  :where(:root:not([data-theme="light"])) #oqc .oqfield input,:where(:root:not([data-theme="light"])) #oqc .oqfield select,:where(:root:not([data-theme="light"])) #oqc table.oqg input,:where(:root:not([data-theme="light"])) #oqc table.oqg select,
+  :where(:root:not([data-theme="light"])) #oqc .oqcrow input.note,
+  :where(:root:not([data-theme="light"])) #oqc .oqcrow .rr button,:where(:root:not([data-theme="light"])) #oqc .oqgdel,:where(:root:not([data-theme="light"])) #oqc .oqcapi{background:#262624;border-color:#4a4844;color:var(--ink)}
+}
+:where(:root[data-theme="dark"]) #oqc .oqcard{background:#30302e;border-color:#3e3d39}
+:where(:root[data-theme="dark"]) #oqc .oqfield input,:where(:root[data-theme="dark"]) #oqc .oqfield select,
+:where(:root[data-theme="dark"]) #oqc table.oqg input,:where(:root[data-theme="dark"]) #oqc table.oqg select,
+:where(:root[data-theme="dark"]) #oqc .oqcrow input.note,
+:where(:root[data-theme="dark"]) #oqc .oqcrow .rr button,:where(:root[data-theme="dark"]) #oqc .oqgdel,
+:where(:root[data-theme="dark"]) #oqc .oqcapi{background:#262624;border-color:#4a4844;color:var(--ink)}
+
+/* √ / × 选中态必须写在上面那条深色补丁**之后**：
+   `:root[data-theme="dark"] #oqc .oqcrow .rr button` 的权重是 (1,4,1)
+   （:root 和 [data-theme] 各算一个 class 级），跟
+   `#oqc .oqcrow .rr button.on.ok` 的 (1,4,1) **完全相等**，同权重比源码顺序，
+   补丁在后面就赢了——实测过：font-weight:700 生效（补丁里没这条），但
+   color/background/border 全被补丁的灰色盖掉，勾选了看不出绿色。
+   这两条用的是 var(--ok)/var(--okbg)，本身跟着主题走，放在最后一份就够，
+   深浅色都对。 */
+#oqc .oqcrow .rr button.on.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:700}
+#oqc .oqcrow .rr button.on.ng{background:var(--nobg);border-color:var(--no);color:var(--no);font-weight:700}
+
+/* ── 装柜检验记录表 ──────────────────────────────────────────────── */
+#oqc .orec-card{max-width:1180px;margin:18px auto}
+#oqc .orec-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
+/* 标题行高度固定（电脑）：QC 在装柜没有「+ 新柜」，选到未提交的行才出「提交并锁定」，不固定的话表格会跟着上下跳 12px */
+@media screen and (min-width:761px){ #oqc .orec-head{min-height:32px} }
+#oqc .orec-head h2{font-size:15px;font-weight:700;color:var(--ink-2);margin:0;margin-right:auto}
+/* 跟上面卡片标题那个 ✕ 同一个坑：这条把 background 写成 transparent，权重 (1,2,0)
+   压过通用的 .plx:hover (0,2,0)，不在同权重上再写一次，鼠标移上去毫无反馈。
+   成品和来料的对应规则没写 background，所以它们靠通用那条就够。
+   font-weight:400 同理 —— .plx 不重置的话会继承标题的粗细。 */
+#oqc .orec-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+#oqc .orec-field{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
+#oqc .orec-field.wide{flex:0 0 170px}
+#oqc .orec-field span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+#oqc .orec-field input,#oqc .orec-field select{font:inherit;font-size:13px;padding:5px 8px;
+  border:1px solid var(--field-line);border-radius:4px;background:var(--field);color:var(--ink);width:100%}
+#oqc .orec-wrap{overflow:auto;max-height:var(--recmaxh);min-height:300px;border:1px solid var(--hairline)}
+#oqc table.orec-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
+  box-shadow:inset 0 -1px 0 var(--rule-2)}
+#oqc table.orec-table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
+#oqc table.orec-table th,#oqc table.orec-table td{border-bottom:1px solid var(--hairline);
+  padding:7px 8px;text-align:left;white-space:nowrap}
+#oqc table.orec-table th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;
+  border-bottom:0}
+#oqc table.orec-table tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+#oqc .orec-badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+#oqc .orec-badge.ok{background:var(--okbg);color:var(--ok)}
+#oqc .orec-badge.no{background:var(--nobg);color:var(--no)}
+#oqc .orec-badge.na{background:var(--accent-soft);color:var(--ink-3)}
+/* ── 数据分析屏：跟实验室 (#lab .lkpi / .qc-bar / .litem) 同构 ──────────
+   底色、圆角、内边距、字号一律**不在这里写** —— 样式表末尾那段共用视觉系统
+   统一管（.fd-kpi,#iqc .iqan-kpi,… 那几条，#oqc .oqan-kpi 已加进去）。
+   在这里另写一套就是第一版的错：用了 --accent-soft（蓝的，评审否掉过），
+   字号 padding 圆角也跟另外五个板块对不上。 */
+#oqc .oqan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:4px}
+#oqc .oqan-kpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#oqc .oqan-kpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
+#oqc .oqan-kpi.bad .n{color:var(--no)}
+#oqc .oqan-kpi.good .n{color:var(--ok)}
+
+/* 月度合格率：共用 .qc-bar —— 标签 | 绿红两段的条 | 数字。
+   条的**总宽**按当月柜数占最大月的比例，条**内部**按合格/不合格分段，
+   跟实验室一个读法。 */
+
+/* 不合格项：照抄 #lab .litem / #ipqc .ipan-item —— **条拿 1fr，文字列封顶**。
+   第一版把 1fr 给了文字、条只剩 160px，比别的板块短一大截，评审指出。
+   实验室的文字列是 110px（「密度」「硬度」这种短词），装柜的检验项目是整句话，
+   所以上限放宽到 190px（会折成两行），但 1fr 仍然还给条。 */
+#oqc .oqan-items{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+#oqc .oqan-item{display:grid;grid-template-columns:minmax(90px,190px) 1fr 150px;gap:10px;
+  align-items:center;font-size:12.5px}
+#oqc .oqan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
+#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
+#oqc .oqan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+#oqc .oqan-empty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
+/* 手机版（≤560）不写在这里 —— 六个板块的分析条是同一个形状，统一收在样式表
+   最后「分析屏的条形图：手机版」那一段，免得只有装柜一个板块被改。 */
+/* 数字列右对齐。全站只有 table.frec-table 和 #ipqc table.iprec-table 定义过
+   th.num/td.num，装柜这张一直没有 —— 记录表里没用到 .num 所以没露出来，
+   数据分析的 SKU 表一用就发现数字全靠左。 */
+#oqc table.orec-table th.num,#oqc table.orec-table td.num{
+  text-align:right;font-variant-numeric:tabular-nums;
+}
+#oqc .orec-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
+#oqc .oqempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
+
+/* ── 装柜检验记录：A4 打印 ─────────────────────────────────────────
+   一式两份，工厂一份、司机一份；签名栏一律留空手签（跟实验室报告一致）。 */
+#oqc .oqsheet{display:none}
+@media print{
+  #oqc .oqwrap,#oqc #orec{display:none!important}
+  #oqc .oqsheet{display:block;width:auto;background:#fff;color:#000;
+    font-family:var(--rpt);font-size:9pt;padding:6mm 5mm}
+  /* 页眉跟实验室报告同一套（#lab .lbhead）：logo + 公司名/地址/电话 + 右侧
+     那条实测色 #949971 的竖条，下面一条 1.1mm 的棕线 */
+  #oqc .oqsheet .oqhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
+    border-bottom:1.1mm solid #6b4a2f;margin-bottom:3mm}
+  #oqc .oqsheet .oqhdr .lg{width:22mm;flex:none}
+  #oqc .oqsheet .oqhdr .lg img{width:100%;display:block}
+  #oqc .oqsheet .oqhdr .tx{flex:1 1 auto;min-width:0;font-family:Arial,"Helvetica Neue",sans-serif}
+  #oqc .oqsheet .oqhdr .tx h2{font-size:16pt;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+  #oqc .oqsheet .oqhdr .tx p{font-size:9pt;margin:.6mm 0 0;line-height:1.25}
+  #oqc .oqsheet .oqhdr .bar{width:3.2mm;height:17mm;background:#949971;flex:none}
+  #oqc .oqsheet h1{font-size:14pt;font-weight:700;text-align:center;margin:0 0 3mm;letter-spacing:.12em}
+  #oqc .oqsheet .oqmeta{display:flex;gap:8mm;font-size:9pt;margin-bottom:2mm}
+  #oqc .oqsheet .oqnote{font-size:7.5pt;line-height:1.45;border:.3mm solid #000;padding:1.5mm 2mm;margin-bottom:2.5mm}
+  #oqc .oqsheet table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:3mm}
+  #oqc .oqsheet th,#oqc .oqsheet td{border:.3mm solid #000;padding:1mm 1.5mm;font-size:8pt;
+    line-height:1.3;word-break:break-word;vertical-align:middle}
+  #oqc .oqsheet th{background:#efefef;font-weight:700;text-align:center}
+  #oqc .oqsheet td.c{text-align:center}
+  #oqc .oqsheet td.r{text-align:right}
+  /* 只剩一行两栏，给足手写高度 */
+  #oqc .oqsheet .oqsig td{height:16mm;vertical-align:top}
+  #oqc .oqsheet .oqfoot{font-size:7.5pt;line-height:1.5;margin-top:1mm}
+}
+

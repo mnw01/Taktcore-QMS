@@ -1,0 +1,219 @@
+<!-- ══ 来料检验 ══════════════════════════════════════════════════════ -->
+<section id="iqc" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" id="iback" title="返回板块">← 板块</button>
+    <span class="qmark" title="来料检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.2V19a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5.8"/><path d="M3.5 13.2h4.3l1.2 2.2h6l1.2-2.2h4.3"/><path d="M12 3v7.2"/><path d="m8.9 7.2 3.1 3 3.1-3"/></svg><span class="brand">来料检验</span></span>
+    <span class="segnav">
+      <button type="button" id="irecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="idashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="imattab"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>物料资料<span class="iqtabn" id="imatn"></span></button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="isync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="iqwrap" id="iqcv">
+<div id="ilockbar" hidden></div>
+  <section class="iqcard">
+    <h2>批次信息<button type="button" class="plx" id="iqe-close" title="关闭" data-lockok>✕</button></h2>
+    <div class="iqhead">
+      <label class="iqfield"><span>进料日期</span>
+        <input type="date" id="iq-date"></label>
+      <label class="iqfield"><span>供应商名称</span>
+        <input id="iq-supplier" placeholder="供应商"></label>
+      <label class="iqfield"><span>CONTAINER NO.</span>
+        <input id="iq-container" placeholder="选填"></label>
+      <label class="iqfield">
+        <span>品号</span>
+        <input id="iq-code" placeholder="品号或品名搜索" autocomplete="off">
+        <div class="iqsugg" id="iq-sugg" hidden></div>
+      </label>
+      <label class="iqfield"><span>物料类别</span>
+        <input id="iq-cat" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
+      <label class="iqfield"><span>物料名称</span>
+        <input id="iq-name" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
+      <label class="iqfield"><span>规格</span>
+        <input id="iq-spec" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
+      <label class="iqfield"><span>单位</span>
+        <input id="iq-unit" placeholder="随品号自动带出" title="选择品号后自动带出，也可手动填写"></label>
+      <label class="iqfield"><span>进料数量</span>
+        <input id="iq-qty" inputmode="decimal"></label>
+      <label class="iqfield"><span>检验员</span>
+        <input id="iq-inspector"></label>
+      <!-- 报告编号 / 检验依据（用户 2026-11-20，照实验室报告）：编号空着打印时自动按「进料日期 + 流水」编；
+           检验依据默认按物料类别 + 名称自动套大类 / 小类标准，套错了可以手选 -->
+      <label class="iqfield"><span>报告编号</span>
+        <input id="iq-no" inputmode="numeric" maxlength="12"></label>
+      <label class="iqfield iqstdf"><span>检验依据</span>
+        <select id="iq-std"></select></label>
+    </div>
+  </section>
+
+  <section class="iqcard">
+    <h2>检查项 <span class="iqhint">请勾选已检测的项目，标准按送货单填写</span></h2>
+    <div class="iqitems" id="iqitems"></div>
+    <!-- 检验照片（用户 2026-12-03）：放在检查项和批次判定之间（用户选的 B）。格子跟阻燃「测试照片」一样 ——
+         默认两格，末尾一格空照片格点了就多一格（2026-12-18 前是「增加照片」按钮），加出来的格子右上角 ✕ 连格一起去掉；2026-12-07 起有照片就印进来料检验报告「四、检验照片」 -->
+    <div class="iqpsec">
+      <h3 class="iqpsec-t">检验照片</h3>
+      <div class="iqphotos" id="iq-photo-wrap">
+        <div class="iqpbox iqpbox-add" id="iq-photo-add" title="点击上传或拖入照片">
+          <span class="iqplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg><span>添加照片</span></span>
+        </div>
+      </div>
+    </div>
+    <!-- 结论 / 反馈（用户 2026-12-11：判定前面加一行）：一格自由文字，存 IR.iqc.fb；
+         填了就印进来料检验报告「结论」段、批次判定（和改判理由）下面一行，没填不印（跟装柜「意见、反馈」同一规矩）。
+         名字跟实验室那格一样（实验室是把原来的「备注 / 说明」改名，没另加） -->
+    <div class="iqfb">
+      <label class="iqfield"><span>结论 / 反馈</span><input id="iq-fb"></label>
+    </div>
+    <div class="iqsum">
+      <span>批次判定</span>
+      <span class="iqbadge na" id="iqverdict">—</span>
+      <select id="iqoverride">
+        <option value="">自动判定</option>
+        <option value="accept">人工改判：合格</option>
+        <option value="reject">人工改判：不合格</option>
+      </select>
+      <label class="iqfield why" id="iqwhywrap" hidden><span>改判理由</span>
+        <input id="iqwhy" placeholder="请说明与自动判定不一致的原因"></label>
+      <!-- 来料检验报告（用户 2026-11-20）：跟装柜一样，打印按钮跟着判定走、靠右 -->
+      <button type="button" id="iqprt" class="iqprt" data-lockok>打印报告 / 存 PDF</button>
+    </div>
+  </section>
+</div>
+
+<div id="irec" hidden>
+<section class="irec-card">
+  <div class="irec-head">
+    <h2>来料检验 <span id="irec-scope"></span></h2>
+    <button type="button" class="recnew" id="inew">+ 新批次</button>
+    <!-- 提交并锁定 / 删除（用户 2026-11-29：放记录表右上方；录入页时整组挪到「批次信息」卡片右上角，
+         见 qActsPlace）。点选一行之前不出现 -->
+    <span class="qacts" id="iqacts">
+      <span class="qacts-sel" id="iqacts-sel"></span>
+      <button type="button" id="ilockbtn" data-lockok data-qlock>提交并锁定</button>
+      <button type="button" id="idel" class="danger" data-lockok>删除</button>
+    </span>
+  </div>
+  <div class="irec-bar">
+    <label class="irec-field"><span>品号 / 品名</span><input type="text" id="irec-code" placeholder="全部"></label>
+    <label class="irec-field"><span>供应商</span><input type="text" id="irec-supplier" data-pm="iqsup-rec" autocomplete="off" placeholder="全部"></label>
+    <label class="irec-field"><span>类别</span>
+      <select id="irec-cat"><option value="">全部</option></select>
+    </label>
+    <label class="irec-field"><span>范围</span><select id="irec-range"><option value="day">当天</option><option value="month" selected>当月</option><option value="1">上个月</option><option value="3">近 3 个月</option><option value="6">近 6 个月</option><option value="12">近 12 个月</option><option value="all">全部（最近 200 条）</option></select></label>
+    <label class="irec-field"><span>进料日期</span><input type="date" id="irec-date"></label>
+    <label class="irec-field"><span>判定</span>
+      <select id="irec-verdict">
+        <option value="">全部</option>
+        <option value="accept">合格</option>
+        <option value="reject">不合格</option>
+      </select>
+    </label>
+    <button type="button" class="recbtn" id="irec-clear">清除筛选</button>
+  </div>
+  <div class="irec-wrap"><table class="irec-table" id="irec-table"></table></div>
+</section>
+</div>
+
+
+<!-- 物料资料（2026-11-29 用户定：单独一个标签页）：查看 + 导入，导入只限管理员 -->
+<div id="imat" hidden>
+<section class="irec-card">
+  <div class="irec-head">
+    <h2>物料资料 <span id="imat-scope"></span></h2>
+    <button type="button" class="recbtn" id="imatbtn">导入 Excel 表</button>
+  </div>
+  <div class="irec-bar">
+    <label class="irec-field"><span>搜索</span><input type="text" id="imat-q" placeholder="品号、名称、规格"></label>
+    <label class="irec-field"><span>类别</span><select id="imat-cat"><option value="">全部</option></select></label>
+  </div>
+  <div class="irec-wrap"><table class="irec-table" id="imat-table"></table></div>
+</section>
+</div>
+
+<!-- 数据分析 -->
+<div id="idash" hidden>
+  <div class="iqwrap iqdash">
+    <section class="iqcard">
+    <h2 class="dtitle">来料检验</h2>
+    <div class="iqan-bar">
+      <label class="iqan-field"><span>起始日期</span><input type="date" id="id-from"></label>
+      <label class="iqan-field"><span>结束日期</span><input type="date" id="id-to"></label>
+      <label class="iqan-field"><span>类别</span><select id="id-cat"><option value="">全部</option></select></label>
+      <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" data-pm="iqsup-dash" autocomplete="off" placeholder="全部"></label>
+      <button type="button" class="recbtn" id="id-clear">清除筛选</button>
+    </div>
+    <div class="iqan-kpis" id="id-kpis"></div>
+    <p class="iqhint" id="id-scope"></p>
+    </section>
+
+    <div class="iqgrid iqgrid-21">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span>
+          <div class="iqph-t"><h3>月度趋势</h3><p>近 12 个月，随类别 / 供应商筛选变化</p></div>
+          <span class="segnav iqseg qtm" id="id-tmode"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">批次</button></span>
+        </div>
+        <div class="iqbox"><div class="qtrend" id="id-months"></div></div>
+      </section>
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span>
+          <div class="iqph-t"><h3>判定分布</h3><p>区间内已提交的批次</p></div>
+        </div>
+        <div class="iqbox"><div id="id-mix"></div></div>
+      </section>
+    </div>
+
+    <div class="iqgrid iqgrid-3">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span>
+          <div class="iqph-t"><h3>不合格项</h3><p>按检查项逐行统计，同一批次可能多项超差</p></div>
+        </div>
+        <div class="iqbox"><div class="iqlist" id="id-items"></div></div>
+      </section>
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span>
+          <div class="iqph-t"><h3>按类别</h3><p>批次占比和合格率</p></div>
+        </div>
+        <div class="iqbox"><div class="iqlist" id="id-cats"></div></div>
+      </section>
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5V10l5 3v-3l5 3V5.5h7v15z"/><path d="M3.5 20.5h17M16.5 9.5h1.5M16.5 13h1.5M16.5 16.5h1.5"/></svg></span>
+          <div class="iqph-t"><h3>按供应商</h3><p>合格率从低到高排列</p></div>
+        </div>
+        <div class="iqbox"><div class="iqlist" id="id-suppliers"></div></div>
+      </section>
+    </div>
+
+    <div class="iqgrid">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span>
+          <div class="iqph-t"><h3>SPC 控制图</h3><p>每周不合格比例（p 图）、量测项（I-MR），按物料编码分别计算</p></div>
+        </div>
+        <div class="qspc-bar"><span class="segnav iqseg qtm" id="id-spc-kind"><button type="button" data-sv="p" class="cur">每周不合格比例</button><button type="button" data-sv="m">量测项</button></span><label class="qspc-sel" id="id-spc-itw" hidden><span>量测项</span><select id="id-spc-item"></select></label><label class="qspc-sel" id="id-spc-matw" hidden><span>物料</span><select id="id-spc-mat"></select></label></div>
+        <div class="iqbox"><div class="qspc" id="id-spc"></div></div>
+      </section>
+    </div>
+
+    <div class="iqgrid">
+      <section class="iqpanel">
+        <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.8" r="5.3"/><path d="m8.7 13-1.4 7.7 4.7-2.6 4.7 2.6-1.4-7.7"/></svg></span>
+          <div class="iqph-t"><h3 id="id-sc-t"></h3><p id="id-sc-s"></p><p id="id-sc-g"></p></div>
+        </div>
+        <div class="iqbox" id="id-score"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="iqmatpick" accept=".xlsx" hidden>
+<input type="file" id="iqpick" accept="image/*" hidden>
+<!-- 来料检验报告的 A4 打印件，只在打印时显示（iqcBuildSheet 现填） -->
+<div class="iqsheet" id="isheet"></div>
+</section>
+

@@ -1,0 +1,11 @@
+/* ── toast ────────────────────────────────────────────────────────── */
+/* 样子和位置在下面「搜索、提示、弹窗、切换板块」那段（@media screen），这里只留两处都要的 */
+#toast{position:fixed;left:0;right:0;bottom:22px;pointer-events:none;z-index:80}      /* 不认 inset 的旧浏览器靠这里的位置，不然会掉到整页最下面 */
+/* ── 新版本提示条（2026-12-06）：跟 toast 同一个位置，但常驻、带按钮。它在的时候 toast 往下让（手机往上让） ── */
+#updbar{position:fixed;left:0;right:0;bottom:22px;z-index:81}
+#updbar[hidden]{display:none}
+#updbar button{border:0;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+#updbar button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media print{#updbar{display:none!important}}
+
+

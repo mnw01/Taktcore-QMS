@@ -1,0 +1,73 @@
+/* ── toolbar ──────────────────────────────────────────────────────── */
+/* Two groups rather than one row with a stretchy spacer in the middle: when the
+   bar wraps, a growing spacer landed at the head of the second line and shoved
+   it inward. As groups, whichever line a group falls on starts flush left. */
+.bar{
+  position:sticky;top:0;z-index:40;background:var(--chrome);
+  border-bottom:1px solid color-mix(in srgb,var(--ink) 14%,transparent);
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  justify-content:space-between;padding:8px 14px;
+}
+.bar .grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+/* Narrow: dissolve the groups so every button packs into the flow the way it
+   did before they existed — grouped, the left half wraps inside itself and
+   strands "+ New" on a line of its own. With no groups and no stretchy spacer,
+   whatever wraps still starts flush left. */
+@media (max-width:900px){
+  .bar .grp{display:contents}
+  /* space-between would otherwise spread the individual buttons once the groups
+     are gone, pushing the last one on each wrapped line to the right edge */
+  .bar{justify-content:flex-start}
+}
+.bar .brand{
+  font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.01em;
+  color:var(--ink);margin-right:2px;white-space:nowrap;
+}
+@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) .bar,:where(:root:not([data-theme="light"])) .bar .brand{color:#e3e1d9}}
+:where(:root[data-theme="dark"]) .bar,:where(:root[data-theme="dark"]) .bar .brand{color:#e3e1d9}
+
+.bar .sp{flex:1 1 auto}
+.bar select,.bar button,.prtfoot > button{
+  border:1px solid color-mix(in srgb,currentColor 26%,transparent);
+  background:transparent;border-radius:4px;padding:5px 10px;
+  font-size:12.5px;cursor:pointer;
+}
+.bar select{max-width:min(38vw,300px)}
+.bar button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+/* ── 主操作按钮（蓝底白字）：全站就这三个，统一在这里 ────────────────
+     · #prt        成品报告第二页、纸上左下角的「打印 / 存 PDF」
+       它长在永远是白底的 .sheet 上，所以**不进**下面那两条深色边框规则
+     · #lrpt-print 实验室报告卡片头上的「打印」
+     · #oprt       装柜「打印 / 存 PDF」
+   以前三处各写各的：实验室那个 hover 会整个变白（通用的
+   `#lab .lcard > h2 button:not(.recbtn):hover` 是 (1,3,2)，压过只有 (1,2,2)
+   的 `.key`，把蓝底换成 9% 的 currentColor —— 而 currentColor 是白的）；
+   工具栏那个 hover 完全没反应；装柜是 brightness。深色下配色也对不上。
+   实验室那条选择器带 `:not(.recbtn)` 是为了抬到 (1,4,2) 压过通用 hover，
+   这样跟它写在文件哪一段无关。 */
+.bar button.key,
+.prtfoot > button.key,
+#oqc .oqprt,
+#lab .lcard > h2 button.key:not(.recbtn){
+  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600;
+}
+.bar button.key:hover,
+.prtfoot > button.key:hover,
+#oqc .oqprt:hover,
+#lab .lcard > h2 button.key:not(.recbtn):hover{
+  background:var(--accent-fill);color:var(--accent-on);filter:brightness(1.22);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .bar button.key,
+  :root:not([data-theme="light"]) #oqc .oqprt,
+  :root:not([data-theme="light"]) #lab .lcard > h2 button.key:not(.recbtn){border-color:#2d5fa8}
+}
+:root[data-theme="dark"] .bar button.key,
+:root[data-theme="dark"] #oqc .oqprt,
+:root[data-theme="dark"] #lab .lcard > h2 button.key:not(.recbtn){border-color:#2d5fa8}
+/* Delete sits with the record it acts on — next to the picker and "new" — which
+   also puts an irreversible action beside a button pressed dozens of times a
+   day. Colouring it apart is what keeps muscle memory off it. */
+.bar button.danger{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 34%,transparent)}
+.bar button.danger:hover{background:var(--fail);border-color:var(--fail);color:#fff}
+@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) .bar button.danger{color:#e88b81;border-color:#7a3a34}}

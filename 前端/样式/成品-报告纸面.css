@@ -1,0 +1,188 @@
+/* ── sheet ────────────────────────────────────────────────────────── */
+.wrap{padding:18px 14px 64px;display:flex;flex-direction:column;align-items:center;gap:18px}
+/* 成品录入页的 ✕（回记录表）：贴在 A4 纸右上角（用户 2026-10-08：放纸外面怪怪的）。
+   定位容器只在屏幕上设 —— 打印时 #s1 不加 position，✕ 也整个藏掉，纸面一个像素不动 */
+/* 屏幕上成品单据的角跟其他录入卡片一样 8px 圆角（用户 2026-12-04「角对齐其他的圆角」）；打印不加，纸面不变 */
+@media screen{ #mod .sheet{border-radius:8px} }
+@media screen{ #mod #s1{position:relative} #mod #s1 > .fe-x{position:absolute;top:14px;right:17px;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+  #mod #s1 > .fe-x:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)} }
+/* 提交并锁定 / 删除放在单据右上角时，单据顶上多留一行（用户 2026-11-29：「太挤，上面留白加高一点」）。
+   只在屏幕上，打印照原样（打印时这组按钮本来就不出） */
+@media screen{ #mod #s1:has(> .qacts){padding-top:calc(10mm + 40px)} }
+@media screen and (max-width:760px){ #mod #s1:has(> .qacts){padding-top:14px} }
+@media print{ #mod .fe-x{display:none!important} }
+.sheet{
+  width:210mm;max-width:100%;background:var(--paper);color:var(--ink);
+  padding:10mm;box-shadow:var(--shadow);
+}
+/* 打印按钮在纸里面，左边缘跟着 .sheet 的内边距走，不用自己算宽度。 */
+.prtfoot{margin-top:3mm}
+.head{text-align:center;margin-bottom:5mm}
+.head h1{
+  font-family:var(--serif);font-weight:700;font-size:16.5pt;margin:0;
+  letter-spacing:.005em;text-wrap:balance;
+}
+.head h2{font-family:var(--serif);font-weight:400;font-size:12pt;margin:1mm 0 0}
+.head .cn{font-family:var(--sans)}
+
+/* ── generic form grid ────────────────────────────────────────────── */
+.fg{display:grid;border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.fg > *{
+  border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  padding:1.2mm 1.8mm;min-height:8.2mm;display:flex;align-items:center;
+  min-width:0; /* inputs have an intrinsic min-width that otherwise widens the page */
+}
+.lbl{font-size:9.2pt;line-height:1.22;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+.lbl .en{display:block}
+.lbl .zh{display:block}
+.val{padding:0}
+.val > input{
+  width:100%;min-width:0;border:0;background:var(--accent-soft);padding:1.4mm 1.8mm;
+  font-size:9.6pt;font-variant-numeric:tabular-nums;min-height:8.2mm;
+}
+.val > input:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);outline:none}
+/* 日期格用原生 <input type="date">（跟来料检验的进料日期一样）。
+   屏幕上是系统日历，好看也好点；**但它的显示格式跟浏览器区域设置走**，
+   en-US 机器上是 mm/dd/yyyy —— 印在对外的 A4 单据上会产生歧义。
+   所以打印时把它换成下面这段纯文本，纸上永远是 DD/MM/YYYY。 */
+.val > input[type="date"]{font-variant-numeric:tabular-nums}
+.val > .dpr{display:none}
+.val > input::placeholder{color:var(--ink-3);opacity:.7}
+/* 床垫类型是下拉，长得要跟同一格里的 input 一样，不然表格里一格深一格浅 */
+.val > select{
+  width:100%;min-width:0;border:0;background:var(--accent-soft);padding:1.4mm 1.8mm;
+  font:inherit;font-size:9.6pt;color:var(--ink);min-height:8.2mm;
+}
+.val > select:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);outline:none}
+@media print{
+  /* 打印时去掉下拉的原生箭头，印出来就是一行普通文字。底色不用管——全局
+     打印段里 --accent-soft 已经被设成 transparent，跟旁边的 input 一致。 */
+  .val > select{-webkit-appearance:none;appearance:none}
+}
+
+/* the last column is 1fr, so the three fixed widths are chosen to leave it
+   the same width as the other value column — otherwise it soaks up the slack
+   and the table looks lopsided */
+#info{grid-template-columns:34mm 57mm 44mm minmax(0,1fr)}
+
+/* size sub-grid */
+.nest{padding:0;align-items:stretch}
+.sub{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+.sub > div{border-right:1px solid var(--rule);display:flex;align-items:center;justify-content:center;min-height:7.4mm;min-width:0}
+.sub > div:nth-child(3n){border-right:0}
+.sub > div:nth-child(-n+3){border-bottom:1px solid var(--rule);font-size:9pt}
+.sub input{width:100%;min-width:0;border:0;background:var(--accent-soft);text-align:center;padding:1.2mm 0;font-size:9.6pt;font-variant-numeric:tabular-nums}
+
+/* accept / reject control */
+.res{gap:5mm;flex-wrap:wrap}
+.tick{display:inline-flex;align-items:center;gap:1.6mm;cursor:pointer;font-size:9pt;line-height:1.15}
+.tick input{position:absolute;opacity:0;width:0;height:0}
+.box{
+  width:3.4mm;height:3.4mm;border:1px solid var(--rule);flex:0 0 auto;
+  display:grid;place-items:center;background:var(--paper);
+}
+.box::after{content:"";width:2.2mm;height:1.1mm;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(-45deg) translate(.2mm,-.3mm);opacity:0}
+.tick input:checked + .box::after{opacity:1}
+.tick input:focus-visible + .box{outline:2px solid var(--accent);outline-offset:1px}
+.tick.no input:checked + .box{border-color:var(--fail)}
+.tick.no input:checked + .box::after{border-color:var(--fail)}
+.tick .t2{display:flex;flex-direction:column}
+
+/* 日期框整格可点（点哪儿都弹日期选择，见脚本里 showPicker 那段），光标跟着变手形 */
+input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([readonly]):not(:disabled){cursor:pointer}
+
+/* ── photo grid ───────────────────────────────────────────────────── */
+.pg{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);border-left:1px solid var(--rule);margin-top:4mm}
+.pg.three{grid-template-columns:repeat(3,1fr);margin-top:0}
+.slot{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;flex-direction:column}
+.pimg{
+  position:relative;margin:1.4mm;aspect-ratio:3/2;background:color-mix(in srgb,var(--ink) 4%,var(--paper));
+  border:1px dashed var(--hairline);display:grid;place-items:center;overflow:hidden;
+}
+.pimg.has{border-style:solid;border-color:var(--hairline);background:var(--paper)}
+/* Absolute, not height:100% — the frame is height:auto in print, and a
+   percentage height against an auto-height parent falls back to auto, which
+   lets the photo render at its natural aspect and blow through the cell. */
+.pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
+.pimg.has img{display:block}
+/* 鼠标移上去 / 照片拖进来高亮**虚线**框（用户 2026-11-20，跟防火格子一样是虚线，不是实线）。
+   用 outline 画在格子内侧，不改 border，格子不会跳；打印时没有 hover，不影响纸面。
+   悬停那条只给有鼠标的设备（hover:hover）：手机上点一下 :hover 会粘住不消失。 */
+@media (hover:hover){ #mod .pimg:hover{outline:2px dashed var(--accent);outline-offset:-2px} }
+/* 有照片的格子移上去是**实线**（跟防火 .ftpbox.has 一样：空格子虚线、有图实线，用户 2026-11-21） */
+@media (hover:hover){ #mod .pimg.has:hover{outline-style:solid} }
+#mod .pimg.drag{outline:2px dashed var(--accent);outline-offset:-2px;
+  background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+/* 空格子上下分两半：上面拍照、下面相册。**必须是两个 input** ——
+   带 capture 的只能单选，带 multiple 的在安卓 Chrome 上没有相机项，
+   一个 input 两头占不了。 */
+/* 整格 = 拍照（用户要求：点一下直接开相机，相册走相机应用自己左下角那个
+   快捷入口）。相册键缩到右下角当**兜底** —— 不是每个安卓相机应用都带那个
+   快捷入口，iOS 上 capture 更是直接进相机、没有退路，只能靠这个小标签。 */
+/* 空格子上下分两半：上面拍照、下面相册。**必须是两个 input** ——
+   带 capture 的只能单选，带 multiple 的在安卓 Chrome 上没有相机项，
+   一个 input 两头占不了。
+   （2026-08-15 试过"整格拍照 + 右下角相册小标签"，用户要求退回这一版。） */
+.pcam{
+  position:absolute;inset:0 0 42% 0;border:0;background:transparent;cursor:pointer;
+  font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;width:100%;border-bottom:1px dashed var(--rule-2);
+}
+.pcam .camico{font-size:19px;line-height:1}
+/* 拍照半格跟来料 / 阻燃的照片格一样用灰色（用户 2026-12-04：「相机统一改成灰色」）；悬停只有框变蓝（.pimg:hover），字不变色 */
+.pimg.has .pcam{display:none}
+.padd{
+  position:absolute;inset:58% 0 0 0;border:0;background:transparent;cursor:pointer;
+  font-size:11px;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;width:100%;
+}
+.padd .plus{font-size:19px;line-height:1;color:var(--ink-3)}   /* 原来用 --rule-2（描边色）当文字，深纸上 1.88:1 */
+/* 有照片之后两个入口都收起来，跟装柜检验一致。原来这里把「相册」缩成右下角
+   一个小标签留着当"替换"入口，用户说多余 —— 换照片按右上角 ✕ 删掉重拍即可。 */
+.pimg.has .padd{display:none}
+/* 服务器上有、本机还没下下来（paintPhotoWait）：盖一行字，拍照 / 相册入口收起来 */
+#mod .pimg .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#mod .pimg.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#mod .pimg.ploading .pcam,#mod .pimg.ploading .padd,
+#mod .pimg.pmissing .pcam,#mod .pimg.pmissing .padd{display:none}
+#mod .pimg.pmissing{cursor:pointer}
+@keyframes pwaitPulse{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){ #mod .pimg.ploading .pwait{animation:none} }
+
+/* Tapping ＋ asks camera-or-gallery, because a single input can't offer both:
+   Android Chrome drops the Camera option whenever `multiple` is present. */
+#picksheet{
+  position:fixed;inset:0;z-index:90;display:grid;place-items:center;
+  background:rgba(16,20,26,.45);padding:18px;
+}
+.psbox{
+  background:var(--paper);border-radius:10px;width:min(320px,100%);padding:16px;
+  display:flex;flex-direction:column;gap:8px;
+  box-shadow:0 20px 50px -18px rgba(0,0,0,.6);
+}
+.pstitle{font-size:13px;font-weight:700;color:var(--ink);text-align:center}
+.psbtn{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  background:var(--accent-soft);color:var(--accent);border-radius:7px;
+  padding:13px 10px;font-size:16px;font-weight:700;cursor:pointer;
+}
+.psbtn span{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+.psbtn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pscancel{
+  border:0;background:transparent;color:var(--ink-3);font-size:13px;
+  padding:9px;cursor:pointer;border-radius:6px;
+}
+.pscancel:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+/* 删除照片的 ✕：跟来料 / 阻燃的 .iqpdel / .ftpdel 同一个样子（用户 2026-12-04）——
+   右上角 22px 深色半透明圆、白色 ✕。原来是贴角的白底深红小字块 */
+.pdel{
+  position:absolute;top:4px;right:4px;display:none;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;padding:0;
+  align-items:center;justify-content:center;
+}
+.pimg.has .pdel{display:flex}
+.pimg.builtin .pdel{display:none}   /* nothing of the user's to delete */
+.pimg.has img{cursor:zoom-in}
+

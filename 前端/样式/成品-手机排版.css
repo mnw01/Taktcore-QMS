@@ -1,0 +1,47 @@
+/* ── screen-only responsive reflow (never applies to print) ───────── */
+@media screen and (max-width:900px){
+  body{font-size:15px;overflow-x:hidden}
+  .wrap{padding:12px 8px 60px}
+  .sheet{padding:14px 10px;width:100%}
+  .head h1{font-size:13pt}
+  .head h2{font-size:10.5pt}
+  #info{grid-template-columns:30mm minmax(0,1fr)}
+  #info .nest,#info .lbl.size,#info .lbl.gw,#info .val.gw{grid-column:auto}
+  #info .lbl.size,#info .nest{grid-column:1/-1}
+  #info .lbl.size{min-height:7mm}
+  .pg,.pg.three{grid-template-columns:repeat(2,1fr)}
+  .moist{grid-template-columns:1fr}
+  .moist .slot{max-width:60mm}
+  #chk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #chk .hd{display:none}
+  .cat{grid-column:1/-1;grid-row:auto!important;background:color-mix(in srgb,var(--ink) 6%,transparent);min-height:7mm}
+  .desc{grid-column:1/-1;border-bottom:0!important;padding-bottom:.5mm}
+  .rslt{grid-column:1/-1;justify-content:flex-start;padding:1.4mm 2.5mm}
+  .d1{grid-column:1/-1;border-bottom:0!important}
+  .sl{grid-column:1;justify-content:flex-start;text-align:left}
+  .sv{grid-column:2}
+  #res{grid-template-columns:1fr}
+  #sig{grid-template-columns:1fr}
+  .lbl,.desc,.sl{font-size:12.5px}
+  .val > input,.sub input,.trip input{font-size:15px;min-height:34px}
+  #chk .rslt .tick,.tick{font-size:12.5px}
+  .box{width:15px;height:15px}
+  .box::after{width:8px;height:4px}
+  .pcap input{font-size:11px}
+}
+/* stay two-up on phones — one column made the photo strip endlessly long */
+@media screen and (max-width:520px){
+  .pimg{aspect-ratio:4/3}
+  .pcap input{font-size:10px}
+  .bar select{max-width:46vw}
+  .bar{padding:6px 8px;gap:6px}
+}
+
+/* 记录表里标出"这条判定是人改的"，跟实验室的 .lrecmark 一个意思。
+   跟判定徽章**排在同一行**（原来是 display:block 另起一行）：另起一行会让人工改判
+   过的那条记录从 41px 变成 52px，一张表里就有高有矮（评审发现的）。判定那一格最窄
+   也有 170 来 px，徽章 + 这几个字放得下。实验室的 .lrecmark 在跨三行的格子里，
+   不影响行高，没动。 */
+.recmark{font-size:10.5px;color:var(--ink-3);display:inline-block;margin-left:6px;
+  vertical-align:middle;white-space:nowrap}
+

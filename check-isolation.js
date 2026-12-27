@@ -271,9 +271,7 @@ function check(src) {
 module.exports = { check };
 
 if (require.main === module) {
-  const fs = require('fs'), path = require('path');
-  const src = fs.readFileSync(
-    path.join(__dirname, '前端源文件-prestova-inspection-report.html'), 'utf8');
+  const src = require('./frontend-source').readFrontend();
   const p = check(src);
   if (p.length) { console.error('板块隔离检查未通过：\n\n' + p.join('\n\n')); process.exit(1); }
   console.log('板块隔离检查通过');

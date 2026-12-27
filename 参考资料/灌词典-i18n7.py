@@ -4,7 +4,7 @@ import io, json, sys
 sys.path.insert(0, r'C:\Users\pupu\AppData\Local\Temp\claude\H-----------\9d835375-1a71-4e64-9094-42570a8a8ee9\scratchpad')
 from dict_final import D
 
-P = r'H:\我的云端硬盘\开发\荣升检查报告\前端源文件-prestova-inspection-report.html'
+P = r'H:\我的云端硬盘\开发\荣升检查报告\前端\脚本\语言词典-印尼语.js'
 s = io.open(P, encoding='utf-8', newline='').read()
 
 lines = []

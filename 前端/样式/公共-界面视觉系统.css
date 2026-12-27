@@ -1,0 +1,405 @@
+/* ══════════════════════════════════════════════════════════════════════
+   界面视觉系统（方向 C）· 五个板块 + 首页共用
+   ══════════════════════════════════════════════════════════════════════
+   放在样式表最后，是因为它要压过各板块自己那些早年写死的 background / 圆角
+   （不少卡片写的是 background:var(--paper)，那是"纸"，屏幕上要的是 --card）。
+   配色不在这里，在文件顶上那个共用 token 块里；这里只管形状、间距、字阶。
+
+   **整段包在 @media screen 里**：打印那几张 A4 完全不受影响 —— 它们的规则
+   都在 @media print 内、而且实验室和装柜的打印容器还各自写死了 #fff/#000。
+   这样"改屏幕不碰纸"是物理保证，不是靠我记得避开哪些选择器。
+
+   选择器都带板块前缀（或是 SHARED 白名单里的 .bar/.plbox 这类公共外壳），
+   所以 check-isolation 的两个方向都过得去。 */
+@media screen{
+
+  /* ── 板块与首页的底：平色，不加格子（用户 2026-12-27）──────────────
+     底色画在 body 上，板块根节点一律透明，板块切换不会跳。 */
+  body{background-color:var(--deck)}
+  #home,#lab,#iqc,#ipqc,#oqc,#mod,#ncr{background:transparent}
+  #home,#lab,#iqc,#ipqc,#oqc,#ncr{min-height:100vh}
+
+  /* ── 工具栏 ─────────────────────────────────────────────────────── */
+  /* 三层递进：页底 --deck < 工具栏 --bar-bg < 卡片 --card。
+     第一版把工具栏也做成了纯白，跟卡片和近白的页底糊成一片，整屏没有层次。
+     这套关系跟改版前的 --ground < --chrome < --paper 是同一个结构，只是换了
+     偏蓝的中性色。 */
+  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);padding:10px 18px;gap:10px}
+  .bar .brand{font-family:var(--sans);font-weight:700;font-size:15px;letter-spacing:-.01em;color:var(--ink)}
+  /* ── 工具栏控件的高度 ──────────────────────────────────────────────
+     改之前三个高度并存：普通按钮 31.5、分段控件里的 27.5、同步条 24.9。
+     统一用 min-height 而不是加 padding —— padding 会连带撑宽，而工具栏在窄屏
+     上本来就要换行。
+     34 / 44 两档：桌面保持紧凑；pointer:coarse（手机、平板）拉到 44，
+     那是 Apple HIG 的触摸目标下限，车间戴手套点的就是这一档。
+     分段控件的格子比外框矮 6（外框 padding 3+3），这样两者外沿刚好齐平。 */
+  .bar select,.bar button{
+    font-size:13px;padding:6px 12px;border-radius:var(--r-ctl);
+    border:1px solid var(--field-line);background:var(--card);color:var(--ink-2);
+    min-height:34px;
+  }
+  .bar .sync{min-height:34px}
+  .segnav button{min-height:28px}
+  /* 触摸屏原来单独拉到 44（Apple HIG 的触摸目标下限），评审下来"太大了不好看"，
+     去掉那一档，手机和桌面一律 34。要再加回来就是一个
+     @media (pointer:coarse) 块的事。 */
+  .bar button:hover{background:var(--seg-bg);color:var(--ink)}
+  .bar button.danger{color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
+  .bar button.danger:hover{background:var(--no);border-color:var(--no);color:#fff}
+  /* 跟工具栏里的按钮同档 13px。原来是 12.5px，跟紧挨着的按钮差半像素 ——
+     既不算对齐又不像刻意做小，成品那条状态串最长所以最先露出来。 */
+  .bar .sync{border-radius:var(--r-ctl);font-size:13px}   /* 跟按钮同档，工具栏只留 13/15 两个字号 */
+
+  /* 屏幕切换做成分段控件：一整块底 + 当前那格是浮起来的卡。
+     不用实心蓝 —— 那是"主操作"的语气，导航不该抢这个位置。 */
+  .segnav{display:inline-flex;gap:2px;background:var(--seg-bg);padding:3px;border-radius:var(--r-seg)}
+  .segnav button{
+    border:0;background:transparent;color:var(--ink-3);
+    font-size:13px;font-weight:500;padding:5px 13px;border-radius:calc(var(--r-seg) - 3px);
+  }
+  .segnav button:hover{background:transparent;color:var(--ink-2)}
+  .segnav button.cur{background:var(--seg-on);color:var(--ink);font-weight:600;box-shadow:var(--sh-1)}
+  .segnav button.cur:hover{background:var(--seg-on);color:var(--ink)}
+
+  /* 每屏唯一的主操作：提交并锁定 */
+  .bar #lockbtn,.bar #ilockbtn,.bar #plockbtn,.bar #olockbtn,.bar #llockbtn,.bar #ftlockbtn{
+    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600;
+  }
+  .bar #lockbtn:hover,.bar #ilockbtn:hover,.bar #plockbtn:hover,
+  .bar #olockbtn:hover,.bar #llockbtn:hover,.bar #ftlockbtn:hover{
+    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);filter:brightness(1.14);
+  }
+
+  /* ── 三个打印按钮（主操作：填充 --accent-fill）────────────────────
+     #prt 成品「打印 / 存 PDF」、#lrpt-print 实验室报告、#oprt 装柜。
+     原来三条都写死旧 accent #17458c，跟统一后的 --accent-fill (#1f4fa8) 差一档，
+     跟「+ 新建」「已锁的查看」并排能看出两种蓝。 */
+  .bar button.key,#oqc .oqprt,#lab .lcard > h2 button.key:not(.recbtn){
+    background:var(--accent-fill);border-color:var(--accent-fill);
+  }
+  .bar button.key:hover,#oqc .oqprt:hover,
+  #lab .lcard > h2 button.key:not(.recbtn):hover{
+    background:var(--accent-fill);filter:brightness(1.14);
+  }
+  /* 深色下原来单独把描边挑成 #2d5fa8（因为填充是写死的深蓝）。现在描边跟填充
+     同色，那两条没必要了；选择器照抄以压过它们（它们优先级 (0,4,1) 更高）。 */
+  :root[data-theme="dark"] .bar button.key,
+  :root[data-theme="dark"] #oqc .oqprt,
+  :root[data-theme="dark"] #lab .lcard > h2 button.key:not(.recbtn){
+    border-color:var(--accent-fill);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]) .bar button.key,
+    :root:not([data-theme="light"]) #oqc .oqprt,
+    :root:not([data-theme="light"]) #lab .lcard > h2 button.key:not(.recbtn){
+      border-color:var(--accent-fill);
+    }
+  }
+  /* 成品那个「打印 / 存 PDF」原来在这里写死字面值、固定用浅色那一档，理由是
+     它长在白纸上。现在不写死了：**.prtfoot 已经加进上面那四块 token 的选择器**，
+     所以 var(--accent-fill) / var(--accent-on) 在它身上解析得出来，按钮跟着主题走。
+     .prtfoot 里只有这一个按钮，不含任何纸上的内容，把屏幕 token 挂上去不会
+     波及 .sheet —— .sheet 自己仍然吃 --paper / --ink，纸还是白的。
+     @media print 里 .prtfoot 是 display:none，所以打印出来的东西一点不受影响。 */
+
+  /* ── 五个「打印报告 / 存 PDF」统一一个尺寸（用户 2026-11-20）──────────────
+     成品 #prt、装柜 #oprt、实验室 #lrpt-print、阻燃 #ftrpt-print、来料 #iqprt。
+     原来各写各的：字号 12~13px、内边距 5~7px、圆角 4px / --r-ctl 混着，并排看大小不一。
+     统一成 32px 高、12.5px 半粗、--r-ctl 圆角，主操作填充色（2026-12-27 由蓝改成深灰 / 米灰），hover 提亮。
+     选择器照抄各自原来那条（实验室那条带 :not(.recbtn) 抬特异性），放在最后压住它们。 */
+  .prtfoot > button.key,
+  #oqc .oqprt,
+  #lab .lcard > h2 button.key:not(.recbtn),
+  #cfr1633 .ftcard>h2 .ftprt,
+  #iqc .iqprt{
+    display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;
+    font:inherit;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:normal;white-space:nowrap;
+    border:1px solid var(--accent-fill);border-radius:var(--r-ctl);
+    background:var(--accent-fill);color:var(--accent-on);cursor:pointer;filter:none}
+  .prtfoot > button.key:hover,
+  #oqc .oqprt:hover,
+  #lab .lcard > h2 button.key:not(.recbtn):hover,
+  #cfr1633 .ftcard>h2 .ftprt:hover,
+  #iqc .iqprt:hover{background:var(--accent-fill);color:var(--accent-on);filter:brightness(1.14)}
+  /* 实验室的跟阻燃一样靠右 */
+  #lab .lcard > h2 button.key:not(.recbtn){margin-left:auto}
+
+  /* ── 卡片 ───────────────────────────────────────────────────────── */
+  #iqc .iqcard,#ipqc .ipcard,#oqc .oqcard,#lab .lcard,#cfr1633 .ftcard,
+  .frec-card,#iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{
+    background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+    box-shadow:var(--sh-1);padding:18px 20px;
+  }
+  /* ⚠ 加板块 / 加看板时**这两条都要登记**，漏了就停在自己那份老值上，
+     跟别人差半档。2026-09-02 查出两处漏的：成品看板的区块标题（.frec-card>h2，
+     停在 13px/700）和防火的（#cfr1633 .ftcard>h2，停在 15px/700），
+     而另外三个看板都是 15.5px/600 —— 用户一眼看出来了。
+     注意 .frec-card 同时也是记录表的外壳，但记录表的标题包在 .frec-head 里，
+     不是直接子 h2，所以这条只命中看板那几个区块。 */
+  #iqc .iqcard > h2,#ipqc .ipcard > h2,#oqc .oqcard > h2,#lab .lcard > h2,
+  .frec-card > h2,#cfr1633 .ftcard > h2,
+  .frec-head h2,#iqc .irec-head h2,#ipqc .iprec-head h2,#oqc .orec-head h2{
+    /* 2026-12-03 用户「统一成 15px」：原 15.5，跟数据分析的 .dtitle（15）差半个像素；录入页卡片标题一并改 */
+    font-size:15px;font-weight:600;letter-spacing:-.005em;color:var(--ink);
+  }
+  .frec-head h2 span,#iqc .irec-head h2 span,#ipqc .iprec-head h2 span,
+  #oqc .orec-head h2 span,#lab .lcard > h2 .note,
+  .frec-card > h2 .note,#cfr1633 .ftcard > h2 .fthint{
+    font-size:12.5px;font-weight:400;color:var(--ink-3);
+  }
+  /* 区块标题后面那句小注（「不良最多的前 15 个」「不合格是哪一项超的」这类）
+     ——**五个看板统一 11.5px / 400**。原来三种字号并存：
+       实验室 .lhint  11.5px/600（它自己那条没写 font-weight，继承了 h2 的粗体）
+       制程 .iphint / 来料 .iqhint  11.5px/400
+       成品 .note / 防火 .fthint    12.5px/400（上面那条共用规则给的）
+     这条写在后面，压过上面那条里的 .note / .fthint。 */
+  #lab .lcard > h2 .lhint,#lab .lcard > h2 .note,
+  #iqc .iqcard > h2 .iqhint,#ipqc .ipcard > h2 .iphint,
+  .frec-card > h2 .note,#cfr1633 .ftcard > h2 .fthint{
+    font-size:11.5px;font-weight:400;
+  }
+
+  /* 记录表卡片头上的「+ 新建」（从工具栏挪过来的：创建属于列表，不属于导航） */
+  .recnew{
+    font:inherit;font-size:13px;font-weight:600;padding:6px 13px;cursor:pointer;
+    border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-on);
+    border-radius:var(--r-ctl);white-space:nowrap;
+  }
+  .recnew:hover{filter:brightness(1.14)}
+  /* 「+ 新建」要紧跟在标题后面，不要被甩到卡片最右边。
+     那四个记录表卡片头写的是 `h2{margin-right:auto}`，auto 会把后面的兄弟
+     全推到右端（实测离标题 800+px，看着像跟标题无关的另一个东西）。
+     实验室那个之所以位置对，是因为它长在 <h2> **里面**、不受这条影响。
+     这里把 auto 去掉，四个就跟实验室一致了。 */
+  .frec-head h2,#iqc .irec-head h2,#ipqc .iprec-head h2,#oqc .orec-head h2{margin-right:0}
+  /* 实验室那个「+ 新批次」长在 .lcard 的标题栏里，而 `#lab .lcard > h2
+     button:not(.recbtn)` 是 (1,2,2) 的"标题栏按钮统一空心药丸"规则。
+     下面这条同为 (1,2,2)，靠写在样式表更后面赢 —— 这一段本来就是最后一段。 */
+  #lab .lcard > h2 button.recnew{
+    border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-on);
+    font-size:13px;font-weight:600;padding:6px 13px;border-radius:var(--r-ctl);
+  }
+  #lab .lcard > h2 button.recnew:hover{
+    background:var(--accent-fill);color:var(--accent-on);filter:brightness(1.14);
+  }
+
+  /* ── 表单控件 ───────────────────────────────────────────────────── */
+  /* ⚠ `:first-child` 是必须的，不是保险起见：字段里的**第一个** span 才是标签，
+     后面可能还有别的 span。实验室的「批号」就是三个控件包在一层
+     <span class="lbatch"> 里，它同样是 .lfield 的直接子 span —— 不限定的话
+     它会被当成标签染上 font-weight:500，里面的 input/select（写了 font:inherit）
+     跟着继承，于是批号那三格比隔壁「测试日期」粗一档。用户一眼看出来了。 */
+  #iqc .iqfield > span:first-child,#ipqc .ipfield > span:first-child,
+  #oqc .oqfield > span:first-child,#lab .lfield > span:first-child,
+  #cfr1633 .ftfield > span:first-child,
+  .frec-field > span:first-child,#iqc .irec-field > span:first-child,
+  #ipqc .iprec-field > span:first-child,#oqc .orec-field > span:first-child{
+    font-size:12.5px;font-weight:500;color:var(--ink-2);letter-spacing:0;
+  }
+  #iqc .iqfield :is(input,select),#ipqc .ipfield :is(input,select),
+  #oqc .oqfield :is(input,select),#lab .lfield :is(input,select),
+  #cfr1633 .ftfield :is(input,select),
+  .frec-field :is(input,select),#iqc .irec-field :is(input,select),
+  #ipqc .iprec-field :is(input,select),#oqc .orec-field :is(input,select){
+    font-size:13.5px;padding:8px 11px;border-radius:var(--r-ctl);
+    border:1px solid var(--field-line);background:var(--field);color:var(--ink);
+  }
+  /* 标签换行时输入框不许被顶下去。字段是 column flex、在网格里默认 stretch 到
+     整排最高那格，margin-top:auto 把控件吸到底，同一排的框顶边就永远齐。
+     标签是单行、没有富余空间时 auto 解析成 0，什么都不变 —— 所以这条对现有
+     几个板块是空操作，只在标签变长/屏幕变窄真换行时才起作用。
+     防火「测试结果」那排就是：PHRR（kW）标签两行，旁边 THR 和燃烧时间一行，
+     不加这条差整整一行 17px（用户截图报的）。
+     **必须用 `>` 直接子元素**：实验室的「批号」是三个控件包在一层 .lbatch 里，
+     用后代选择器会连里面那三个也吸到底，把那一格拆散。 */
+  #iqc .iqfield > :is(input,select),#ipqc .ipfield > :is(input,select),
+  #oqc .oqfield > :is(input,select),#lab .lfield > :is(input,select),
+  #cfr1633 .ftfield > :is(input,select){ margin-top:auto }
+  /* 制程不良「数量」：− 数字 ＋ 连成一个框。按钮 40px 宽，手指好按；
+     touch-action 去掉手机上连点两下被当成「双击放大」 */
+  #ipqc .ipstep{display:flex;margin-top:auto;min-width:0}
+  #ipqc .ipstep input{flex:1 1 auto;min-width:0;border-radius:0;text-align:center;font-variant-numeric:tabular-nums}
+  #ipqc .ipsb{flex:0 0 40px;padding:0;font:inherit;font-size:18px;line-height:1;cursor:pointer;
+    border:1px solid var(--field-line);background:var(--field);color:var(--ink-2);touch-action:manipulation}
+  #ipqc .ipsb:first-child{border-radius:var(--r-ctl) 0 0 var(--r-ctl);border-right:0}
+  #ipqc .ipsb:last-child{border-radius:0 var(--r-ctl) var(--r-ctl) 0;border-left:0}
+  #ipqc .ipsb:hover{color:var(--accent);background:var(--seg-bg)}
+  #ipqc .ipsb:active{background:color-mix(in srgb,var(--accent) 16%,var(--field))}
+  /* 手机上原来「不良描述 4/6 + 数量 2/6」，数量那格只有 80 来 px，加了两个按钮中间就
+     剩一条缝，三位数都显示不全。改成各占一半（一条不良仍是两行），按钮收到 32px，
+     框去掉左右内边距 */
+  @media (max-width:560px){
+    #ipqc .ipdg > .ipfield:nth-child(3),#ipqc .ipdg > .ipfield:nth-child(4){grid-column:span 3}
+    #ipqc .ipsb{flex-basis:32px}
+    #ipqc .ipstep input{padding-left:2px;padding-right:2px}
+  }
+  #iqc .iqfield :is(input,select):focus,#ipqc .ipfield :is(input,select):focus,
+  #oqc .oqfield :is(input,select):focus,#lab .lfield :is(input,select):focus,
+  #cfr1633 .ftfield :is(input,select):focus,
+  .frec-field :is(input,select):focus,#iqc .irec-field :is(input,select):focus,
+  #ipqc .iprec-field :is(input,select):focus,#oqc .orec-field :is(input,select):focus{
+    outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;
+    border-color:var(--accent);
+  }
+  .recbtn{
+    font-size:13px;padding:7px 13px;border-radius:var(--r-ctl);
+    border:1px solid var(--field-line);background:var(--card);color:var(--ink-2);
+  }
+  .recbtn:hover{background:var(--seg-bg);color:var(--ink)}
+
+  /* ── KPI ────────────────────────────────────────────────────────── */
+  .fd-kpis,#iqc .iqan-kpis,#ipqc .ipan-kpis,#oqc .oqan-kpis,#lab .lkpis,#cfr1633 .ftan-kpis,#roll .rlan-kpis{gap:12px}
+  /* KPI / 不良明细卡片 / 空照片位是同一类"卡片里的内容块"，一套底色：
+     中性浅灰 --sunk，不描边不投影。
+     用 --sunk 不用 --seg-bg：后者是 #e7ecf3，蓝通道比红高 12，实际看着偏蓝；
+     --sunk 是 #eef0f3，三通道只差 5，才是真的浅灰。
+     也不用 --accent-soft（那是蓝的）—— 评审时明确说浅蓝不好看。 */
+  .fd-kpi,#iqc .iqan-kpi,#ipqc .ipan-kpi,#oqc .oqan-kpi,#lab .lkpi,#cfr1633 .ftan-kpi,#roll .rlan-kpi,
+  #ipqc .ipd,#oqc .oqimg{
+    background:var(--sunk);
+  }
+  .fd-kpi,#iqc .iqan-kpi,#ipqc .ipan-kpi,#oqc .oqan-kpi,#lab .lkpi,#cfr1633 .ftan-kpi,#roll .rlan-kpi{
+    border:0;border-radius:var(--r-card);padding:15px 16px;box-shadow:none;
+  }
+  .fd-kpi .n,#iqc .iqan-kpi .n,#ipqc .ipan-kpi .n,#oqc .oqan-kpi .n,#lab .lkpi .n,#cfr1633 .ftan-kpi .n,#roll .rlan-kpi .n{
+    font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15;
+  }
+  .fd-kpi .t,#iqc .iqan-kpi .t,#ipqc .ipan-kpi .t,#oqc .oqan-kpi .t,#lab .lkpi .t,#cfr1633 .ftan-kpi .t,#roll .rlan-kpi .t{
+    font-size:12px;font-weight:500;color:var(--ink-3);margin-top:5px;letter-spacing:0;
+  }
+
+  /* ── 记录表 ─────────────────────────────────────────────────────── */
+  /* **行高一概不动** —— padding / 字号 / 「查看」按钮尺寸全部沿用原值。
+     密度是这几张表的价值，一屏能看多少行比好看重要（评审时明确要求过）。 */
+  .frec-wrap,#iqc .irec-wrap,#ipqc .iprec-wrap,#oqc .orec-wrap,#lab .lrecwrap,
+  /* ── 数据分析里的表 + 实验室标准表 ──────────────────────────────
+     记录表的滚动框一开始就在上面这行里，看板里那几张分析表却漏了：
+     成品是个内联 style 的裸 div（补了 class="anwrap"）、来料是 .iqan-tblwrap、
+     实验室看板是 .lmt、标准表是 .lstdwrap —— 四处都是**既无边框也无圆角**，
+     跟旁边已经是圆角的记录表放一起很突兀。统一到同一条规则上。
+     这些外层都写了 overflow-x:auto；按规范另一轴的 visible 会跟着变成 auto，
+     所以圆角能把表头背景裁住，不会在四角戳出方角。 */
+  #fdash .anwrap,#iqc .iqan-tblwrap,#lab .lmt,#lab .lstdwrap{
+    border:1px solid var(--card-line);border-radius:var(--r-ctl);
+  }
+  table.frec-table thead th,#iqc table.irec-table thead th,
+  #ipqc table.iprec-table thead th,#oqc table.orec-table thead th,
+  #lab table.lrec thead th,
+  /* 实验室看板那张「按品号」表漏了 —— 全站就它的表头是透明底。
+     它的 th 不在 thead 里，所以写 `table.lmodel th`（(1,1,2)，跟它自己
+     1994 行那条同分，靠写在后面赢）。 */
+  #lab table.lmodel th{
+    /* 表头跟顶部工具栏同一个面（--bar-bg）。原来用的是 --seg-bg —— 那是整套里
+       最深的一档（分段控件的槽），深色下压在卡片里太重，评审提的。
+       用 --bar-bg 还顺带少一种面色：表格区不再自带一档独有的深色。
+       注意不能用 --deck（整页的底）：那个在浅色下比白卡片深太多，看着像
+       另外叠了一张卡片。 */
+    background:var(--bar-bg);color:var(--ink-3);font-weight:600;letter-spacing:0;
+    box-shadow:inset 0 -1px 0 var(--card-line);
+  }
+  /* ⚠ 这条不是装饰，是**必须**的：这个页面没有 doctype，跑在怪异模式
+     （document.compatMode === "BackCompat"）下，而怪异模式里 <table> 不继承
+     祖先的 color —— 它会重置成 body 的颜色，也就是"纸"的深墨 #161a1f。
+     深色下卡片是深底，于是表格内容变成黑字压黑底（实测 1.01:1，等于看不见）。
+     五张记录表都要显式写 color，漏一张就瞎一张（实验室那张就是这么露出来的）。
+     根治办法是补 doctype 进标准模式，但那会改掉整个 645KB 应用的盒模型和
+     行高默认值，不是这次改版该顺手做的事。 */
+  /* 用 --ink（正文近黑）不是 --ink-2（次要文字）。第一版写了 --ink-2，浅色下
+     锁定行只有 8.5:1，而改版前因为上面那个怪异模式 bug 反而被重置成近黑、
+     有 17.6:1 —— 用户一眼就说"老版更清晰"，实测确实是。
+     草稿行还要再乘 opacity:.6，用 --ink-2 合成完只剩 3.0:1（正文不达标）；
+     用 --ink 是 4.6:1，跟改版前持平。**行的深浅是这张表的可读性主线，
+     不要拿它去做"次要信息"的层级。** */
+  table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,
+  #oqc table.orec-table,#lab table.lrec{color:var(--ink)}
+  table.frec-table td,#iqc table.irec-table td,#ipqc table.iprec-table td,
+  #oqc table.orec-table td,#lab table.lrec td{color:var(--ink)}
+  /* 悬停跟实验室那张一样用主色 15% 调和（三档梯度 15 / 20 / 24 的第一档）。
+     原来这里写的是 --accent-soft：板块那套深色 token 里它是 #0f2a38 深海军蓝，
+     铺在暖灰卡片上是一条发黑的蓝（用户 2026-10-07 报的），浅色下也比固定行那 20%
+     浅得不成梯度。 */
+  table.frec-table tr:hover td,#iqc table.irec-table tr:hover td,
+  #ipqc table.iprec-table tr:hover td,#oqc table.orec-table tr:hover td{
+    background:color-mix(in srgb,var(--accent) 15%,transparent);
+  }
+  #lab .lrecbtn:hover{
+    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
+  }
+
+  /* ── 收拾 --accent-soft 变实色之后的副作用 ──────────────────────────
+     它原来是 rgba(23,69,140,.055)，5.5% 的一层、基本看不出来，所以早年有几处
+     "顺手垫一层淡色"的地方一直没人在意。换成实色 #eef3fc 之后这些地方全都
+     变成了明显的蓝块 —— 不是有意加的，是 token 提亮带出来的。
+     该中性的换 --seg-bg，该没有的直接去掉。悬停高亮那类保持 accent-soft，
+     那本来就是要被看见的。 */
+  #lab table.lrec td.act{background:transparent}      /* 「查看」那一整列的蓝底 */
+  #lab table.lstdt th{background:var(--bar-bg)}       /* 标准表表头，跟另外五张对齐 */
+  /* 不良明细卡片和空照片位保留 --accent-soft 的蓝调 —— 试过换成中性的
+     --seg-bg，评审下来不如蓝的好看。它们是"卡片里的内容块"，带一点色反而
+     跟外层白卡片分得开。真正要去掉的只有上面那一整列的底。 */
+
+  /* ── 批次选择器弹层（公共外壳）───────────────────────────────────── */
+  .plbox{border-radius:var(--r-card);border-color:var(--card-line);box-shadow:var(--sh-1)}
+  .plrow,.plday{border-radius:calc(var(--r-ctl) - 2px)}
+
+  /* ── 首页 ───────────────────────────────────────────────────────── */
+  #home{padding-top:44px}
+  /* --card-line (#e2e7ee) 是画在白卡片上的线，压到灰蓝的页底 --deck 上几乎
+     看不见。首页这条分隔线坐在 deck 上，要用深一档的 --rule-2。 */
+  .hhead{border-bottom:1px solid var(--rule-2);padding-bottom:26px}
+  /* 下面这三处文字直接坐在页底上（不在卡片里），用 --ink-2：对比度 7.19，--ink-3 只有 4.55 */
+  .rempty{color:var(--ink-2)}
+  /* position/overflow 是给水印用的：出血的那一角要靠卡片自己裁。
+     overflow 不影响 hover 的投影 —— 投影画在边框盒之外，不归 overflow 管。 */
+  .mcard{
+    position:relative;overflow:hidden;
+    background:var(--card);border:1px solid var(--card-line);border-left-width:1px;
+    border-radius:var(--r-card);box-shadow:var(--sh-1);padding:18px 20px;
+  }
+  .mcard:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,41,.07),0 14px 30px -16px rgba(15,23,41,.4)}
+  /* 文字这层必须显式抬到 z-index:1。水印是绝对定位又带 z-index，
+     不抬的话它会盖在普通流的文字上面。 */
+  .mcard .mtx{position:relative;z-index:1}
+  /* 水印：板块图标放大压淡，衬在卡片右下角，右边裁掉三成（110 × 30% = 33px）。
+     ⚠ 偏移用 px 不用百分比 —— 百分比在绝对定位里是按**卡片宽度**算的，
+     而卡宽是 auto-fit 算出来的，窗口一拉水印就会漂（实测三栏缩进 58px、
+     两栏 70px，差 12px）。要「裁掉图标的几成」就得钉在图标自己的尺寸上。
+     尺寸 110 是按卡片算的：卡高 142，bottom:-8 时水印顶边落在距卡顶 39px
+     处，正好在标题那行下面，不会跟「实验室」这种短标题打架。
+     pointer-events:none —— 卡片整体是个 button，水印不能吃掉点击。
+     5% 墨色下「进入 →」压在描边上是 4.87:1（纯底 5.39），仍过 4.5。 */
+  .mcard .mwm{
+    position:absolute;right:-33px;bottom:-8px;width:110px;height:110px;z-index:0;
+    color:color-mix(in srgb,var(--ink) 5%,transparent);pointer-events:none;
+  }
+  .mcard .mwm svg{width:100%;height:100%;display:block}
+  .mcard .zh{font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+  .mcard .en{font-size:10.5px;letter-spacing:.12em;color:var(--ink-3)}
+  .mcard .desc{font-size:13px;color:var(--ink-2)}
+  .mcard .go{color:var(--accent);font-weight:600}
+  /* 圆角维持原来的 --r-ctl（7px）—— 试过跟卡片一样的 11px，行只有 40px 高，
+     切得太圆。transition 是照抄卡片那条，不写 hover 的位移会瞬间跳过去。 */
+  .rrow{
+    background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-ctl);
+    box-shadow:var(--sh-1);transition:transform .12s,box-shadow .12s;
+  }
+  /* hover 跟卡片逐字一致：抬起 2px + 同一组投影。
+     原来是把描边变蓝（上面那条 .rrow:hover 已删）—— 卡片 hover 不换描边色，
+     留着就是行和卡两套反馈。 */
+  .rrow:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,41,.07),0 14px 30px -16px rgba(15,23,41,.4)}
+  /* 板块标签**只改布局，不碰颜色**：底色/字色/描边/圆角/字号全部沿用上面
+     那条原始规则（accent-soft 底 + accent 字 + accent 30% 描边）。
+     这两行只负责让胶囊里的图标和文字居中对齐 —— 不写 inline-flex，
+     图标会按基线排，比文字低半格。 */
+  .rrow .tag{display:inline-flex;align-items:center;gap:4px}
+  .rrow .tag svg{width:12px;height:12px;flex:0 0 auto}
+  .recent h2{font-size:12px;letter-spacing:.12em;color:var(--ink-2)}
+  .langsw{border-radius:var(--r-ctl);overflow:hidden;border-color:var(--field-line)}
+  .langsw button{font-size:12px;background:var(--card);color:var(--ink-2)}
+  .langsw button.on{background:var(--accent-fill);color:var(--accent-on);font-weight:600}
+  .rolechip{border-radius:var(--r-ctl);background:var(--seg-bg);color:var(--ink-2);font-weight:600}
+  /* 公告那颗铃铛跟「退出」并在同一条：底色 / 圆角 / 描边一模一样，
+     以后这排控件再改样子也不会漏掉它。 */
+  .logoutbtn,.ntcbtn{border-radius:var(--r-ctl);border-color:var(--field-line);background:var(--card);color:var(--ink-2)}
+}
+

@@ -1,0 +1,13 @@
+<!-- 个人账号（2026-11-21）：「修改密码」和「用户管理」共用这一个浮层，内容由 acctOpen() 画。
+     样式全部限定在 #acctwrap 底下（见「── 账号浮层」那段 CSS）。 -->
+<div id="acctwrap" hidden>
+  <div class="ac-box" role="dialog" aria-modal="true" aria-labelledby="actitle">
+    <div class="ac-head">
+      <span class="ac-t" id="actitle"></span>
+      <input type="search" class="ac-q" id="acq" hidden autocomplete="off" spellcheck="false">
+      <button type="button" class="ac-x" id="acx" aria-label="关闭">✕</button>
+    </div>
+    <div class="ac-body" id="acbody"></div>
+  </div>
+</div>
+

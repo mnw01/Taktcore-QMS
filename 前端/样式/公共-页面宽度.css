@@ -1,0 +1,27 @@
+/* ── 页面宽度：两档 ────────────────────────────────────────────────
+   评审定的：**记录表一律 1380，录入 / 数据分析一律 1180，首页 1080**，成品录入除外
+   （那是 A4 纸，210mm，屏幕上就是打印出来的样子，不能动）。
+   为什么记录表要宽一档：实验室记录表实测最小内容宽 1057px，1180 时只剩
+   1108px 可用，真实数据的品名 / 批号一长就横向滚动 —— 它早就单独放到 1380
+   了（见 #lab #lsheetv .lwrap 那条）。其余几张记录表跟着拉齐，切板块时
+   记录表的宽度不再一会儿宽一会儿窄。
+   录入 / 数据分析各板块本来就是 1180（装柜录入原来 1280，已收回）。
+   首页试过 1180，评审觉得太宽，定在 1080（原来是 960）。
+   .frec-card 这个类成品记录表、成品数据分析、防火记录表三处共用，所以按
+   外层屏的 id 区分，只放宽记录表那两处。 */
+@media screen{
+  #frec .frec-card,#ftrec .frec-card,#ftret .frec-card,#rlrec .frec-card,
+  #irec .irec-card,#iprec .iprec-card,#orec .orec-card{max-width:1380px}
+  /* 结构示意图的记录表 / 生成任务两张表原来漏在这条外面，停在 .frec-card 默认的 1180：
+     1440 的屏上收起侧边栏，别的板块撑到 1328，它不动、两边空着（用户 2026-11-14）。
+     用 #struct .stjobs 而不是 #stjobs：要比 ≥1600 那段 body.sn-on #struct .frec-card
+     的 max-width:none 弱，27 寸屏上才照样铺满。 */
+  #strec .frec-card,#struct .stjobs{max-width:1380px}
+  #home{max-width:1080px}
+  /* 板块卡片每张一样高，**按矮的那种**（评审要的）：说明只占一行，放不下的
+     截成「…」，完整内容在悬停提示（title）里。列数照旧按 auto-fit 自动排。
+     起因：首页放宽到 1080 后一排放 4 张，装柜 / 防火的说明折成两行，那两张就高了。
+     试过 grid-auto-rows:1fr 让所有卡片跟最高的对齐，评审要的是反过来。 */
+  #home .mcard .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+

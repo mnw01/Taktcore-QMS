@@ -1,0 +1,37 @@
+<div id="lightbox" hidden>
+  <div class="lbbar">
+    <button type="button" class="lbbtn" id="lb-prev" title="上一张">‹</button>
+    <span class="lbcap" id="lb-cap"></span>
+    <span class="lbcount" id="lb-count"></span>
+    <button type="button" class="lbbtn" id="lb-next" title="下一张">›</button>
+    <button type="button" class="lbbtn" id="lb-close" title="关闭">✕</button>
+  </div>
+  <div class="lbstage" id="lb-stage"><img id="lb-img" alt=""></div>
+  <div class="lbhint">滚轮或双指缩放 · 放大后拖动 · 点击放大 / 还原 · ← → 翻页 · Esc 关闭</div>
+</div>
+
+<div id="picksheet" hidden>
+  <div class="psbox" role="dialog" aria-modal="true" aria-label="Add Photo">
+    <div class="pstitle">ADD PHOTO</div>
+    <button type="button" class="psbtn" id="ps-cam">Camera<span>Take a photo now</span></button>
+    <button type="button" class="psbtn" id="ps-lib">Gallery<span>Choose one or more</span></button>
+    <button type="button" class="pscancel" id="ps-cancel">Cancel</button>
+  </div>
+</div>
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<!-- 发了新版、但此刻不便自动刷新时的提示条（见脚本「发新版后刷新」） -->
+<div id="updbar" hidden role="status" aria-live="polite"><b class="ut">版本更新</b><span class="um">系统已更新至新版本，请刷新页面。</span><span class="ua"><button type="button" class="ul" id="updlater">稍后</button><button type="button" class="ug" id="updgo">立即刷新</button></span></div>
+<!-- 确认 / 提示对话框：uiConfirm / uiAlert / uiPrompt 用（见样式表「确认 / 提示对话框」） -->
+<dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
+  <h3 class="ud-t" id="ud-t"></h3>
+  <button type="button" class="ud-x" aria-label="关闭">✕</button>
+  <p class="ud-m" id="ud-m"></p>
+  <input class="ud-in" id="ud-in" autocomplete="off" hidden>
+  <div class="ud-acts"><button type="button" class="ud-no">取消</button><button type="submit" class="ud-ok">确定</button></div>
+</form></dialog>
+<!-- 搜索面板（Ctrl+K / 左侧菜单「搜索」），见脚本「搜索面板」 -->
+<dialog id="cmdk" aria-label="搜索"><div class="ck-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="ck-q" type="text" role="combobox" aria-expanded="false" aria-controls="ck-list" autocomplete="off" spellcheck="false" enterkeyhint="go"></div>
+  <div class="ck-list" id="ck-list" role="listbox" hidden></div></dialog>
+<!-- 共用的型号 / 类型建议下拉，挂在 body 上避免被板块内的滚动容器裁掉 -->
+<div id="pmpop" hidden></div>
+

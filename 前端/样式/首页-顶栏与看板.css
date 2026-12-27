@@ -1,0 +1,287 @@
+/* ── 首页顶部：顶栏（48px，底部细线，面包屑）+ 标题 / 说明 ─────────── */
+/* 首页顶栏钉在顶上，往下翻也在（各板块的顶栏本来就是 sticky） */
+#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:48px;background:var(--cf-canvas,#fbfbfb);
+  border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
+/* 滚动公告（用户 2026-12-06，替换原来的面包屑）：喇叭 + 公告，**一次一条、上下滚动**（用户：「上下滚动」）。
+   每条的标题和正文接成一行，放不下用省略号；停 5 秒后向上滑走，下一条从下面滑上来。
+   鼠标移上去 / 键盘聚焦时停住，点一下打开公告面板看全文。
+   最早一版是几条连成一长串横向循环滚 —— 线上的公告一条就有几百字，第一条要滚两分多钟才轮到
+   第二条，看上去像一直在滚第一条（用户：「总是第一条循环滚动？」）。
+   外层最多占顶栏宽度的 2/3，右边留出空位、不整条铺满（用户 2026-12-06）；窄屏放不下时照样往下缩。
+   margin-right:auto 把日期 / 同步 / 天气推回最右。 */
+#home .hd-ntcw{flex:0 1 66.667%;min-width:0;margin-right:auto;display:flex;align-items:center}
+#home .hd-ntc{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:32px;padding:0;border:0;background:none;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);text-align:left;overflow:hidden}
+#home .hd-ntc[hidden]{display:none}
+#home .hd-ntc .ic{flex:0 0 auto;display:inline-flex;color:var(--ink-3)}
+#home .hd-ntc .ic svg{width:16px;height:16px;stroke-width:1.6}
+#home .hd-ntc .vp{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#home .hd-ntc .vp.in{animation:hdNtcIn .35s ease-out}
+#home .hd-ntc .vp.out{animation:hdNtcOut .3s ease-in forwards}
+#home .hd-ntc:hover .vp,#home .hd-ntc:focus-visible .vp{color:var(--ink)}
+@keyframes hdNtcIn{from{transform:translateY(100%);opacity:0}}
+@keyframes hdNtcOut{to{transform:translateY(-100%);opacity:0}}
+#home .hd-date{font-size:13px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 巴淡岛天气：日期后面一个小图标 + 温度，悬停 / 键盘聚焦 / 点一下（.open，给触屏）弹出详情 */
+#home .hd-wxw{position:relative;flex:0 0 auto;display:inline-flex}
+#home .hd-wxw[hidden]{display:none}
+/* 图标 / 字跟旁边的日期一样（13px、500、--ink-3 灰字，用户 2026-11-20）：图标 20px，
+   顶栏这一个调暗一点（详情弹窗里那张不调），不抢日期的眼 */
+#home .hd-wx{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 6px 0 4px;border:0;border-radius:6px;
+  background:transparent;color:var(--ink-3);font:inherit;font-size:13px;font-weight:500;cursor:default;white-space:nowrap}
+#home .hd-wx:hover,#home .hd-wxw.open .hd-wx{background:var(--sunk)}
+#home .hd-wx:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 天气图标按主题换色（用户 2026-11-20：浅色模式下白云贴着白底看不清）。
+   浅色：云的渐变整体深一档、阴影更实，再用 drop-shadow 描一圈细边；顶栏图标不调暗。
+   深色：维持原来的白云、顶栏图标 .7。SVG 里的 stop / 阴影色读这几个变量。 */
+#home{ --wx-c1:rgb(248,250,254); --wx-c2:rgb(214,226,244); --wx-c3:rgb(150,176,218);
+  --wx-sh:rgb(88,116,166); --wx-sho:.5; --wx-edge:drop-shadow(0 0 .7px rgba(50,80,130,.6)); --wx-icop:1; }
+@media screen and (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) #home{ --wx-c1:rgb(255,255,255); --wx-c2:rgb(232,240,252); --wx-c3:rgb(176,200,236);
+    --wx-sh:rgb(120,150,195); --wx-sho:.45; --wx-edge:none; --wx-icop:.7; }
+}
+@media screen{
+  :where(:root[data-theme="dark"]) #home{ --wx-c1:rgb(255,255,255); --wx-c2:rgb(232,240,252); --wx-c3:rgb(176,200,236);
+    --wx-sh:rgb(120,150,195); --wx-sho:.45; --wx-edge:none; --wx-icop:.7; }
+}
+#home .hd-wx .ic svg,#home .hd-wxpop .wh .ic svg{filter:var(--wx-edge)}
+#home .hd-wx .ic{width:20px;height:20px;flex:none;display:block;opacity:var(--wx-icop);
+  position:relative;top:-1px}   /* 跟日期 / 温度数字对齐（2026-12-02 量过：数字没有下伸部，字面中心比行框中心高约 1px） */
+#home .hd-wx .ic svg{width:100%;height:100%;display:block}
+#home .hd-wx b{font-weight:500;font-variant-numeric:tabular-nums}
+#home .hd-wxpop{position:absolute;top:calc(100% + 6px);right:0;z-index:70;width:236px;padding:12px 14px;
+  background:var(--card);border:1px solid var(--card-line);border-radius:10px;box-shadow:var(--sh-2,0 8px 24px rgba(0,0,0,.14));
+  color:var(--ink);font-size:12.5px;line-height:1.5;visibility:hidden;opacity:0;transform:translateY(-4px);
+  transition:opacity .12s,transform .12s,visibility 0s .12s;pointer-events:none}
+/* 弹出来以后要接住鼠标（pointer-events:auto）：原来一直穿透，鼠标在弹窗上其实碰到的是底下
+   的趋势图，图的提示框（fixed、z 60）浮到弹窗上面（用户 2026-11-20 截图）。::before 补上
+   按钮和弹窗之间那 6px 空隙，鼠标往下移过去 :hover 不断 */
+#home .hd-wxw:hover .hd-wxpop,#home .hd-wxw:focus-within .hd-wxpop,#home .hd-wxw.open .hd-wxpop{
+  visibility:visible;opacity:1;transform:none;transition:opacity .12s,transform .12s;pointer-events:auto}
+#home .hd-wxpop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+/* 天气浮窗要盖在 AI 智能问答窗口（fixed、z 94）上面（用户 2026-11-28）。浮窗被顶栏（sticky、z 40）的层叠上下文限住，
+   只在浮窗打开时把顶栏抬到 95；平时不抬，免得顶栏压住手机侧边抽屉（z 80）和遮罩 */
+#home .hd-top:has(.hd-wxw:hover, .hd-wxw:focus-within, .hd-wxw.open){z-index:95}
+#home .hd-wxpop .wh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#home .hd-wxpop .wh .ic{width:40px;height:40px;flex:none}
+#home .hd-wxpop .wh .ic svg{width:100%;height:100%;display:block}
+#home .hd-wxpop .wh b{display:block;font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#home .hd-wxpop .wh span{display:block;color:var(--ink-2);font-size:12.5px}
+#home .hd-wxpop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+#home .hd-wxpop dt{color:var(--ink-3)}
+/* 数值不折行（印尼语标签长，原来会把「BD 15 km/h」「25℃ ~ 31℃」挤成两行），要折就折左边的标签 */
+#home .hd-wxpop dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#home .hd-wxpop .wf{margin-top:8px;padding-top:7px;border-top:1px solid var(--card-line);color:var(--ink-3);font-size:11.5px}
+@media (prefers-reduced-motion:reduce){ #home .hd-wxpop{transition:none} }
+/* 同步状态（五态是用户 2026-10-17 定的；2026-12-02 起由彩色圆点改成云图标，图见 :root 的 --ic-*）：
+   已同步 / 实时同步中 = 灰云 + 勾，同步中 = 灰色双箭头在转，有待同步 = 黄云 + 上传，
+   失败 / 推不上去 = 红云 + ×，离线 = 灰云划掉。文字在悬停提示里（手机长按），点一下 = 立即同步 */
+#home .hd-sync{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;
+  cursor:pointer;display:grid;place-items:center;-webkit-touch-callout:none;user-select:none;
+  color:var(--ink-3);--sic:var(--ic-ok)}
+#home .hd-sync:hover{background:var(--sunk);color:var(--ink-2)}
+#home .hd-sync[hidden]{display:none}
+/* 日期→云、云→太阳 两段字面间距拉齐（用户 2026-12-02「间距不一致」）：天气按钮左内边距 4px + 太阳图标自带留白
+   比云多出约 6px，后面紧跟同步按钮时往回收 6px，两段都约 19px */
+#home .hd-sync:not([hidden]) + .hd-wxw{margin-left:-6px}
+#home .hd-sync i{width:18px;height:18px;background:currentColor;position:relative;top:-1px;   /* 同上，跟日期数字对齐 */
+  -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
+#home .hd-sync.busy{--sic:var(--ic-sync)}
+#home .hd-sync.busy i{width:16px;height:16px;animation:syncspin .9s linear infinite}
+#home .hd-sync.wait{color:var(--flag);--sic:var(--ic-up)}
+#home .hd-sync.bad{color:var(--fail);--sic:var(--ic-bad)}
+#home .hd-sync.off{--sic:var(--ic-off)}
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) #home .hd-sync.wait{color:#e3b341}
+  :where(:root:not([data-theme="light"])) #home .hd-sync.bad{color:#e88b81}
+}
+:where(:root[data-theme="dark"]) #home .hd-sync.wait{color:#e3b341}
+:where(:root[data-theme="dark"]) #home .hd-sync.bad{color:#e88b81}
+@media (prefers-reduced-motion:reduce){ #home .hd-sync.busy i{animation:none} }
+/* 手机长按出来的那句说明 */
+/* 两个类叠起来：要压过后面 .hd-tip 那条 translate(-50%,-100%)（同特异性、它写在后面） */
+#home .hd-tip.hd-synctip{position:fixed;z-index:60;transform:translate(-100%,0)}
+#home .hd-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:32px}
+/* 标题前的图标（用户 2026-12-05：「首页看板、各板块本月、不合格日历、近一年合格率、最近的报告这些前面加个图标」）：
+   跟侧边栏同一套线条图标，灰色；大小用 em 跟着标题字号走（大标题 20px 字配 20px，小标题 14px 字配 16px），都跟文字竖向居中。
+   大标题的图标放在 h1 里面，em 才是按 h1 的字号算 */
+#home .hd-title h1 > .ic{display:inline-flex;vertical-align:-.15em;margin-right:.4em;color:var(--ink-2)}
+#home .hd-title h1 > .ic svg{width:1em;height:1em;stroke-width:1.6}
+#home .hd-title h1{font-family:var(--sans);font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.25}
+/* 说明跟在标题后面同一行（用户 2026-10-07：不用另起一行），放不下才折行 */
+#home .hd-lede{margin:0;font-size:14px;color:var(--ink-3)}
+/* 看的不是本月时，标题后面的「回到本月」 */
+#home .hd-back{align-self:center;font:inherit;font-size:12.5px;font-weight:500;color:var(--accent);cursor:pointer;
+  background:transparent;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:999px;padding:2px 10px}
+#home .hd-back:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#home .hd-back[hidden]{display:none}
+/* 近一年走势图里，当前看的那个月的月份标签 */
+#home .hd-trend .mo.sel{fill:var(--accent);font-weight:700}
+/* 原来的居中抬头：标题已删，只剩 .hcorner 的空壳（开机时被搬进侧边栏），不占位 */
+body.sn-on #home .hhead{display:none}
+
+/* ── 首页数据看板（替换原来的进入卡片）────────────────────────────────
+   三块：本月概况（三个数字 + 较上月同期）、各板块本月（每个板块一张，大数字是
+   合格率，下面一行份数，右边近 6 个月的小折线；点卡片进板块）、近 6 个月
+   合格率走势（单条折线，悬停看当月份数）。口径跟不合格日历完全一样：只算
+   已提交锁定的、按检验日期落月、判定沿用各板块自己的（见 metaIsNg / labNgOf）。
+   颜色：数据线一律 --accent（只有一条序列，不需要分类色）；数字一律墨色
+   token；「较上月」的升降用 --ok / --no 并且带 ▲▼ 和文字，不单靠颜色。
+   卡片照控制台：白底、8px 圆角、1px 10% 黑描边 + 极淡投影。 */
+#home .recent{margin-top:32px}
+#home .recent h2{font-size:14px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin-bottom:12px}
+#home .recent > h2{display:flex;align-items:center;gap:7px}
+#home .recent > h2 > .ic{display:flex;flex:none;color:var(--ink-2)}
+#home .recent > h2 > .ic svg{width:1.143em;height:1.143em;stroke-width:1.7}
+#home .hd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+#home .hd-kpi{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--card-line);
+  border-radius:8px;box-shadow:var(--sh-1);padding:16px;min-width:0}
+/* 水印：跟板块卡片同一种做法（右下角、放大、压淡、右边裁掉一截）。带一点状态色 ——
+   不合格淡红、合格率淡绿、已提交中性 —— 没了彩色图标方块，靠它一眼分出好坏消息 */
+#home .hd-kpi{position:relative;overflow:hidden}
+#home .hd-kpi > .kb{position:relative;z-index:1}
+#home .hd-kpi .mwm{position:absolute;right:-22px;bottom:-16px;width:100px;height:100px;z-index:0;pointer-events:none;
+  color:color-mix(in srgb,var(--ink) 6%,transparent)}
+#home .hd-kpi.k-ng .mwm{color:color-mix(in srgb,var(--no) 12%,transparent)}
+#home .hd-kpi.k-ok .mwm{color:color-mix(in srgb,var(--ok) 12%,transparent)}
+#home .hd-kpi .mwm svg{width:100%;height:100%;display:block}
+/* 「本月合格率」卡片的每日折线：跟板块卡片同一个样子，夹在文字和右下角水印之间 */
+#home .hd-kpi > .spark{position:relative;z-index:1;flex:0 1 140px;width:140px;min-width:0;height:40px;
+  margin:auto 56px auto auto;color:var(--accent);cursor:crosshair}
+#home .hd-kpi > .spark .sp-hot{fill:var(--card);stroke:currentColor;stroke-width:1.6}
+/* 卡片变窄时让折线先缩，左边文字不折行（1100 宽时「较上月同期 ▼ -0.7%」被挤成两行） */
+#home .hd-kpi.k-ok > .kb{flex:0 0 auto}
+#home .hd-kpi .kb{min-width:0}
+#home .hd-kpi .t{font-size:13px;font-weight:500;color:var(--ink-3)}
+#home .hd-kpi .n{font-size:24px;font-weight:600;color:var(--ink);line-height:1.25;margin-top:4px;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#home .hd-kpi .n small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:2px;letter-spacing:0}
+#home .hd-kpi .d{font-size:12px;font-weight:500;color:var(--ink-3);margin-top:4px;font-variant-numeric:tabular-nums}
+#home .hd-kpi .d .up{color:var(--ok);font-weight:600}
+#home .hd-kpi .d .dn{color:var(--no);font-weight:600}
+#home .hd-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+/* 第三行左边合格率、右边折线；第四行「不合格 / 已提交」占整行 —— 折线加宽到 140（2026-10-08，
+   月底 31 天挤在 96 像素里每天只隔 3 像素），不让它再跟那行字抢宽度 */
+#home .hd-mod{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:6px 12px;
+  text-align:left;font:inherit;color:var(--ink);cursor:pointer;
+  background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);
+  padding:14px 16px}
+#home .hd-mod .nm{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink)}
+/* 水印：跟原来首页板块卡片一样，板块图标放大压淡、衬在右下角、右边裁掉三成；
+   卡片 overflow:hidden 裁出血，文字和小折线抬到水印上面 */
+#home .hd-mod{position:relative;overflow:hidden}
+#home .hd-mod > :not(.mwm){position:relative;z-index:1}
+#home .hd-mod .mwm{position:absolute;right:-33px;bottom:-8px;width:110px;height:110px;z-index:0;
+  color:color-mix(in srgb,var(--ink) 5%,transparent);pointer-events:none}
+#home .hd-mod .mwm svg{width:100%;height:100%;display:block}
+#home .hd-mod .ds{grid-column:1 / -1;margin:-2px 0 4px;font-size:12px;font-weight:400;color:var(--ink-3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .hd-mod .rate{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
+#home .hd-mod .rate.na{color:var(--ink-3);font-weight:500}
+/* 首页大号合格率的 %：跟概况卡「份」同一个小灰字（用户 2026-11-14 看过两版截图选的）。
+   概况卡那颗走 #home .hd-kpi .n small，这里照抄一份；两处改一起改。 */
+#home .hd-mod .rate small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:2px;letter-spacing:0}
+#home .hd-mod .cnt{grid-column:1 / -1;min-width:0;font-size:12px;font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .hd-mod .cnt b{color:var(--no);font-weight:600}
+/* 行：1 名称 / 2 说明 / 3 合格率 / 4 份数；小折线占右边 3~4 行 */
+#home .hd-mod .rate{grid-row:3}
+#home .hd-mod .cnt{grid-row:4}
+#home .hd-mod .spark{grid-column:2;grid-row:3;justify-self:end;width:140px;max-width:100%;height:36px;color:var(--accent)}
+#home .hd-trend{position:relative;background:var(--card);border:1px solid var(--card-line);
+  border-radius:8px;box-shadow:var(--sh-1);padding:18px 20px 12px}
+#home .hd-trend svg{display:block;width:100%;overflow:visible;margin-top:10px}
+/* 卡片里的结论行 / 读法 / 口径 */
+#home .hd-th{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+#home .hd-th .up{color:var(--ok);font-size:13px}
+#home .hd-th .dn{color:var(--no);font-size:13px}
+#home .hd-th .vs{color:var(--ink-3);font-size:12.5px;font-weight:500}
+#home .hd-ts{margin-top:3px;font-size:12.5px;color:var(--ink-3)}
+#home .hd-tf{margin-top:2px;font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);opacity:.8}
+/* 上层：虚线导轨 + 折线 + 点；关键点大一号、标数 */
+#home .hd-trend .gd{stroke:var(--card-line);stroke-width:1;stroke-dasharray:2 4}
+#home .hd-trend .ax{fill:var(--ink-3);font-size:10.5px;font-weight:500;font-variant-numeric:tabular-nums}
+#home .hd-trend .ln{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#home .hd-trend .dot{fill:var(--card);stroke:var(--accent);stroke-width:1.6}
+#home .hd-trend .dot.key{fill:var(--accent);stroke:var(--card);stroke-width:2}
+#home .hd-trend .lab.sm{font-size:10.5px;font-weight:600;fill:var(--ink-2)}
+#home .hd-trend .lab{fill:var(--ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+  paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+/* 下层：月份份数柱（绿 = 合格、红 = 不合格，按比例） */
+#home .hd-trend .base{stroke:var(--card-line);stroke-width:1}
+#home .hd-trend .rg{fill:var(--ok)}
+#home .hd-trend .rg.ng{fill:var(--no)}
+#home .hd-trend .cnt{fill:var(--ink-2);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+#home .hd-trend .mo{fill:var(--ink-2);font-size:11.5px;font-weight:500}
+#home .hd-trend .hot{fill:var(--sunk)}
+/* 入场（每次进首页播一次，60 秒自动刷新不播）：平滑曲线从左往右匀速画出，各月的点和数字等线画到那里才淡入
+   （.pop，延迟按横坐标算，见 dashRender），柱子一根根升起（用户 2026-11-29：「像数据分析里合格率那样
+   比较平滑的曲线和流式效果」）。起始状态都写在关键帧里、用 both 填充：开了「减少动态效果」时全局把
+   animation 关掉，线和点直接就是画完的样子（原来 dashoffset 写在规则上，动画一关线就一直藏着） */
+#home .hd-trend .ln.draw{stroke-dasharray:var(--len,2000);animation:hdDraw 1s linear .15s both}
+#home .hd-trend .pop,#home .spark .pop{animation:hdPop .3s ease-out both}
+/* 卡片小折线：跟数据分析那条一样先加速后减速（原来 .8s 匀速，中间的点去掉后起止显得生硬，
+   用户 2026-12-07：「感觉这个线动效不流畅呢」） */
+#home .spark .spl.draw{stroke-dasharray:var(--len,400);animation:hdDraw .9s cubic-bezier(.4,0,.2,1) .15s both}
+#home .hd-trend .bar.rise{transform-box:fill-box;transform-origin:50% 100%;animation:hdRise .55s cubic-bezier(.25,1,.5,1) both}
+@keyframes hdDraw{from{stroke-dashoffset:var(--len,2000)}to{stroke-dashoffset:0}}
+@keyframes hdPop{from{opacity:0}to{opacity:1}}
+@keyframes hdRise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+/* 不合格日历入场（用户 2026-11-30：「这里也能做流式吗」）：格子按周从左往右、略带斜向依次浮现，
+   右边分布条从左往右伸出来。延迟写在每格的 --d 上（renderHeat 算），只在进首页那一次画时加 .hh-anim，
+   点月份 / 同步刷新 / 拖窗口重画都不播；「减少动态效果」由全局规则关掉，直接是画完的样子 */
+#home .hhcard.hh-anim .hh-grid i{animation:hhIn .4s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
+#home .hhcard.hh-anim .hh-grid .m{animation:hdPop .3s ease-out var(--d,0ms) both}
+#home .hhcard.hh-anim .hh-mods .tk i{transform-origin:0 50%;animation:hhGrow .6s cubic-bezier(.25,1,.5,1) var(--d,0ms) both}
+#home .hhcard.hh-wait .hh-grid :is(i,.m){opacity:0}
+#home .hhcard.hh-wait .hh-mods .tk i{transform:scaleX(0)}
+#home.hd-wait .spark,#home.hd-wait .hd-trend svg{visibility:hidden}
+@keyframes hhIn{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
+@keyframes hhGrow{from{transform:scaleX(0)}to{transform:none}}
+#home .hd-tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--card-line);
+  border-radius:8px;box-shadow:0 4px 12px -2px rgba(0,0,0,.14);padding:7px 10px;
+  font-size:12px;font-weight:500;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums;transform:translate(-50%,-100%)}
+#home .hd-tip b{color:var(--ink);font-size:13px}
+/* 板块卡片小折线的单日提示：fixed，免得被卡片的 overflow:hidden 裁掉 */
+#home .hd-sptip{position:fixed;z-index:60;line-height:1.5}
+#home .hd-sptip[hidden]{display:none}
+#home .hd-mod .spark{cursor:crosshair}
+#home .hd-mod .spark .sp-hot{fill:var(--card);stroke:currentColor;stroke-width:1.6}
+#home .hd-empty{color:var(--ink-3);font-size:13px;padding:24px 0;text-align:center}
+#home .hd-copy{margin:28px 0 0;text-align:center;font-size:12px;color:var(--ink-3);letter-spacing:.01em}
+/* 首页上的日历卡、最近报告的行也照控制台卡片：8px 圆角、细描边、极淡投影 */
+body.sn-on #home .hhcard{border-radius:8px;box-shadow:var(--sh-1)}
+body.sn-on #home .rrow{border-radius:8px;box-shadow:var(--sh-1)}
+/* 首页所有卡片同一种悬浮：抬起 2px + 同一组投影（跟原来首页板块卡片逐字一样）。
+   原来四种卡四个样：日历 / 最近报告只抬不投影（常驻投影那条特异性更高，把 hover
+   的投影盖掉了），板块卡只变描边不抬，概况和走势图没有 hover。统一写在这一处，
+   选择器带 body.sn-on 压过上面两条常驻投影。 */
+body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow){transition:transform .12s,box-shadow .12s}
+body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
+  transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,41,.07),0 14px 30px -16px rgba(15,23,41,.4)}
+/* 手机：板块卡片两列，小折线挪到大数字下面整宽 —— 一张一行的话六张要滑好几屏 */
+@media (max-width:560px){
+  #home .hd-top{margin:0 -14px;padding:0 14px}
+  #home .hd-date{display:none}
+  #home .hd-title{margin-top:20px}
+  #home .hd-kpis{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:18px}
+  #home .hd-kpi{padding:12px 14px}
+  #home .hd-kpi .n{font-size:20px}
+  #home .hd-mods{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #home .hd-mod{grid-template-columns:minmax(0,1fr);padding:11px 12px 10px;gap:4px}
+  #home .hd-mod .rate{font-size:19px}
+  #home .hd-mod .rate,#home .hd-mod .cnt{grid-row:auto}
+  #home .hd-mod .spark{grid-column:1;grid-row:auto;width:100%;height:28px}
+  #home .hd-mod .cnt{font-size:11px}
+  #home .recent{margin-top:24px}
+}
+/* 首页左右内边距是 18px 的整个范围，顶栏的负边距跟着用 18，不然页面会横向多出 14px */
+@media (min-width:561px) and (max-width:1279.98px){ #home .hd-top{margin:0 -18px;padding:0 18px} }
+@media (min-width:561px) and (max-width:900px){
+  #home .hd-kpis{gap:8px}
+  #home .hd-kpi{padding:12px;gap:10px}
+  #home .hd-kpi .mwm{width:80px;height:80px;right:-18px;bottom:-14px}
+  #home .hd-kpi .n{font-size:20px}
+}
+@media print{#home .hd-tip{display:none}}
+
