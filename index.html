@@ -97,7 +97,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
-  --lock-off:#e08600;
+  --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
   --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
@@ -111,7 +111,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
-    --lock-off:#fcd34d;
+    --lock-off:#fcd34d; --lock-tx:#fcd34d;
     --card:#30302e; --card-line:#3e3d39;
     --field:#262624; --field-line:#4a4844;
     --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
@@ -123,7 +123,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
-  --lock-off:#fcd34d;
+  --lock-off:#fcd34d; --lock-tx:#fcd34d;
   --card:#30302e; --card-line:#3e3d39;
   --field:#262624; --field-line:#4a4844;
   --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
@@ -134,7 +134,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
-  --lock-off:#e08600;
+  --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
   --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
@@ -1278,6 +1278,11 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 .recst-b{display:inline-flex;align-items:center;height:26px;padding:0 4px 0 0;white-space:nowrap;vertical-align:middle;border:0;background:none;
   font:inherit;font-size:12.5px;font-weight:400;color:var(--ink-2);cursor:pointer}
 .recst-a{margin-left:5px;color:var(--ink-3)}
+.recst-b.s1{color:var(--ok)}
+.recst-b.s0{color:var(--lock-tx)}
+table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody tr.draft>td:has(.recst-b.s0),
+#ipqc table.iprec-table tbody tr.draft>td:has(.recst-b.s0),#oqc table.orec-table tbody tr.draft>td:has(.recst-b.s0),
+#lab table.lrec tbody tr.draft>td:has(.recst-b.s0){opacity:1}
 .recst-b:hover,.recst-b:hover .recst-a{color:var(--accent)}
 .recst-n:empty::before{content:"—";color:var(--ink-3)}
 .recst-p{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;border:1px solid transparent;
@@ -1291,17 +1296,6 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 #lab table.lrec .recst-p{display:inline-block;height:auto;max-width:76px;padding:2px 6px;border-radius:10px;font-size:11.5px;line-height:1.25;
   white-space:normal;word-break:keep-all;text-align:center}
 #lab table.lrec .recst-p i{white-space:normal}
-.lockdot{
-  display:inline-block;width:6px;height:6px;border-radius:50%;
-  margin-right:8px;vertical-align:middle;background:var(--ok);
-}
-table.frec-table tbody tr.draft .lockdot,
-#iqc table.irec-table tbody tr.draft .lockdot,
-#ipqc table.iprec-table tbody tr.draft .lockdot,
-#oqc table.orec-table tbody tr.draft .lockdot,
-#lab table.lrec tbody tr.draft .lockdot{
-  background:var(--lock-off);
-}
 #frec-scope,#irec-scope,#orec-scope,#iprec-scope{
   font-size:11.5px;font-weight:400;color:var(--ink-3);margin-left:8px;letter-spacing:0;
 }
@@ -17100,10 +17094,10 @@ function ncCsv(){
 }
 
 function recStCell(id, locked, attr){
-  return recGoBtn('<span class="lockdot" aria-hidden="true"></span>'+esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"');
+  return recGoBtn(esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"', locked?" s1":" s0");
 }
-function recGoBtn(inner, attr){
-  return '<button type="button" class="recst-b"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
+function recGoBtn(inner, attr, cls){
+  return '<button type="button" class="recst-b'+(cls||"")+'"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
 }
 function recHdTh(at){ return '<th'+(at||"")+'>'+esc(ncT("thHandle"))+'</th>'; }
 function recHdCell(id, ng){ return '<span class="recst-n" data-nch="'+esc(id)+'"'+(ng?' data-ncng="1"':'')+'>'+ncRecPill(id,ng)+'</span>'; }
@@ -19566,7 +19560,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="5ae8105aabf627fb", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="bea295ef14a6fe28", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

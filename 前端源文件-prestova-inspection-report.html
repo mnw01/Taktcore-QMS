@@ -105,7 +105,7 @@
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
-  --lock-off:#e08600;
+  --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
   --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
@@ -120,7 +120,7 @@
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
-    --lock-off:#fcd34d;
+    --lock-off:#fcd34d; --lock-tx:#fcd34d;
     --card:#30302e; --card-line:#3e3d39;
     --field:#262624; --field-line:#4a4844;
     --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
@@ -132,7 +132,7 @@
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
-  --lock-off:#fcd34d;
+  --lock-off:#fcd34d; --lock-tx:#fcd34d;
   --card:#30302e; --card-line:#3e3d39;
   --field:#262624; --field-line:#4a4844;
   --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
@@ -143,7 +143,7 @@
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
-  --lock-off:#e08600;
+  --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
   --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
@@ -1722,6 +1722,13 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 .recst-b{display:inline-flex;align-items:center;height:26px;padding:0 4px 0 0;white-space:nowrap;vertical-align:middle;border:0;background:none;
   font:inherit;font-size:12.5px;font-weight:400;color:var(--ink-2);cursor:pointer}
 .recst-a{margin-left:5px;color:var(--ink-3)}
+/* 状态直接看字色，不另画圆点（用户 2026-12-27）：已提交绿、未提交橙。--lock-off 当字太浅（白底 2.7:1），浅色下另用深一档的 --lock-tx（5.1:1）；
+   未提交的整行压暗到 .6，这一格不压，不然字又看不清 */
+.recst-b.s1{color:var(--ok)}
+.recst-b.s0{color:var(--lock-tx)}
+table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody tr.draft>td:has(.recst-b.s0),
+#ipqc table.iprec-table tbody tr.draft>td:has(.recst-b.s0),#oqc table.orec-table tbody tr.draft>td:has(.recst-b.s0),
+#lab table.lrec tbody tr.draft>td:has(.recst-b.s0){opacity:1}
 .recst-b:hover,.recst-b:hover .recst-a{color:var(--accent)}
 .recst-n:empty::before{content:"—";color:var(--ink-3)}
 .recst-p{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;border:1px solid transparent;
@@ -1735,30 +1742,6 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 #lab table.lrec .recst-p{display:inline-block;height:auto;max-width:76px;padding:2px 6px;border-radius:10px;font-size:11.5px;line-height:1.25;
   white-space:normal;word-break:keep-all;text-align:center}
 #lab table.lrec .recst-p i{white-space:normal}
-/* ── 记录表的锁状态圆点：已锁绿点，未锁黄点 ────────────────────────
-   放在「查看」左边。锁状态原来有两个信号：整行 opacity:.6 压暗，和按钮的
-   实心/空心。这两个都得**跟旁边的行比**才读得出来，单看一行说不清；圆点
-   是绝对信号，一眼就是绿或黄。三个信号并存，不去掉原来的两个。
-
-   ⚠ 未锁的行整行 opacity:.6（tr.draft>td 那条，压暗的对比度是实测定下来的，
-   不动），所以黄点显示出来的是**被压过之后**的颜色。黄色本来就浅，这里选了
-   饱和度拉满的一档：浅色下 #e08600 压到 .6 落在 rgb(236,182,102)，跟满色
-   的绿点在色相和明度上都拉得开。
-   一律限定在 tbody 里：#lab .lrecbtn 同时是表外面的「出检验报告」。
-   token 叫 --lock-off 不叫 --warn：--warn 已经被 #lab 占了（超标测量值的
-   输入框，见 #lab .lrow input.warn），#lab 那条更具体又在后面，套用会让
-   实验室这张表的黄点变成另一个色。 */
-.lockdot{
-  display:inline-block;width:6px;height:6px;border-radius:50%;
-  margin-right:8px;vertical-align:middle;background:var(--ok);
-}
-table.frec-table tbody tr.draft .lockdot,
-#iqc table.irec-table tbody tr.draft .lockdot,
-#ipqc table.iprec-table tbody tr.draft .lockdot,
-#oqc table.orec-table tbody tr.draft .lockdot,
-#lab table.lrec tbody tr.draft .lockdot{
-  background:var(--lock-off);
-}
 /* 标题旁边那行小字：现在看的是哪一段、几条。三个板块共用（实验室有自己的
    #lab .lhint，别去套它 —— 那是板块作用域下的类，出了 #lab 一点样式都没有）。 */
 #frec-scope,#irec-scope,#orec-scope,#iprec-scope{
@@ -21016,11 +20999,11 @@ function ncCsv(){
    · 处理：不合格（ng）并且开过处理单的显示走到哪一步，点开处理单；其余是「—」。测试板块不开处理单，没有这一列。
    attr 是各板块自己认的属性名（data-rpt / data-iprpt / data-orpt），打开逻辑还在各板块原来的监听里 */
 function recStCell(id, locked, attr){
-  return recGoBtn('<span class="lockdot" aria-hidden="true"></span>'+esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"');
+  return recGoBtn(esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"', locked?" s1":" s0");
 }
 /* 带「›」的打开按钮，所有记录表共用；结构示意图两张表接在最后一列（更新时间 / 状态）后面（用户 2026-12-27：「就像其他记录表那种统一一样的」） */
-function recGoBtn(inner, attr){
-  return '<button type="button" class="recst-b"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
+function recGoBtn(inner, attr, cls){
+  return '<button type="button" class="recst-b'+(cls||"")+'"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
 }
 /* 表头走 ncT：词典里的「处理」是报告上另一个意思（Proses / Action） */
 function recHdTh(at){ return '<th'+(at||"")+'>'+esc(ncT("thHandle"))+'</th>'; }
