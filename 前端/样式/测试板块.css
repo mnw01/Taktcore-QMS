@@ -2,24 +2,18 @@
    侧边栏「测试 → 美标滚压测试 / 欧标滚压测试」，两份记录共用这一个板块 #roll，
    表单按《美标 / 欧标滚压测试记录A0.docx》七个部分排。外观照抄防火 .ftwrap / .ftcard，
    字段、输入框直接写成「界面视觉系统」那段的最终值（那段的共用选择器里没有 #roll）。 */
-#roll .rlwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
 #roll .rlcards{display:flex;flex-direction:column;gap:14px}
-#roll .rlcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
-  padding:18px 20px;box-shadow:var(--sh-1)}
-#roll .rlcard>h2{font-size:15px;font-weight:600;letter-spacing:-.005em;color:var(--ink);margin:0 0 12px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
+#roll .rlcard{position:relative;padding:18px 20px}
+#roll .rlcard>h2{font-weight:600;letter-spacing:-.005em;align-items:center}
 #roll .rlcard>h2 .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
-#roll .rlcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
-  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
-#roll .rlcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #roll .rlcard>h2 .rlprt{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;
   font:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;
   border:1px solid var(--accent-fill);border-radius:var(--r-ctl);background:var(--accent-fill);color:var(--accent-on)}
-#roll .rlcard>h2 .rlprt:hover{filter:brightness(1.14)}
 /* 换行排：每格至少要放得下自己的内容（固定值不折行、带单位的几个小框不被挤扁），
    一行放不下就整格换到下一行（用户 2026-12-17：「这里不行就另起一行，挤成这样干嘛」） */
 #roll .rlhead{display:flex;flex-wrap:wrap;gap:10px 14px}
-#roll .rlfield{display:flex;flex-direction:column;gap:4px;flex:1 1 170px}
+#roll .rlfield{flex:1 1 170px}
 #roll .rlfield.wide{flex-basis:100%}
 #roll .rlhead.rlfixrow{margin-top:12px}
 #roll .rlfield.rlenv{flex:0 1 340px}
@@ -90,29 +84,17 @@
 #roll .rlpgrp > .rlpg-h input{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--field-line);border-radius:var(--r-ctl);
   background:var(--field);color:var(--ink);width:100%;box-sizing:border-box}
 #roll .rlphotos{display:flex;gap:10px;flex-wrap:wrap}
-#roll .rlpbox{width:132px;height:100px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
-  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  background:var(--field);transition:border-color .15s}
-#roll .rlpbox:hover{border-color:var(--accent)}
-#roll .rlpbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#roll .rlpbox{width:132px;height:100px}
 #roll .rlpbox.has{border-style:solid;cursor:zoom-in}
-#roll .rlpbox img{width:100%;height:100%;object-fit:cover;display:none}
 #roll .rlpbox.has img{display:block}
-#roll .rlpbox .rlplabel{font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#roll .rlpbox .rlplabel{gap:4px}
 #roll .rlpbox .rlplabel svg{width:22px;height:22px}
-#roll .rlpbox.has .rlplabel{display:none}
-#roll .rlpbox .rlpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
-  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
-  align-items:center;justify-content:center;line-height:1;padding:0}
-#roll .rlpbox.has .rlpdel{display:flex}
+#roll .rlpbox .rlpdel{padding:0}
 /* 服务器上有、本机没下下来的格子（加载中 / 加载失败）也给 ✕：照片坏了、服务器上没了也能删掉
    （用户 2026-12-17：「加载失败的照片不能删除吗」）。锁定后照样由 #rlentryv.locked 那条藏掉 */
 #roll .rlpbox.ploading .rlpdel,#roll .rlpbox.pmissing .rlpdel{display:flex;z-index:1}
 #roll .rlpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:12px;color:var(--ink-3);background:var(--field)}
-#roll .rlpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
-#roll .rlpbox.ploading .rlplabel,#roll .rlpbox.pmissing .rlplabel{display:none}
-@media (prefers-reduced-motion:reduce){ #roll .rlpbox.ploading .pwait{animation:none} }
 @media (max-width:560px){
   #roll .rlpgrp{grid-template-columns:1fr}
   #roll .rlpbox{width:104px;height:80px}
@@ -122,8 +104,6 @@
    恢复曲线两条线：海绵 = 主题色、弹簧 = 深灰虚线，靠线型也分得开；允许值线跟控制图的标准线同一个画法 */
 #roll .rlan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:4px}
 #roll .rlan-kpi .n{font-variant-numeric:tabular-nums}
-#roll .rlan-kpi.bad .n{color:var(--no)}
-#roll .rlan-kpi.good .n{color:var(--ok)}
 #roll .rlan-scope{font-size:12.5px;color:var(--ink-3);line-height:1.5;margin:8px 0 0}
 #roll .rlan-cv .rlan-l2{stroke:var(--ink-2);stroke-dasharray:6 4}
 #roll .rlan-cv .rlan-d1{fill:var(--accent)}

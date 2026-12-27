@@ -1,7 +1,8 @@
 /* ── 不合格处理（屏幕）（2026-12-21）──────────────────────────────────
    样子照用户看过的整页样图（v2）。类名一律 nc- 打头，规则一律挂在 #ncr / #ncrdlg 下（见 check-isolation.js）。 */
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
 #ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:14px}
-#ncr .nc-card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);box-shadow:var(--sh-1);padding:18px 20px;min-width:0}
+#ncr .nc-card{padding:18px 20px;min-width:0}
 #ncr .nc-card > h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
 #ncr .nc-empty{text-align:center;color:var(--ink-3);padding:24px}
 #ncr .nc-note{margin:0;font-size:12px;color:var(--ink-3);line-height:1.5}

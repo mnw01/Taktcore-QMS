@@ -1,11 +1,9 @@
 /* ── 工艺：结构示意图（屏幕）─────────────────────────────────────────
    列表用共用的 .frec-card / .frec-table（跟各板块记录表一个样子）；查看页一张卡片，
    宽度、内边距照防火 .ftwrap / .ftcard。颜色全走 token（#struct 已加进共用列表）。 */
-#struct .stwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
-#struct .stcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
-  padding:16px 18px;box-shadow:var(--sh-1)}
-#struct .stcard>h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 12px;
-  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-right:26px}
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
+#struct .stcard{position:relative;padding:16px 18px}
+#struct .stcard>h2{font-weight:700;align-items:baseline}
 #struct .stcard>h2 .stsub{font-size:12px;font-weight:400;color:var(--ink-3)}
 /* 管理员的标题输入框：平时看着就是标题，悬停 / 聚焦才露出框 */
 #struct .stcard>h2 .stmodelin{font:inherit;font-size:15px;font-weight:700;color:var(--ink);
@@ -14,10 +12,6 @@
 @supports (field-sizing:content){ #struct .stcard>h2 .stmodelin{field-sizing:content;width:auto;min-width:10ch} }
 #struct .stcard>h2 .stmodelin:hover{border-color:var(--field-line)}
 #struct .stcard>h2 .stmodelin:focus{border-color:var(--accent);background:var(--field);outline:none}
-/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
-#struct .stcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
-  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
-#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 #struct .sttools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
 #struct .sttools .stsp{flex:1 1 auto}
 #struct .sttools .recbtn{height:32px}
@@ -46,7 +40,7 @@
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
 #struct .stjob-more button:hover{background:var(--accent-soft)}
 #struct .stjob-more button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
+#struct .sthint{line-height:1.5;margin:10px 2px 0}
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
 #struct .frec-wrap{min-height:0}
 /* 型号列不加粗：别的记录表正文都是常规字重，这里单独粗了一档，看着像换了字体（用户 2026-11-14） */

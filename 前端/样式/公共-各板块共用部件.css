@@ -1,0 +1,233 @@
+/* ── 各板块共用部件（2026-12-27）──────────────────────────────────────
+   来料 / 制程 / 装柜 / 实验室 / 阻燃 / 测试板块等原来各写一份、写法相同的样式，收成这一份。
+   改这里，列在选择器里的板块一起变；只改一个板块，就在那个板块自己的文件里写同名规则
+   （各板块文件排在本文件之后，同名规则以板块里的为准）。
+   「公共-界面视觉系统」「公共-界面风格」排得更后，那里写过的属性以那里为准。
+   新板块要用哪个部件，把「#板块 .类名」加进对应的选择器。
+   选择器必须带板块根节点（成品的 .frec-* 除外，它本来就是几个板块共用的类）。
+   A4 报告、打印样式不在这里，仍在各板块文件。
+   标「各板块另有补充」的只写了相同的部分，宽度、间距等不同的值在各板块文件里。 */
+
+/* —— 页面容器 —— */
+/* 必须是 flex 纵排：共用的锁定提示条靠 align-self:center 收缩居中（见 #lockbar），容器不是 flex 的话
+   提示条会摊满整行。宽度统一 1180（装柜货物明细表 min-width 940，放得下）。 */
+#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#oqc .oqwrap,#lab .lwrap,#roll .rlwrap,#struct .stwrap{
+  max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+
+/* —— 记录表 —— */
+.frec-card,#iqc .irec-card,#ipqc .iprec-card{
+  position:relative;max-width:1180px;margin:18px auto;padding:14px 16px;background:var(--card);
+  border:1px solid var(--card-line);border-radius:6px}
+.frec-head,#iqc .irec-head,#ipqc .iprec-head,#oqc .orec-head{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
+.frec-head h2,#iqc .irec-head h2,#ipqc .iprec-head h2,#oqc .orec-head h2{
+  font-size:15px;font-weight:700;color:var(--ink-2);margin:0;margin-right:auto}
+.frec-bar,#iqc .irec-bar,#ipqc .iprec-bar,#oqc .orec-bar{
+  display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+/* 150px 不要再往上调 —— 手机上要保证两列，日期框超宽靠 input[type=date] 那条全局规则兜底，
+   不是靠把格子撑大解决。 */
+.frec-field,#iqc .irec-field,#ipqc .iprec-field,#oqc .orec-field{
+  display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
+.frec-field span,#iqc .irec-field span,#ipqc .iprec-field span,#oqc .orec-field span{
+  font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+/* 各板块另有补充 */
+.frec-field input,.frec-field select,#iqc .irec-field input,#iqc .irec-field select,
+#ipqc .iprec-field input,#ipqc .iprec-field select,#oqc .orec-field input,#oqc .orec-field select{
+  font:inherit;font-size:13px;padding:5px 8px;border-radius:4px;color:var(--ink);width:100%}
+/* 外框画在滚动容器上，不是画在 <table> 上 —— 表格有 min-width，横向滚动时
+   画在表上的框会跟着滚出视野。 */
+.frec-wrap,#iqc .irec-wrap,#ipqc .iprec-wrap,#oqc .orec-wrap{
+  overflow:auto;max-height:var(--recmaxh);min-height:300px;border:1px solid var(--hairline)}
+/* 表头底色是**两层背景**：半透明的 --accent-soft 垫在不透明的 --card 上。表头是 sticky，
+   只写 --accent-soft 会透出底下滚过去的行；只写 --card 又没有那点淡色。 */
+table.frec-table thead th,#iqc table.irec-table thead th,#ipqc table.iprec-table thead th,
+#oqc table.orec-table thead th{position:sticky;top:0;z-index:2;
+  background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
+  box-shadow:inset 0 -1px 0 var(--rule-2)}
+/* 各板块另有补充 */
+table.frec-table,#iqc table.irec-table,#ipqc table.iprec-table,#oqc table.orec-table{
+  border-collapse:collapse;width:100%;font-size:13px}
+table.frec-table th,table.frec-table td,#iqc table.irec-table th,#iqc table.irec-table td,
+#ipqc table.iprec-table th,#ipqc table.iprec-table td,#oqc table.orec-table th,#oqc table.orec-table td{
+  border-bottom:1px solid var(--hairline);padding:7px 8px;text-align:left;white-space:nowrap}
+table.frec-table th,#iqc table.irec-table th,#ipqc table.iprec-table th,#oqc table.orec-table th{
+  font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;border-bottom:0}
+table.frec-table tr:hover td,#iqc table.irec-table tr:hover td,#ipqc table.iprec-table tr:hover td,
+#oqc table.orec-table tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+/* 数字列右对齐 + 等宽数字（数据分析里的排行表也用它）。 */
+table.frec-table th.num,table.frec-table td.num,#ipqc table.iprec-table th.num,
+#ipqc table.iprec-table td.num,#oqc table.orec-table th.num,#oqc table.orec-table td.num{
+  text-align:right;font-variant-numeric:tabular-nums}
+/* 用 --no 不用 --fail：--fail 只声明在 :root 那套「纸」的配色里、深色下不翻面，
+   铺在深色卡片上对比度只有 2.4:1。 */
+table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table td.warn{
+  color:var(--no);font-weight:600}
+.frec-badge,#iqc .irec-badge,#oqc .orec-badge{
+  display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+.frec-badge.ok,#iqc .irec-badge.ok,#oqc .orec-badge.ok{background:var(--okbg);color:var(--ok)}
+.frec-badge.no,#iqc .irec-badge.no,#oqc .orec-badge.no{background:var(--nobg);color:var(--no)}
+.frec-empty,#iqc .irec-empty,#ipqc .iprec-empty,#oqc .orec-empty{
+  color:var(--ink-3);padding:14px 4px;text-align:center}
+#iqc .irec-badge.na,#oqc .orec-badge.na{background:var(--accent-soft);color:var(--ink-3)}
+#ipqc .iprec-field.wide,#oqc .orec-field.wide{flex:0 0 170px}
+
+/* —— 卡片与标题 —— */
+#iqc .iqcard,#ipqc .ipcard,#oqc .oqcard,#lab .lcard{
+  position:relative;background:var(--paper);border:1px solid var(--hairline);border-radius:6px;
+  padding:14px 16px}
+#iqc .iqcard>h2,#ipqc .ipcard>h2,#oqc .oqcard>h2,#lab .lcard>h2{
+  font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;display:flex;
+  align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17；标题的 padding-right:26px 是给它让位。
+   font-weight:400 不能少：全局的 button{font:inherit} 会让 ✕ 跟着标题变粗。
+   :hover 那条也不能省：✕ 的 background 写成了 transparent，权重压过通用的 .plx:hover，不写就没有反馈。
+   实验室的写在它自己的文件里：它要压过那边的 .lcard>h2 button:not(…)，得排在那条之后。 */
+#iqc .iqcard>h2 button.plx,#ipqc .ipcard>h2 button.plx,#cfr1633 .ftcard>h2 button.plx,
+#oqc .oqcard>h2 button.plx,#roll .rlcard>h2 button.plx,#struct .stcard>h2 button.plx{
+  position:absolute;top:13px;right:16px;margin:0;border:0;background:transparent;width:28px;height:28px;
+  padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#iqc .iqcard>h2 button.plx:hover,#ipqc .ipcard>h2 button.plx:hover,#cfr1633 .ftcard>h2 button.plx:hover,
+#oqc .oqcard>h2 button.plx:hover,#roll .rlcard>h2 button.plx:hover,#struct .stcard>h2 button.plx:hover{
+  background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+/* 各板块另有补充 */
+#iqc .iqhint,#ipqc .iphint,#cfr1633 .fthint,#oqc .oqhint,#struct .sthint{
+  font-size:11.5px;color:var(--ink-3);font-weight:400}
+@media(prefers-color-scheme:dark){
+:where(:root:not([data-theme="light"])) #iqc .iqcard,
+:where(:root:not([data-theme="light"])) #ipqc .ipcard,
+:where(:root:not([data-theme="light"])) #oqc .oqcard,:where(:root:not([data-theme="light"])) #lab .lcard{
+  background:#30302e;border-color:#3e3d39}
+}
+:where(:root[data-theme="dark"]) #iqc .iqcard,:where(:root[data-theme="dark"]) #ipqc .ipcard,
+:where(:root[data-theme="dark"]) #oqc .oqcard,:where(:root[data-theme="dark"]) #lab .lcard{
+  background:#30302e;border-color:#3e3d39}
+#ipqc .ipcard>h2 button,#oqc .oqcard>h2 button{
+  border:1px solid color-mix(in srgb,currentColor 26%,transparent);background:transparent;color:inherit;
+  border-radius:4px;padding:4px 9px;font-size:12px;font-weight:400;cursor:pointer}
+/* 各板块另有补充 */
+#cfr1633 .ftcard,#roll .rlcard,#ncr .nc-card,#struct .stcard{
+  background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+  box-shadow:var(--sh-1)}
+/* 各板块另有补充 */
+#cfr1633 .ftcard>h2,#roll .rlcard>h2,#struct .stcard>h2{
+  font-size:15px;color:var(--ink);margin:0 0 12px;display:flex;gap:10px;flex-wrap:wrap;padding-right:26px}
+#cfr1633 .ftcard>h2 .ftprt:hover,#roll .rlcard>h2 .rlprt:hover{filter:brightness(1.14)}
+
+/* —— 录入字段 —— */
+/* 140px：手机上必须保证两列（用户明确要求「不要用单排」）。auto-fit 塌成单列的条件是
+   2*minmax下限 + gap > 可用宽度：414px 的手机可用宽度 352px，门槛 (352-14)/2 = 169px；
+   375px 的手机卡片里只有 306px，150px 就过不去。**这个值只能往下调不能往上调。**
+   不用 auto-fill：宽屏上会留空轨道。实验室的 190px 是它自己的选择，不在这里。 */
+#iqc .iqhead,#ipqc .iphead,#cfr1633 .fthead,#oqc .oqhead{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
+/* 各板块另有补充 */
+#iqc .iqfield,#ipqc .ipfield,#cfr1633 .ftfield,#oqc .oqfield,#lab .lfield,#roll .rlfield{
+  display:flex;flex-direction:column;gap:4px}
+#iqc .iqfield>span,#ipqc .ipfield>span,#cfr1633 .ftfield>span,#oqc .oqfield>span,#lab .lfield>span{
+  font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+/* 各板块另有补充 */
+#iqc .iqfield input,#iqc .iqfield select,#ipqc .ipfield input,#ipqc .ipfield select,#oqc .oqfield input,
+#oqc .oqfield select{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--rule-2);border-radius:4px;
+  background:var(--paper);color:var(--ink);width:100%;min-width:0}
+#iqc .iqfield input:focus,#iqc .iqfield select:focus,#ipqc .ipfield input:focus,
+#ipqc .ipfield select:focus,#cfr1633 .ftfield input:focus,#cfr1633 .ftfield select:focus,
+#oqc .oqfield input:focus,#oqc .oqfield select:focus,#lab .lfield input:focus,#lab .lfield select:focus{
+  outline:2px solid var(--accent);outline-offset:-1px}
+/* 列表和选择器没有内容时的那一行字。 */
+#iqc .iqempty,#ipqc .ipempty,#cfr1633 .ftempty,#oqc .oqempty{
+  padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
+#iqc .iqadd:hover,#ipqc .ipadd:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}
+
+/* —— 照片格 —— */
+#iqc .iqphotos,#cfr1633 .ftphotos,#lab .lphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+/* 各板块另有补充 */
+#iqc .iqpbox,#cfr1633 .ftpbox,#lab .lphbox,#roll .rlpbox{
+  border:2px dashed var(--hairline);border-radius:var(--r-ctl);position:relative;overflow:hidden;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--field);
+  transition:border-color .15s}
+#iqc .iqpbox:hover,#cfr1633 .ftpbox:hover,#lab .lphbox:hover,#roll .rlpbox:hover{border-color:var(--accent)}
+#iqc .iqpbox.dragover,#cfr1633 .ftpbox.dragover,#lab .lphbox.dragover,#roll .rlpbox.dragover{
+  border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#iqc .iqpbox.has,#cfr1633 .ftpbox.has,#lab .lphbox.has{border-style:solid}
+#iqc .iqpbox img,#cfr1633 .ftpbox img,#lab .lphbox img,#roll .rlpbox img{
+  width:100%;height:100%;object-fit:cover;display:none}
+/* 有图的格子点了是看大图，不是上传，所以是 zoom-in。 */
+#iqc .iqpbox.has img,#cfr1633 .ftpbox.has img,#lab .lphbox.has img{display:block;cursor:zoom-in}
+/* 各板块另有补充 */
+#iqc .iqpbox .iqplabel,#cfr1633 .ftpbox .ftplabel,#lab .lphbox .lphlabel,#roll .rlpbox .rlplabel{
+  font-size:12px;color:var(--ink-3);pointer-events:none;display:flex;flex-direction:column;
+  align-items:center}
+#iqc .iqpbox .iqplabel svg,#cfr1633 .ftpbox .ftplabel svg,#lab .lphbox .lphlabel svg{width:24px;height:24px}
+#iqc .iqpbox.has .iqplabel,#cfr1633 .ftpbox.has .ftplabel,#lab .lphbox.has .lphlabel,
+#roll .rlpbox.has .rlplabel{display:none}
+/* 服务器上有、本机还没下下来时的提示（paintPhotoWait），原来的「照片」字样收起来。 */
+#iqc .iqpbox .pwait,#cfr1633 .ftpbox .pwait,#lab .lphbox .pwait{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#iqc .iqpbox.ploading .pwait,#cfr1633 .ftpbox.ploading .pwait,#lab .lphbox.ploading .pwait,
+#roll .rlpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#iqc .iqpbox.ploading .iqplabel,#iqc .iqpbox.pmissing .iqplabel,#cfr1633 .ftpbox.ploading .ftplabel,
+#cfr1633 .ftpbox.pmissing .ftplabel,#lab .lphbox.ploading .lphlabel,#lab .lphbox.pmissing .lphlabel,
+#roll .rlpbox.ploading .rlplabel,#roll .rlpbox.pmissing .rlplabel{display:none}
+#iqc .iqpbox.ploading,#cfr1633 .ftpbox.ploading,#lab .lphbox.ploading{cursor:default}
+#iqc .iqpbox.pmissing,#cfr1633 .ftpbox.pmissing,#lab .lphbox.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){
+#iqc .iqpbox.ploading .pwait,#cfr1633 .ftpbox.ploading .pwait,#lab .lphbox.ploading .pwait,
+#roll .rlpbox.ploading .pwait{animation:none}
+}
+/* 各板块另有补充 */
+#iqc .iqpbox .iqpdel,#cfr1633 .ftpbox .ftpdel,#lab .lphbox .lphdel,#roll .rlpbox .rlpdel{
+  position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;
+  background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;align-items:center;
+  justify-content:center;line-height:1}
+#iqc .iqpbox.has .iqpdel,#cfr1633 .ftpbox.has .ftpdel,#lab .lphbox.has .lphdel,#roll .rlpbox.has .rlpdel{display:flex}
+/* 加出来的格子：有内容点 ✕ 先删内容，空了再点 ✕ 连格子去掉（用户 2026-12-04 定的点两次）。
+   空格子上用浅底深字，有图时照旧是压在照片上的深色圆。 */
+#iqc .iqpbox.xslot .iqpdel,#cfr1633 .ftpbox.xslot .ftpdel,#lab .lphbox.xslot .lphdel{display:flex}
+#iqc .iqpbox.xslot:not(.has) .iqpdel,#cfr1633 .ftpbox.xslot:not(.has) .ftpdel,
+#lab .lphbox.xslot:not(.has) .lphdel{background:var(--seg-bg);color:var(--ink-2)}
+/* 「＋ 增加照片」那一格，跟空照片格一样大。 */
+#iqc .iqpbox-add,#cfr1633 .ftpbox-add,#lab .lphbox-add{cursor:pointer}
+#iqc .iqpbox-add .iqplabel,#cfr1633 .ftpbox-add .ftplabel,#lab .lphbox-add .lphlabel{
+  color:var(--ink-3);pointer-events:none}
+#iqc .iqpbox-add:hover .iqplabel,#cfr1633 .ftpbox-add:hover .ftplabel,#lab .lphbox-add:hover .lphlabel{
+  color:var(--accent)}
+
+/* —— 小结条与判定标签 —— */
+/* 各板块另有补充 */
+#iqc .iqsum,#ipqc .ipsum,#oqc .oqsum,#lab .lsum{
+  display:flex;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;
+  border-top:1px solid var(--hairline)}
+/* 各板块另有补充 */
+#iqc .iqsum select,#oqc .oqsum select,#lab .lsum select{
+  font:inherit;font-size:13px;padding:5px 8px;border-radius:4px;color:var(--ink)}
+#iqc .iqsum .why,#oqc .oqsum .why,#lab .lsum .why{flex:1 1 220px;min-width:0}
+#iqc .iqbadge,#oqc .oqbadge,#lab .lbadge{
+  font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
+#iqc .iqbadge.ok,#oqc .oqbadge.ok,#lab .lbadge.ok{background:var(--okbg);color:var(--ok)}
+#iqc .iqbadge.no,#oqc .oqbadge.no,#lab .lbadge.no{background:var(--nobg);color:var(--no)}
+#iqc .iqbadge.na,#oqc .oqbadge.na,#lab .lbadge.na{background:var(--accent-soft);color:var(--ink-3)}
+
+/* —— 数据分析：指标块与排行条 —— */
+/* 各板块另有补充 */
+#iqc .iqan-kpis,#ipqc .ipan-kpis,#cfr1633 .ftan-kpis,#oqc .oqan-kpis{display:grid;gap:10px;margin-top:4px}
+#iqc .iqan-kpi,#ipqc .ipan-kpi,#cfr1633 .ftan-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
+#iqc .iqan-kpi .n,#ipqc .ipan-kpi .n,#cfr1633 .ftan-kpi .n,#oqc .oqan-kpi .n{
+  font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#iqc .iqan-kpi .t,#ipqc .ipan-kpi .t,#cfr1633 .ftan-kpi .t,#oqc .oqan-kpi .t{
+  font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
+#iqc .iqan-kpi.bad .n,#ipqc .ipan-kpi.bad .n,#cfr1633 .ftan-kpi.bad .n,#oqc .oqan-kpi.bad .n,
+#roll .rlan-kpi.bad .n{color:var(--no)}
+#iqc .iqan-kpi.good .n,#ipqc .ipan-kpi.good .n,#cfr1633 .ftan-kpi.good .n,#oqc .oqan-kpi.good .n,
+#roll .rlan-kpi.good .n{color:var(--ok)}
+/* 各板块另有补充 */
+#iqc .iqan-items,#ipqc .ipan-items,#cfr1633 .ftan-items,#oqc .oqan-items{
+  display:flex;flex-direction:column;margin-top:4px}
+/* 各板块另有补充 */
+#iqc .iqan-item,#ipqc .ipan-item,#cfr1633 .ftan-item,#oqc .oqan-item{
+  display:grid;gap:10px;align-items:center;font-size:12.5px}
+#iqc .iqan-item .track,#ipqc .ipan-item .track,#cfr1633 .ftan-item .track,#oqc .oqan-item .track{
+  height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
+#iqc .iqan-item .fill,#ipqc .ipan-item .fill,#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
+#iqc .iqan-item .num,#ipqc .ipan-item .num,#cfr1633 .ftan-item .num,#oqc .oqan-item .num{
+  text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}

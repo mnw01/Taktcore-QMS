@@ -2,6 +2,7 @@
    Entry happens on both phones and the lab PC, so the measurement grid is one
    layout that reflows: a 3-column row per test item on a wide screen, the same
    row stacked under its own label on a narrow one. */
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
 /* Dark mode deliberately does NOT flip --ink: the printed sheet has to stay ink
    on white paper. The lab's screens are chrome, not paper, so the ink tokens are
    re-declared here and `color` re-resolved on #lab itself — inheriting body's
@@ -13,7 +14,6 @@
    already-computed near-black is what made every heading vanish on dark.
    .labsheet is unaffected: its print rules pin #000 on #fff explicitly. */
 
-#lab .lwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
 /* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 211px，是按别的板块「框下面只有卡片 19px 内边距」算的。
    这里 .lwrap 底下还多 60px，表格一顶满整页就高出屏幕、多出一条页面滚动条（用户 2026-11-29：
    「实验室有滚动条其他的没有」）。电脑上这两屏去掉；手机底部要给提交条让位，另有规则 */
@@ -25,21 +25,15 @@
    余量，不是不设上限地一路放到底），录入/看板/标准表这几屏都还是 1180px，
    它们的内容本来就不多，没必要跟着变宽。 */
 #lab #lsheetv .lwrap{max-width:1380px}
-#lab .lcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
-  border-radius:6px;padding:14px 16px}
-#lab .lcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
 #lab .lhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
 /* 批号 carries three controls plus a stepper; one column's worth of width makes
    the last one wrap onto its own line. Only widened where there are columns to
    spare — on a phone the grid is single-column and it wraps on purpose. */
 @media(min-width:900px){ #lab .lhead .lfield.wide{grid-column:span 2} }
-#lab .lfield{display:flex;flex-direction:column;gap:4px;min-width:0}
-#lab .lfield > span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+#lab .lfield{min-width:0}
 #lab .lfield input,#lab .lfield select,#lab .lfield textarea{
   font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--rule-2);border-radius:4px;
   background:var(--paper);color:var(--ink);width:100%;min-width:0}
-#lab .lfield input:focus,#lab .lfield select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 /* 批号 = date + running number + line code; typed straight in, or nudged with
    the steppers when the operator is working through a day in order */
 /* wraps inside its own cell rather than clipping: 年月日 keeps its stepper
@@ -112,46 +106,13 @@
 /* 实验室测试照片（用户 2026-12-07）：照抄来料检验 .iqpbox 那套，类名换成 lph*，限定在 #lab 下 */
 #lab .lphsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 #lab .lphsec-t{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
-#lab .lphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
-#lab .lphbox{width:180px;height:140px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
-  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  background:var(--field);transition:border-color .15s}
-#lab .lphbox:hover{border-color:var(--accent)}
-#lab .lphbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
-#lab .lphbox.has{border-style:solid}
-#lab .lphbox img{width:100%;height:100%;object-fit:cover;display:none}
-#lab .lphbox.has img{display:block;cursor:zoom-in}
-#lab .lphbox .lphlabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
-  display:flex;flex-direction:column;align-items:center;gap:6px}
-#lab .lphbox .lphlabel svg{width:24px;height:24px}
-#lab .lphbox.has .lphlabel{display:none}
-#lab .lphbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
-#lab .lphbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
-#lab .lphbox.ploading .lphlabel,#lab .lphbox.pmissing .lphlabel{display:none}
-#lab .lphbox.ploading{cursor:default}
-#lab .lphbox.pmissing{cursor:pointer}
-@media (prefers-reduced-motion:reduce){ #lab .lphbox.ploading .pwait{animation:none} }
-#lab .lphbox .lphdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
-  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
-  align-items:center;justify-content:center;line-height:1}
-#lab .lphbox.has .lphdel{display:flex}
-#lab .lphbox.xslot .lphdel{display:flex}
-#lab .lphbox.xslot:not(.has) .lphdel{background:var(--seg-bg);color:var(--ink-2)}
-#lab .lphbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
-#lab .lphbox-add .lphlabel{color:var(--ink-3);pointer-events:none}
-#lab .lphbox-add:hover .lphlabel{color:var(--accent)}
+#lab .lphbox{width:180px;height:140px}
+#lab .lphbox .lphlabel{text-align:center;gap:6px}
+/* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
 
 /* batch verdict */
-#lab .lsum{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
-  border-top:1px solid var(--hairline)}
-#lab .lbadge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
-#lab .lbadge.ok{background:var(--okbg);color:var(--ok)}
-#lab .lbadge.no{background:var(--nobg);color:var(--no)}
-#lab .lbadge.na{background:var(--accent-soft);color:var(--ink-3)}
-#lab .lsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--rule-2);
-  border-radius:4px;background:var(--paper);color:var(--ink)}
-#lab .lsum .why{flex:1 1 220px;min-width:0}
+#lab .lsum{gap:12px}
+#lab .lsum select{border:1px solid var(--rule-2);background:var(--paper)}
 /* only the surfaces need a dark patch now — every text/state colour above goes
    through the tokens re-declared on #lab. Placed after every base rule that
    also paints these selectors with var(--paper) (.lcard, .lfield/.lrow inputs,
@@ -161,12 +122,10 @@
 /* --paper stays light in dark mode (it means "sheet of paper"), so any control
    painted with it needs an explicit dark surface or it is light-on-light */
 @media(prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) #lab .lcard{background:#30302e;border-color:#3e3d39}
   :where(:root:not([data-theme="light"])) #lab .lfield input,:where(:root:not([data-theme="light"])) #lab .lfield select,:where(:root:not([data-theme="light"])) #lab .lfield textarea,
   :where(:root:not([data-theme="light"])) #lab .lrow input[data-lv],:where(:root:not([data-theme="light"])) #lab .lsum select{
     background:#262624;border-color:#4a4844;color:var(--ink)}
 }
-:where(:root[data-theme="dark"]) #lab .lcard{background:#30302e;border-color:#3e3d39}
 :where(:root[data-theme="dark"]) #lab .lfield input,:where(:root[data-theme="dark"]) #lab .lfield select,
 :where(:root[data-theme="dark"]) #lab .lfield textarea,:where(:root[data-theme="dark"]) #lab .lrow input[data-lv],
 :where(:root[data-theme="dark"]) #lab .lsum select{

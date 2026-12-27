@@ -1,81 +1,24 @@
 /* ── 16 CFR 1633 防火检测 ───────────────────────────────────────── */
-/* column flex + gap，跟另外四个板块一字不差。原来是普通块 + .ftcard 各自
-   margin-bottom:14px —— 间距看着一样，但**共用的锁定提示条靠 align-self:center
-   收缩居中**（见 #lockbar 那条规则），容器不是 flex 的话那句是空操作，提示条
-   会摊满整行，跟别的板块不一样（用户截图报的）。padding 也对齐成 18px 14px。 */
-#cfr1633 .ftwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;
-  display:flex;flex-direction:column;gap:14px}
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
 /* position:relative 是给标题右上角那个 ✕ 当定位基准的（下面 button.plx 那条）。
    缺了它 ✕ 就只能挤在标题文字后面 —— 另外四个板块的卡片都写了。 */
-#cfr1633 .ftcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
-  padding:16px 18px;box-shadow:var(--sh-1)}
-#cfr1633 .ftcard>h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 12px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
-/* ✕ 钉在卡片右上角，照抄制程 #ipqc .ipcard > h2 button.plx。
-   不写这条它就是个普通 flex 子元素，挤在标题文字后面（用户报的）；
-   上面 h2 的 padding-right:26px 是给它让位，同另外四个板块。 */
-/* font-weight:400 不能少：165 行的 input,textarea,button,select{font:inherit}
-   把 font 简写整个继承过来，字重也在内，于是 ✕ 会跟着屏标题变成 600 的粗体。
-   另外四个板块都写了这一条，防火漏了 —— 六个分析屏里就它的 ✕ 是粗的。 */
-/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
-#cfr1633 .ftcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
-  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
-#cfr1633 .ftcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#cfr1633 .ftcard{position:relative;padding:16px 18px}
+#cfr1633 .ftcard>h2{font-weight:700;align-items:center}
 /* 通用的一条，照抄制程 .iphint —— 原来只有下面那条 `h2 .fthint`（限定在标题
    里面），所以看板那个独立的 <p class="fthint" id="ftd-scope">「区间内 N 条
    记录…」一条规则都不匹配，直接继承正文字号，比周围大一大截（用户报的）。 */
-#cfr1633 .fthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin-top:8px}
+#cfr1633 .fthint{line-height:1.5;margin-top:8px}
 /* 标题里那个小注的字号由样式表最后共用那段统一（12.5px），这里只留颜色/字重兜底 */
 #cfr1633 .ftcard>h2 .fthint{font-weight:400;font-size:12px;color:var(--ink-3);margin-top:0}
-/* 140px + auto-fit，跟来料 / 制程一字不差。原来是 auto-fill + 170px，两个毛病：
-   170 在 375 屏上过不了 (375-2*边距-14)/2 的门槛，整行塌成单列，一屏能填的东西
-   减半；auto-fill 在宽屏上还会留着空轨道，字段比隔壁板块窄一截。
-   **这个值只能往下调不能往上调。** */
-#cfr1633 .fthead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
-#cfr1633 .ftfield{display:flex;flex-direction:column;gap:4px}
-#cfr1633 .ftfield>span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
 #cfr1633 .ftfield input,#cfr1633 .ftfield select{font:inherit;font-size:13px;padding:5px 8px;
   border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
-#cfr1633 .ftfield input:focus,#cfr1633 .ftfield select:focus{outline:2px solid var(--accent);outline-offset:-1px}
-#cfr1633 .ftphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
-#cfr1633 .ftpbox{width:180px;height:140px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
-  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  background:var(--field);transition:border-color .15s}
-#cfr1633 .ftpbox:hover{border-color:var(--accent)}
-#cfr1633 .ftpbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
-#cfr1633 .ftpbox.has{border-style:solid}
-#cfr1633 .ftpbox img{width:100%;height:100%;object-fit:cover;display:none}
-/* zoom-in 同装柜 .oqimg.has img —— 有图的格子点了是看大图，不是上传 */
-#cfr1633 .ftpbox.has img{display:block;cursor:zoom-in}
-#cfr1633 .ftpbox .ftplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
-  display:flex;flex-direction:column;align-items:center;gap:6px}
-#cfr1633 .ftpbox .ftplabel svg{width:24px;height:24px}
-#cfr1633 .ftpbox.has .ftplabel{display:none}
-/* 服务器上有、本机还没下下来（paintPhotoWait）：同成品那段，原来的「📷 照片」字样收起来 */
-#cfr1633 .ftpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
-#cfr1633 .ftpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
-#cfr1633 .ftpbox.ploading .ftplabel,#cfr1633 .ftpbox.pmissing .ftplabel{display:none}
-#cfr1633 .ftpbox.ploading{cursor:default}
-#cfr1633 .ftpbox.pmissing{cursor:pointer}
-@media (prefers-reduced-motion:reduce){ #cfr1633 .ftpbox.ploading .pwait{animation:none} }
+#cfr1633 .ftpbox{width:180px;height:140px}
+#cfr1633 .ftpbox .ftplabel{text-align:center;gap:6px}
 /* 报告格装的是 PDF 时：没有图可显示，把 label 放回来当文件卡片
    （「📄 PDF · 点击查看」），并保持 zoom-in 之外的 pointer 光标。 */
 #cfr1633 .ftpbox.has.pdf img{display:none}
 #cfr1633 .ftpbox.has.pdf .ftplabel{display:flex;font-size:13px;color:var(--accent);font-weight:600}
 #cfr1633 .ftpbox.has.pdf{cursor:pointer}
-#cfr1633 .ftpbox .ftpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
-  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
-  align-items:center;justify-content:center;line-height:1}
-#cfr1633 .ftpbox.has .ftpdel{display:flex}
-/* 加出来的格子：有内容点 ✕ 先删内容，空了再点 ✕ 连格子去掉（用户 2026-12-04 定的点两次，替代原来单独的「−」格；
-   默认那三格照片、第一份报告是固定格，✕ 只删内容、格子留着）。锁定时 ✕ 由
-   `#ftentryv.locked .ftpdel` 一起罩住 */
-#cfr1633 .ftpbox.xslot .ftpdel{display:flex}
-#cfr1633 .ftpbox.xslot:not(.has) .ftpdel{background:var(--seg-bg);color:var(--ink-2)}
-#cfr1633 .ftpbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
-#cfr1633 .ftpbox-add .ftplabel{color:var(--ink-3);pointer-events:none}
-#cfr1633 .ftpbox-add:hover .ftplabel{color:var(--accent)}
 #cfr1633 .ftsum{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px}
 #cfr1633 .ftmetrics{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 #cfr1633 .ftsum .unit{font-size:11px;color:var(--ink-3);margin-left:2px}
@@ -111,18 +54,11 @@
    超限那一档才转红 —— 这里的条子是「分布」不是「不良」，整排全红没有信息量。
    字号/圆角这些还会被样式表最后那段共用「界面视觉系统」统一盖一遍，
    .ftan-kpis / .ftan-kpi 已经登记进那几条选择器列表了。 */
-#cfr1633 .ftan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:4px}
-#cfr1633 .ftan-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
-#cfr1633 .ftan-kpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
-#cfr1633 .ftan-kpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
-#cfr1633 .ftan-kpi.bad .n{color:var(--no)}
-#cfr1633 .ftan-kpi.good .n{color:var(--ok)}
+#cfr1633 .ftan-kpis{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 /* 月度合格率：跟成品/制程/实验室同一个读法 —— 标签 | 绿红两段的条 | 数字。
    条的总长按当月记录数占最大那个月的比例，绿红是这个月内部的构成。 */
-#cfr1633 .ftan-items{display:flex;flex-direction:column;gap:10px;margin-top:4px}
-#cfr1633 .ftan-item{display:grid;grid-template-columns:minmax(90px,140px) 1fr 150px;gap:10px;
-  align-items:center;font-size:12.5px}
-#cfr1633 .ftan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
+#cfr1633 .ftan-items{gap:10px}
+#cfr1633 .ftan-item{grid-template-columns:minmax(90px,140px) 1fr 150px}
 /* 看板条形图**只有三种颜色**：
      蓝 var(--accent)  默认 —— 没有合格/不合格语义的一切（燃烧时间各档、未判定）
      绿 var(--ok)      合格 / 在限值内
@@ -136,6 +72,4 @@
 #cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
 #cfr1633 .ftan-item.ok .fill{background:var(--ok)}
 #cfr1633 .ftan-item.over .fill{background:var(--no)}
-#cfr1633 .ftan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-#cfr1633 .ftempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 
