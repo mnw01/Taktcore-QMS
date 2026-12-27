@@ -1942,6 +1942,7 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
 
 #oqc .orec-card{max-width:1180px;margin:18px auto}
 #oqc .orec-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
+@media screen and (min-width:761px){ #oqc .orec-head{min-height:32px} }
 #oqc .orec-head h2{font-size:15px;font-weight:700;color:var(--ink-2);margin:0;margin-right:auto}
 #oqc .orec-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
 #oqc .orec-field{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
@@ -3361,14 +3362,14 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     border:1px solid var(--field-line);background:var(--card);color:var(--ink-2)}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button[hidden]{display:none}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="rec"]:has(> [data-qlock][hidden]),
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not(:has(> button:not([hidden]))){display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not(:has(> button:not([hidden],:disabled))){display:none}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts-sel{display:none}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]){color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--no);border-color:var(--no);color:#fff}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:hover{filter:brightness(1.1)}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{display:none} 
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote{font-size:12.5px;font-weight:500;line-height:1.4;letter-spacing:0;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
   #mod #s1 > .qlocknote{position:absolute;top:19px;left:10mm}
@@ -4073,8 +4074,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     :root #updbar{inset:auto 8px calc(8px + env(safe-area-inset-bottom));margin:0;width:auto;transform:translateY(120%)}
     @starting-style{ :root #updbar:not([hidden]){transform:translateY(120%)} }
     #updbar button{height:40px;flex:1 1 0}
-    body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden])) :is(#toast,:root #updbar),
-    body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden])) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
+    body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden],:disabled)) :is(#toast,:root #updbar),
+    body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden],:disabled)) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
     body:has(#updbar:not([hidden])) #toast{top:auto;bottom:calc(252px + env(safe-area-inset-bottom))}
     html:not([lang^="zh"]) body:has(#updbar:not([hidden])) #toast{bottom:calc(280px + env(safe-area-inset-bottom))} 
   }
@@ -19572,7 +19573,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="2de962df961e2aea", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="ed1f0780beb0bcd9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

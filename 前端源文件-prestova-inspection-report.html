@@ -2609,6 +2609,8 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
 /* ── 装柜检验记录表 ──────────────────────────────────────────────── */
 #oqc .orec-card{max-width:1180px;margin:18px auto}
 #oqc .orec-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
+/* 标题行高度固定（电脑）：QC 在装柜没有「+ 新柜」，选到未提交的行才出「提交并锁定」，不固定的话表格会跟着上下跳 12px */
+@media screen and (min-width:761px){ #oqc .orec-head{min-height:32px} }
 #oqc .orec-head h2{font-size:15px;font-weight:700;color:var(--ink-2);margin:0;margin-right:auto}
 /* 跟上面卡片标题那个 ✕ 同一个坑：这条把 background 写成 transparent，权重 (1,2,0)
    压过通用的 .plx:hover (0,2,0)，不在同权重上再写一次，鼠标移上去毫无反馈。
@@ -4609,14 +4611,14 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   /* 记录表上没点选哪一行时整组不出现（用户 2026-11-29：删除也要点了才出现，免得删到自动载入、
      没人挑过的那一条）；两个按钮都藏着（观察者 / 非管理员没有删除）也不出现 */
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="rec"]:has(> [data-qlock][hidden]),
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not(:has(> button:not([hidden]))){display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not(:has(> button:not([hidden],:disabled))){display:none}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts-sel{display:none}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]){color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--no);border-color:var(--no);color:#fff}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:hover{filter:brightness(1.1)}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
-  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{display:none}   /* 已提交、又不是管理员：点不动的「已锁定」不显示，标题旁已有「已提交 时间」（用户 2026-12-27） */
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   /* 标题后面的「已提交 日期 时间」（见 lockNote）；成品是整张单据、没有卡片标题，放单据左上角，跟右边按钮同一行 */
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote{font-size:12.5px;font-weight:500;line-height:1.4;letter-spacing:0;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -5553,8 +5555,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     @starting-style{ :root #updbar:not([hidden]){transform:translateY(120%)} }
     #updbar button{height:40px;flex:1 1 0}
     /* 手机底部有「提交并锁定 / 删除」操作条：提示放到它上面 */
-    body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden])) :is(#toast,:root #updbar),
-    body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden])) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
+    body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden],:disabled)) :is(#toast,:root #updbar),
+    body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden],:disabled)) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
     body:has(#updbar:not([hidden])) #toast{top:auto;bottom:calc(252px + env(safe-area-inset-bottom))}
     html:not([lang^="zh"]) body:has(#updbar:not([hidden])) #toast{bottom:calc(280px + env(safe-area-inset-bottom))}      /* 英语、印尼语的说明折两行 */
   }
