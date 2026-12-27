@@ -3493,10 +3493,10 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #sidenav .sn-body::-webkit-scrollbar-button{display:none;width:0;height:0}
 #sidenav .sn-body::-webkit-scrollbar-track{background:transparent}
 #sidenav .sn-body::-webkit-scrollbar-thumb{background:transparent;border-radius:2px}
-#sidenav:hover .sn-body::-webkit-scrollbar-thumb,#sidenav .sn-body:focus-within::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg))}
+#sidenav:hover .sn-body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg))}
 @supports not selector(::-webkit-scrollbar){
   #sidenav .sn-body{scrollbar-width:thin;scrollbar-color:transparent transparent}
-  #sidenav:hover .sn-body,#sidenav .sn-body:focus-within{scrollbar-color:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg)) transparent}
+  #sidenav:hover .sn-body{scrollbar-color:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg)) transparent}
 }
 #sidenav .sn-body > *{flex-shrink:0}
 #sidenav .sn-sec{font-size:13px;font-weight:500;color:var(--ink-3);padding:12px 12px 5px;white-space:nowrap;overflow:hidden}
@@ -19570,7 +19570,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="424cfcdb4e4bfee7", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="d32e3dbcd7dedb61", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
