@@ -287,7 +287,8 @@ try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-
 /* 2026-10-07 跟主应用新界面对齐：内容区的格子底、白卡片、公司 logo；
    深色是 Claude 面板那套暖灰。这一页是 worker 独立发的一段 HTML，拿不到主应用的
    样式表，所以值写一遍 —— 改这里的时候记得跟前端源文件里「界面风格：照 Cloudflare
-   控制台」那段 token 一起改。蓝色按钮沿用原来的主色（用户定的）。
+   控制台」那段 token 一起改。按钮 2026-12-27 由蓝改成素色：浅色跟主应用一样深灰，
+   深色时它和「使用 Google 继续」那条用同一个浅灰 #f2f2f2（用户要两条一样；Google 品牌规范只准白 / #131314 / #f2f2f2 三种底，所以不用主应用的米灰）。
    字体：主应用内联了 Inter，这一页没有（48KB 不值得为一个登录框带上），
    用系统无衬线，Windows 上是 Segoe UI，观感接近。 */
 :root{
@@ -296,7 +297,7 @@ try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-
   --card:#ffffff; --card-line:rgba(10,10,10,.1);
   --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
   --field:#ffffff; --field-line:rgba(10,10,10,.14);
-  --accent:#005FB8; --accent-fill:#005FB8; --accent-on:#ffffff; --no:#b0342a;
+  --accent:#005FB8; --accent-fill:#262624; --accent-on:#ffffff; --accent-hv:1.1; --no:#b0342a;
   --sh:0 1px 2px rgba(0,0,0,.05);
 }
 :root[data-theme="dark"]{
@@ -305,7 +306,7 @@ try{document.documentElement.setAttribute("data-theme",localStorage.getItem("qc-
   --card:#30302e; --card-line:#3e3d39;
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --field:#262624; --field-line:#4a4844;
-  --accent:#4CC2FF; --accent-fill:#4CC2FF; --accent-on:#08202e; --no:#e08c82;
+  --accent:#4CC2FF; --accent-fill:#f2f2f2; --accent-on:#1f1f1f; --accent-hv:.95; --no:#e08c82;
   --sh:none;
 }
 *{box-sizing:border-box}
@@ -382,7 +383,7 @@ input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,t
   outline-offset:1px;border-color:var(--accent)}
 button{width:100%;height:40px;margin-top:20px;font-size:14px;font-weight:600;color:var(--accent-on);
        background:var(--accent-fill);border:1px solid var(--accent-fill);border-radius:8px;cursor:pointer;font-family:inherit}
-button:hover:not(:disabled){filter:brightness(1.1)}
+button:hover:not(:disabled){filter:brightness(var(--accent-hv))}
 button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
 button:disabled{opacity:.6;cursor:default}
 .err{margin-top:10px;font-size:13px;color:var(--no);min-height:1.2em}
@@ -394,17 +395,19 @@ button:disabled{opacity:.6;cursor:default}
 .foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--card-line);display:grid;gap:8px;
   font-size:13px;color:var(--ink-3);line-height:1.5}
 .lnk{display:inline;width:auto;height:auto;margin:0;padding:0;background:none;border:0;border-radius:3px;
-  color:var(--accent);font-size:inherit;font-weight:600;cursor:pointer}
+  color:var(--accent-fill);font-size:inherit;font-weight:600;cursor:pointer}
 .lnk:hover:not(:disabled){filter:none;text-decoration:underline}
 [hidden]{display:none!important}
 .copy{margin:0;font-size:12px;color:var(--ink-3);text-align:center}
 .m-copy{display:none;margin-top:28px}
-/* 用 Google 登录：白底按钮 + 彩色 G（Google 品牌规范的样子，深色主题下也是白底）。
+/* 用 Google 登录：彩色 G，浅色主题白底、深色主题浅灰底（都是 Google 品牌规范里的样子）。
    服务端没配好 Google 时 body 的 data-google 是空的，整块藏起来。 */
 body:not([data-google="1"]) .gwrap{display:none}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:8px;
   border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-size:14px;font-weight:500;text-decoration:none}
 .gbtn:hover{background:#f7f8f8}
+:root[data-theme="dark"] .gbtn{background:var(--accent-fill);border-color:var(--accent-fill)}
+:root[data-theme="dark"] .gbtn:hover{filter:brightness(var(--accent-hv))}
 .gbtn:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
 .gbtn svg{width:18px;height:18px;flex:0 0 18px}
 .or{display:flex;align-items:center;gap:12px;margin:18px 0 16px;font-size:12px;color:var(--ink-3)}

@@ -100,7 +100,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
-  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
+  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#262624; --accent-on:#ffffff;
   --deck:#e8ecf3; --bar-bg:#f5f8fc; --seg-bg:#e7ecf3; --seg-on:#ffffff; --sunk:#eef0f3;
   --r-card:11px; --r-ctl:7px; --r-seg:8px;
   --sh-1:0 1px 2px rgba(15,23,41,.07);
@@ -114,7 +114,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --lock-off:#fcd34d; --lock-tx:#fcd34d;
     --card:#30302e; --card-line:#3e3d39;
     --field:#262624; --field-line:#4a4844;
-    --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
+    --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#d6d4cb; --accent-on:#262624;
     --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
@@ -126,7 +126,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --lock-off:#fcd34d; --lock-tx:#fcd34d;
   --card:#30302e; --card-line:#3e3d39;
   --field:#262624; --field-line:#4a4844;
-  --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
+  --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#d6d4cb; --accent-on:#262624;
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
@@ -137,7 +137,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
-  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
+  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#262624; --accent-on:#ffffff;
   --deck:#e8ecf3; --bar-bg:#f5f8fc; --seg-bg:#e7ecf3; --seg-on:#ffffff; --sunk:#eef0f3;
   --sh-1:0 1px 2px rgba(15,23,41,.07);
 }
@@ -19560,7 +19560,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="bea295ef14a6fe28", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="96bdbf37d9d9d50f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

@@ -108,7 +108,7 @@
   --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
-  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
+  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#262624; --accent-on:#ffffff;
   --deck:#e8ecf3; --bar-bg:#f5f8fc; --seg-bg:#e7ecf3; --seg-on:#ffffff; --sunk:#eef0f3;
   /* 形状与投影：两个主题一样，只在这一处声明，深色那几段不用重抄 */
   --r-card:11px; --r-ctl:7px; --r-seg:8px;
@@ -123,7 +123,7 @@
     --lock-off:#fcd34d; --lock-tx:#fcd34d;
     --card:#30302e; --card-line:#3e3d39;
     --field:#262624; --field-line:#4a4844;
-    --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
+    --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#d6d4cb; --accent-on:#262624;
     --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
@@ -135,7 +135,7 @@
   --lock-off:#fcd34d; --lock-tx:#fcd34d;
   --card:#30302e; --card-line:#3e3d39;
   --field:#262624; --field-line:#4a4844;
-  --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#4CC2FF; --accent-on:#08202e;
+  --accent:#4CC2FF; --accent-soft:#0f2a38; --accent-fill:#d6d4cb; --accent-on:#262624;
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
@@ -146,7 +146,7 @@
   --lock-off:#e08600; --lock-tx:#a85a00;
   --card:#ffffff; --card-line:#e2e7ee;
   --field:#ffffff; --field-line:#cdd5e0;
-  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#005FB8; --accent-on:#ffffff;
+  --accent:#005FB8; --accent-soft:#eaf3fc; --accent-fill:#262624; --accent-on:#ffffff;
   --deck:#e8ecf3; --bar-bg:#f5f8fc; --seg-bg:#e7ecf3; --seg-on:#ffffff; --sunk:#eef0f3;
   --sh-1:0 1px 2px rgba(15,23,41,.07);
 }
@@ -3293,7 +3293,7 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);filter:brightness(1.14);
   }
 
-  /* ── 三个打印按钮（全站仅有的「主操作」蓝底白字）────────────────────
+  /* ── 三个打印按钮（主操作：填充 --accent-fill）────────────────────
      #prt 成品「打印 / 存 PDF」、#lrpt-print 实验室报告、#oprt 装柜。
      原来三条都写死旧 accent #17458c，跟统一后的 --accent-fill (#1f4fa8) 差一档，
      跟「+ 新建」「已锁的查看」并排能看出两种蓝。 */
@@ -3328,7 +3328,7 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
   /* ── 五个「打印报告 / 存 PDF」统一一个尺寸（用户 2026-11-20）──────────────
      成品 #prt、装柜 #oprt、实验室 #lrpt-print、阻燃 #ftrpt-print、来料 #iqprt。
      原来各写各的：字号 12~13px、内边距 5~7px、圆角 4px / --r-ctl 混着，并排看大小不一。
-     统一成 32px 高、12.5px 半粗、--r-ctl 圆角，蓝底白字，hover 提亮。
+     统一成 32px 高、12.5px 半粗、--r-ctl 圆角，主操作填充色（2026-12-27 由蓝改成深灰 / 米灰），hover 提亮。
      选择器照抄各自原来那条（实验室那条带 :not(.recbtn) 抬特异性），放在最后压住它们。 */
   .prtfoot > button.key,
   #oqc .oqprt,
