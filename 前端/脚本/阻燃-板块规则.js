@@ -1,0 +1,45 @@
+/* 阻燃检验（含留样清单）：给建索引、判断空记录、同步用的规则，格式见「公共-板块规则」 */
+boardRules({
+  types:{
+    cfr1633:{
+      index(m,r,f){
+        m.productType=(f.productType||"").trim();
+        m.sku=(f.sku||"").trim();
+        m.testDate=(f.testDate||"").trim();
+        m.videoNo=(f.videoNo||"").trim();
+        m.prodDate=(f.prodDate||"").trim();
+        m.craft=(f.craft||"").trim();
+        m.phrr=(f.phrr||"").trim();
+        m.thr=(f.thr||"").trim();
+        m.remark=(f.remark||"").trim();
+        m.result=(f.result||"").trim();
+        m.inspector=(f.inspector||"").trim();
+        m.ftVerdict=ftVerdict(r);
+        m.retainId=(f.retainId||"").trim();   /* 留样清单靠它算「这件做过什么」 */
+      },
+      auto:["testDate","itemNo","po"], photos:true
+    },
+    retain:{ notReport:true }      /* 留样清单 */
+  },
+  keys:["cfr1633","retain"],
+  open:()=>FT,
+  /* 报告信息格（cfr1633.rpt）是人填的，只填了这些也不是空记录 */
+  used(rec){
+    const p=(rec.cfr1633||{}).rpt||{};
+    return Object.keys(p).some(k=>String(p[k]==null?"":p[k]).trim());
+  },
+  async pulled(rec, on, mark){
+    if(!$("#cfr1633").hidden){
+      if(on(FT)) await ftLoad(rec.id);
+      else if(rec.type==="cfr1633") mark.list=true;
+    }
+    /* 留样清单本身、或者任何一条可能选了留样的记录变了：清单和选样下拉都要重算 */
+    if(rec.type==="retain" || rec.type==="cfr1633" || ROLL_SPEC[rec.type]) mark.retain=true;
+  },
+  async redraw(mark){
+    if(mark.list && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
+    if(!mark.retain) return;
+    if(!$("#cfr1633").hidden && !$("#ftret").hidden) await rtRender();
+    else{ await rtLoad().catch(()=>{}); await rtRefreshUse().catch(()=>{}); }
+  }
+});

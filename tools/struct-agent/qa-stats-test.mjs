@@ -78,6 +78,8 @@ const cut = (name) => {
   /* 一直读到能通过语法检查的那个分号 */
   for (let e = src.indexOf(";", m.index); e > 0; e = src.indexOf(";", e + 1)) { const s = src.slice(m.index, e + 1).replace(/^\n(const|let)/, "\nvar"); try { new vm.Script(s); return s; } catch (_) {} }
 };
+/* 各板块的索引字段写在 xx-板块规则.js 里，metaOf 读它 */
+const rulesSrc = src.slice(src.indexOf("const RULES=[]"), src.indexOf("/* ── tiny helpers ─────────────────────────────────────────────────── */"));
 const NAMES = ["metaOf", "lnum", "r2", "parseDMY", "fmtD", "toDateInput", "fromDateInput", "labRangeOf", "iqcNormItem", "iqcBlankRow", "iqcBlankItem", "iqcNum", "iqcUnit", "IQC_SPC", "iqcSpcSum", "iqcAutoVerdict", "iqcVerdict",
   "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "IPQC_NG_PCT", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
   "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
@@ -89,7 +91,7 @@ function page(recs) {
     spcSv: (s) => c.SV[s], spcSetSv: (s, v) => { c.SV[s] = v; }, spcEmpty: () => { c.OUT = null; }, spcDraw: (_, o) => { c.OUT = o; }, spcStats: (a) => Object.fromEntries(a.map((x) => [x[0], x[1]])), spcExtNote: (w) => { c.WIN = w; return ""; }, spcFew: () => "", spcTipDate: () => "", spcCpkCls: () => "",
     dashAnchor: () => c.ANCHOR, metaAll: async () => c.METAS, rtLoad: async () => {}, isAdmin: () => false, recDateTxt: (s) => s, oqcVerdict: () => "", rlGrid: () => null, rlHard: () => ({}),
     ROLL_SPEC: { rollus: { zh: "美标滚压测试" }, rolleu: { zh: "欧标滚压测试" }, comprec: { zh: "压缩恢复测试" } }, ANCHOR: null, OUT: null });
-  vm.runInContext("var SPC_MIN=" + /const SPC_MIN=([^;]+);/.exec(src)[1].replace(/ /g, "") + "; var FT_PHRR_LIMIT=" + /const FT_PHRR_LIMIT=([^;]+);/.exec(src)[1] + "; var FT_SPC_PG='', IP_SPC_PG='', LAB_SPC_PG='', CR_SPC_MT='', LAB_CACHE=[], LAB_STD=[], PMAT_BY_M={}, RT=[], RT_USE={}, RT_TOK=0, RT_BURN_OPEN=true;\n" + NAMES.map(cut).join("\n"), c);
+  vm.runInContext("var SPC_MIN=" + /const SPC_MIN=([^;]+);/.exec(src)[1].replace(/ /g, "") + "; var FT_PHRR_LIMIT=" + /const FT_PHRR_LIMIT=([^;]+);/.exec(src)[1] + "; var FT_SPC_PG='', IP_SPC_PG='', LAB_SPC_PG='', CR_SPC_MT='', LAB_CACHE=[], LAB_STD=[], PMAT_BY_M={}, RT=[], RT_USE={}, RT_TOK=0, RT_BURN_OPEN=true;\n" + rulesSrc + NAMES.map(cut).join("\n"), c);
   c.LAB_STD = recs.find((r) => r.id === "__labstd").std; for (const m of recs.find((r) => r.id === "__ipqcmat").mat) c.PMAT_BY_M[m[0]] = m;
   c.METAS = recs.filter((r) => /^(fqc|iqc|ipqc|lab|cfr1633|rollus|rolleu|comprec)$/.test(r.type)).sort((a, b) => (a.id < b.id ? -1 : 1)).map((r) => c.metaOf(r));
   c.LABS = recs.filter((r) => r.type === "lab" && r.locked).sort((a, b) => (a.id < b.id ? -1 : 1));

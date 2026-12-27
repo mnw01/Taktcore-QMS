@@ -21,6 +21,9 @@ const src = process.argv[2]
   ? readFileSync(new URL("file://" + process.argv[2].replace(/\\/g, "/")), "utf8")
   : readFrontend();
 
+/* 各板块规则（xx-板块规则.js 连在一起的那一段）：建索引、判断空记录、同步都要读它 */
+const rulesSrc = src.slice(src.indexOf("const RULES=[]"), src.indexOf("/* ── tiny helpers ─────────────────────────────────────────────────── */"));
+
 /* 按标记切，不按行号 —— 行号天天在动 */
 const from = src.indexOf("const API_TIMEOUT =");
 const fnAt = src.indexOf("async function api(path, opts={})", from);
@@ -157,6 +160,25 @@ console.log("\n— 返回形状：调用方只有 .json() / .blob() 两个口 �
   ok("blob() 也走同一道 guard", (await r.blob()) === "BLOB" && t.delays.length === 2);
 }
 
+/* ── 板块规则：该登记的都登记了 ─────────────────────────────────────────
+   加板块时漏登记一处，表现是「某类记录被当空记录删掉」「某个板块的内容没传上去」，都要到现场才发现。 */
+console.log("\n— 板块规则 —");
+{
+  const X = vm.runInNewContext(rulesSrc + ";({ RULES, TYPE_RULE, typeRule, typesWith, keys: [...new Set(RULES.flatMap(b=>b.keys||[]))] })", {});
+  const same = (a, b) => [...a].sort().join() === [...b].sort().join();
+  ok("不是检验报告的类型", same(X.typesWith("notReport"), ["labstd", "iqcmat", "ipqcmat", "notice", "struct", "structjob", "structagent", "retain", "ncrcfg", "ncr"]), X.typesWith("notReport").join());
+  ok("照片可以只留服务器那份的类型", same(X.typesWith("photos"), ["fqc", "oqc", "cfr1633", "iqc", "lab", "rollus", "rolleu", "comprec", "ncr"]), X.typesWith("photos").join());
+  ok("itemNo / po 是抄过来的类型", same(X.typesWith("copyNo"), ["lab", "iqc", "oqc", "ipqc"]), X.typesWith("copyNo").join());
+  ok("随记录上传的数据键", same(X.keys, ["lab", "std", "iqc", "mat", "oqc", "ipqc", "cfr1633", "roll", "notice", "structjob", "structagent", "retain", "ncr", "ncrcfg"]), X.keys.join());
+  const all = Object.keys(X.TYPE_RULE), rep = all.filter((t) => !X.TYPE_RULE[t].notReport);
+  ok("检验记录都写了索引字段和自动字段", rep.every((t) => X.TYPE_RULE[t].index && X.TYPE_RULE[t].auto), rep.join());
+  const w = readFileSync(new URL("./qc-worker/src/worker.js", import.meta.url), "utf8"), i = w.indexOf("const SYNC_TYPES = new Set(["), types = [...w.slice(i, w.indexOf("]", i + 30)).matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  ok("每个类型服务端都登记了（SYNC_TYPES）", types.length > 9 && all.every((t) => types.includes(t)), all.filter((t) => !types.includes(t)).join());
+  const h = (t, m) => X.typeRule(t).hollow(m);
+  ok("处理单 / 流程设置只剩空壳时重新下载", h("ncr", {}) && h("ncr", { nc: { st: "" } }) && !h("ncr", { nc: { st: "open" } }) && h("ncrcfg", { cfg: 0 }) && !h("ncrcfg", { cfg: 1 }) && !X.typeRule("fqc").hollow);
+  ok("认不出的类型拿到空规则", Object.keys(X.typeRule("没有这种")).length === 0 && Object.keys(X.typeRule("toString")).length === 0);
+}
+
 /* ── isBlankReport：配置记录永远不能被判成空壳 ─────────────────────────
    2026-09-08 线上事故：加公告（type:"notice"）时，isBlankReport 和 cleanupBlanks
    里那两份**各自硬写的**配置类型清单都没跟着加。公告记录没有 fields、没有照片、
@@ -177,7 +199,7 @@ console.log("\n— isBlankReport：配置记录不算空壳 —");
        isBlankReport 本身，给一个最简桩：rec.roll 里有任何值就算有数据 */
     const ctx = vm.createContext({ lnum: v => Number(v) || 0,
       rlHasData: rec => Object.values((rec && rec.roll) || {}).some(v => String(v == null ? "" : v).trim()) });
-    vm.runInContext(src.slice(cfgAt, cfgEnd) + "\n" + src.slice(fnAt2, end2 + 2), ctx);
+    vm.runInContext(rulesSrc + src.slice(cfgAt, cfgEnd) + "\n" + src.slice(fnAt2, end2 + 2), ctx);
     const blank = (type, extra) => Object.assign(
       { type, fields: {}, photos: {}, photoOps: {}, caps: {}, flags: {}, fits: {} }, extra || {});
 
@@ -266,7 +288,7 @@ console.log("\n— pushOne 照片待办 —");
       $: () => ({ hidden: true }), adoptServer: (f) => ({ fields: f.fields || {}, updatedAt: f.updatedAt, syncedAt: f.updatedAt }),
       api: async (p, o) => { ctx.calls.push(((o || {}).method || "GET") + " " + p.replace("/api/", "")); if (during) during(p, o, ctx); const r = reply(p, o); if (r.status > 0) { const e = new Error("x"); e.status = r.status; e.info = r.info; throw e; } return { json: async () => r }; },
       patchRec: async (id, fn) => { if (!store.rec) return null; fn(store.rec); return store.rec; } });
-    vm.runInContext(cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + cutSrc("function recRevive(rec, at){", "/* 收到别人的删除") + src.slice(a, b + 2), ctx);
+    vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + cutSrc("function recRevive(rec, at){", "/* 收到别人的删除") + src.slice(a, b + 2), ctx);
     try { await vm.runInContext("pushOne", ctx)(clone(store.rec)); } catch (e) { ctx.thrown = e; }
     return ctx;
   };
@@ -396,7 +418,7 @@ console.log("\n— 照片墓碑 —");
       scheduleSync() { ctx.sched++; }, saveFlush: async () => {}, dbGet: async () => rec, dbDelete: async () => { rec = null; }, persistQuiet: async () => { ctx.writes++; }, recQueue: async (id, fn) => fn(),
       patchRec: async (id, fn) => { fn(rec); ctx.writes++; return rec; },
       api: async () => ({ json: async () => ({ id: "r1", deleted: false, photos: [{ slot: "a", deleted: 1, size: -1, updated_at: 9 }, { slot: "b", deleted: 1, size: -2, updated_at: 9 }, { slot: "c", deleted: 1, size: 0, updated_at: 9 }, { slot: "d", deleted: 1, size: -1, updated_at: 9 }] }) }) });
-    vm.runInContext(cutSrc("function recRevive(rec, at){", "/* ── 16 CFR 1633 防火检测") + cutSrc("const photosOf = rows", "/* 服务端那份 → 本地记录") + grab1("async function hydratePhotos("), ctx);
+    vm.runInContext(rulesSrc + cutSrc("function recRevive(rec, at){", "/* ── 16 CFR 1633 防火检测") + cutSrc("const photosOf = rows", "/* 服务端那份 → 本地记录") + grab1("async function hydratePhotos("), ctx);
     return { ctx, open, get rec() { return rec; } };
   };
   let t = await run(); await vm.runInContext("hydratePhotos", t.ctx)("r1");
@@ -418,14 +440,14 @@ console.log("\n— cleanupBlanks 权限 —");
   const run = async (admin, o = {}) => {
     const sent = [], gone = [], hdrs = [];
     const rows = [{ id: "synced", type: "ipqc", updatedAt: 1 }, { id: "local", type: "ipqc", updatedAt: 1 }];
-    const ctx = vm.createContext({ R: null, LR: null, IR: null, OR: null, PR: null, FT: null, RL: null, CFG_TYPES: [], BLANK_TTL: 1, Date, encodeURIComponent, String,
+    const ctx = vm.createContext({ R: null, LR: null, IR: null, OR: null, PR: null, FT: null, RL: null, NC: null, CFG_TYPES: [], BLANK_TTL: 1, Date, encodeURIComponent, String,
       SYNC: Object.assign({ enabled: true, err: null, stuck: 0, at: 1 }, o.sync || {}),
       navigator: { onLine: o.offline ? false : true }, isAdmin: () => admin, isBlankReport: () => true,
       metaAll: async () => rows, dbGet: async (id) => ({ id, updatedAt: 5, syncedAt: id === "synced" ? 5 : 0 }),
       dbDelete: async (id) => { gone.push(id); },
       api: async (p, opt) => { sent.push(p); hdrs.push((opt && opt.headers) || {});
         if (o.status) { const e = new Error("x"); e.status = o.status; throw e; } } });
-    vm.runInContext(src.slice(a, b + 2), ctx);
+    vm.runInContext(rulesSrc + src.slice(a, b + 2), ctx);
     await vm.runInContext("cleanupBlanks", ctx)();
     return { sent, gone, hdrs };
   };
@@ -945,7 +967,7 @@ console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
     const c = vm.createContext({ console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
-    vm.runInContext(cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
+    vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
     return c;
   };
   let c = mk(), A = { id: "a", v: 1 }, B = { id: "b", v: 1 }, after = 0;

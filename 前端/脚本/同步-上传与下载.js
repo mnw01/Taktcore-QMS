@@ -5,9 +5,7 @@
    成本已经不是问题。新设备第一次全量约 1.1 万条、12 MB 左右（2026-12-18 实测）。
    不带 types= 的全量索引本来就不含问答记录（ask / kdoc），见 worker.js apiIndex。 */
 /* 配置记录：一直随全量同步，这里只是列出来给首页统计等处排除用 */
-/* 不合格处理（2026-12-21）：流程设置 ncrcfg 是配置记录；处理单 ncr 也放这里 —— 它不是检验报告，不进首页统计、
-   「最近的报告」、不合格日历，也不许被当空壳清掉（处理单的 fields 只有镜像出来的单号，按空壳判会被删） */
-const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain","ncrcfg","ncr"];
+const CFG_TYPES=typesWith("notReport");      /* 见各板块规则 */
 /* 索引请求的几个参数（拼在下面 fetchIndex 里）：
      v=2    —— 「照片索引不用发了」。每条记录的照片行由 /api/report/:id 自带
      since= —— 增量，见下 */
@@ -181,9 +179,8 @@ let SYNC_BATCH_OFF = false;   /* 服务端没有批量接口（老版本）时�
 /* `lab` carries a batch's readings, `std` the shared 品号标准表 — both are plain
    JSON and the server stores the payload opaquely, so they ride along as-is.
    Undefined keys are dropped by JSON.stringify, so an fqc report is unchanged. */
-/* payload 里的板块数据键。payloadOf 写它们、adoptServer 清它们 —— 原来这份清单
-   在三个地方各抄了一遍，加板块时要记得三处都改。 */
-const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent","retain","ncr","ncrcfg"];
+/* payload 里的板块数据键（见各板块规则的 keys）。payloadOf 写它们、adoptServer 清它们 */
+const PAYLOAD_KEYS=[...new Set(RULES.flatMap(b=>b.keys||[]))];
 
 function payloadOf(r){
   const p={ fields:r.fields||{}, checks:r.checks||{}, caps:r.caps||{},
@@ -666,53 +663,21 @@ async function pullAll(override){
        真正该堵的是源头 —— 服务端已经对时钟超前的写入直接拒收，见
        worker.js 里 apiPutReport 的 clock_skew 分支。 */
     /* 处理单 / 流程设置只剩个空壳：这台设备用不认识它们的旧页面同步过，内容没存下来，时间却跟服务器一样。要重新下载 */
-    const hollow = !!mine && ((row.type==="ncr" && !(mine.nc&&mine.nc.st)) || (row.type==="ncrcfg" && !mine.cfg));
+    const rule = typeRule(row.type), hollow = !!mine && !!rule.hollow && rule.hollow(mine);
     const stale = !mine || (mine.updatedAt===mine.syncedAt && (row.updated_at > mine.updatedAt || hollow));
     if(stale) toFetch.push(row);
   }
 
   const noteFail = rs => { if((rs||[]).some(x=>!x || !x.ok)) pullFailed=true; };
-  let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false, rlChanged=false, rtChanged=false;
-  let stChanged=false, stOpenChanged=false;
   /* 拉回一条之后对屏幕的交代：正开着的那条要重画、记录表要不要重画。逐条和
-     批量两条路共用，别各写一份。 */
+     批量两条路共用，别各写一份。各板块自己怎么做见 xx-板块规则 的 pulled / redraw；
+     marks 一个板块一格，记着这一轮拉完要重画什么。 */
+  const marks=RULES.map(()=>({}));
   const shown = async (rec, rowId)=>{
     tabTell(rec);
     /* 正开着、刚又改了还没写进库的：不换，换了刚填的就没了（on 只认没有待写改动的） */
     const on = o => !!o && o.id===rowId && !savePending(rowId);
-    if(on(R)){ R=rec; relabel(); paintAll(); }
-    /* 成品原来没有这个标记，记录表（=落地屏）在同步后不会重画 */
-    if((rec.type||"fqc")==="fqc") fqcChanged=true;
-    if(!$("#lab").hidden){
-      if(rec.id===LAB_STD_ID && Array.isArray(rec.std)){ LAB_STD=rec.std; LAB_STD_SEEDED=false; LAB_STD_DIRTY=false; labPaintAll(); }
-      else if(on(LR)){ await labLoad(rowId); labChanged=true; }
-      else if(rec.type==="lab"){ labChanged=true; }
-    }
-    if(!$("#iqc").hidden){
-      if(rec.id===IQC_MAT_ID && Array.isArray(rec.mat)){ IQC_MAT=rec.mat; iqcMatReindex(); iqcFillCatFilter(); imatCount(); if(!$("#imat").hidden) imatRender(); }
-      else if(on(IR)){ await iqcLoad(rowId); }
-      else if(rec.type==="iqc"){ iqcChanged=true; }
-    }
-    if(!$("#oqc").hidden){
-      if(on(OR)){ await oqcLoad(rowId); }
-      else if(rec.type==="oqc"){ oqcChanged=true; }
-    }
-    if(!$("#ipqc").hidden){
-      if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); pmatCount(); if($("#ipmat") && !$("#ipmat").hidden) pmatRender(); }
-      else if(on(PR)){ await ipqcLoad(rowId); }
-      else if(rec.type==="ipqc"){ ipqcChanged=true; }
-    }
-    if(!$("#cfr1633").hidden){
-      if(on(FT)){ await ftLoad(rowId); }
-      else if(rec.type==="cfr1633"){ ftChanged=true; }
-    }
-    if(!$("#roll").hidden){
-      if(on(RL)){ await rlLoad(rowId); }
-      else if(rec.type===RL_KIND){ rlChanged=true; }
-    }
-    if(rec.type==="struct" || rec.type==="structjob" || rec.type==="structagent"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
-    /* 留样清单本身、或者任何一条可能选了留样的记录变了：清单和选样下拉都要重算 */
-    if(rec.type==="retain" || rec.type==="cfr1633" || ROLL_SPEC[rec.type]) rtChanged=true;
+    for(let i=0;i<RULES.length;i++) if(RULES[i].pulled) await RULES[i].pulled(rec, on, marks[i]);
   };
   /* 逐条拉：原来的做法，一条一个请求。现在是**后备**：只有一条要拉时直接走它
      （平时 60 秒一轮多半就 0~几条，行为跟以前一模一样），批量那条路失败时也退回它。 */
@@ -788,32 +753,7 @@ async function pullAll(override){
   /* 该拉的全拉成了才记水位（增量同步）。有一条没成就不记，下一轮从原处再拉一遍，宁可多读几行 */
   if(!pullFailed) IDX.commit();
   const result = { failed: pullFailed };
-  if(labChanged){
-    await labRefreshList();
-    /* 测试表画的是 LAB_SHEET，打开时读一次 —— 不重读就还是旧数据。品号下拉
-       一并重建（labSheetLoad 里），新品号才选得到。 */
-    if(!$("#lsheetv").hidden) await labSheetLoad();
-  }
-  if(iqcChanged && !$("#irec").hidden) await irecRender();
-  if(oqcChanged && !$("#orec").hidden) await orecRender();
-  if(ipqcChanged && !$("#iprec").hidden) await iprecRender();
-  /* #frec 自己的 hidden 挡不住"人在首页"这种情况（祖先隐藏不会传染到 hidden
-     属性上），所以还要看板块本身开着没有 */
-  if(fqcChanged && !$("#mod").hidden && !$("#frec").hidden) await frecRender();
-  if(ftChanged && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
-  if(rtChanged){
-    if(!$("#cfr1633").hidden && !$("#ftret").hidden) await rtRender();
-    else{ await rtLoad().catch(()=>{}); await rtRefreshUse().catch(()=>{}); }
-  }
-  if(rlChanged && !$("#roll").hidden && !$("#rlrec").hidden) await rlrecRender();
-  if(stChanged && !$("#struct").hidden){
-    await stRender();
-    /* 正开着的那个型号被别的设备改过（补传 / 替换了文件）：重读一遍再画 */
-    if(stOpenChanged && ST && !$("#stview").hidden){
-      const f=await dbGet(ST.id).catch(()=>null);
-      if(f){ ST=f; stPaint(); }
-    }
-  }
+  for(let i=0;i<RULES.length;i++) if(RULES[i].redraw) await RULES[i].redraw(marks[i]);
   /* ⚠ 到记录表为止，**数据分析看板一律不刷**。这是有意的，别"顺手补上" ——
      它看着很像漏了（六个板块都有看板、render 函数都现成、60 秒轮询也确实把新
      数据拉下来了），但记录表和看板是两种屏：

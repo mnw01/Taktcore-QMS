@@ -5736,6 +5736,260 @@ function rowUnpick(id){
   ROW_ACTS.forEach(f=>f());
 }
 
+const RULES=[], TYPE_RULE=Object.create(null);
+function boardRules(b){ RULES.push(b); Object.assign(TYPE_RULE, b.types); }
+const typeRule  = type => TYPE_RULE[type] || {};
+const typesWith = key  => Object.keys(TYPE_RULE).filter(t=>TYPE_RULE[t][key]);
+const openRecs  = ()   => RULES.map(b=>b.open && b.open()).filter(Boolean);
+boardRules({
+  types:{
+    lab:{
+      index(m,r){
+        m.ymd=String((r.lab||{}).ymd||"");
+        m.model=(r.lab||{}).model||"";
+      },
+      auto:["testDate","itemNo","po"], copyNo:true, photos:true
+    },
+    labstd:{ notReport:true } 
+  },
+  keys:["lab","std"],
+  open:()=>LR,
+  used(rec){
+    const lv=(rec.lab||{}).v||{}, lf=(rec.lab||{}).fat||{};
+    return Object.keys(lv).some(k=>(lv[k]||[]).some(x=>String(x==null?"":x).trim())) ||
+           !!(String(lf.h||"").trim() || String(lf.i||"").trim());
+  },
+  async pulled(rec, on, mark){
+    if($("#lab").hidden) return;
+    if(rec.id===LAB_STD_ID && Array.isArray(rec.std)){ LAB_STD=rec.std; LAB_STD_SEEDED=false; LAB_STD_DIRTY=false; labPaintAll(); }
+    else if(on(LR)){ await labLoad(rec.id); mark.list=true; }
+    else if(rec.type==="lab") mark.list=true;
+  },
+  async redraw(mark){
+    if(!mark.list) return;
+    await labRefreshList();
+    if(!$("#lsheetv").hidden) await labSheetLoad();
+  }
+});
+boardRules({
+  types:{
+    iqc:{
+      index(m,r,f){
+        m.date=(f.date||"").trim();
+        m.inspector=(f.inspector||"").trim();
+        m.cat=(f.cat||"").trim();
+        m.verdict=iqcVerdict(r);
+        m.override=(r.iqc||{}).override||"";
+        m.name=(f.name||"").trim();
+        m.spc=iqcSpcSum(r);
+      },
+      auto:["date","itemNo","po"], copyNo:true, photos:true 
+    },
+    iqcmat:{ notReport:true } 
+  },
+  keys:["iqc","mat"],
+  open:()=>IR,
+  used(rec){
+    const q=rec.iqc||{};
+    if((q.override||"").trim()) return true;
+    if(String(q.fb||"").trim()) return true;
+    const its=q.items||{};
+    return Object.keys(its).some(k=>{
+      const it=its[k]||{};
+      if(it.on) return true;
+      return (Array.isArray(it.rows) ? it.rows : [it]).some(r=>
+        ["qty","std","actual","remark","action"].some(kk=>String((r||{})[kk]==null?"":r[kk]).trim()));
+    });
+  },
+  async pulled(rec, on, mark){
+    if($("#iqc").hidden) return;
+    if(rec.id===IQC_MAT_ID && Array.isArray(rec.mat)){ IQC_MAT=rec.mat; iqcMatReindex(); iqcFillCatFilter(); imatCount(); if(!$("#imat").hidden) imatRender(); }
+    else if(on(IR)) await iqcLoad(rec.id);
+    else if(rec.type==="iqc") mark.list=true;
+  },
+  async redraw(mark){ if(mark.list && !$("#irec").hidden) await irecRender(); }
+});
+boardRules({
+  types:{
+    oqc:{
+      index(m,r,f){
+        m.container=(f.container||"").trim();
+        m.seal=(f.seal||"").trim();
+        m.podi=(f.podi||"").trim();
+        m.date=(f.date||"").trim();
+        m.inspector=(f.inspector||"").trim();
+        m.verdict=oqcVerdict(r);
+        m.override=(r.oqc||{}).override||"";
+      },
+      auto:["date"],
+      copyNo:true, 
+      photos:true
+    }
+  },
+  keys:["oqc"],
+  open:()=>OR,
+  used(rec){
+    const oo=rec.oqc||{};
+    return !!((oo.override||"").trim() || 
+      Object.keys(oo.checks||{}).some(k=>(oo.checks[k]||{}).r||(oo.checks[k]||{}).note) ||
+      (oo.goods||[]).some(g=>String(g.actual||"").trim()||String(g.order||"").trim()||String(g.remark||"").trim()) ||
+      String(oo.remark||"").trim() || String(oo.opinion||"").trim());
+  },
+  async pulled(rec, on, mark){
+    if($("#oqc").hidden) return;
+    if(on(OR)) await oqcLoad(rec.id);
+    else if(rec.type==="oqc") mark.list=true;
+  },
+  async redraw(mark){ if(mark.list && !$("#orec").hidden) await orecRender(); }
+});
+boardRules({
+  types:{
+    ipqc:{
+      index(m,r,f){
+        m.date=(f.date||"").trim();
+        m.shift=(f.shift||"").trim();
+        m.ws=(f.ws||"").trim();
+        m.proc=(f.proc||"").trim();
+        m.qty=(f.qty||"").trim();
+        m.bad=ipqcBad(r);
+        m.inspector=(f.inspector||"").trim();
+      },
+      auto:["date","itemNo","po"], copyNo:true
+    },
+    ipqcmat:{ notReport:true } 
+  },
+  keys:["ipqc","mat"],
+  open:()=>PR,
+  used(rec){
+    return !!String((rec.fields||{}).qty||"").trim() ||
+      ((rec.ipqc||{}).defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||(lnum(d.n)||0)>0);
+  },
+  async pulled(rec, on, mark){
+    if($("#ipqc").hidden) return;
+    if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); pmatCount(); if($("#ipmat") && !$("#ipmat").hidden) pmatRender(); }
+    else if(on(PR)) await ipqcLoad(rec.id);
+    else if(rec.type==="ipqc") mark.list=true;
+  },
+  async redraw(mark){ if(mark.list && !$("#iprec").hidden) await iprecRender(); }
+});
+boardRules({
+  types:{
+    fqc:{
+      index(m,r,f){
+        m.inspDate=(f.inspDate||"").trim();
+        m.inspector=(f.inspector||"").trim();
+        m.verdict=(r.checks||{}).verdict||"accept";
+        m.desc=(f.desc||"").trim();
+        m.mattress=(f.mattress||"").trim();
+        m.hard=(f.hard||"").trim(); 
+        m.nw=(f.nw||"").trim(); 
+        m.ngItems=FQC_ITEM_KEYS.filter(k=>(r.checks||{})[k]==="reject");
+      },
+      auto:["inspDate"], photos:true
+    }
+  },
+  open:()=>R,
+  pulled(rec, on, mark){
+    if(on(R)){ R=rec; relabel(); paintAll(); }
+    if((rec.type||"fqc")==="fqc") mark.list=true;
+  },
+  async redraw(mark){ if(mark.list && !$("#mod").hidden && !$("#frec").hidden) await frecRender(); }
+});
+boardRules({
+  types:{
+    cfr1633:{
+      index(m,r,f){
+        m.productType=(f.productType||"").trim();
+        m.sku=(f.sku||"").trim();
+        m.testDate=(f.testDate||"").trim();
+        m.videoNo=(f.videoNo||"").trim();
+        m.prodDate=(f.prodDate||"").trim();
+        m.craft=(f.craft||"").trim();
+        m.phrr=(f.phrr||"").trim();
+        m.thr=(f.thr||"").trim();
+        m.remark=(f.remark||"").trim();
+        m.result=(f.result||"").trim();
+        m.inspector=(f.inspector||"").trim();
+        m.ftVerdict=ftVerdict(r);
+        m.retainId=(f.retainId||"").trim(); 
+      },
+      auto:["testDate","itemNo","po"], photos:true
+    },
+    retain:{ notReport:true } 
+  },
+  keys:["cfr1633","retain"],
+  open:()=>FT,
+  used(rec){
+    const p=(rec.cfr1633||{}).rpt||{};
+    return Object.keys(p).some(k=>String(p[k]==null?"":p[k]).trim());
+  },
+  async pulled(rec, on, mark){
+    if(!$("#cfr1633").hidden){
+      if(on(FT)) await ftLoad(rec.id);
+      else if(rec.type==="cfr1633") mark.list=true;
+    }
+    if(rec.type==="retain" || rec.type==="cfr1633" || ROLL_SPEC[rec.type]) mark.retain=true;
+  },
+  async redraw(mark){
+    if(mark.list && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
+    if(!mark.retain) return;
+    if(!$("#cfr1633").hidden && !$("#ftret").hidden) await rtRender();
+    else{ await rtLoad().catch(()=>{}); await rtRefreshUse().catch(()=>{}); }
+  }
+});
+const ROLL_RULE={
+  index(m,r){ rlMeta(m, r); }, 
+  auto:["testDate","itemNo","po","purpose"], photos:true
+};
+boardRules({
+  types:{ comprec:ROLL_RULE, rollus:ROLL_RULE, rolleu:ROLL_RULE },
+  keys:["roll"],
+  open:()=>RL,
+  used:rec=>rlHasData(rec), 
+  async pulled(rec, on, mark){
+    if($("#roll").hidden) return;
+    if(on(RL)) await rlLoad(rec.id);
+    else if(rec.type===RL_KIND) mark.list=true;
+  },
+  async redraw(mark){ if(mark.list && !$("#roll").hidden && !$("#rlrec").hidden) await rlrecRender(); }
+});
+boardRules({
+  types:{ struct:{ notReport:true }, structjob:{ notReport:true }, structagent:{ notReport:true } },
+  keys:["structjob","structagent"],
+  pulled(rec, on, mark){
+    if(rec.type!=="struct" && rec.type!=="structjob" && rec.type!=="structagent") return;
+    mark.list=true;
+    if(ST && ST.id===rec.id) mark.open=true;
+  },
+  async redraw(mark){
+    if(!mark.list || $("#struct").hidden) return;
+    await stRender();
+    if(mark.open && ST && !$("#stview").hidden){
+      const f=await dbGet(ST.id).catch(()=>null);
+      if(f){ ST=f; stPaint(); }
+    }
+  }
+});
+boardRules({ types:{ notice:{ notReport:true } }, keys:["notice"] });
+boardRules({
+  types:{
+    ncr:{
+      index(m,r){
+        const t=r.ncr||{};
+        m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
+      },
+      notReport:true, photos:true, 
+      hollow:m=>!(m.nc && m.nc.st)
+    },
+    ncrcfg:{ 
+      index(m,r){ m.cfg=r.ncrcfg?1:0; }, 
+      notReport:true, hollow:m=>!m.cfg
+    }
+  },
+  keys:["ncr","ncrcfg"],
+  open:()=>NC,
+  used:rec=>!!rec.ncr 
+});
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,
   c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $  = (s,r)=> (r||document).querySelector(s);
@@ -6002,68 +6256,8 @@ function metaOf(r){
            syncedAt:r.syncedAt||0,
            locked:r.locked?1:0,
            photoPending:Object.keys(r.photoOps||{}).length };
-  if(type==="fqc"){
-    m.inspDate=(f.inspDate||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.verdict=(r.checks||{}).verdict||"accept";
-    m.desc=(f.desc||"").trim();
-    m.mattress=(f.mattress||"").trim();
-    m.hard=(f.hard||"").trim(); 
-    m.nw=(f.nw||"").trim(); 
-    m.ngItems=FQC_ITEM_KEYS.filter(k=>(r.checks||{})[k]==="reject");
-  }
-  if(type==="lab"){
-    m.ymd=String((r.lab||{}).ymd||"");
-    m.model=(r.lab||{}).model||"";
-  }
-  if(type==="iqc"){
-    m.date=(f.date||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.cat=(f.cat||"").trim();
-    m.verdict=iqcVerdict(r);
-    m.override=(r.iqc||{}).override||"";
-    m.name=(f.name||"").trim();
-    m.spc=iqcSpcSum(r);
-  }
-  if(type==="ipqc"){
-    m.date=(f.date||"").trim();
-    m.shift=(f.shift||"").trim();
-    m.ws=(f.ws||"").trim();
-    m.proc=(f.proc||"").trim();
-    m.qty=(f.qty||"").trim();
-    m.bad=ipqcBad(r);
-    m.inspector=(f.inspector||"").trim();
-  }
-  if(type==="oqc"){
-    m.container=(f.container||"").trim();
-    m.seal=(f.seal||"").trim();
-    m.podi=(f.podi||"").trim();
-    m.date=(f.date||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.verdict=oqcVerdict(r);
-    m.override=(r.oqc||{}).override||"";
-  }
-  if(type==="cfr1633"){
-    m.productType=(f.productType||"").trim();
-    m.sku=(f.sku||"").trim();
-    m.testDate=(f.testDate||"").trim();
-    m.videoNo=(f.videoNo||"").trim();
-    m.prodDate=(f.prodDate||"").trim();
-    m.craft=(f.craft||"").trim();
-    m.phrr=(f.phrr||"").trim();
-    m.thr=(f.thr||"").trim();
-    m.remark=(f.remark||"").trim();
-    m.result=(f.result||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.ftVerdict=ftVerdict(r);
-    m.retainId=(f.retainId||"").trim(); 
-  }
-  if(ROLL_SPEC[type]) rlMeta(m, r);
-  if(type==="ncr"){
-    const t=r.ncr||{};
-    m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
-  }
-  if(type==="ncrcfg") m.cfg=r.ncrcfg?1:0; 
+  const rule=typeRule(type);
+  if(rule.index) rule.index(m, r, f);
   return m;
 }
 const dbPut = r => tx([STORE,META],"readwrite", t=>{
@@ -11679,58 +11873,17 @@ const unghost = rec => { if(rec) GHOST.delete(rec); };
 function isBlankReport(rec){
   if(!rec) return false;
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
-  if(rec.ncr) return false;
   if(rec.locked) return false;
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }
-  const frpt=(rec.cfr1633||{}).rpt||{};
-  if(Object.keys(frpt).some(k=>String(frpt[k]==null?"":frpt[k]).trim())) return false;
   const f=rec.fields||{};
-  const AUTO_FIELDS = {
-    fqc:  ["inspDate"],
-    lab:  ["testDate","itemNo","po"],
-    iqc:  ["date","itemNo","po"],
-    ipqc: ["date","itemNo","po"],
-    oqc:  ["date"],
-    cfr1633: ["testDate","itemNo","po"],
-    rollus: ["testDate","itemNo","po","purpose"], 
-    rolleu: ["testDate","itemNo","po","purpose"],
-    comprec: ["testDate","itemNo","po","purpose"],
-  };
-  const auto = AUTO_FIELDS[rec.type] || [];
+  const auto = typeRule(rec.type).auto || [];
   for(const k of Object.keys(f)){
     if(auto.includes(k)) continue; 
     if(String(f[k]==null?"":f[k]).trim()) return false;
   }
-  const lv=(rec.lab||{}).v||{};
-  for(const k of Object.keys(lv)){
-    if((lv[k]||[]).some(x=>String(x==null?"":x).trim())) return false;
-  }
-  const lf=(rec.lab||{}).fat||{};
-  if(String(lf.h||"").trim()||String(lf.i||"").trim()) return false;
-  if(rlHasData(rec)) return false;
-  if(((rec.iqc||{}).override||"").trim() || ((rec.oqc||{}).override||"").trim()) return false;
-  if(String((rec.iqc||{}).fb||"").trim()) return false;
-  const pq=(rec.ipqc||{});
-  if(String((rec.fields||{}).qty||"").trim()) return false;
-  if((pq.defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||
-                              (lnum(d.n)||0)>0)) return false;
-  const oo=rec.oqc||{};
-  if(Object.keys(oo.checks||{}).some(k=>(oo.checks[k]||{}).r||(oo.checks[k]||{}).note)) return false;
-  if((oo.goods||[]).some(g=>String(g.actual||"").trim()||String(g.order||"").trim()||String(g.remark||"").trim())) return false;
-  if(String(oo.remark||"").trim()||String(oo.opinion||"").trim()) return false;
-  const iItems=(rec.iqc||{}).items||{};
-  for(const k of Object.keys(iItems)){
-    const it=iItems[k]||{};
-    if(it.on) return false;
-    const bags = Array.isArray(it.rows) ? it.rows : [it];
-    for(const r of bags){
-      for(const kk of ["qty","std","actual","remark","action"]){
-        if(String((r||{})[kk]==null?"":r[kk]).trim()) return false;
-      }
-    }
-  }
+  if(RULES.some(b=>b.used && b.used(rec))) return false;
   return true;
 }
 
@@ -11758,17 +11911,10 @@ async function cleanupBlanks(){
   const cutoff=Date.now()-BLANK_TTL;
   let removed=0;
   for(const m of rows){
-    if(R && m.id===R.id) continue; 
-    if(LR && m.id===LR.id) continue;
-    if(IR && m.id===IR.id) continue;
-    if(OR && m.id===OR.id) continue;
-    if(PR && m.id===PR.id) continue;
-    if(FT && m.id===FT.id) continue;
-    if(RL && m.id===RL.id) continue;
+    if(openRecs().some(x=>x.id===m.id)) continue; 
     if(CFG_TYPES.indexOf(m.type)>=0) continue;
     if((m.updatedAt||0)>cutoff) continue; 
-    if(m.type!=="lab" && m.type!=="iqc" && m.type!=="oqc" && m.type!=="ipqc" &&
-       ((m.itemNo||"").trim() || (m.po||"").trim())) continue;
+    if(!typeRule(m.type).copyNo && ((m.itemNo||"").trim() || (m.po||"").trim())) continue;
     if(m.photoPending) continue;
     let rec; try{ rec=await dbGet(m.id); }catch(e){ continue; }
     if(!isBlankReport(rec)) continue;
@@ -11816,7 +11962,7 @@ function photoReput(rec, slots){
   });
 }
 function recReviveOpen(id, at){
-  [R,OR,FT,IR,LR,RL,PR].forEach(o=>{ if(o && o.id===id) recRevive(o, at); });
+  openRecs().forEach(o=>{ if(o.id===id) recRevive(o, at); });
 }
 async function recPeerDeleted(row){
   await saveFlush(row.id);
@@ -19419,7 +19565,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e73725fe635aa34e", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="de900b05187b0cd5", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -19471,7 +19617,7 @@ $("#updgo").addEventListener("click", updReload);
 $("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
 
-const CFG_TYPES=["labstd","iqcmat","ipqcmat","notice","struct","structjob","structagent","retain","ncrcfg","ncr"];
+const CFG_TYPES=typesWith("notReport"); 
 const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
 let SYNC_LAST_FULL=0;
 function wmLoad(){ try{ return Number(localStorage.getItem(SYNC_WM_KEY))||0; }catch(e){ return 0; } }
@@ -19538,7 +19684,7 @@ const SYNC_CONCURRENCY = 10;
 const SYNC_BATCH = 50, SYNC_BATCH_CONC = 3;
 let SYNC_BATCH_OFF = false; 
 
-const PAYLOAD_KEYS=["lab","std","iqc","mat","oqc","ipqc","cfr1633","roll","notice","structjob","structagent","retain","ncr","ncrcfg"];
+const PAYLOAD_KEYS=[...new Set(RULES.flatMap(b=>b.keys||[]))];
 
 function payloadOf(r){
   const p={ fields:r.fields||{}, checks:r.checks||{}, caps:r.caps||{},
@@ -19802,48 +19948,17 @@ async function pullAll(override){
       if(mine) await recPeerDeleted(row);
       continue;
     }
-    const hollow = !!mine && ((row.type==="ncr" && !(mine.nc&&mine.nc.st)) || (row.type==="ncrcfg" && !mine.cfg));
+    const rule = typeRule(row.type), hollow = !!mine && !!rule.hollow && rule.hollow(mine);
     const stale = !mine || (mine.updatedAt===mine.syncedAt && (row.updated_at > mine.updatedAt || hollow));
     if(stale) toFetch.push(row);
   }
 
   const noteFail = rs => { if((rs||[]).some(x=>!x || !x.ok)) pullFailed=true; };
-  let labChanged=false, iqcChanged=false, oqcChanged=false, ipqcChanged=false, fqcChanged=false, ftChanged=false, rlChanged=false, rtChanged=false;
-  let stChanged=false, stOpenChanged=false;
+  const marks=RULES.map(()=>({}));
   const shown = async (rec, rowId)=>{
     tabTell(rec);
     const on = o => !!o && o.id===rowId && !savePending(rowId);
-    if(on(R)){ R=rec; relabel(); paintAll(); }
-    if((rec.type||"fqc")==="fqc") fqcChanged=true;
-    if(!$("#lab").hidden){
-      if(rec.id===LAB_STD_ID && Array.isArray(rec.std)){ LAB_STD=rec.std; LAB_STD_SEEDED=false; LAB_STD_DIRTY=false; labPaintAll(); }
-      else if(on(LR)){ await labLoad(rowId); labChanged=true; }
-      else if(rec.type==="lab"){ labChanged=true; }
-    }
-    if(!$("#iqc").hidden){
-      if(rec.id===IQC_MAT_ID && Array.isArray(rec.mat)){ IQC_MAT=rec.mat; iqcMatReindex(); iqcFillCatFilter(); imatCount(); if(!$("#imat").hidden) imatRender(); }
-      else if(on(IR)){ await iqcLoad(rowId); }
-      else if(rec.type==="iqc"){ iqcChanged=true; }
-    }
-    if(!$("#oqc").hidden){
-      if(on(OR)){ await oqcLoad(rowId); }
-      else if(rec.type==="oqc"){ oqcChanged=true; }
-    }
-    if(!$("#ipqc").hidden){
-      if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); pmatCount(); if($("#ipmat") && !$("#ipmat").hidden) pmatRender(); }
-      else if(on(PR)){ await ipqcLoad(rowId); }
-      else if(rec.type==="ipqc"){ ipqcChanged=true; }
-    }
-    if(!$("#cfr1633").hidden){
-      if(on(FT)){ await ftLoad(rowId); }
-      else if(rec.type==="cfr1633"){ ftChanged=true; }
-    }
-    if(!$("#roll").hidden){
-      if(on(RL)){ await rlLoad(rowId); }
-      else if(rec.type===RL_KIND){ rlChanged=true; }
-    }
-    if(rec.type==="struct" || rec.type==="structjob" || rec.type==="structagent"){ stChanged=true; if(ST && ST.id===rowId) stOpenChanged=true; }
-    if(rec.type==="retain" || rec.type==="cfr1633" || ROLL_SPEC[rec.type]) rtChanged=true;
+    for(let i=0;i<RULES.length;i++) if(RULES[i].pulled) await RULES[i].pulled(rec, on, marks[i]);
   };
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
@@ -19899,27 +20014,7 @@ async function pullAll(override){
   }
   if(!pullFailed) IDX.commit();
   const result = { failed: pullFailed };
-  if(labChanged){
-    await labRefreshList();
-    if(!$("#lsheetv").hidden) await labSheetLoad();
-  }
-  if(iqcChanged && !$("#irec").hidden) await irecRender();
-  if(oqcChanged && !$("#orec").hidden) await orecRender();
-  if(ipqcChanged && !$("#iprec").hidden) await iprecRender();
-  if(fqcChanged && !$("#mod").hidden && !$("#frec").hidden) await frecRender();
-  if(ftChanged && !$("#cfr1633").hidden && !$("#ftrec").hidden) await ftrecRender();
-  if(rtChanged){
-    if(!$("#cfr1633").hidden && !$("#ftret").hidden) await rtRender();
-    else{ await rtLoad().catch(()=>{}); await rtRefreshUse().catch(()=>{}); }
-  }
-  if(rlChanged && !$("#roll").hidden && !$("#rlrec").hidden) await rlrecRender();
-  if(stChanged && !$("#struct").hidden){
-    await stRender();
-    if(stOpenChanged && ST && !$("#stview").hidden){
-      const f=await dbGet(ST.id).catch(()=>null);
-      if(f){ ST=f; stPaint(); }
-    }
-  }
+  for(let i=0;i<RULES.length;i++) if(RULES[i].redraw) await RULES[i].redraw(marks[i]);
   return result;
 }
 
@@ -20019,7 +20114,7 @@ function recQueue(id, fn){
 const PHOTO_KEEP_MS   = 7*24*60*60*1000;
 const PHOTO_CLEAN_KEY = "qc-photo-clean-at";
 const PHOTO_OPEN_KEY  = "qc-photo-opened"; 
-const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc","lab","rollus","rolleu","comprec","ncr"]; 
+const PHOTO_TYPES     = typesWith("photos"); 
 function photoOpenedAll(){
   try{ return JSON.parse(localStorage.getItem(PHOTO_OPEN_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
@@ -20040,7 +20135,7 @@ function photoCleanable(rec, now, opened){
   if((rec.updatedAt||0)!==(rec.syncedAt||0) || !(rec.syncedAt>0)) return false;
   if(Object.keys(rec.photoOps||{}).length) return false;
   if(now-(opened[rec.id]||0) < PHOTO_KEEP_MS) return false;
-  if([R,OR,FT,IR,LR,RL,NC].some(x=>x && x.id===rec.id)) return false;
+  if(openRecs().some(x=>x.id===rec.id)) return false;
   return Object.keys(rec.photos||{}).some(s=>rec.photos[s] && photoOnServer(rec, s));
 }
 async function cleanupOldPhotos(force){

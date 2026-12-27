@@ -88,86 +88,9 @@ function metaOf(r){
            /* 记录表要把未提交的置灰。放进索引，上色就不用去读全量记录 */
            locked:r.locked?1:0,
            photoPending:Object.keys(r.photoOps||{}).length };
-  /* the fqc record table (#frec) needs verdict/inspDate/inspector to list
-     pass/fail without opening every report — keeping them on the lightweight
-     meta row is what makes that list-building not have to pull every report's
-     photo blobs into memory just to render a table of who passed */
-  if(type==="fqc"){
-    m.inspDate=(f.inspDate||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.verdict=(r.checks||{}).verdict||"accept";
-    m.desc=(f.desc||"").trim();
-    m.mattress=(f.mattress||"").trim();
-    m.hard=(f.hard||"").trim();    /* 软硬度：数据分析的「软硬度分布」要它 */
-    m.nw=(f.nw||"").trim();        /* 净重：数据分析的 SPC 控制图要它（2026-12-19） */
-    /* 判了拒收的检查项（pk1…fa9）：数据分析的「不合格项分析」要它 */
-    m.ngItems=FQC_ITEM_KEYS.filter(k=>(r.checks||{})[k]==="reject");
-  }
-  /* 实验室记录表按**批号里的日期**归月、品号下拉要列全部品号 —— 这两样进索引，
-     打开记录表就只用读日期范围里的那几批，不用把一千多批全读一遍 */
-  if(type==="lab"){
-    m.ymd=String((r.lab||{}).ymd||"");
-    m.model=(r.lab||{}).model||"";
-  }
-  /* #irec (来料检验记录表) needs the same list-without-opening-every-report
-     shape as #frec — date/inspector/verdict live on the meta row */
-  if(type==="iqc"){
-    m.date=(f.date||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.cat=(f.cat||"").trim();
-    m.verdict=iqcVerdict(r);
-    m.override=(r.iqc||{}).override||"";
-    /* SPC 控制图（2026-12-19）：物料名称 + 每个量测项一批一个数（见 iqcSpcSum），
-       数据分析画图就不用逐条读整条记录 */
-    m.name=(f.name||"").trim();
-    m.spc=iqcSpcSum(r);
-  }
-  /* 制程检验记录表要显示检查数量/不良数量/不良率，数据分析也先用 meta 初筛，
-     所以这几个数进索引；bad 是明细里 n 的合计，metaOf 顺手算一次。 */
-  if(type==="ipqc"){
-    m.date=(f.date||"").trim();
-    m.shift=(f.shift||"").trim();
-    m.ws=(f.ws||"").trim();
-    m.proc=(f.proc||"").trim();
-    m.qty=(f.qty||"").trim();
-    m.bad=ipqcBad(r);
-    m.inspector=(f.inspector||"").trim();
-  }
-  /* 装柜检验记录表按柜号/PO列、按装柜日期筛，判定要能直接从索引读出来。
-     podi 是从货物明细里的 PO/DI 去重拼出来的（一个柜通常一个 PO，偶尔几个），
-     柜选择器和记录表第一列都用它，所以要进索引。 */
-  if(type==="oqc"){
-    m.container=(f.container||"").trim();
-    m.seal=(f.seal||"").trim();
-    m.podi=(f.podi||"").trim();
-    m.date=(f.date||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.verdict=oqcVerdict(r);
-    m.override=(r.oqc||{}).override||"";
-  }
-  if(type==="cfr1633"){
-    m.productType=(f.productType||"").trim();
-    m.sku=(f.sku||"").trim();
-    m.testDate=(f.testDate||"").trim();
-    m.videoNo=(f.videoNo||"").trim();
-    m.prodDate=(f.prodDate||"").trim();
-    m.craft=(f.craft||"").trim();
-    m.phrr=(f.phrr||"").trim();
-    m.thr=(f.thr||"").trim();
-    m.remark=(f.remark||"").trim();
-    m.result=(f.result||"").trim();
-    m.inspector=(f.inspector||"").trim();
-    m.ftVerdict=ftVerdict(r);
-    m.retainId=(f.retainId||"").trim();   /* 留样清单靠它算「这件做过什么」 */
-  }
-  /* 滚压测试：记录表要的品号 / 客户 / 结论等，见 rlMeta */
-  if(ROLL_SPEC[type]) rlMeta(m, r);
-  /* 不合格处理单：来源记录（检验记录表「处理」列靠它对上）和状态 */
-  if(type==="ncr"){
-    const t=r.ncr||{};
-    m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
-  }
-  if(type==="ncrcfg") m.cfg=r.ncrcfg?1:0;      /* 流程设置的内容在不在，见 pullAll 的 hollow */
+  /* 各板块记录表、数据分析要的字段，见各「xx-板块规则」的 index */
+  const rule=typeRule(type);
+  if(rule.index) rule.index(m, r, f);
   return m;
 }
 /* report and its index row are written in ONE transaction so they cannot drift */
