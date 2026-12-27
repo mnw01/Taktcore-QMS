@@ -101,7 +101,7 @@
    那段注释警告过、用户报过两次的坑。
    同理 --accent 系列只加在这个模块列表上，不动 :root：报告表单里那些
    background:var(--accent-soft) 的输入格是打印件的一部分。 */
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -116,7 +116,7 @@
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -128,7 +128,7 @@
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -139,7 +139,7 @@
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -1354,7 +1354,7 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar,.qacts,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
+  .bar,.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
   /* #iqc 不再整块藏（2026-11-20 加了来料检验报告，.iqsheet 在它里面）——跟 #oqc 一样，它自己的
      @media print 段落藏掉录入屏 / 记录表 / 看板，只留 .iqsheet。不在来料板块时 #iqc 本来就是 hidden。 */
   /* 日期：纸上不要浏览器区域格式，换成存的那份 DD/MM/YYYY */
@@ -4484,7 +4484,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 
   /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
      只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -4502,7 +4502,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
      板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -4511,7 +4511,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -4618,6 +4618,9 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{background:var(--sunk);color:var(--ink-3);border-color:var(--card-line);cursor:default;filter:none}
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
+  /* 标题后面的「已提交 日期 时间」（见 lockNote）；成品是整张单据、没有卡片标题，放单据左上角，跟右边按钮同一行 */
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote{font-size:12.5px;font-weight:500;line-height:1.4;letter-spacing:0;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #mod #s1 > .qlocknote{position:absolute;top:19px;left:10mm}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
   /* 录入页标题栏：按钮组跟右上角关闭 ✕ 拉开一点（用户 2026-12-04：「X 关闭和按钮离的太近了」，原来只隔 10px）。
      手机上按钮组是底部固定条，不受影响。
@@ -4849,6 +4852,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     .bar .qmark{margin-right:2px}
     .bar.qbar .segnav button{white-space:nowrap}
     #iqc .iqbox{padding:10px}
+    #mod #s1 > .qlocknote{position:static;display:block;margin:0 0 8px}
     /* 手机：提交并锁定 / 删除做成屏幕底部一条，左边写选中的是哪一批 */
     :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
       /* 下边距：原来是 10px + 整个安全区（iPhone 34px），按钮下面空一大截（用户 2026-11-29「往下放一点」，
@@ -9062,10 +9066,22 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
   }
   const bar=$(barSel);
   if(bar){
-    bar.hidden = !on && !ro;
-    if(on) bar.textContent = lockBarText(rec.locked, adm);
-    else if(ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
+    bar.hidden = on || !ro;
+    if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
+  lockNote(w, on ? rec.locked : 0, adm);
+}
+/* 已提交：第一张卡片标题后面一小段绿字「已提交 日期 时间」，跟记录表的状态列同色（用户 2026-12-27：
+   原来卡片上方那条蓝框「换个方式体现或者换个地方」）。原来那句完整说明放在悬停提示里。
+   每次重画都新建：测试板块的标题会整段重画，留着旧元素会丢 */
+function lockNote(root, ts, adm){
+  if(!root) return;
+  root.querySelectorAll(".qlocknote").forEach(x=>x.remove());
+  const close=ts && root.querySelector('.plx[id$="-close"]'); if(!close) return;
+  const host=close.parentNode, s=document.createElement("span"), d=new Date(ts), p=n=>String(n).padStart(2,"0");
+  s.className="qlocknote"; s.title=lockBarText(ts, adm);
+  s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+  host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
 /* 问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。
    statSel 是工具栏那条"还差…"，用来在确认框里提醒一句：

@@ -26,7 +26,7 @@ const SHARED = new Set([
   'segnav', 'recnew',
   /* 2026-11-29 新顶栏（板块图标 + 分段标签）和「提交并锁定 / 删除」那一组，
      从来料检验铺到全部板块，样式写在「界面视觉系统」那段里 */
-  'qbar', 'qmark', 'q-bic', 'q-tic', 'qacts', 'qacts-sel',
+  'qbar', 'qmark', 'q-bic', 'q-tic', 'qacts', 'qacts-sel', 'qlocknote',
   /* 数据分析共用：面板头、里面那层框、月度折线、指标块 */
   'qpanel', 'qph', 'qph-ic', 'qph-t', 'qbox', 'qtrend',
   'qbox-bare', 'qgrid', 'qgrid-21', 'qgrid-2', 'qgrid-3', 'qtm', 'qmix', 'qmix-big', 'qmix-leg', 'qmix-d', 'qmix-ok', 'qmix-no', 'qmix-na', 'qmix-empty',
