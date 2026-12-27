@@ -17,7 +17,6 @@
   --paper:#ffffff;
   --ground:#e2e6ec;         /* workbench grey */
   --deck:#e8ecf3;           /* 屏幕底色（改版 C）——body 用它，跟板块无缝 */
-  --grid:rgba(15,23,41,.055);   /* 细格线色，见样式表末尾 body 那条 */
   --chrome:#f3f5f8;
   --rule:#1b1f24;           /* form borders — strong so they survive print */
   --rule-2:#9aa3ae;
@@ -41,7 +40,7 @@
   /* 页面明确选了浅色（data-theme="light"，现在是默认）就不跟系统变深 */
   :root:not([data-theme="light"]){
     --ink:#e3e1d9;--ink-2:#bcbab1;--ink-3:#8e8c85;
-    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;--grid:rgba(235,225,205,.05);
+    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;
     --rule:#4a4844;--rule-2:#333c48;--hairline:#3e3d39;
     --accent:#4CC2FF;--accent-soft:#262624;   /* 纸上它是「可填写栏位」的底纹，对应板块的 --field（输入框底），不是板块那个可见的浅蓝面板底 */
     --pass:#4fbb8a;--fail:#e08c82;--flag:#fcd34d;
@@ -51,7 +50,7 @@
 @media screen{
   :root[data-theme="dark"]{
     --ink:#e3e1d9;--ink-2:#bcbab1;--ink-3:#8e8c85;
-    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;--grid:rgba(235,225,205,.05);
+    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;
     --rule:#4a4844;--rule-2:#333c48;--hairline:#3e3d39;
     --accent:#4CC2FF;--accent-soft:#262624;   /* 纸上它是「可填写栏位」的底纹，对应板块的 --field（输入框底），不是板块那个可见的浅蓝面板底 */
     --pass:#4fbb8a;--fail:#e08c82;--flag:#fcd34d;
@@ -64,7 +63,7 @@
 @media screen{
 :root[data-theme="light"]{
   --ink:#16191d;--ink-2:#4a525c;--ink-3:#79828d;
-  --paper:#ffffff;--ground:#e2e6ec;--chrome:#f3f5f8;--deck:#e8ecf3;--grid:rgba(15,23,41,.055);
+  --paper:#ffffff;--ground:#e2e6ec;--chrome:#f3f5f8;--deck:#e8ecf3;
   --accent:#17458c;--accent-soft:rgba(23,69,140,.055);
   --shadow:0 1px 2px rgba(20,26,36,.06),0 12px 34px -14px rgba(20,26,36,.28);
 }
@@ -3254,28 +3253,9 @@ table.frec-table tbody tr.draft .lockdot,
    所以 check-isolation 的两个方向都过得去。 */
 @media screen{
 
-  /* ── 板块与首页的底：12px 均匀细格（方案 B1）────────────────────────
-     **格纹画在 body 上，板块根节点一律透明。**
-     不能反过来（body 平色、根节点画格）：首页 #home 只有 960 宽、居中，
-     两侧露出的是 body，那样会在 960 的边界上出现一道"有格 / 没格"的缝。
-     画在 body 上则整屏连续，板块切换也不会跳。
-
-     压不到内容：卡片(--card)、工具栏(--bar-bg)、A4 纸(.sheet 的 --paper)
-     全是不透明的，格线只出现在它们之外的留白里。
-
-     方案 B3：16px 均匀细格，单一线宽，没有粗线（评审时在 B1 12px / B2 16+80 粗细
-     两档 / B3 之间比过，选的 B3）。线色走 :root 的 --grid，跟着深浅色走。
-     整段在 @media screen 里，打印件碰不到。
-
-     **只想铺首页**的话：把下面 body 那条的选择器换成 #home，并把
-     `#home,#lab,…{background:transparent}` 里的 #home 去掉即可。 */
-  body{
-    background-color:var(--deck);
-    background-image:
-      linear-gradient(to right, var(--grid) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-    background-size:16px 16px;
-  }
+  /* ── 板块与首页的底：平色，不加格子（用户 2026-12-27）──────────────
+     底色画在 body 上，板块根节点一律透明，板块切换不会跳。 */
+  body{background-color:var(--deck)}
   #home,#lab,#iqc,#ipqc,#oqc,#mod,#ncr{background:transparent}
   #home,#lab,#iqc,#ipqc,#oqc,#ncr{min-height:100vh}
 
@@ -3607,10 +3587,7 @@ table.frec-table tbody tr.draft .lockdot,
   /* --card-line (#e2e7ee) 是画在白卡片上的线，压到灰蓝的页底 --deck 上几乎
      看不见。首页这条分隔线坐在 deck 上，要用深一档的 --rule-2。 */
   .hhead{border-bottom:1px solid var(--rule-2);padding-bottom:26px}
-  /* ⚠ 下面这三处文字**直接坐在 body 的格纹上**（不在任何不透明卡片里）。
-     --ink-3 压平底是 4.55:1、压到格线只剩 4.12:1（格线让底变暗，而它们本身
-     就是灰的），实测掉出 AA。提到 --ink-2：平底 7.19、格线 6.53。
-     板块内页不用管 —— 那边的文字全在不透明卡片里，格纹碰不到。 */
+  /* 下面这三处文字直接坐在页底上（不在卡片里），用 --ink-2：对比度 7.19，--ink-3 只有 4.55 */
   .rempty{color:var(--ink-2)}
   /* position/overflow 是给水印用的：出血的那一角要靠卡片自己裁。
      overflow 不影响 hover 的投影 —— 投影画在边框盒之外，不归 overflow 管。 */
@@ -5101,8 +5078,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   border:0;border-radius:8px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--card-line),var(--sh-1)}
 #home .hmenu svg,.bar [data-snmenu] svg{width:17px;height:17px}
 
-/* 整体：画布底 + 原来那种 16px 网格纸（用户 2026-10-07 要加回来），内容直接铺在上面。
-   侧边栏、各板块顶栏、首页顶栏都是实底，盖住格子 —— 格子只露在内容区。 */
 /* 大屏（27 寸 2560×1440 这类）：各板块的录入页 / 记录表 / 数据分析 / 标准表原来都限在
    1180~1380px 居中，侧边栏右边还剩 2300px，两边空出一大片，首页却是铺满的（用户
    2026-10-07：「27 寸屏幕看起来很难看」）。≥1600 时改成跟首页一样铺满。
@@ -5147,13 +5122,10 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #struct #strec-table tbody td:not([colspan]),#struct #stjob-table tbody td:not([colspan]){padding-top:5px;padding-bottom:4px}
   #cfr1633 #ftret .frec-table tbody td:not([colspan]){padding-top:6px;padding-bottom:6px}      /* 这张里是小按钮，高 23 */
 }
-/* 只在屏幕上：这条原来没包 @media screen，又带 !important，把打印段里
-   html,body{background:#fff} 也压过去了 —— 打印开着 print-color-adjust:exact，
-   方格纸就跟着印到了报告上（用户 2026-10-26，自 10-07 改版起）。 */
+/* 整体的画布底：平色，不加格子（用户 2026-12-27）。带 !important，必须包在 @media screen 里，
+   不然会压过打印段的 html,body{background:#fff}（2026-10-26 出过）。 */
 @media screen{
-  body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
-    background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px)!important;
-    background-size:16px 16px!important}
+  body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important}
 }
 @media screen{
   /* 底部留白收小：最后一样是版权行，下面不用空一大截（用户 2026-11-21「紧凑一点」） */

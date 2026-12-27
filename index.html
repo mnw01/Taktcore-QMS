@@ -49,7 +49,6 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --paper:#ffffff;
   --ground:#e2e6ec; 
   --deck:#e8ecf3; 
-  --grid:rgba(15,23,41,.055); 
   --chrome:#f3f5f8;
   --rule:#1b1f24; 
   --rule-2:#9aa3ae;
@@ -68,7 +67,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 @media screen and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --ink:#e3e1d9;--ink-2:#bcbab1;--ink-3:#8e8c85;
-    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;--grid:rgba(235,225,205,.05);
+    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;
     --rule:#4a4844;--rule-2:#333c48;--hairline:#3e3d39;
     --accent:#4CC2FF;--accent-soft:#262624; 
     --pass:#4fbb8a;--fail:#e08c82;--flag:#fcd34d;
@@ -78,7 +77,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 @media screen{
   :root[data-theme="dark"]{
     --ink:#e3e1d9;--ink-2:#bcbab1;--ink-3:#8e8c85;
-    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;--grid:rgba(235,225,205,.05);
+    --paper:#30302e;--ground:#262624;--chrome:#30302e;--deck:#1a1918;
     --rule:#4a4844;--rule-2:#333c48;--hairline:#3e3d39;
     --accent:#4CC2FF;--accent-soft:#262624; 
     --pass:#4fbb8a;--fail:#e08c82;--flag:#fcd34d;
@@ -88,7 +87,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 @media screen{
 :root[data-theme="light"]{
   --ink:#16191d;--ink-2:#4a525c;--ink-3:#79828d;
-  --paper:#ffffff;--ground:#e2e6ec;--chrome:#f3f5f8;--deck:#e8ecf3;--grid:rgba(15,23,41,.055);
+  --paper:#ffffff;--ground:#e2e6ec;--chrome:#f3f5f8;--deck:#e8ecf3;
   --accent:#17458c;--accent-soft:rgba(23,69,140,.055);
   --shadow:0 1px 2px rgba(20,26,36,.06),0 12px 34px -14px rgba(20,26,36,.28);
 }
@@ -2344,13 +2343,7 @@ table.frec-table tbody tr.draft .lockdot,
 
 @media screen{
 
-  body{
-    background-color:var(--deck);
-    background-image:
-      linear-gradient(to right, var(--grid) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-    background-size:16px 16px;
-  }
+  body{background-color:var(--deck)}
   #home,#lab,#iqc,#ipqc,#oqc,#mod,#ncr{background:transparent}
   #home,#lab,#iqc,#ipqc,#oqc,#ncr{min-height:100vh}
 
@@ -3744,9 +3737,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #cfr1633 #ftret .frec-table tbody td:not([colspan]){padding-top:6px;padding-bottom:6px} 
 }
 @media screen{
-  body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important;
-    background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px)!important;
-    background-size:16px 16px!important}
+  body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important}
 }
 @media screen{
   body.sn-on #home{max-width:none;margin:0;padding:0 32px 14px;min-height:100vh;background:transparent}
@@ -19575,7 +19566,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="bde233d346a7dba9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="5ae8105aabf627fb", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
