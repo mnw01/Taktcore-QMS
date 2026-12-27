@@ -3603,8 +3603,8 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #sidenav.mini .sn-tog svg{transform:scaleX(-1)}
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 6px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -6px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -24px;padding-left:32px;padding-right:32px}
 }
 @media screen and (max-width:1279.98px){
   #sidenav{width:280px;max-width:86vw;transform:translateX(-102%);transition:transform .18s ease}
@@ -19570,7 +19570,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d32e3dbcd7dedb61", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="1e66eeee4431b8a7", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

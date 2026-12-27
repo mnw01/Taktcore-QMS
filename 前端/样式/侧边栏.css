@@ -120,7 +120,7 @@
    成品检验录入页那张 A4 纸（#s1 / #s2）是纸，宽度不动。
    选择器都带板块根的 id：要压过「页面宽度：两档」那段的 #frec .frec-card / #irec .irec-card
    （一个 id），以及 #lab #lsheetv .lwrap（两个 id，单独列出来）。
-   板块外层有 6px 内边距，这里再给 8px，合起来两边各 14px（首页仍是 32px，用户 2026-12-27）。
+   板块外层有 24px 内边距，这里再给 8px，合起来两边各 32px，跟首页一样（用户 2026-12-27：「其他板块统一成32」；平板、手机不动）。
    门槛原来是 1600，2026-11-14 降到 1280（= 侧边栏常驻的门槛，用户：「全部统一」）。
    1280~1599 这一档（1920 开 125% 缩放的电脑网页宽 1536 就在这里）原来还套着「两档」的上限：
    展开时记录表（1380）放得满、贴左，录入 / 数据分析（1180）放不满就居中，各页离侧边栏
@@ -184,11 +184,11 @@
      用户 2026-11-21 指出上下对不上） */
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
-  /* 板块页：这里 6px，加上卡片自己的 8px，两边各留 14px，跟卡片之间的间距一样；顶栏到第一张卡片是 12px，底部是 5px
-     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」，再定「除了上面统一12、下面5不变其他全部统一成14」）；
+  /* 板块页：这里 24px，加上卡片自己的 8px，两边各留 32px，跟首页一样（卡片之间仍是 14px）；顶栏到第一张卡片是 12px，底部是 5px
+     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」，再定「除了上面统一12、下面5不变其他全部统一成14」，同日左右又改回 32）；
      顶栏用负边距撑回整宽，仍然贴边 */
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 6px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -6px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -24px;padding-left:32px;padding-right:32px}
 }
 @media screen and (max-width:1279.98px){
   /* 抽屉：平时推到屏幕外，.open 滑进来 */

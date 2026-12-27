@@ -1194,5 +1194,12 @@ console.log("\n— 搜索（Ctrl+K）：每种记录的标题、日期、能不�
     "02538 · PO-9@06/12/2026|1A01 · SUP-A@07/12/2026|弹簧车间 · 串簧@08/12/2026|CONT1 · PO-7@09/12/2026|FR-1@10/12/2026", [z.fq, z.iq, z.ip, z.oq, z.cf].map(r => r.t).join("|"));
 }
 
+/* 侧边栏滚动条：只在鼠标停在侧边栏上时出现。点过菜单后焦点会留在菜单上，用 :focus / :focus-within 显示就一直不消失（2026-12-27 出过） */
+{
+  const css = [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+  const show = [...css.matchAll(/([^{}]*#sidenav[^{}]*)\{([^{}]*)\}/g)].filter(m => /scrollbar-thumb/.test(m[1]) || /scrollbar-color/.test(m[2])).filter(m => !/^\s*(background:transparent|scrollbar-width:thin;scrollbar-color:transparent transparent)/.test(m[2]));
+  ok("侧边栏滚动条只跟鼠标走，移开就消失", show.length >= 2 && show.every(m => m[1].split(/,(?![^(]*\))/).every(s => /#sidenav:hover/.test(s) && !/:focus/.test(s))), show.map(m => m[1].trim()).join(" | "));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);
