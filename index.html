@@ -813,6 +813,11 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   position:relative;margin:1.4mm;aspect-ratio:3/2;background:color-mix(in srgb,var(--ink) 4%,var(--paper));
   border:1px dashed var(--hairline);display:grid;place-items:center;overflow:hidden;
 }
+@media screen{
+  .pg,.pg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .slot,.pcap input{min-width:0}
+  .pimg{width:calc(100% - 2.8mm)}
+}
 .pimg.has{border-style:solid;border-color:var(--hairline);background:var(--paper)}
 .pimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper);display:none}
 .pimg.has img{display:block}
@@ -1026,7 +1031,7 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
   #info .nest,#info .lbl.size,#info .lbl.gw,#info .val.gw{grid-column:auto}
   #info .lbl.size,#info .nest{grid-column:1/-1}
   #info .lbl.size{min-height:7mm}
-  .pg,.pg.three{grid-template-columns:repeat(2,1fr)}
+  .pg,.pg.three{grid-template-columns:repeat(2,minmax(0,1fr))}
   .moist{grid-template-columns:1fr}
   .moist .slot{max-width:60mm}
   #chk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -19565,7 +19570,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="de900b05187b0cd5", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="424cfcdb4e4bfee7", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

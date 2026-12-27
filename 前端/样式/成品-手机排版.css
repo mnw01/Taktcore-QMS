@@ -9,7 +9,7 @@
   #info .nest,#info .lbl.size,#info .lbl.gw,#info .val.gw{grid-column:auto}
   #info .lbl.size,#info .nest{grid-column:1/-1}
   #info .lbl.size{min-height:7mm}
-  .pg,.pg.three{grid-template-columns:repeat(2,1fr)}
+  .pg,.pg.three{grid-template-columns:repeat(2,minmax(0,1fr))}
   .moist{grid-template-columns:1fr}
   .moist .slot{max-width:60mm}
   #chk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

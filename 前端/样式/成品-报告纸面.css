@@ -99,6 +99,13 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   position:relative;margin:1.4mm;aspect-ratio:3/2;background:color-mix(in srgb,var(--ink) 4%,var(--paper));
   border:1px dashed var(--hairline);display:grid;place-items:center;overflow:hidden;
 }
+/* minmax(0,…) 不能省成 1fr：照片格是固定比例，iPhone / iPad 会拿格子上一次的高度反推宽度去撑列，
+   照片区就超出纸面（用户 2026-12-27 截图）。宽度也写明，照片不会比格子宽。只管屏幕，打印的边距不同 */
+@media screen{
+  .pg,.pg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .slot,.pcap input{min-width:0}
+  .pimg{width:calc(100% - 2.8mm)}
+}
 .pimg.has{border-style:solid;border-color:var(--hairline);background:var(--paper)}
 /* Absolute, not height:100% — the frame is height:auto in print, and a
    percentage height against an auto-height parent falls back to auto, which
