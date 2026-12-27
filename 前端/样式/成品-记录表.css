@@ -2,41 +2,19 @@
    #frec, not .lrec — the lab's own record table already owns that name,
    scoped under #lab; this one lives in #mod instead, id-rooted so nothing
    here needs a prefix beyond frec- to stay out of every other module's way. */
-.frec-card{position:relative;max-width:1180px;margin:18px auto;padding:14px 16px;
-  background:var(--card);border:1px solid var(--card-line);border-radius:6px}
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
 /* --paper/--ink stay print-correct (unflipped) in dark mode everywhere else on
    purpose — see the #lab dark-mode note below. #frec is chrome, not paper, so
    like #lab it gets its own dark surface + re-declared ink tokens instead of
    inheriting the page's print-safe ones. */
-.frec-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
-.frec-head h2{font-size:15px;font-weight:700;color:var(--ink-2);margin:0;margin-right:auto}
 /* same corner-✕ treatment as #lab's cards, see the note over #lab .lcard > h2 button.plx */
 /* padding 跟另外五个板块对齐（3px 7px → 26×26）。不写就落回 .plx 的
    2px 6px，只有 24×24，六个屏里就它小一圈。 */
-.frec-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
-.frec-field{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
-.frec-field span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
-.frec-field input,.frec-field select{font:inherit;font-size:13px;padding:5px 8px;
-  border:1px solid var(--rule-2);border-radius:4px;background:var(--paper);color:var(--ink);width:100%}
+.frec-field input,.frec-field select{border:1px solid var(--rule-2);background:var(--paper)}
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) .frec-field input,:where(:root:not([data-theme="light"])) .frec-field select{background:#262624;border-color:#4a4844}
 }
 :where(:root[data-theme="dark"]) .frec-field input,:where(:root[data-theme="dark"]) .frec-field select,
 :where(:root[data-theme="dark"]) .frec-field select{background:#262624;border-color:#4a4844}
 
-/* 外框画在滚动容器上，不是画在 <table> 上 —— 表格有 min-width，横向滚动时
-   画在表上的框会跟着滚出视野。 */
-.frec-wrap{overflow:auto;max-height:var(--recmaxh);min-height:300px;border:1px solid var(--hairline)}
-/* 表头底色：跟实验室一样的**两层背景** —— 半透明的 --accent-soft 垫在
-   不透明的 --card 上。表头是 sticky，只写 --accent-soft 会透出底下滚过去
-   的行；只写 --card 又没有那点淡色。 */
-table.frec-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
-  box-shadow:inset 0 -1px 0 var(--rule-2)}
-table.frec-table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
-table.frec-table th,table.frec-table td{border-bottom:1px solid var(--hairline);
-  padding:7px 8px;text-align:left;white-space:nowrap}
-table.frec-table th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;
-  border-bottom:0}
-table.frec-table tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
-/* 数据分析里那两张排行表的数字列右对齐 + 等宽数字，跟制程看板的表一个样子 */
-table.frec-table th.num,table.frec-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.frec-table{min-width:560px}

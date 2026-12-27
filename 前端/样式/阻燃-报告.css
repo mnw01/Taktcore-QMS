@@ -2,7 +2,6 @@
 #cfr1633 .ftcard>h2 .ftprt{margin-left:auto;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
   padding:6px 12px;border-radius:var(--r-ctl);border:1px solid var(--accent-fill);
   background:var(--accent-fill);color:var(--accent-on)}
-#cfr1633 .ftcard>h2 .ftprt:hover{filter:brightness(1.14)}
 #cfr1633 .ftsize{display:flex;align-items:center;gap:4px}
 /* 三个小框左右不留白，不然一格 50px 宽、三位数都显示不全（手机上 152 只露出 15） */
 #cfr1633 .ftfield .ftsize input{flex:1 1 0;min-width:0;text-align:center;padding-left:2px;padding-right:2px}

@@ -4,71 +4,17 @@
    grid than fqc's fixed pass/fail checklist: 来料检验 has a variable, optional
    checklist (see IQC_ITEMS) and a per-batch 标准 typed by hand rather than a
    centrally fixed spec (see champion-inspection-report-artifact memory for why). */
-#iqc .iqwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
-/* 来料检验照片格（2026-12-03）：照抄上面防火 .ftpbox 那套，类名换成 iqp*，限定在 #iqc 下 */
+/* 卡片、录入字段、照片格、记录表、指标块里跟其他板块相同的样式在「公共-各板块共用部件」，这里只写本板块自己的 */
 #iqc .iqpsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 #iqc .iqpsec-t{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
-#iqc .iqphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
-#iqc .iqpbox{width:180px;height:140px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
-  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  background:var(--field);transition:border-color .15s}
-#iqc .iqpbox:hover{border-color:var(--accent)}
-#iqc .iqpbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
-#iqc .iqpbox.has{border-style:solid}
-#iqc .iqpbox img{width:100%;height:100%;object-fit:cover;display:none}
-#iqc .iqpbox.has img{display:block;cursor:zoom-in}
-#iqc .iqpbox .iqplabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
-  display:flex;flex-direction:column;align-items:center;gap:6px}
-#iqc .iqpbox .iqplabel svg{width:24px;height:24px}
-#iqc .iqpbox.has .iqplabel{display:none}
-#iqc .iqpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
-#iqc .iqpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
-#iqc .iqpbox.ploading .iqplabel,#iqc .iqpbox.pmissing .iqplabel{display:none}
-#iqc .iqpbox.ploading{cursor:default}
-#iqc .iqpbox.pmissing{cursor:pointer}
-@media (prefers-reduced-motion:reduce){ #iqc .iqpbox.ploading .pwait{animation:none} }
-#iqc .iqpbox .iqpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
-  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
-  align-items:center;justify-content:center;line-height:1}
-#iqc .iqpbox.has .iqpdel{display:flex}
-/* 加出来的格子（2026-12-04 起不再有单独的「−」格）：有照片点 ✕ 先删照片，空了再点 ✕ 连格子去掉（用户定的点两次）。
-   空格子上用浅底深字，有图时照旧是压在照片上的深色圆 */
-#iqc .iqpbox.xslot .iqpdel{display:flex}
-#iqc .iqpbox.xslot:not(.has) .iqpdel{background:var(--seg-bg);color:var(--ink-2)}
-#iqc .iqpbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
-#iqc .iqpbox-add .iqplabel{color:var(--ink-3);pointer-events:none}
-#iqc .iqpbox-add:hover .iqplabel{color:var(--accent)}
-#iqc .iqcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
-  border-radius:6px;padding:14px 16px}
-#iqc .iqcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
-/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
-#iqc .iqcard > h2 button.plx{position:absolute;top:13px;right:16px;margin:0;
-  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
-#iqc .iqcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
-/* 140px：手机上必须保证两列（用户明确要求「不要用单排」）。auto-fit 塌成单列
-   的条件是 2*minmax下限 + gap > 可用宽度——414px 的手机可用宽度只有 352px，
-   门槛是 (352-14)/2 = 169px，所以 170px（第一版）已经贴着临界值、190px（改
-   坏的那版）直接塌成单列。140px 连 360px 的窄屏都还能排两列，宽屏上 1fr 照样
-   均分撑满、看不出区别。**这个值只能往下调不能往上调。**
-   注意：实验室 #lab .lhead 用的 190px 是它自己的选择（那边本来就单列显示、
-   没人投诉），**不能照抄过来**——两个板块对"要不要两列"的要求不一样。 */
-#iqc .iqhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 14px}
-#iqc .iqfield{display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
-#iqc .iqfield > span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
-#iqc .iqfield input,#iqc .iqfield select{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--rule-2);
-  border-radius:4px;background:var(--paper);color:var(--ink);width:100%;min-width:0}
-#iqc .iqfield input:focus,#iqc .iqfield select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#iqc .iqpbox{width:180px;height:140px}
+#iqc .iqpbox .iqplabel{text-align:center;gap:6px}
+#iqc .iqfield{min-width:0;position:relative}
 /* 标准写死的格（IQC_FIXED_STD）：只读，压成凹底灰字，一眼看出不用填 */
 #iqc .iqfield input.iqfixed,
 :root[data-theme="dark"] #iqc .iqfield input.iqfixed{background:var(--sunk);color:var(--ink-2);cursor:default}
 #iqc .iqfield input.iqfixed:focus{outline:none}
-#iqc .iqhint{font-size:11.5px;color:var(--ink-3);font-weight:400}
 #iqc #id-scope{line-height:1.5;margin-top:8px}      /* 数据分析的区间说明，跟其他板块一样离上面 8px */
-/* 批次选择器的空态。外壳（.plbox/.plday/.plrow…）走 check-isolation 的 SHARED
-   白名单，跟成品检验/实验室共用，只有这一条空态文字是本板块自己的 */
-#iqc .iqempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 /* 日期框的溢出守卫见文件前面那条全局 input[type="date"] 规则 —— 原来只挂在
    来料检验这两个字段上，2026-08-29 发现另外 12 个日期框（制程录入、各板块的
    起止日期、装柜、实验室…）全裸着，在 iPhone 上照样压隔壁，改成全局了。 */
@@ -109,17 +55,13 @@
 #iqc .iqdel:hover{border-color:var(--no);color:var(--no)}
 #iqc .iqadd{margin-top:8px;font:inherit;font-size:12.5px;padding:6px 12px;border-radius:4px;
   border:1px dashed var(--rule-2);background:transparent;color:var(--ink-2);cursor:pointer}
-#iqc .iqadd:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}
 #iqc .iqibody select.iqres{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--rule-2);
   border-radius:4px;background:var(--paper);color:var(--ink)}
 #iqc .iqibody select.iqres.reject{border-color:var(--no);color:var(--no)}
 #iqc .iqirow:not(.on) .iqibody{display:none}
 
-#iqc .iqsum{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
-  border-top:1px solid var(--hairline)}
-#iqc .iqsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--field-line);
-  border-radius:4px;background:var(--field);color:var(--ink)}
-#iqc .iqsum .why{flex:1 1 220px;min-width:0}
+#iqc .iqsum{gap:12px}
+#iqc .iqsum select{border:1px solid var(--field-line);background:var(--field)}
 /* 打印按钮靠右；外观走「界面视觉系统」里五个打印按钮那条统一规则 */
 #iqc .iqprt{margin-left:auto}
 /* 结论 / 反馈（用户 2026-12-11）：检验照片和批次判定之间单独一行，跟装柜「意见、反馈」一个意思 */
@@ -178,52 +120,23 @@
 #iqc .iqitop .iqstdh[hidden]{display:none}
 /* 检验依据下拉放得下标准全名（下拉本身的样式走 .iqfield select） */
 #iqc .iqstdf{grid-column:span 2}
-#iqc .iqbadge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
-#iqc .iqbadge.ok{background:var(--okbg);color:var(--ok)}
-#iqc .iqbadge.no{background:var(--nobg);color:var(--no)}
-#iqc .iqbadge.na{background:var(--accent-soft);color:var(--ink-3)}
 
 /* dark surfaces — placed after every base rule above that also paints these
    selectors with var(--paper) (--paper deliberately stays print-light in dark
    mode; see the note over #lab's own dark surface patch) */
 @media(prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) #iqc .iqcard{background:#30302e;border-color:#3e3d39}
   :where(:root:not([data-theme="light"])) #iqc .iqfield input,:where(:root:not([data-theme="light"])) #iqc .iqfield select,:where(:root:not([data-theme="light"])) #iqc .iqibody select.iqres,:where(:root:not([data-theme="light"])) #iqc .iqsugg,:where(:root:not([data-theme="light"])) #iqc .iqdel{
     background:#262624;border-color:#4a4844;color:var(--ink)}
 }
-:where(:root[data-theme="dark"]) #iqc .iqcard{background:#30302e;border-color:#3e3d39}
 :where(:root[data-theme="dark"]) #iqc .iqfield input,:where(:root[data-theme="dark"]) #iqc .iqfield select,
 :where(:root[data-theme="dark"]) #iqc .iqibody select.iqres,:where(:root[data-theme="dark"]) #iqc .iqsugg,
 :where(:root[data-theme="dark"]) #iqc .iqdel{
   background:#262624;border-color:#4a4844;color:var(--ink)}
 
 /* ── 来料检验记录表 ──────────────────────────────────────────────── */
-#iqc .irec-card{position:relative;max-width:1180px;margin:18px auto;padding:14px 16px;
-  background:var(--card);border:1px solid var(--card-line);border-radius:6px}
-#iqc .irec-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:10px}
-#iqc .irec-head h2{font-size:15px;font-weight:700;color:var(--ink-2);margin:0;margin-right:auto}
 /* padding 跟另外五个板块对齐（3px 7px → 26×26）；不写就落回通用 .plx 的 2px 6px。 */
-#iqc .irec-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
-/* 150px（跟第一版一样，不要再往上调）——手机上要保证两列，日期框超宽的问题靠
-   上面 input[type=date] 那条 max-width/overflow 兜底，不是靠把格子撑大解决 */
-#iqc .irec-field{display:flex;flex-direction:column;gap:4px;min-width:0;flex:0 0 150px}
-#iqc .irec-field span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
-#iqc .irec-field input,#iqc .irec-field select{font:inherit;font-size:13px;padding:5px 8px;
-  border:1px solid var(--field-line);border-radius:4px;background:var(--field);color:var(--ink);width:100%}
-#iqc .irec-wrap{overflow:auto;max-height:var(--recmaxh);min-height:300px;border:1px solid var(--hairline)}
-#iqc table.irec-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
-  box-shadow:inset 0 -1px 0 var(--rule-2)}
-#iqc table.irec-table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
-#iqc table.irec-table th,#iqc table.irec-table td{border-bottom:1px solid var(--hairline);
-  padding:7px 8px;text-align:left;white-space:nowrap}
-#iqc table.irec-table th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;
-  border-bottom:0}
-#iqc table.irec-table tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
-#iqc .irec-badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
-#iqc .irec-badge.ok{background:var(--okbg);color:var(--ok)}
-#iqc .irec-badge.no{background:var(--nobg);color:var(--no)}
-#iqc .irec-badge.na{background:var(--accent-soft);color:var(--ink-3)}
-#iqc .irec-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
+#iqc .irec-field input,#iqc .irec-field select{border:1px solid var(--field-line);background:var(--field)}
+#iqc table.irec-table{min-width:640px}
 
 
 /* 数据分析——筛选栏复用 .irec-field 的视觉，但类名分开（.iqan-field），
@@ -234,25 +147,17 @@
 #iqc .iqan-field input,#iqc .iqan-field select{font:inherit;font-size:13px;padding:5px 8px;
   border:1px solid var(--rule-2);border-radius:4px;background:var(--paper);color:var(--ink);width:100%}
 /* KPI 卡片——跟实验室看板的 .lkpi 同一个样子，类名独立（.iqan-kpi） */
-#iqc .iqan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:4px}
-#iqc .iqan-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
-#iqc .iqan-kpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#iqc .iqan-kpis{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 /* 「1,565,443.07」这种长数（两位小数是用户要的）在 7 张卡并排时会被裁掉：超过 6 个字符的按
    「卡片内宽 ÷ 字符数」缩到刚好放下（178 是线上量的：12 个字符在 123px 宽里最大放得下 19px），
    放得下 27px 的照旧 27px（跟另外五个板块 KPI 同大）。cqi 不认的老浏览器停在共用的 27px，跟原来一样。 */
 #iqc .iqan-kpi{container-type:inline-size;min-width:0}
 #iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(27px,calc(178cqi / var(--len)));line-height:calc(27px * 1.15)}  /* 行高钉成 27px 时的高度：字缩了，下面的说明文字照样跟旁边几张卡对齐 */
-#iqc .iqan-kpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
-#iqc .iqan-kpi.bad .n{color:var(--no)}
-#iqc .iqan-kpi.good .n{color:var(--ok)}
 /* 不合格项分析——跟实验室看板的 .litem 同一个样子 */
 /* 月度合格率：同上。来料的窗口是自选起止日期，不是预设档位 —— 但月度图只关心
    窗口里有哪些记录，跟窗口怎么选出来的无关，选 3 天就 1 根条，选一年最多 12 根。 */
-#iqc .iqan-items{display:flex;flex-direction:column;gap:12px;margin-top:4px}
-#iqc .iqan-item{display:grid;grid-template-columns:80px 1fr 150px;gap:10px;align-items:center;font-size:12.5px}
-#iqc .iqan-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-#iqc .iqan-item .fill{display:block;height:100%;background:var(--no)}
-#iqc .iqan-item .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+#iqc .iqan-items{gap:12px}
+#iqc .iqan-item{grid-template-columns:80px 1fr 150px}
 #iqc .iqan-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
 #iqc .iqan-tblwrap{overflow-x:auto}
 /* 「按类别」「按供应商」是两张独立的 <table>，各自按自己的内容宽度分配列宽——
@@ -268,7 +173,6 @@
 #iqc #id-cats td:first-child,#iqc #id-suppliers td:first-child{white-space:normal}
 #iqc #id-cats th:not(:first-child),#iqc #id-suppliers th:not(:first-child),
 #iqc #id-cats td:not(:first-child),#iqc #id-suppliers td:not(:first-child){width:20%}
-#iqc table.irec-table td.warn{color:var(--no);font-weight:600}
 
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) #iqc .iqan-field input,:where(:root:not([data-theme="light"])) #iqc .iqan-field select{background:#262624;border-color:#4a4844}
