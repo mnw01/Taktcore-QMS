@@ -1,0 +1,171 @@
+<!-- ══ 装柜检验 ══════════════════════════════════════════════════════ -->
+<section id="oqc" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" id="oback" title="返回板块">← 板块</button>
+    <span class="qmark" title="装柜检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="6" width="12.6" height="10.4" rx="1.4"/><path d="M15.2 9.6h3.6l2.6 2.9v3.9h-6.2"/><circle cx="7" cy="18.6" r="1.7"/><circle cx="17.6" cy="18.6" r="1.7"/></svg><span class="brand">装柜检验</span></span>
+    <span class="segnav">
+      <button type="button" id="orecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="odashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="osync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="oqwrap" id="oqcv">
+<div id="olockbar" hidden></div>
+  <section class="oqcard">
+    <h2>柜信息<button type="button" class="plx" id="oqe-close" title="关闭" data-lockok>✕</button></h2>
+    <div class="oqhead">
+      <label class="oqfield"><span>柜号 NO. CONTAINER</span><input id="oq-container"></label>
+      <label class="oqfield"><span>封条号 NO.SEAL</span><input id="oq-seal"></label>
+      <label class="oqfield"><span>装柜日期</span><input type="date" id="oq-date"></label>
+      <label class="oqfield"><span>提货方</span><input id="oq-carrier"></label>
+      <label class="oqfield"><span>检验员</span><input id="oq-inspector"></label>
+    </div>
+  </section>
+
+  <section class="oqcard">
+    <h2>货物明细 <span class="oqhint" id="oq-gsum"></span>
+      <button type="button" id="oq-gadd">＋ 增加一行</button>
+    </h2>
+    <div class="oqgwrap"><table class="oqg" id="oq-goods"></table></div>
+    <p class="oqhint">计划数量由计划表导入；实际装柜数量、装柜顺序、备注在装柜时填写。实际与计划不符的行将标红。</p>
+  </section>
+
+  <!-- 照片排在检验项目前面：现场是先把柜拍完，再照着拍到的逐项打勾。
+       两块的顺序只影响录入屏，打印件 .oqsheet 是另一套排版，不受影响。 -->
+  <section class="oqcard">
+    <h2>装柜照片</h2>
+    <div id="oq-photos"></div>
+  </section>
+
+  <section class="oqcard">
+    <h2>检验项目
+      <button type="button" id="oq-allok">全部打 √</button>
+    </h2>
+    <div class="oqchecks" id="oq-checks"></div>
+    <p class="oqhint">合格打 √，不合格打 × 并在备注中注明原因。</p>
+  </section>
+
+  <section class="oqcard">
+    <h2>结论</h2>
+    <div class="oqhead">
+      <label class="oqfield wide"><span>备注</span><input id="oq-remark"></label>
+      <label class="oqfield wide"><span>意见、反馈</span><input id="oq-opinion"></label>
+    </div>
+    <div class="oqsum">
+      <span>装柜检验结果</span>
+      <span class="oqbadge na" id="oq-verdict">—</span>
+      <select id="oq-override">
+        <option value="">自动判定</option>
+        <option value="accept">人工改判：合格</option>
+        <option value="reject">人工改判：不合格</option>
+      </select>
+      <button type="button" id="oprt" class="oqprt" data-lockok>打印报告 / 存 PDF</button>
+      <label class="oqfield why" id="oq-whywrap" hidden><span>改判理由</span>
+        <input id="oq-why" placeholder="请说明与自动判定不一致的原因"></label>
+    </div>
+  </section>
+</div>
+
+<div id="orec" hidden>
+<section class="oqcard orec-card">
+  <div class="orec-head">
+    <h2>装柜检验 <span id="orec-scope"></span></h2>
+    <button type="button" class="recnew" id="onew">+ 新柜</button>
+    <button type="button" class="recbtn" id="oimpbtn">导入计划表</button>
+    <!-- 提交并锁定 / 删除（用户 2026-11-29：放记录表右上方；录入页时整组挪到第一张卡片右上角，见 qActsPlace）。点选一行之前不出现 -->
+    <span class="qacts" id="oacts"><span class="qacts-sel" id="oacts-sel"></span><button type="button" data-lockok data-qlock id="olockbtn">提交并锁定</button><button type="button" data-lockok id="odel" class="danger">删除</button></span>
+  </div>
+  <div class="orec-bar">
+    <label class="orec-field"><span>PO/DI</span><input type="text" id="orec-podi" placeholder="全部"></label>
+    <label class="orec-field"><span>柜号</span><input type="text" id="orec-container" placeholder="全部"></label>
+    <label class="orec-field"><span>范围</span><select id="orec-range"><option value="day">当天</option><option value="month" selected>当月</option><option value="1">上个月</option><option value="3">近 3 个月</option><option value="6">近 6 个月</option><option value="12">近 12 个月</option><option value="all">全部（最近 200 条）</option></select></label>
+    <label class="orec-field wide"><span>装柜日期</span><input type="date" id="orec-date"></label>
+    <label class="orec-field"><span>判定</span>
+      <select id="orec-verdict">
+        <option value="">全部</option>
+        <option value="accept">合格</option>
+        <option value="reject">不合格</option>
+      </select>
+    </label>
+    <button type="button" class="recbtn" id="orec-clear">清除筛选</button>
+  </div>
+  <div class="orec-wrap"><table class="orec-table" id="orec-table"></table></div>
+</section>
+</div>
+
+<!-- ══ 数据分析 ═══════════════════════════════════════════════════ -->
+<div id="oqdash" hidden>
+  <!-- 容器套在 hidden 的 div **里面**：#oqdash 自己不能写 display:flex，
+       那会压掉 [hidden] 的 display:none。实验室 #ldash > .lwrap 就是这么摆的。 -->
+  <div class="oqwrap">
+    <section class="oqcard">
+    <h2 class="dtitle">装柜检验
+    </h2>
+    <!-- 只统计**已提交锁定**的柜：没锁的还在改，数字会跳。 -->
+    <div class="orec-bar">
+      <label class="orec-field"><span>区间</span>
+        <select id="oqd-range">
+          <option value="cur" selected>当月</option>
+          <option value="1">上个月</option>
+          <option value="3">近 3 个月</option>
+          <option value="6">近 6 个月</option>
+          <option value="12">近 12 个月</option>
+          <option value="all">全部</option>
+        </select></label>
+          <label class="orec-field"><span>基准日期</span><input type="date" id="oqd-date"></label>
+      <label class="orec-field"><span>床垫类型</span>
+        <select id="oqd-type">
+          <option value="">全部</option>
+          <option value="弹簧床垫">弹簧床垫</option>
+          <option value="海绵床垫">海绵床垫</option>
+        </select>
+      </label>
+      <button type="button" class="recbtn" id="oqd-clear">清除筛选</button>
+    </div>
+    <div class="oqan-kpis" id="oqd-kpis"></div>
+    <p class="oqhint" id="oqd-scope"></p>
+  </section>
+
+  <div class="qgrid qgrid-21">
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月 · 按柜计，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="oqd-months"></div></div>
+</section>
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定分布</h3><p>区间内已锁定的柜</p></div></div>
+  <div class="qbox"><div id="oqd-mix"></div></div>
+</section>
+</div>
+
+<div class="qgrid qgrid-2">
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不合格项分析</h3><p>仅列出已出现的项</p></div></div>
+  <div class="qbox"><div class="oqan-items" id="oqd-checks"></div></div>
+</section>
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>出货数量排名</h3><p>数量前 15 的型号</p></div></div>
+  <div class="qbox qbox-bare"><div class="orec-wrap"><table class="orec-table" id="oqd-skus"></table></div></div>
+</section>
+</div>
+
+<section class="oqcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/></svg></span><div class="qph-t"><h3>每日出货</h3><p>按装柜日期统计已提交的柜，随上方区间和床垫类型变化</p></div></div>
+  <div class="qbox"><div class="oqday" id="oqd-day"></div></div>
+</section>
+  </div>
+</div>
+
+
+<!-- 打印用：装柜检验记录（提货清单） -->
+<div class="oqsheet" id="osheet"></div>
+
+<input type="file" id="oqplanpick" accept=".xlsx" hidden>
+<input type="file" id="oqpick" accept="image/*" multiple hidden>
+<input type="file" id="oqcam" accept="image/*" capture="environment" hidden>
+</section>
+

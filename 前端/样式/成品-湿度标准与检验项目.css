@@ -1,0 +1,56 @@
+/* ── moisture standard ────────────────────────────────────────────── */
+.moist{
+  display:grid;grid-template-columns:1fr 46mm;gap:3mm;margin-top:3mm;
+  border:1px solid var(--rule);padding:2mm 2.4mm;
+}
+.moist h3{margin:0 0 1.4mm;font-size:9.5pt;font-weight:700}
+.moist ol{margin:0;padding-left:5mm;font-family:var(--mono);font-size:8.4pt;line-height:1.5}
+.moist .slot{border:0;justify-self:center;width:100%}
+/* The built-in meter shot is portrait, so the frame matches it. Width must be
+   explicit: the img is absolutely positioned, so with `margin:0 auto` (which
+   cancels flex stretch) a shrink-to-fit width would collapse to zero. */
+.moist .pimg{aspect-ratio:3/5;margin:0 auto;width:62%}
+
+/* ── checklist ────────────────────────────────────────────────────── */
+/* the two value columns must fit three numbers like 201.6 * 150.2 * 28.6 */
+#chk{grid-template-columns:22mm minmax(0,1fr) 16mm 32mm 16mm 32mm;margin-top:4mm}
+#chk .hd{font-weight:700;font-size:8.6pt;justify-content:center;text-align:center;flex-direction:column;gap:0}
+.cat{
+  grid-column:1;justify-content:center;text-align:center;font-weight:700;font-size:8.6pt;
+  flex-direction:column;
+}
+.desc{grid-column:2/5;flex-direction:column;align-items:flex-start;justify-content:center;font-size:8pt;line-height:1.24}
+.rslt{grid-column:5/7;gap:3mm;font-size:8pt;padding-left:2.5mm}
+.rslt .tick{font-size:8pt}
+.d1{grid-column:2}
+.sl{justify-content:center;font-size:8pt;text-align:center}
+.sv{padding:0}
+.trip{display:flex;align-items:center;width:100%;font-variant-numeric:tabular-nums}
+.trip input{width:100%;min-width:0;border:0;background:var(--accent-soft);text-align:center;padding:1.2mm 0;font-size:8.6pt;font-variant-numeric:tabular-nums}
+.trip span{padding:0 .6mm;color:var(--ink-3);font-size:8pt}
+.trip.over input{color:var(--fail);font-weight:700;background:color-mix(in srgb,var(--fail) 9%,transparent)}
+
+.tol{
+  display:flex;align-items:center;justify-content:flex-end;gap:6px;
+  font-size:8pt;color:var(--ink-3);padding:1.4mm 0 0;
+}
+.tol input{width:12mm;border:1px solid var(--hairline);border-radius:3px;background:transparent;text-align:center;padding:1px 2px;font-size:8pt}
+
+/* ── test result + signatures ─────────────────────────────────────── */
+#res{grid-template-columns:22mm minmax(0,1fr);margin-top:4mm}
+#res .val{padding:0;align-items:stretch}
+#res textarea{
+  width:100%;border:0;background:var(--accent-soft);resize:none;overflow:hidden;
+  padding:1.6mm 2mm;font-size:9pt;line-height:1.5;min-height:18mm;
+}
+#sig{grid-template-columns:1fr 1fr;margin-top:0;border-top:0}
+#sig .cell{flex-direction:column;align-items:stretch;padding:0;min-height:26mm}
+#sig .sigcap{text-align:center;font-size:8.6pt;font-weight:700;padding:1.2mm 0;border-bottom:1px solid var(--hairline);margin:0 1.4mm}
+#sig [data-sig]{flex:1 1 auto;min-height:18mm}   /* blank space for a wet signature */
+
+.sheetnum{
+  text-align:right;font-size:8pt;color:var(--ink-3);margin-top:2mm;
+  font-variant-numeric:tabular-nums;
+}
+.prod-hd{font-size:9.5pt;font-weight:700;margin-bottom:1.6mm}
+

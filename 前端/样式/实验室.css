@@ -1,0 +1,457 @@
+/* ── 实验室：录入界面 ──────────────────────────────────────────────
+   Entry happens on both phones and the lab PC, so the measurement grid is one
+   layout that reflows: a 3-column row per test item on a wide screen, the same
+   row stacked under its own label on a narrow one. */
+/* Dark mode deliberately does NOT flip --ink: the printed sheet has to stay ink
+   on white paper. The lab's screens are chrome, not paper, so the ink tokens are
+   re-declared here and `color` re-resolved on #lab itself — inheriting body's
+   already-computed near-black is what made every heading vanish on dark.
+   .labsheet is unaffected: its print rules pin #000 on #fff explicitly. */
+/* Dark mode deliberately does NOT flip --ink: the printed sheet has to stay ink
+   on white paper. The lab's screens are chrome, not paper, so the ink tokens are
+   re-declared here and `color` re-resolved on #lab itself — inheriting body's
+   already-computed near-black is what made every heading vanish on dark.
+   .labsheet is unaffected: its print rules pin #000 on #fff explicitly. */
+
+#lab .lwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+/* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 211px，是按别的板块「框下面只有卡片 19px 内边距」算的。
+   这里 .lwrap 底下还多 60px，表格一顶满整页就高出屏幕、多出一条页面滚动条（用户 2026-11-29：
+   「实验室有滚动条其他的没有」）。电脑上这两屏去掉；手机底部要给提交条让位，另有规则 */
+@media screen and (min-width:761px){ #lab #lsheetv .lwrap,#lab #lstd .lwrap{padding-bottom:0} }
+/* 记录表这张表本身就宽（5 个测试项各占两列，加上疲劳那两列能到 ~1120px 内容
+   宽度），跟其它屏幕共用 1180px 的上限时，减掉容器和卡片的内边距，可用宽度
+   常常只比表格本身宽个位数像素——只要一有疲劳数据就会溢出，回到用户想避免的
+   横向滚动。量过真实需要的宽度后只把这一屏放宽到 1380px（比原来多 200px 的
+   余量，不是不设上限地一路放到底），录入/看板/标准表这几屏都还是 1180px，
+   它们的内容本来就不多，没必要跟着变宽。 */
+#lab #lsheetv .lwrap{max-width:1380px}
+#lab .lcard{position:relative;background:var(--paper);border:1px solid var(--hairline);
+  border-radius:6px;padding:14px 16px}
+#lab .lcard > h2{font-size:13px;letter-spacing:.02em;color:var(--ink-2);font-weight:700;margin-bottom:10px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
+#lab .lhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 14px}
+/* 批号 carries three controls plus a stepper; one column's worth of width makes
+   the last one wrap onto its own line. Only widened where there are columns to
+   spare — on a phone the grid is single-column and it wraps on purpose. */
+@media(min-width:900px){ #lab .lhead .lfield.wide{grid-column:span 2} }
+#lab .lfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+#lab .lfield > span{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+#lab .lfield input,#lab .lfield select,#lab .lfield textarea{
+  font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--rule-2);border-radius:4px;
+  background:var(--paper);color:var(--ink);width:100%;min-width:0}
+#lab .lfield input:focus,#lab .lfield select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+/* 批号 = date + running number + line code; typed straight in, or nudged with
+   the steppers when the operator is working through a day in order */
+/* wraps inside its own cell rather than clipping: 年月日 keeps its stepper
+   glued to it, 流水 and 机台 drop to a second line when the column is narrow */
+#lab .lbatch{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+#lab .lbatch input,#lab .lbatch select{text-align:center;min-width:0}
+#lab .lbatch .segd{flex:1 1 152px}              /* 批号日期 */
+#lab .lbatch .segn{flex:1 1 66px}               /* 流水 01–20 */
+#lab .lbatch .segl{flex:1 1 74px}               /* 机台 A01–A20 */
+/* fixed: as a flex child it was shrinking below its arrows and rendering blank */
+#lab .lstep{flex:0 0 24px;display:flex;flex-direction:column;
+  border:1px solid var(--rule-2);border-radius:4px;overflow:hidden}
+#lab .lstep button{flex:1;border:0;background:var(--accent-soft);color:var(--ink-2);cursor:pointer;
+  font-size:9px;line-height:1;padding:0}
+#lab .lstep button:hover{background:var(--accent);color:#fff}
+
+/* measurement grid */
+#lab .lgrid{display:flex;flex-direction:column;gap:0;margin-top:4px}
+#lab .lrow{display:grid;grid-template-columns:170px 118px repeat(3,minmax(0,1fr)) 74px;gap:8px;
+  align-items:center;padding:7px 0;border-top:1px solid var(--hairline)}
+#lab .lrow.hd{border-top:0;padding-bottom:4px;font-size:11px;color:var(--ink-3);letter-spacing:.04em}
+#lab .lrow.hd .lname{color:var(--ink-3)}
+#lab .lname{font-size:13px;font-weight:600;line-height:1.25}
+#lab .lname small{display:block;font-weight:400;font-size:10.5px;color:var(--ink-3);letter-spacing:.02em}
+#lab .lspec{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1.3}
+#lab .lspec b{display:block;font-size:13px;color:var(--ink-2);font-weight:600}
+#lab .lrow input[data-lv]{font:inherit;font-size:15px;text-align:center;padding:7px 4px;width:100%;
+  border:1px solid var(--rule-2);border-radius:4px;background:var(--paper);color:var(--ink);
+  font-variant-numeric:tabular-nums}
+#lab .lrow input[data-lv]:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#lab .lrow input.bad{border-color:var(--no);color:var(--no);background:var(--overbg)}
+#lab .lrow input.warn{border-color:var(--warn);color:var(--warntx);background:var(--warnbg)}
+#lab .lverd{font-size:12px;font-weight:600;text-align:center}
+#lab .lverd.ok{color:var(--ok)}
+#lab .lverd.no{color:var(--no)}
+#lab .lverd.na{color:var(--ink-3);font-weight:400}
+
+/* buttons that sit in a card heading — same shape as the toolbar's, and they
+   follow the ink token instead of the browser default grey */
+/* :not(.recbtn) —— 记录表上的操作按钮走共用的 .recbtn，别被这条更"specific"
+   的规则压回成小一号的透明按钮。关闭键 .plx 之类的还是走这里。 */
+/* :not(.qacts > button) —— 记录表标题里那组「提交并锁定 / 删除」（.qacts）走各板块共用的样式；
+   原来被这条 (1,3,2) 压成 12px、4px 圆角，跟别的板块不一样（用户 2026-11-29 截图）。
+   排除要包在 :where() 里（优先级算 0）：直接写 :not(.qacts > button) 会把整条抬到 (1,4,3)，
+   反过来压掉「+ 新批次」(.recnew) 的蓝底主按钮样式（当天就出过一次） */
+#lab .lcard > h2 button:not(.recbtn):not(:where(.qacts > button)){
+  border:1px solid color-mix(in srgb,currentColor 26%,transparent);
+  background:transparent;color:inherit;border-radius:4px;
+  padding:4px 9px;font-size:12px;font-weight:400;cursor:pointer}
+#lab .lcard > h2 button:not(.recbtn):not(:where(.qacts > button)):hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+/* the corner ✕ opts out of the pill-button look above (higher specificity
+   than plain .plx wins here) and sits pinned to the card regardless of how
+   long the rest of the h2's buttons run — a "收起" text button at the end of
+   a wrapping flex row reads as just another action; a ✕ in the corner reads
+   as "close this", which is what it does */
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#lab .lcard > h2 button.plx{
+  position:absolute;top:13px;right:16px;margin:0;
+  border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#lab .lcard > h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+
+/* fatigue block — run on one sample of the batch, and not every batch */
+#lab .lfat{margin-top:10px;padding-top:10px;border-top:1px solid var(--hairline)}
+#lab .lfat .row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+#lab .lfat label.tg{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);
+  padding-bottom:8px;cursor:pointer}
+#lab .lfat .lfield{flex:0 0 138px}
+#lab .lhint{font-size:11.5px;color:var(--ink-3);margin-top:5px;line-height:1.45}
+
+/* 实验室测试照片（用户 2026-12-07）：照抄来料检验 .iqpbox 那套，类名换成 lph*，限定在 #lab 下 */
+#lab .lphsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
+#lab .lphsec-t{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
+#lab .lphotos{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+#lab .lphbox{width:180px;height:140px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
+  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:var(--field);transition:border-color .15s}
+#lab .lphbox:hover{border-color:var(--accent)}
+#lab .lphbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#lab .lphbox.has{border-style:solid}
+#lab .lphbox img{width:100%;height:100%;object-fit:cover;display:none}
+#lab .lphbox.has img{display:block;cursor:zoom-in}
+#lab .lphbox .lphlabel{font-size:12px;color:var(--ink-3);text-align:center;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+#lab .lphbox .lphlabel svg{width:24px;height:24px}
+#lab .lphbox.has .lphlabel{display:none}
+#lab .lphbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:6px;font-size:12px;line-height:1.4;color:var(--ink-3);pointer-events:none}
+#lab .lphbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#lab .lphbox.ploading .lphlabel,#lab .lphbox.pmissing .lphlabel{display:none}
+#lab .lphbox.ploading{cursor:default}
+#lab .lphbox.pmissing{cursor:pointer}
+@media (prefers-reduced-motion:reduce){ #lab .lphbox.ploading .pwait{animation:none} }
+#lab .lphbox .lphdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
+  align-items:center;justify-content:center;line-height:1}
+#lab .lphbox.has .lphdel{display:flex}
+#lab .lphbox.xslot .lphdel{display:flex}
+#lab .lphbox.xslot:not(.has) .lphdel{background:var(--seg-bg);color:var(--ink-2)}
+#lab .lphbox-add{cursor:pointer}   /* 跟空照片格一样大（原来是窄的「＋ 增加照片」按钮） */
+#lab .lphbox-add .lphlabel{color:var(--ink-3);pointer-events:none}
+#lab .lphbox-add:hover .lphlabel{color:var(--accent)}
+
+/* batch verdict */
+#lab .lsum{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;
+  border-top:1px solid var(--hairline)}
+#lab .lbadge{font-size:15px;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:.02em}
+#lab .lbadge.ok{background:var(--okbg);color:var(--ok)}
+#lab .lbadge.no{background:var(--nobg);color:var(--no)}
+#lab .lbadge.na{background:var(--accent-soft);color:var(--ink-3)}
+#lab .lsum select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--rule-2);
+  border-radius:4px;background:var(--paper);color:var(--ink)}
+#lab .lsum .why{flex:1 1 220px;min-width:0}
+/* only the surfaces need a dark patch now — every text/state colour above goes
+   through the tokens re-declared on #lab. Placed after every base rule that
+   also paints these selectors with var(--paper) (.lcard, .lfield/.lrow inputs,
+   .lsum select) — equal-specificity rules earlier in the file would otherwise
+   win the cascade and silently undo this, which is exactly what happened to
+   .lsum select when this block sat above its base rule. */
+/* --paper stays light in dark mode (it means "sheet of paper"), so any control
+   painted with it needs an explicit dark surface or it is light-on-light */
+@media(prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) #lab .lcard{background:#30302e;border-color:#3e3d39}
+  :where(:root:not([data-theme="light"])) #lab .lfield input,:where(:root:not([data-theme="light"])) #lab .lfield select,:where(:root:not([data-theme="light"])) #lab .lfield textarea,
+  :where(:root:not([data-theme="light"])) #lab .lrow input[data-lv],:where(:root:not([data-theme="light"])) #lab .lsum select{
+    background:#262624;border-color:#4a4844;color:var(--ink)}
+}
+:where(:root[data-theme="dark"]) #lab .lcard{background:#30302e;border-color:#3e3d39}
+:where(:root[data-theme="dark"]) #lab .lfield input,:where(:root[data-theme="dark"]) #lab .lfield select,
+:where(:root[data-theme="dark"]) #lab .lfield textarea,:where(:root[data-theme="dark"]) #lab .lrow input[data-lv],
+:where(:root[data-theme="dark"]) #lab .lsum select{
+  background:#262624;border-color:#4a4844;color:var(--ink)}
+
+/* today's batches */
+#lab .lday{display:flex;flex-direction:column;gap:0}
+#lab .lbrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;
+  padding:9px 4px;border-top:1px solid var(--hairline);background:none;border-left:0;border-right:0;
+  border-bottom:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;width:100%}
+#lab .lbrow:first-child{border-top:0}
+#lab .lbrow:hover{background:var(--accent-soft)}
+#lab .lbrow.on{background:var(--accent-soft)}
+#lab .lbrow .bn{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lab .lbrow .bn small{font-weight:400;color:var(--ink-3);margin-left:8px}
+#lab .lbrow .bv{font-size:12px;font-weight:600}
+#lab .lbrow .bv.ok{color:var(--ok)}
+#lab .lbrow .bv.no{color:var(--no)}
+#lab .lbrow .bv.na{color:var(--ink-3);font-weight:400}
+#lab .lempty{color:var(--ink-3);font-size:13px;padding:10px 4px}
+
+/* 标准表 editor */
+#lab .lstdwrap{overflow:auto;max-height:var(--recmaxh);min-height:300px}
+#lab table.lstdt{border-collapse:collapse;font-size:13px;min-width:640px;width:100%}
+#lab table.lstdt th,#lab table.lstdt td{border:1px solid var(--hairline);padding:4px 6px;text-align:center}
+/* 固定表头。底色要两层叠：半透明的 --accent-soft 垫在不透明的 --card 上，
+   直接用 --accent-soft 会透出滚过去的行。分隔线用 inset shadow 画 ——
+   border-collapse 下粘住的单元格边框不会画出来。 */
+#lab table.lstdt th{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
+  font-size:11.5px;color:var(--ink-2);font-weight:600;
+  position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--hairline)}
+/* 第一列是序号（用户 2026-11-29 加的，样式其余不动），品号挪到第二列 */
+#lab table.lstdt td:nth-child(2){text-align:left;font-weight:600}
+#lab table.lstdt .seq{color:var(--ink-3);font-variant-numeric:tabular-nums;width:1%;white-space:nowrap}
+#lab table.lstdt input{font:inherit;font-size:13px;width:100%;min-width:52px;border:1px solid transparent;
+  background:transparent;color:inherit;text-align:center;padding:2px;border-radius:3px}
+/* 焦点底色用 --field，不是 --paper。--paper 是"纸"，深色下仍然是浅色
+   （#f4f5f7），而这个 input 的字是上面那条的 color:inherit（深色下近白）——
+   一点开就是白底白字，格子里的数字看不见了。.lcard 和 .lsum select 各踩过
+   一次同一个坑（见上面那个 @media 补丁块的注释），这是第三次。
+   --field 声明在 #lab 的屏幕配色里、跟着主题翻（#ffffff / #151a20），
+   所以这里直接换 token 就行，不用再往那个补丁块里加一条 —— 那条块得排在
+   base 规则**后面**才生效，而这条 base 规则在它下面 30 行。 */
+#lab table.lstdt input:focus{outline:0;border-color:var(--accent);background:var(--field)}
+/* 表是 width:100% 挤着排的，最后这列会被压到 0 宽，图标跟着缩没了：按钮和图标都定死尺寸 */
+#lab table.lstdt .plx{display:inline-flex;align-items:center;justify-content:center;padding:4px;min-width:26px}
+#lab table.lstdt .plx svg{width:16px;height:16px;flex:none}
+#lab table.lstdt .plx:hover{color:var(--no)}
+#lab table.lstdt .drv{color:var(--ink-3);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+/* 列宽按内容（用户 2026-11-29：「有的很空有的一行挤不下」）：范围那几列不折行；输入框按 size（几个字宽）
+   算自身宽度，不再按浏览器默认的 20 个字宽去抢位置，多出来的宽度表格自己再分 */
+#lab table.lstdt input{width:100%;min-width:0;box-sizing:border-box}
+
+@media(max-width:760px){
+  #lab .lwrap{padding:12px 10px 50px}
+  #lab .lcard{padding:12px}
+  /* one item per block: label on its own line, the three samples side by side */
+  #lab .lrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 0}
+  #lab .lrow.hd{display:none}
+  #lab .lname{grid-column:1/-1}
+  #lab .lspec{grid-column:1/-1;margin-bottom:2px}
+  #lab .lspec b{display:inline;font-size:12px;margin-right:6px}
+  #lab .lverd{grid-column:1/-1;text-align:left;margin-top:4px}
+  #lab .lrow input[data-lv]{font-size:16px}   /* ≥16px or iOS zooms the page on focus */
+}
+
+/* ── 实验室记录表 ──────────────────────────────────────────────────
+   The daily log the way the paper/Excel sheet reads it: one row per sample,
+   three rows to a batch, standard and reading side by side. The last cell spans
+   the batch's three rows and issues its report. */
+#lab .lrecbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}
+/* 加外框跟另外四个板块的记录表滚动框一致（.frec-wrap / .irec-wrap /
+   .iprec-wrap / .orec-wrap 都是 1px --hairline）。这张表的单元格自带全格线，
+   本来就有一圈边，但那圈边是**跟着内容横向滚走**的 —— 表 min-width 1000px，
+   滚起来左右两边就没有框了。画在滚动容器上的这一道是钉住的。 */
+#lab .lrecwrap{overflow:auto;max-height:var(--recmaxh);min-height:300px;
+  border:1px solid var(--hairline)}
+#lab table.lrec{border-collapse:collapse;font-size:12px;min-width:1000px;width:100%}
+#lab table.lrec th,#lab table.lrec td{border:1px solid var(--hairline);padding:4px 5px;
+  text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 两层背景：半透明的 --accent-soft 垫在不透明的 --card 上 —— 直接用
+   --accent-soft 会透出下面滚过去的行，但又想保留原来那点淡色 */
+#lab table.lrec th{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--card);
+  font-size:10.5px;color:var(--ink-2);font-weight:600;letter-spacing:.02em;
+  position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--hairline)}
+/* 表头有两行（部分单元格 rowspan=2）。第二行要粘在第一行下面，而第一行的
+   高度取决于内容会不会折行，写死不靠谱 —— 渲染完由 JS 量一次，写进
+   --lrec-h1（见 labRecRender 末尾）。 */
+/* 第二行粘在「第一行粘的位置（-1px）+ 两行的自然间距」再往上叠 1px：--lrec-h1 量的是
+   两行的实际间距（带小数），叠的这 1px 压在第一行底下（第一行 z-index 2 在上面），
+   零点几像素的误差也不会露缝 —— 原来不叠，用户那边两行之间露了 2px，底下的字透出来 */
+#lab table.lrec thead tr:nth-child(2) th{top:calc(var(--lrec-h1,0px) - 2px);z-index:1}
+/* 表头第一行不要上边框（标准表同理）。border-collapse 下边框归表格画、不跟着粘住的
+   单元格走：往下滚时表头粘在顶上，它那条 1px 上边框却留在原地滚走了，空出来的那
+   一条缝里能看见底下滚过去的字（用户 2026-10-20 截图里表头上沿那一线）。顶上那条
+   线本来就由外面的滚动框边框画，去掉格子自己的上边框，表头就直接贴住框顶。
+   另外四张记录表的格子只有下边框，没有这个问题。
+   粘的位置是 -1px（第二行跟着减 1，见上一条）：只去边框，在 125% 这种非整数缩放下
+   框顶 1px 边框是 1.25 个物理像素，表头底色跟框顶之间还剩零点几个像素对不齐，字
+   还会透一丝出来。往上多顶 1px，多出来那条藏在框的边框后面，缝就盖死了。 */
+#lab table.lrec thead tr:first-child th,#lab table.lstdt thead tr:first-child th{border-top:0;top:-1px}
+#lab table.lrec td.std{color:var(--ink-3)}
+#lab table.lrec td.nm{text-align:left;font-weight:600}
+/* the only free-text column — let it wrap instead of stretching the table */
+#lab table.lrec td.over{color:var(--no);font-weight:700;background:var(--overbg)}
+#lab table.lrec td.vok{color:var(--ok);font-weight:600}
+#lab table.lrec td.vno{color:var(--no);font-weight:700}
+#lab table.lrec tr.top td{border-top:2px solid var(--rule-2)}
+/* Not sticky: pinning it to the right edge parks it on top of 判定, and a column
+   you cannot see is worse than a button you have to scroll to. The table earns
+   its width back by dropping the fatigue columns when nothing in view uses them. */
+#lab table.lrec td.act{vertical-align:middle;background:var(--accent-soft)}
+#lab table.lrec td.note{text-align:left;white-space:normal;min-width:60px;max-width:170px;
+  color:var(--ink-2);vertical-align:middle}
+#lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
+  border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
+/* ── 实验室的高亮条：画在 td 的 background-**image** 上 ────────────────
+   另外四张表的高亮画在 tr 上就行，这张不行 —— 它的单元格自己带底色（超差红底
+   td.over、操作列 td.act）。底色在 td、高亮在 tr，td 就把 tr 盖住了：三行的
+   高亮条会被超差格子切成一段一段（用户 2026-08-26 报的就是这个）。
+   反过来把高亮用 background 短写画到 td 上，又会把超差红底整个抹掉 —— 那是拿
+   "看不出哪一格超差"换"高亮连起来"，更亏。
+   background-image 是**叠在** background-color 上面的，两个都留得住：高亮浮在
+   红底之上，红底透过 20% / 15% 的半透明层仍然看得见。跟固定表头那条
+   linear-gradient(--accent-soft,--accent-soft),var(--card) 是同一个手法。
+   注意别写成 background 短写 —— 那会把 td.over 的 background-color 一起清掉。
+
+   写 :not(.cur) 是为了别把"当前这批"那道更明显的标记冲淡 —— 这样跟两条规则
+   谁写在前面无关。 */
+#lab table.lrec tbody tr.cur>td{
+  background-image:linear-gradient(color-mix(in srgb,var(--accent) 20%,transparent),
+                                   color-mix(in srgb,var(--accent) 20%,transparent));
+}
+/* 固定住的那一批**又被划过**：24%，跟另外四张表的 tr.cur:hover 那一档对齐。
+   当初以为实验室不用管 —— 因为下面那条 hover 写了 :not(.cur)，不会去冲淡固定行。
+   但那只保证了"不会变浅"，**结果是划过固定行毫无反应**，停在 20%，而另外四张
+   会加深到 24%。三档梯度（15 < 20 < 24）少了最后一档，看着就像固定和悬停一个色。
+   写在 :not(.cur) 那条之前也行 —— 两者互斥，跟顺序无关。 */
+#lab table.lrec tbody tr.cur.hov>td{
+  background-image:linear-gradient(color-mix(in srgb,var(--accent) 24%,transparent),
+                                   color-mix(in srgb,var(--accent) 24%,transparent));
+}
+#lab table.lrec tbody tr.hov:not(.cur)>td{
+  background-image:linear-gradient(color-mix(in srgb,var(--accent) 15%,transparent),
+                                   color-mix(in srgb,var(--accent) 15%,transparent));
+}
+#lab .lrecmark{font-size:10.5px;color:var(--ink-3);display:block;margin-top:3px}
+@media(prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) #lab table.lrec td.over{background:#2a1a19}
+  :where(:root:not([data-theme="light"])) #lab .lrecbtn{background:#262624}
+}
+:where(:root[data-theme="dark"]) #lab .lrecbtn{background:#262624}
+
+/* ── 实验室看板 ────────────────────────────────────────────────────
+   A separate screen rather than a side panel: the entry grid wants the full
+   width on a PC and stacks vertically on a phone, and reading numbers and
+   typing them are not things anyone does at the same moment. */
+#lab .ldrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+#lab .lkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:4px}
+#lab .lkpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
+/* 22px：另外三个板块的 KPI 数字都是 22（.fd-kpi .n / .iqan-kpi .n / .ipan-kpi .n），
+   这里原来是 23，四张看板并排看差一档 */
+#lab .lkpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#lab .lkpi .t{font-size:11.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
+#lab .lkpi.bad .n{color:var(--no)}
+#lab .lkpi.good .n{color:var(--ok)}
+
+/* month rows: a bar per month, pass green / fail red, count on the right */
+
+/* per-item failure share. The number column is fixed wide enough for the
+   longest real value ("1244 / 3562  34.9%") plus nowrap — it used to be 96px
+   with wrapping allowed, so that string broke onto two lines. Widening it
+   necessarily narrows the bar (the 1fr column absorbs whatever is left). */
+#lab .litems{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+#lab .litem{display:grid;grid-template-columns:110px 1fr 150px;gap:10px;align-items:center;font-size:12.5px}
+#lab .litem .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
+/* block, not the default inline — width/height do nothing on an inline span */
+#lab .litem .fill{display:block;height:100%;background:var(--no)}
+#lab .litem .num{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* by-model table; 偏移 is drawn as a bar centred on the tolerance mid-point */
+#lab .lmt{overflow-x:auto;margin-top:6px}
+#lab table.lmodel{border-collapse:collapse;font-size:12.5px;width:100%;min-width:760px}
+#lab table.lmodel th,#lab table.lmodel td{border-bottom:1px solid var(--hairline);padding:6px 8px;text-align:center;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+#lab table.lmodel th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;text-align:center;font-weight:600;
+  border-bottom:1px solid var(--rule-2)}
+#lab table.lmodel th:first-child,#lab table.lmodel td:first-child{text-align:left;font-weight:600}
+#lab table.lmodel tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}   /* 跟记录表悬停同一档；--accent-soft 深色下是深海军蓝 */
+#lab table.lmodel td.warn{color:var(--no);font-weight:600}
+/* 2016-08-03: fourth pass, this time centred (not right-aligned) on both the
+   header <th> and the data <td> — same rule, same text-align:center, so the
+   two-line "品名 / 超差 · 偏移" caption and the rate%+offBar+value beneath it
+   share one axis regardless of how wide either happens to be. Three earlier
+   attempts (a 3-track grid, absolute-positioned labels measured against one
+   column's width, then this same centering) were rolled back together after
+   the last request to revert everything to the plain original — the centring
+   itself had already measured pixel-exact (header/data centre delta 0px
+   across all 5 item columns, including 回弹率/永久压缩变形率 which never carry
+   an offset bar since labBounds() gives them only one bound and labAgg()
+   never computes mi.off for them — offBar() falls back to a bare "—"). If
+   this ever needs touching again: verify with real DOM measurements, not
+   just a screenshot, and check a narrow viewport before calling it done. */
+/* fixed width, not just text-align:right: with text-align:center on the <td>,
+   a variable-width "10.9%" vs "100%" changes the whole rate+bar+value inline
+   group's total width, which shifts the *bar* left/right by a few px on every
+   row even though the group as a whole is centered — the numbers either side
+   barely move (their own box absorbs it) but the solid-colour bar reads as
+   "not lined up" between rows. Pinning the rate text to one width means the
+   bar sits at the same x on every row in the column, matching the header. */
+/* 46px, not a round 42/44: matches .ldoffv's min-width so the rate-side box
+   and the value-side box are the same width either side of the bar — that's
+   what makes the bar's own centre coincide with the centred <td>'s centre
+   (and therefore the centred header above it), not just close to it. */
+#lab .lrate{display:inline-block;width:46px;text-align:right;margin-right:7px}
+/* ldoff*, not off* — `.off` is already the home screen's "module not set up yet"
+   card modifier, and a bare .off rule here reshapes those cards into 96px chips */
+#lab .ldoff{position:relative;height:15px;width:96px;background:var(--rule-2);border-radius:2px;
+  display:inline-block;vertical-align:middle}
+#lab .ldoff i{position:absolute;top:0;bottom:0;background:#6f7d8c;border-radius:2px}
+#lab .ldoff i.out{background:var(--no)}
+#lab .ldoff u{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:var(--ink-3);opacity:.55}
+#lab .ldoffv{display:inline-block;min-width:46px;text-align:right;margin-left:7px}
+#lab .lnote{font-size:11.5px;color:var(--ink-3);line-height:1.5;margin-top:8px}
+
+/* ── 实验室检验报告：A4 纵向 ───────────────────────────────────────
+   Laid out from 报告模板/实验室检验报告-空白模板.docx: A4, 25.4mm top/bottom and
+   19mm side margins, 18pt centred title, and the five tables at the column
+   widths the template specifies. The global @page margin stays at 9mm because
+   the FQC sheet's fixed 274mm height is measured against it — the extra margin
+   is made up with padding on the sheet instead. */
+#lab .labsheet{display:none}
+@media print{
+  #lab .lwrap,#lab #lstd,#lab #ldash,#lab #lsheetv{display:none!important}
+  #lab .labsheet{display:block;width:auto;background:#fff;color:#000;
+    font-family:var(--rpt);font-size:10pt;
+    padding:16.4mm 10mm}                      /* 9mm @page + this = 25.4 / 19 */
+  /* lbpg, not pg — `.pg` is the FQC photo grid and is styled unscoped
+     (display:grid, 3 columns), which would lay the whole report into a grid */
+  #lab .labsheet .lbpg{break-after:page;page-break-after:always}
+  #lab .labsheet .lbpg:last-child{break-after:auto;page-break-after:auto}
+
+  /* 页眉：模板把它放在 word/header1.xml 里 */
+  #lab .lbhead{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
+    border-bottom:1.1mm solid #6b4a2f}
+  #lab .lbhead .lg{width:22mm;flex:none}
+  #lab .lbhead .lg img{width:100%;display:block}
+  #lab .lbhead .tx{flex:1 1 auto;min-width:0;font-family:Arial,"Helvetica Neue",sans-serif}
+  #lab .lbhead .tx h1{font-size:16pt;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+  #lab .lbhead .tx p{font-size:9pt;margin:.6mm 0 0;line-height:1.25}
+  #lab .lbhead .bar{width:3.2mm;height:17mm;background:#949971;flex:none}
+
+  #lab .labsheet h2.ttl{text-align:center;font-size:18pt;font-weight:700;
+    letter-spacing:.28em;margin:8mm 0 5mm}
+
+  #lab table.lb{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:0}
+  /* 模板的 docDefaults 没写字号，10pt 排下来会溢出一页；9.5pt 是能让实数据装进
+     模板那套列宽和页边距的最大字号，结构本身一点没改 */
+  #lab table.lb th,#lab table.lb td{border:.35mm solid #000;padding:1.4mm 1.7mm;
+    font-size:9.5pt;line-height:1.32;vertical-align:middle;word-break:break-word}
+  #lab table.lb th{background:#efefef;font-weight:700;text-align:center}
+  #lab table.lb td.k{background:#efefef;font-weight:700;text-align:center;
+    line-height:1.25}   /* 不 nowrap：26.5mm 的标签格该像模板一样折行 */
+  #lab table.lb td.c{text-align:center}
+  #lab table.lb + table.lb{margin-top:4mm}
+  /* 「检 验 项 目 及 结 果」是跨 6 列的首行，不是 caption —— 模板就是一行表格 */
+  #lab table.lb td.lbcat{background:#efefef;font-weight:700;text-align:center;
+    font-size:11.5pt;letter-spacing:.3em}
+  /* 备注一栏经常是空的或者只有一两个字，模板本来就没规定要多高——但报告不设
+     固定页高（走自然流，见上面的说明），内容一少，签名栏下面就空出一大截，
+     版面很难看。加高这一栏，一是把空白吃掉一些，二是手写备注时也有地方写。
+     4mm 不是随手选的：量过整页高度，9.5pt 字号排完真实数据后离一页上限本来
+     就只剩不到 10mm 余量，6mm 会把这点余量吃到只剩 0.3mm——字体在不同系统上
+     渲染的细微差异就可能把报告顶到第二页，4mm 留了大概 4mm 冗余，够安全。 */
+  #lab table.lbremark td{padding-top:4mm;padding-bottom:4mm;vertical-align:top}
+  #lab .lbnote{font-size:9pt;line-height:1.5;margin:2mm 0 0}
+
+  /* 签名是一行下划线填写，不是高格子 */
+  #lab table.lbsig{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:5mm}
+  #lab table.lbsig td{border:.35mm solid #000;padding:2.4mm 2mm;font-size:9.5pt;
+    vertical-align:middle;word-break:break-word}
+  /* 模板把页码放在页脚区，不占正文；这里留在流里，所以间距收紧一点 */
+  #lab .lbfoot{text-align:center;font-size:9pt;margin-top:3.5mm}
+  #lab .cbx{font-family:"Segoe UI Symbol","Microsoft YaHei",sans-serif}
+  /* the row of 检验类别 boxes wraps as a whole; never split a label mid-word */
+  #lab .ck{white-space:nowrap;display:inline-block;margin-right:3.2mm}
+}
+

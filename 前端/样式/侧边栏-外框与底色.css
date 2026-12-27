@@ -1,0 +1,21 @@
+/* ── 侧边栏 ───────────────────────────────────────────────────────────
+   宽屏（≥1280）：左边常驻，可以收成只剩图标的窄条（记在 localStorage）。
+   窄屏 / 手机：同一份侧边栏变成抽屉，首页顶栏和各板块顶栏最左边的 ☰ 点开。
+   首页原来那排进入卡片撤掉了（换成数据看板），所以手机上抽屉就是进板块的入口；
+   各板块的「← 板块」也随之隐藏（回记录表用顶栏的「记录表」）。
+   原来首页右上角那组（语言 / 公告 / 角色 / 退出）的元素和监听原样留着，只是
+   藏进侧边栏底部不显示；侧边栏「系统」那几项点的就是它们（sideInit）。
+   打印一律不出现。 */
+#sidenav{
+  display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:80;
+  width:260px;background:var(--bar-bg);color:var(--ink);font-size:13px;
+  border-right:1px solid var(--card-line);
+}
+/* 侧边栏跟顶栏、画布同一个面（--bar-bg）。浅色本来就是这样（两个都是 #fbfbfb）；
+   深色原来用的是 --deck #1f1e1d，比右边的顶栏和画布 #262624 深一档、比卡片 #30302e
+   深两档，看着像一块黑板贴在旁边，品牌栏和顶栏也接不成一条（用户 2026-10-20）。
+   底色提上来以后，选中 / 悬停那档 --sunk #2b2a27 只比底色亮 5，几乎看不出来，
+   深色下提到卡片色。浅色不动。 */
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) #sidenav{--sunk:#30302e} }
+:root[data-theme="dark"] #sidenav{--sunk:#30302e}
+

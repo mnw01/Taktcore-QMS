@@ -1,0 +1,63 @@
+/* ── 阻燃检验：报告信息（屏幕）────────────────────────────────────── */
+#cfr1633 .ftcard>h2 .ftprt{margin-left:auto;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  padding:6px 12px;border-radius:var(--r-ctl);border:1px solid var(--accent-fill);
+  background:var(--accent-fill);color:var(--accent-on)}
+#cfr1633 .ftcard>h2 .ftprt:hover{filter:brightness(1.14)}
+#cfr1633 .ftsize{display:flex;align-items:center;gap:4px}
+/* 三个小框左右不留白，不然一格 50px 宽、三位数都显示不全（手机上 152 只露出 15） */
+#cfr1633 .ftfield .ftsize input{flex:1 1 0;min-width:0;text-align:center;padding-left:2px;padding-right:2px}
+#cfr1633 .ftsize i{font-style:normal;color:var(--ink-3);font-size:12px}
+#cfr1633 h3.ftsub{font-size:13px;font-weight:700;color:var(--ink-2);margin:16px 0 10px;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#cfr1633 h3.ftsub .fthint{margin-top:0;font-size:11.5px}
+/* 观察记录一项一行：项目名 | 实测 | 判定（用户 2026-12-07 嫌原来四列拆开的排法难懂） */
+#cfr1633 .ftobs{display:grid;grid-template-columns:minmax(96px,170px) minmax(0,1fr) minmax(96px,180px);
+  gap:8px 14px;align-items:center}
+#cfr1633 .ftoh{font-size:11px;color:var(--ink-3);letter-spacing:.03em}
+#cfr1633 .ftoname{font-size:13px;color:var(--ink-2);line-height:1.35}
+#cfr1633 .ftoro{font-size:12.5px;color:var(--ink-3);padding:0 2px}
+#cfr1633 .ftconcl{grid-template-columns:repeat(auto-fit,minmax(140px,240px));margin-top:14px}
+@media (max-width:560px){ #cfr1633 .ftobs{grid-template-columns:78px minmax(0,1fr) 92px;gap:8px 8px} }
+#cfr1633 .ftsheet{display:none}
+
+/* ── 阻燃测试报告：A4 纵向 ───────────────────────────────────────────
+   照《1633防火测试报告-空白模板.docx》：页边距上下 15mm、左右 19mm，标题 18pt 加粗
+   仿宋居中，四张带灰底标题行的表（列宽按模板的 twip 换算成百分比），重要声明，
+   签名栏，页脚「第 1 页 共 1 页」。页眉跟实验室 / 装柜报告同一套。
+   全局 @page 是 9mm（成品 A4 纸按它量的），差的边距用 padding 补。 */
+@media print{
+  #cfr1633 > :not(.ftsheet){display:none!important}
+  #cfr1633 .ftsheet{display:block}
+}
+/* 下面这些不包 @media print：打印前要在屏幕上按纸宽排一遍、量高度（ftFitSheet），
+   样式得两边一样。屏幕上 .ftsheet 本身是 display:none，碰不到界面 */
+  #cfr1633 .ftsheet{width:auto;background:#fff;color:#000;
+    /* 原来中文是仿宋（照模板），2026-11-24 改成跟实验室报告一致的宋体 */
+    font-family:var(--rpt);font-size:10.5pt;
+    padding:6mm 10mm}                          /* 9mm + 6 = 15，9mm + 10 = 19 */
+  #cfr1633 .ftsheet .fthdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;
+    border-bottom:1.1mm solid #6b4a2f}
+  #cfr1633 .ftsheet .fthdr .lg{width:22mm;flex:none}
+  #cfr1633 .ftsheet .fthdr .lg img{width:100%;display:block}
+  #cfr1633 .ftsheet .fthdr .tx{flex:1 1 auto;min-width:0;font-family:Arial,"Helvetica Neue",sans-serif}
+  #cfr1633 .ftsheet .fthdr .tx h1{font-size:16pt;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+  #cfr1633 .ftsheet .fthdr .tx p{font-size:9pt;margin:.6mm 0 0;line-height:1.25}
+  #cfr1633 .ftsheet .fthdr .fbar{width:3.2mm;height:17mm;background:#949971;flex:none}
+  #cfr1633 .ftsheet h2.ttl{text-align:center;font-size:18pt;font-weight:700;margin:4.5mm 0 3.5mm;letter-spacing:.06em}
+  #cfr1633 .ftsheet table.fb{width:100%;border-collapse:collapse;table-layout:fixed}
+  #cfr1633 .ftsheet table.fb + table.fb{margin-top:3mm}
+  #cfr1633 .ftsheet table.fb th,#cfr1633 .ftsheet table.fb td{border:.35mm solid #000;padding:.9mm 1.6mm;
+    font-size:10pt;line-height:1.25;vertical-align:middle;word-break:break-word}
+  #cfr1633 .ftsheet table.fb td.fcat{background:#d9d9d9;font-weight:700;text-align:center;letter-spacing:.2em}
+  #cfr1633 .ftsheet table.fb td.k,#cfr1633 .ftsheet table.fb th{background:#f2f2f2;font-weight:700;text-align:center}
+  /* 模板正文是五号 10.5pt；表格用 10pt —— 10.5 排下来比一页多出约 20mm（量过），跟实验室
+     报告降到 9.5pt 是同一个原因。居中的窄格（序号、判定、灰底标签）左右留白收窄，免得两个字就折行 */
+  #cfr1633 .ftsheet table.fb td.c{text-align:center}
+  #cfr1633 .ftsheet table.fb td.c,#cfr1633 .ftsheet table.fb th,#cfr1633 .ftsheet table.fb td.k{padding-left:.8mm;padding-right:.8mm}
+  #cfr1633 .ftsheet .ck{white-space:nowrap;display:inline-block;margin-right:4mm}
+  #cfr1633 .ftsheet .cbx{font-family:"Segoe UI Symbol","Microsoft YaHei",sans-serif}
+  #cfr1633 .ftsheet .decl{font-size:10pt;line-height:1.45;margin:2.5mm 0 0}
+  #cfr1633 .ftsheet table.fsig{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:3mm}
+  #cfr1633 .ftsheet table.fsig td{padding:1.5mm 1mm;font-size:10.5pt;vertical-align:top;line-height:1.6}
+  #cfr1633 .ftsheet .ffoot{text-align:center;font-size:10.5pt;margin-top:3mm}
+

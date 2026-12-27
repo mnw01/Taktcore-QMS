@@ -1,0 +1,113 @@
+/* ── home / module picker ─────────────────────────────────────────── */
+#home{max-width:960px;margin:0 auto;padding:34px 18px 70px}
+.hhead{text-align:center;padding-bottom:22px;
+  border-bottom:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+/* 语言切换：首页标题右上角。两个键并排、当前语言高亮，比一个"切换"按钮
+   直观 —— 印尼语的工人第一次看到时不用猜按下去会变成什么。 */
+/* 语言开关 + 当前身份 + 退出，一条横排。三块等高、同圆角，看起来是一组，
+   不是三个各自为政的小控件（上一版竖着堆两行，宽度不齐很难看）。 */
+/* 语言 / 身份 / 退出：一条横排，排在公司名和分隔线之间。三块等高、同圆角，
+   看起来是一组。原来绝对定位贴右上角，窗口 800 左右时会压在长标题上。 */
+.hcorner{display:flex;align-items:stretch;justify-content:flex-end;flex-wrap:wrap;
+  gap:8px;font-size:11.5px;line-height:1;margin-top:14px}
+.langsw{display:flex;border:1px solid var(--rule-2);border-radius:5px;overflow:hidden}
+.langsw button{font:inherit;font-size:11.5px;padding:0 11px;border:0;cursor:pointer;
+  background:transparent;color:var(--ink-3)}
+.langsw button + button{border-left:1px solid var(--rule-2)}
+.langsw button.on{background:var(--accent);color:#fff}
+/* 身份是"这台设备现在是谁"，做成一枚静态标签，别做得像能点的按钮 */
+.rolechip{display:flex;align-items:center;padding:0 10px;border-radius:5px;
+  background:var(--accent-soft);color:var(--ink-2);font-weight:600;white-space:nowrap}
+.logoutbtn{font:inherit;font-size:11.5px;padding:0 10px;border-radius:5px;
+  border:1px solid var(--rule-2);background:transparent;color:var(--ink-3);cursor:pointer}
+.logoutbtn:hover{color:var(--no);border-color:var(--no)}
+.hcorner > *{min-height:26px}
+
+
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:26px}
+.mcard{
+  display:flex;flex-direction:column;gap:6px;text-align:left;
+  background:var(--paper);border:1px solid var(--hairline);border-radius:6px;
+  padding:17px 18px 15px;cursor:pointer;font:inherit;color:var(--ink);
+  border-left:3px solid var(--accent);
+  transition:transform .12s,box-shadow .12s;
+}
+.mcard:hover{transform:translateY(-2px);box-shadow:0 8px 22px -12px rgba(20,26,36,.4)}
+.mcard .mtx{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mcard .zh{font-size:17px;font-weight:700;letter-spacing:.01em}
+.mcard .en{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.mcard .desc{font-size:12.5px;color:var(--ink-2);line-height:1.45;margin-top:3px}
+.mcard .foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:12px}
+.mcard .cnt{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.mcard .go{color:var(--accent);font-weight:600}
+.mcard.off{cursor:default;border-left-color:var(--rule-2);opacity:.72}
+.mcard.off:hover{transform:none;box-shadow:none}
+.mcard.off .go{color:var(--ink-3);font-weight:400}
+.mcard.off .zh{color:var(--ink-2)}
+
+.recent{margin-top:30px}
+.recent h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:9px}
+/* ── 不合格日历的卡片（布局见样式表最后「首页改版」那段） ────────────── */
+.hhcard{
+  flex:1 1 auto;display:flex;flex-direction:column;gap:10px;
+  background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+  box-shadow:var(--sh-1);padding:14px 16px 13px;
+}
+/* 一张网格装完：第 1 行是月份，第 1 列是星期，其余每格一天、每列一周（周一在上）。
+   格子用 1fr + aspect-ratio 跟着栏宽缩放，所以桌面两栏、手机单栏用同一套。 */
+/* 格子最大 22px（用户 2026-12-09「为什么越缩小这个不合格热力图越来越大或者不变呢？其他的都会缩啊」）：
+   原来每列是 1fr，周数到 52 封顶以后，再宽的地方全分给格子 —— 浏览器缩小（网页变宽）时格子反而变大。
+   27 寸 1920 宽、缩放 100% 时格子 21px 左右，不受这条影响。 */
+.hhcard .hh-grid{display:grid;grid-template-columns:20px repeat(var(--wk),minmax(0,22px));gap:3px;align-items:center}
+.hhcard .hh-grid .m{font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:visible;line-height:1.2;padding-bottom:1px}
+.hhcard .hh-grid .w{font-size:10px;color:var(--ink-3);line-height:1}
+.hhcard .hh-grid i{display:block;aspect-ratio:1;border-radius:3px;background:var(--sunk)}
+/* 点月份标签选整月：右边分布换成那个月，整月的格子加蓝框。点某一格只选那一天：
+   右边换成当天的分布，只框那一格。两种情况那个月的标签都变蓝。
+   默认显示当月分布，但不加框，点了才加。 */
+.hhcard .hh-grid [data-ym]{cursor:pointer}
+.hhcard .hh-grid i.on{outline:1.5px solid var(--accent);outline-offset:0}
+.hhcard .hh-grid .m.on{color:var(--accent);font-weight:600}
+/* 色阶走 --no（不合格红），五档按当天不合格份数 / 窗口里最多的那天（peak）。
+   原来四档，用户 2026-10-04 要求加一档；相邻两档间隔 20%，再密小方格里就分不清了。
+   没问题的日子统一是 --sunk 底色 —— 查了多少份不体现，只体现出没出问题。 */
+.hhcard i.l1{background:color-mix(in srgb,var(--no) 22%,var(--card))}
+.hhcard i.l2{background:color-mix(in srgb,var(--no) 42%,var(--card))}
+.hhcard i.l3{background:color-mix(in srgb,var(--no) 62%,var(--card))}
+.hhcard i.l4{background:color-mix(in srgb,var(--no) 82%,var(--card))}
+.hhcard i.l5{background:var(--no)}
+.hhcard .hh-grid i.fut{visibility:hidden}
+.hhcard .hh-mods{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.hhcard .hh-mod{display:grid;grid-template-columns:88px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:12px}
+.hhcard .hh-mod .nm{display:inline-flex;align-items:center;gap:5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hhcard .hh-mod .nm svg{width:13px;height:13px;flex:0 0 auto;color:var(--ink-3)}
+.hhcard .hh-mod .tk{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.hhcard .hh-mod .tk i{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--no) 75%,var(--card))}
+.hhcard .hh-mod .n{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hhcard .hh-cap{margin:2px 0 0;font-size:11px;color:var(--ink-3);text-align:right}
+.hhcard .hh-foot{margin-top:auto;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;
+  padding-top:10px;border-top:1px solid var(--card-line)}
+.hhcard .hh-leg{display:flex;align-items:center;gap:3px;font-size:10.5px;color:var(--ink-3)}
+.hhcard .hh-leg i{display:block;width:10px;height:10px;border-radius:2px}
+.hhcard .hh-leg .t{margin:0 3px}
+@media (max-width:760px){ .hhcard .hh-grid{gap:2px} }
+@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) .recent h2{color:#8e8c85}}
+.rrow{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:var(--paper);border:1px solid var(--hairline);border-radius:5px;
+  padding:9px 12px;margin-bottom:6px;cursor:pointer;font:inherit;color:var(--ink);
+}
+.rrow .tag{
+  flex:0 0 auto;font-size:10.5px;padding:2px 7px;border-radius:3px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+}
+.rrow .nm{flex:1 1 auto;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .dt{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.rempty{font-size:13px;color:var(--ink-3);padding:10px 2px}
+@media (prefers-color-scheme:dark){
+  :where(:root:not([data-theme="light"])) .mcard,:where(:root:not([data-theme="light"])) .rrow{background:#30302e;border-color:#3e3d39;color:#e3e1d9}
+  :where(:root:not([data-theme="light"])) .mcard .desc{color:#bcbab1}
+}
+:where(:root[data-theme="dark"]) .mcard,:where(:root[data-theme="dark"]) .rrow{background:#30302e;border-color:#3e3d39;color:#e3e1d9}
+:where(:root[data-theme="dark"]) .mcard .desc{color:#bcbab1}
+

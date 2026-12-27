@@ -1,24 +1,25 @@
 /**
  * 客户端同步层的单元测试。
  *
- * api() 长在那份一万两千行的单文件应用里、周围全是 DOM，整份在 node 里跑不起来；
+ * api() 长在前端脚本里、周围全是 DOM，整份在 node 里跑不起来；
  * 但 api() 自己只用 AbortController / fetch / setTimeout / Date / SYNC 这几样。
  * 所以这里**从源文件里现切**出 API_TIMEOUT 到 api() 结尾那一段，放进 vm 上下文用
  * 桩跑 —— 跟 qc-worker/test.mjs 直接 import 真的 worker.js 是同一个路子：测的是要
  * 发布的那份代码，不是抄一份出来测。抄一份的话，源文件改了这里不会红。
  *
- * 用法: node test-client.mjs [源文件路径]
+ * 用法: node test-client.mjs [拼好的整份源文件路径]
+ * 不给路径就测 前端/ 下当前这一份（frontend-source.js 拼起来的）。
  *
  * 带路径参数是为了验证这套断言**真的会红** —— 把改动前那一版的源文件抠出来指过去，
  * 该红的必须红。测不出回归的测试比没有测试更坏。
  */
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { readFrontend } from "./frontend-source.js";
 
-const SRC = process.argv[2]
-  ? new URL("file://" + process.argv[2].replace(/\\/g, "/"))
-  : new URL("./前端源文件-prestova-inspection-report.html", import.meta.url);
-const src = readFileSync(SRC, "utf8");
+const src = process.argv[2]
+  ? readFileSync(new URL("file://" + process.argv[2].replace(/\\/g, "/")), "utf8")
+  : readFrontend();
 
 /* 按标记切，不按行号 —— 行号天天在动 */
 const from = src.indexOf("const API_TIMEOUT =");

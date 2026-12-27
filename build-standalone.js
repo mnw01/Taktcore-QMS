@@ -4,7 +4,6 @@ const path = require("path");
 const vm = require("vm");
 const crypto = require("crypto");
 
-const SRC = path.join(__dirname, "前端源文件-prestova-inspection-report.html");
 const OUTDIR = __dirname;
 const OUT = path.join(OUTDIR, "index.html");
 // The Worker serves the page out of its own assets dir, so the build writes
@@ -19,7 +18,14 @@ const ASSET_OUT = path.join(__dirname, "qc-worker", "public", "index.html");
 const BUILD_OUT = path.join(__dirname, "qc-worker", "public", "app-build.txt");
 const BUILD_MARK = "__QC_" + "BUILD__";
 
-let body = fs.readFileSync(SRC, "utf8");
+// 前端源文件按板块拆在 前端/ 下，先按固定顺序拼回一整份，后面的检查都对着这一份做。
+let body;
+try {
+  body = require("./frontend-source").readFrontend();
+} catch (e) {
+  console.error("\n前端源文件拼接失败，已中断构建：\n\n  " + e.message + "\n");
+  process.exit(1);
+}
 
 // Each module's styles must stay inside that module — a bare selector here once
 // flattened the home screen (.off) and would have wrecked the lab report (.pg).

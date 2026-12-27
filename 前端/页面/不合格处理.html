@@ -1,0 +1,20 @@
+<!-- ══ 不合格处理（2026-12-21）：处理单列表 / 详情 / 数据分析 / 流程设置，全部由 ncRender 画进 #ncbody。
+     文字由 JS 按语言直接写（NCT 表），不走 DOM 词典。 -->
+<section id="ncr" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" data-snmenu title="菜单" aria-label="菜单"></button>
+    <span class="qmark"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-1.5"/><rect x="8.5" y="3" width="7" height="3" rx="1"/><path d="M15.4 13.4a3.4 3.4 0 1 1-1-2.4"/><path d="M14.8 9.4v1.8H13"/></svg><span class="brand" id="ncbrand"></span></span>
+    <span class="segnav" id="ncseg"></span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="ncsync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+<div id="ncbody"></div>
+<input type="file" id="ncimgpick" accept="image/*" multiple hidden>
+<input type="file" id="ncfilepick" accept=".pdf,.xlsx,.xls,.doc,.docx,.ppt,.pptx,.csv,.txt,.zip,image/*,application/pdf" multiple hidden>
+</section>
+<dialog id="ncrdlg" aria-label="不合格处理"></dialog>
+<!-- /不合格处理 -->
+

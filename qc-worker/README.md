@@ -22,7 +22,7 @@
     npx wrangler deploy                              # 手动部署（平时不用，走 CI）
 
 ## 改前端后怎么发布
-前端源文件在 `../前端源文件-prestova-inspection-report.html`。改完 `git push`
+前端源文件在 `../前端/`（改哪个板块去哪个文件见根目录 README 4.1）。改完 `git push`
 就行 —— Cloudflare Workers Builds 自动构建并部署，实测 43~52 秒。
 
 `build-standalone.js` 现在一次写出 `../index.html` 和 `public/index.html` 两份，

@@ -12,9 +12,10 @@ import { DatabaseSync } from "node:sqlite";
 import { VIEWS, retainRow, supScores } from "./qa-stats.mjs";
 import { makeSql } from "./qa-mcp.mjs";
 import { derive } from "./qa.mjs";
+import { readFrontend } from "../../frontend-source.js";
 
 process.env.TZ = process.env.QA_TEST_TZ || "Asia/Jakarta";
-const src = fs.readFileSync(new URL("../../前端源文件-prestova-inspection-report.html", import.meta.url), "utf8");
+const src = readFrontend();
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = "") => { if (cond) pass++; else { fail++; if (fail <= 40) console.log("  FAIL", name, extra); } };
 

@@ -1,0 +1,256 @@
+<div id="mod" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" id="back" title="返回板块">← 板块</button>
+    <span class="qmark" title="成品检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20.5 7.8-8.5-4.6-8.5 4.6v8.4l8.5 4.6 8.5-4.6V7.8Z"/><path d="m3.5 7.8 8.5 4.7 8.5-4.7"/><path d="M12 12.5v8.3"/></svg><span class="brand" id="modname">成品检验</span></span>
+    <span class="segnav">
+      <button type="button" id="frecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="fdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="sync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="wrap">
+<div id="lockbar" hidden></div>
+
+<!-- ══ SHEET 1 ═══════════════════════════════════════════════════════ -->
+<section class="sheet" id="s1">
+  <!-- 录入页的 ✕（回记录表）。界面元素、不是单据内容：只在屏幕上显示，打印时藏掉 -->
+  <button type="button" class="plx fe-x" id="fe-close" title="关闭" data-lockok>✕</button>
+  <div class="head">
+    <h1>PT. Prestova Home Living Indonesia <span class="cn">印尼荣升家居生活有限公司</span></h1>
+    <h2>INSPECTION REPORT<span class="cn">/ 成品检查报告</span></h2>
+  </div>
+
+  <div class="fg" id="info">
+    <div class="lbl"><span class="en">PO#/</span><span class="zh">采购/销售单号</span></div>
+    <div class="val"><input data-f="po" placeholder="INV-"></div>
+    <div class="lbl"><span class="en">Inspector/</span><span class="zh">检查员</span></div>
+    <div class="val"><input data-f="inspector"></div>
+
+    <div class="lbl"><span class="en">Item No./</span><span class="zh">项目编号</span></div>
+    <div class="val"><input data-f="itemNo" placeholder="PO-柜"></div>
+    <div class="lbl"><span class="en">Inspection date/</span><span class="zh">检查日期</span></div>
+    <div class="val"><input type="date" data-f="inspDate"><span class="dpr" data-dp="inspDate"></span></div>
+
+    <!-- 左列原来第三行是一格空白（右列多一个装柜日期）。2026-10-03 去掉空白、
+         左列整体上移一格，空出来的位置在「包装」下面放「软硬度」—— 左右各 8 行，
+         正好对齐。右列不动。软硬度喂数据分析的「软硬度分布」，见 fqcDashAgg。 -->
+    <div class="lbl"><span class="en">Description/</span><span class="zh">品名</span></div>
+    <div class="val"><input data-f="desc" data-pm="model" autocomplete="off"></div>
+    <div class="lbl"><span class="en">Loading Date/</span><span class="zh">装柜日期</span></div>
+    <div class="val"><input type="date" data-f="loadDate"><span class="dpr" data-dp="loadDate"></span></div>
+
+    <div class="lbl"><span class="en">Order Qty/</span><span class="zh">数量</span></div>
+    <div class="val"><input data-f="orderQty" placeholder="PCS"></div>
+    <div class="lbl"><span class="en">Mattress Type/</span><span class="zh">床垫类型</span></div>
+    <div class="val"><select data-f="mattress">
+      <option value=""></option>
+      <option value="弹簧床垫">Spring Mattress / 弹簧床垫</option>
+      <option value="海绵床垫">Foam Mattress / 海绵床垫</option>
+    </select></div>
+
+    <div class="lbl"><span class="en">Pack/</span><span class="zh">包装</span></div>
+    <div class="val"><input data-f="pack" placeholder="PCS"></div>
+    <div class="lbl"><span class="en">Inspection Qty/</span><span class="zh">检查数量</span></div>
+    <div class="val"><input data-f="inspQty" placeholder="PCS"></div>
+
+    <div class="lbl"><span class="en">Firmness/</span><span class="zh">软硬度</span></div>
+    <div class="val"><input data-f="hard" inputmode="decimal"></div>
+    <div class="lbl"><span class="en">Inspection Result/</span><span class="zh">检查结果</span></div>
+    <div class="res">
+      <label class="tick"><input type="radio" name="verdict" value="accept" data-c="verdict"><span class="box"></span><span class="t2"><span>Accepted/</span><span>接受</span></span></label>
+      <label class="tick no"><input type="radio" name="verdict" value="reject" data-c="verdict"><span class="box"></span><span class="t2"><span>Rejected/</span><span>拒绝</span></span></label>
+    </div>
+
+    <div class="lbl size"><span class="en">Item Size（CM）</span><span class="zh">产品尺寸（厘米）</span></div>
+    <div class="nest">
+      <div class="sub">
+        <div>L（长）</div><div>W（宽）</div><div>H（高）</div>
+        <div><input data-f="sizeL" inputmode="decimal"></div>
+        <div><input data-f="sizeW" inputmode="decimal"></div>
+        <div><input data-f="sizeH" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="lbl gw"><span class="en">GW-NW (KG)</span><span class="zh">毛重-净重(公斤)</span></div>
+    <div class="val gw"><input data-f="gwnw" id="gwnw" readonly title="Auto: GW − NW"></div>
+
+    <div class="lbl"><span class="en">NW.(KG)</span><span class="zh">净重(公斤)</span></div>
+    <div class="val"><input data-f="nw" inputmode="decimal"></div>
+    <div class="lbl"><span class="en">GW.(KG)</span><span class="zh">毛重(公斤)</span></div>
+    <div class="val"><input data-f="gw" inputmode="decimal"></div>
+  </div>
+
+  <div class="pg" id="grid1"></div>
+
+  <div class="moist">
+    <div>
+      <h3>Moisture testing standard</h3>
+      <ol>
+        <li>Normal flexible foam ≤3.5%</li>
+        <li>Memory foam ≤5.0%</li>
+        <li>Gel memory foam ≤5.0%</li>
+        <li>Foam gluing area ≤11%</li>
+        <li>FR inner cover ≤5%</li>
+        <li>Mattress outer cover ≤3.5%</li>
+        <li>Completed mattress ≤8.5%</li>
+      </ol>
+    </div>
+    <div id="grid1b"></div>
+  </div>
+  <div class="sheetnum">Page 1 / 2</div>
+</section>
+
+<!-- ══ SHEET 2 ═══════════════════════════════════════════════════════ -->
+<section class="sheet" id="s2">
+  <div class="prod-hd">PRODUCT/ 产品</div>
+  <div class="pg three" id="grid2"></div>
+
+  <div class="fg" id="chk">
+    <div class="hd"><span>Check Category/</span><span>检查类别</span></div>
+    <div class="hd" style="grid-column:2/5"><span>Item description/</span><span>说明</span></div>
+    <div class="hd" style="grid-column:5/7"><span>Results/</span><span>结果显示</span></div>
+  </div>
+
+  <div class="tol">
+    Recovery size tolerance ±<input id="tolv" inputmode="decimal" value="1.5">cm (over → shown in red; guide only)
+  </div>
+
+  <div class="fg" id="res">
+    <div class="lbl"><span class="en">Test Result /</span><span class="zh">检查结果</span></div>
+    <div class="val"><textarea data-f="testResult" rows="3" placeholder="Describe defects, rework and re-inspection required…"></textarea></div>
+  </div>
+
+  <div class="fg" id="sig">
+    <div class="cell">
+      <div class="sigcap">品质部</div>
+      <div data-sig="qa"></div>
+    </div>
+    <div class="cell">
+      <div class="sigcap">总经理/执行经理</div>
+      <div data-sig="gm"></div>
+    </div>
+  </div>
+  <div class="sheetnum">Page 2 / 2</div>
+  <!-- 打印按钮就放在纸上、第二页左下角那块空白里。它不是单据的一部分：
+       @media print 里 .prtfoot 是 display:none，所以既不占那 274mm 的版面，
+       也不会被印出来。
+       它在 .sheet 里面，而 .sheet 在 I18N_SKIP_SEL 里 —— 翻译那边专门为
+       .prtfoot 开了个口子，不然印尼语下这个按钮会一直是中文。
+       data-lockok：锁定后 lockGate 会拦掉 .wrap 里的 click，这个口子让已锁的
+       报告照样能打印 —— 跟装柜 #oprt、实验室 #lrpt-print 一个道理。 -->
+  <div class="prtfoot"><button type="button" id="prt" class="key" data-lockok>打印报告 / 存 PDF</button></div>
+</section>
+
+</div>
+
+<!-- ── 成品检验记录表：合格/不合格总览，点行里的按钮直接跳去看那份报告 ── -->
+<div id="frec" hidden>
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>成品检验 <span id="frec-scope"></span></h2>
+    <button type="button" class="recnew" id="new">+ 新报告</button>
+    <!-- 提交并锁定 / 删除（用户 2026-11-29：放记录表右上方；录入页时整组挪到第一张卡片右上角，见 qActsPlace）。点选一行之前不出现 -->
+    <span class="qacts" id="facts"><span class="qacts-sel" id="facts-sel"></span><button type="button" data-lockok data-qlock id="lockbtn">提交并锁定</button><button type="button" data-lockok id="del" class="danger">删除</button></span>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>项目编号</span><input type="text" id="frec-itemNo" placeholder="全部"></label>
+    <label class="frec-field"><span>型号</span><input type="text" id="frec-desc" placeholder="全部"></label>
+    <label class="frec-field"><span>床垫类型</span>
+      <select id="frec-mattress">
+        <option value="">全部</option>
+        <option value="弹簧床垫">弹簧床垫</option>
+        <option value="海绵床垫">海绵床垫</option>
+      </select>
+    </label>
+    <label class="frec-field"><span>范围</span><select id="frec-range"><option value="day">当天</option><option value="month" selected>当月</option><option value="1">上个月</option><option value="3">近 3 个月</option><option value="6">近 6 个月</option><option value="12">近 12 个月</option><option value="all">全部（最近 200 条）</option></select></label>
+    <label class="frec-field"><span>检查日期</span><input type="date" id="frec-date"></label>
+    <label class="frec-field"><span>判定</span>
+      <select id="frec-verdict">
+        <option value="">全部</option>
+        <option value="accept">合格</option>
+        <option value="reject">不合格</option>
+      </select>
+    </label>
+    <button type="button" class="recbtn" id="frec-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="frec-table"></table></div>
+</section>
+</div>
+
+<!-- 数据分析 -->
+<div id="fdash" hidden>
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>成品检验</h2>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>区间</span>
+      <select id="fd-range">
+        <option value="cur" selected>当月</option>
+        <option value="1">上个月</option>
+        <option value="3">近 3 个月</option>
+        <option value="6">近 6 个月</option>
+        <option value="12">近 12 个月</option>
+        <option value="all">全部</option>
+      </select></label>
+          <label class="frec-field"><span>基准日期</span><input type="date" id="fd-date"></label>
+    <label class="frec-field"><span>型号</span>
+      <input id="fd-item" data-pm="fqcdesc" autocomplete="off" placeholder="全部型号"></label>
+    <label class="frec-field"><span>床垫类型</span>
+      <select id="fd-mattress">
+        <option value="">全部</option>
+        <option value="弹簧床垫">弹簧床垫</option>
+        <option value="海绵床垫">海绵床垫</option>
+      </select>
+    </label>
+    <button type="button" class="recbtn" id="fd-clear">清除筛选</button>
+  </div>
+  <div class="fd-kpis" id="fd-kpis"></div>
+  <p class="fd-note" id="fd-scope"></p>
+</section>
+
+<div class="qgrid qgrid-21">
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="fd-months"></div></div>
+</section>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定分布</h3><p>区间内已提交的报告</p></div></div>
+  <div class="qbox"><div id="fd-mix"></div></div>
+</section>
+</div>
+
+<div class="qgrid qgrid-3">
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不合格项分析</h3><p>仅列出已出现的项</p></div></div>
+  <div class="qbox"><div class="fd-dist fd-items" id="fd-items"></div></div>
+</section>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按床垫类型</h3><p></p></div></div>
+  <div class="qbox"><div class="qc-bars" id="fd-mattresses"></div></div>
+</section>
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>软硬度分布</h3><p></p></div></div>
+  <div class="qbox"><div class="fd-dist" id="fd-hard"></div>
+  <p class="fd-note" id="fd-hardnote"></p></div>
+</section>
+</div>
+
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不良最多的前 15 个</p></div></div>
+  <div class="qbox qbox-bare"><div class="anwrap" style="overflow-x:auto"><table class="frec-table" id="fd-descs"></table></div></div>
+</section>
+
+<section class="frec-card qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>每周拒收比例（p 图）、单件净重（I-MR）</p></div></div>
+  <div class="qspc-bar"><span class="segnav qtm" id="fd-spc-kind"><button type="button" data-sv="p" class="cur">每周拒收比例</button><button type="button" data-sv="nw">单件净重</button></span><label class="qspc-sel" id="fd-spc-descw" hidden><span>型号</span><select id="fd-spc-desc"></select></label></div>
+  <div class="qbox"><div class="qspc" id="fd-spc"></div></div>
+</section>
+</div>
+
+</div>
+

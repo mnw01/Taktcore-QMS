@@ -1,0 +1,207 @@
+#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:48px;flex:0 0 48px;box-sizing:border-box;padding:0 14px 0 18px;
+  border-bottom:1px solid var(--card-line)}
+/* 公司标志（房子 + 叶子，米色底，从实验室报告页眉那张 logo 裁出来的），两个主题都一样 */
+#sidenav .sn-logo{flex:0 0 30px;width:30px;height:30px;border-radius:8px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--card-line)}
+#sidenav .sn-logo img{display:block;width:100%;height:100%}
+#sidenav .sn-name{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+#sidenav .sn-name b{font-size:14px;font-weight:500;color:var(--ink)}
+#sidenav .sn-name small{font-size:12px;color:var(--ink-3);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+/* 印尼文、英文的系统名长，一行放不下：分两行 */
+#sidenav .sn-name.two{flex-direction:column;gap:1px;line-height:1.25}
+#sidenav .sn-name.two small{max-width:100%}
+#sidenav .sn-btn{flex:0 0 30px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;
+  color:var(--ink-3);cursor:pointer;display:grid;place-items:center;padding:0}
+#sidenav .sn-btn:hover{background:var(--sunk);color:var(--ink)}
+#sidenav .sn-btn svg{width:16px;height:16px}
+/* 只竖向滚。overflow-y:auto 会顺带把横向也变成 auto，收起成 64 宽时被裁掉的文字
+   撑出一条横向滚动条（用户嫌难看） */
+#sidenav .sn-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:10px 14px;display:flex;flex-direction:column}
+/* 侧边栏滚动条：4px 细条、没有上下箭头，平时透明，鼠标停在侧边栏上才显出来（用户 2026-12-17：
+   「滑动条太粗了，改细，鼠标停到菜单栏滑动时才显示」）。
+   Chrome / Edge 走 ::-webkit-scrollbar —— **不能同时写 scrollbar-width / scrollbar-color**：
+   Chrome 121 起只要设了这两个标准属性，::-webkit-scrollbar 整套就被忽略，Windows 上的上下箭头
+   又会回来（第一版就是这样）。Firefox 不认 ::-webkit-scrollbar，在 @supports 里单给它标准属性。
+   滚动条一直占着位置（只是透明），悬停显出来时菜单不会左右跳。 */
+#sidenav .sn-body::-webkit-scrollbar{width:4px}   /* 用户先嫌粗改 6px，又说「再细一点」→ 4px */
+#sidenav .sn-body::-webkit-scrollbar-button{display:none;width:0;height:0}
+#sidenav .sn-body::-webkit-scrollbar-track{background:transparent}
+#sidenav .sn-body::-webkit-scrollbar-thumb{background:transparent;border-radius:2px}
+/* 滑块用**不透明**的颜色（跟侧边栏底色 --bar-bg 混出来），不用半透明：用户说移上去「先闪一下颜色才变浅」，
+   半透明的滑块在 Chrome 里第一帧可能先按不透明画、再合成成浅色。 */
+#sidenav:hover .sn-body::-webkit-scrollbar-thumb,#sidenav .sn-body:focus-within::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg))}
+@supports not selector(::-webkit-scrollbar){
+  #sidenav .sn-body{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  #sidenav:hover .sn-body,#sidenav .sn-body:focus-within{scrollbar-color:color-mix(in srgb,var(--ink-3) 25%,var(--bar-bg)) transparent}
+}
+/* 里面的菜单项不许被压扁：sn-body 是纵向 flex，子项默认 flex-shrink:1，窗口矮
+   （笔记本 + 浏览器工具栏）时菜单会挤成一团，而不是让侧边栏自己滚（2026-10-08 发现的） */
+#sidenav .sn-body > *{flex-shrink:0}
+#sidenav .sn-sec{font-size:13px;font-weight:500;color:var(--ink-3);padding:12px 12px 5px;white-space:nowrap;overflow:hidden}
+#sidenav .sn-sec:first-child{padding-top:4px}
+#sidenav .sn-sys{margin-top:auto;padding-top:8px}
+#sidenav .sn-item{
+  display:flex;align-items:center;gap:10px;width:100%;height:34px;border:0;background:transparent;
+  color:var(--ink);font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer;
+  padding:0 12px;border-radius:8px;margin:1px 0;white-space:nowrap;letter-spacing:-.01em;
+}
+#sidenav .sn-item:hover{background:var(--sunk)}
+#sidenav .sn-item.on{background:var(--sunk)}
+#sidenav .sn-ic{flex:0 0 16px;width:16px;height:16px;display:grid;place-items:center;color:var(--ink-3)}
+#sidenav .sn-item.on .sn-ic{color:var(--ink)}
+#sidenav .sn-ic svg{width:16px;height:16px}
+#sidenav .sn-tx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#sidenav .sn-badge{flex:0 0 auto;min-width:20px;padding:0 7px;border-radius:999px;font-size:12px;line-height:20px;
+  text-align:center;font-variant-numeric:tabular-nums;background:var(--card);color:var(--ink-2);
+  box-shadow:0 0 0 1px var(--card-line)}
+#sidenav .sn-badge.ng{background:var(--nobg);color:var(--no);box-shadow:none;font-weight:600}
+#sidenav .sn-me{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;margin-top:2px}
+#sidenav .sn-av{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:var(--seg-bg);
+  color:var(--ink-2);display:grid;place-items:center;font-size:9.5px;font-weight:600}
+#sidenav .sn-who{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+#sidenav .sn-who b{font-size:13px;font-weight:500;color:var(--ink)}
+#sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
+/* 底部一条：收起按钮（照控制台放左下角，上面一条细线） */
+#sidenav .sn-bottom{flex:0 0 46px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
+/* 名字那行右边：修改密码 / 退出登录两个小图标 */
+/* 头像中心对齐上面菜单图标、姓名对齐菜单文字（原来整行偏右 3px，用户 2026-11-21 指出） */
+#sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
+#sidenav .sn-me .sn-meb{flex:0 0 28px;width:28px;height:28px}
+#sidenav .sn-me .sn-meb[data-sn="logout"]:hover{color:var(--no)}
+/* 收起成 64 宽：名字那行改成竖排（头像、钥匙、退出一个一行），退出不会被裁掉 */
+/* 「系统」组里的语言那一项：地球 + 当前语言，右边小箭头（收起成 64 宽时跟别的项一样只剩图标） */
+/* 语言菜单（sideLangMenu 摆位置）：卡片底、圆角、当前项打勾 */
+#sidenav .sn-langmenu{position:fixed;z-index:90;min-width:180px;padding:5px;border-radius:10px;background:var(--card);
+  border:1px solid var(--card-line);box-shadow:0 12px 32px -10px rgba(0,0,0,.35)}
+#sidenav .sn-langmenu[hidden]{display:none}
+#sidenav .sn-langmenu button{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;padding:0 12px;
+  border:0;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left}
+#sidenav .sn-langmenu button:hover{background:var(--sunk)}
+#sidenav .sn-langmenu button[aria-checked="true"]{font-weight:600}
+#sidenav .sn-langmenu button[aria-checked="true"]::after{content:"";width:14px;height:14px;background:var(--accent);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+/* 竖排的头像 / 钥匙 / 退出居中在 x=34，跟上面菜单项的图标（左内衬 14 + 12、宽 16）对齐 */
+#sidenav.mini .sn-me{flex-direction:column;align-items:center;height:auto;gap:4px;width:40px;padding:6px 0}
+#sidenav .sn-me{position:relative}
+#sidenav.mini .sn-me .sn-who{position:absolute;left:44px;top:4px}      /* 留在原处淡出，不占位 */
+/* 收起时小标题的字本来就看不见，却还占着一行高 —— 收成一条细分隔线，省出的高度
+   正好放下竖排的头像 / 钥匙 / 退出，侧边栏不用滚（用户 2026-11-21） */
+#sidenav.mini .sn-body .sn-sec{font-size:0;line-height:0;height:0;padding:0;margin:5px 8px 4px 0;border-top:1px solid var(--card-line);opacity:1}
+/* 收起时头像圆圈不显示（只是装饰，名字本来就看不见），留钥匙和退出两个能点的 */
+#sidenav .sn-me .sn-av{transition:opacity .16s ease}
+#sidenav.mini .sn-me .sn-av{position:absolute;left:9px;top:6px;opacity:0}
+#sidenav.mini .sn-body .sn-sec:first-child{margin-top:2px;border-top:0}
+/* 名字那行：姓名在上、角色在下两行（右边多了两个图标，挤在一行时角色会被截成「管理」） */
+#sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
+#sidenav .sn-me .sn-who b,#sidenav .sn-me .sn-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sidenav .sn-me .sn-who small{font-size:11.5px}
+/* 分数跟「检验员 QC」同字号同颜色、不加粗不上色（用户 2026-12-17「字体颜色大小要和检验员QC一样」） */
+#sidenav .sn-me .sn-sk{font-variant-numeric:tabular-nums}
+/* 矮屏（笔记本 + 浏览器工具栏）：菜单行和小标题收紧一点，整条侧边栏一屏放下不用滚 */
+@media (max-height:760px){
+  #sidenav .sn-item{height:30px}
+  #sidenav .sn-sec{padding:8px 12px 3px}
+  #sidenav .sn-body{padding:6px 14px}
+}
+/* 原来的右上角那组：只做「被点的那个按钮」，不显示 */
+#sidenav .sn-foot{display:none}
+#snshade{position:fixed;inset:0;z-index:79;background:rgba(0,0,0,.4)}
+/* ☰：只在窄屏出现（宽屏侧边栏常驻） */
+.bar [data-snmenu],#home [data-snmenu]{display:none}
+#home .hmenu{width:34px;height:34px;padding:0;cursor:pointer;flex:0 0 auto;
+  border:0;border-radius:8px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--card-line),var(--sh-1)}
+#home .hmenu svg,.bar [data-snmenu] svg{width:17px;height:17px}
+
+/* 大屏（27 寸 2560×1440 这类）：各板块的录入页 / 记录表 / 数据分析 / 标准表原来都限在
+   1180~1380px 居中，侧边栏右边还剩 2300px，两边空出一大片，首页却是铺满的（用户
+   2026-10-07：「27 寸屏幕看起来很难看」）。≥1600 时改成跟首页一样铺满。
+   成品检验录入页那张 A4 纸（#s1 / #s2）是纸，宽度不动。
+   选择器都带板块根的 id：要压过「页面宽度：两档」那段的 #frec .frec-card / #irec .irec-card
+   （一个 id），以及 #lab #lsheetv .lwrap（两个 id，单独列出来）。
+   板块外层有 6px 内边距，这里再给 8px，合起来两边各 14px（首页仍是 32px，用户 2026-12-27）。
+   门槛原来是 1600，2026-11-14 降到 1280（= 侧边栏常驻的门槛，用户：「全部统一」）。
+   1280~1599 这一档（1920 开 125% 缩放的电脑网页宽 1536 就在这里）原来还套着「两档」的上限：
+   展开时记录表（1380）放得满、贴左，录入 / 数据分析（1180）放不满就居中，各页离侧边栏
+   284~322px 五种位置；收起时又只有记录表跟着变宽。现在只要侧边栏在，各页都铺满、离侧边栏
+   一样远，展开收起都跟着走。 */
+@media screen and (min-width:1280px){
+  body.sn-on #mod .frec-card,body.sn-on #cfr1633 .frec-card,body.sn-on #roll .frec-card,body.sn-on #struct .frec-card,
+  body.sn-on #iqc .irec-card,body.sn-on #ipqc .iprec-card,body.sn-on #oqc .orec-card{max-width:none;margin-left:8px;margin-right:8px}
+  body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
+  body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
+  body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
+  body.sn-on #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}      /* 边距只由外面那层给，不然两层叠加，上下排错开、中间也变宽 */
+}
+/* 平板、窄窗口（侧边栏收成抽屉）：原来这些卡片居中限宽 1180，窗口再窄就贴到两边，录入页那边却是 14px。统一 14 */
+@media screen and (min-width:761px) and (max-width:1279.98px){
+  #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
+  #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{max-width:none;margin-left:14px;margin-right:14px}
+  #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}
+  #iqc .iqwrap,#ipqc .ipwrap,#oqc .oqwrap,#cfr1633 .ftwrap,#roll .rlwrap,#struct .stwrap,#lab .lwrap,#lab #lsheetv .lwrap{max-width:none;padding-left:14px;padding-right:14px}
+}
+/* 顶栏到第一张卡片的间隙：电脑上 18 → 12px（用户 2026-11-30：「顶部菜单栏改矮后上面和表格间的间隙有点大」，
+   顶栏 58 → 52 之后显得空）。记录表 / 物料 / 产品资料的表格框按实际位置算高（recFit），自动多出这 6px；
+   数据分析、录入页、标准表整体上移。卡片之间是 14px（2026-12-27 起）。手机上本来就是 12 */
+@media screen and (min-width:761px){
+  #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
+  #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
+  #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#roll .rlwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
+}
+/* 记录表行高 41 → 36（用户 2026-12-27：「41砍到多少合适」「按36改」）：「›」按钮 26 + 上 5 下 4 + 分隔线 1（不用 4.5：半像素会让状态列的字比同行高 1px）；字号、按钮不变。
+   手机要用手指点，仍是 41；实验室、不合格处理、物料 / 产品资料不动。
+   跨列的格子（没有记录、更多……）留原来的内边距，所以排除 colspan */
+@media screen and (min-width:761px){
+  #mod #frec-table tbody td:not([colspan]),#iqc #irec-table tbody td:not([colspan]),#ipqc #iprec-table tbody td:not([colspan]),
+  #oqc #orec-table tbody td:not([colspan]),#cfr1633 #ftrec-table tbody td:not([colspan]),#roll #rlrec-table tbody td:not([colspan]),
+  #struct #strec-table tbody td:not([colspan]),#struct #stjob-table tbody td:not([colspan]){padding-top:5px;padding-bottom:4px}
+  #cfr1633 #ftret .frec-table tbody td:not([colspan]){padding-top:6px;padding-bottom:6px}      /* 这张里是小按钮，高 23 */
+}
+/* 整体的画布底：平色，不加格子（用户 2026-12-27）。带 !important，必须包在 @media screen 里，
+   不然会压过打印段的 html,body{background:#fff}（2026-10-26 出过）。 */
+@media screen{
+  body.sn-on{background-color:var(--cf-canvas,#fbfbfb)!important}
+}
+@media screen{
+  /* 底部留白收小：最后一样是版权行，下面不用空一大截（用户 2026-11-21「紧凑一点」） */
+  body.sn-on #home{max-width:none;margin:0;padding:0 32px 14px;min-height:100vh;background:transparent}
+}
+
+@media screen and (min-width:1280px){
+  /* 收起 / 展开：宽度 0.22s 平滑过渡、内容区跟着走，文字淡出而不是一下消失
+     （用户嫌原来「啪」地变太生硬）。2026-12-27 起由 sideToggle 播画面过渡，这里的 padding 过渡只给不支持的浏览器用。图标位置在两种宽度下不变（左内衬 14 + 12 =
+     26px，64 宽时正好居中附近），所以收起过程中图标不跳，只是右边被裁掉。 */
+  body.sn-on{padding-left:260px;transition:padding-left .22s cubic-bezier(.4,0,.2,1)}
+  body.sn-on.sn-mini{padding-left:64px}
+  #sidenav{overflow:hidden}      /* 宽度和里面的高度由 sideToggle 一起播 */
+  #sidenav.mini{width:64px}
+  #sidenav .sn-name,#sidenav .sn-tx,#sidenav .sn-badge,#sidenav .sn-who,#sidenav .sn-sec{transition:opacity .16s ease}
+  #sidenav.mini .sn-name,#sidenav.mini .sn-tx,#sidenav.mini .sn-badge,#sidenav.mini .sn-who,#sidenav.mini .sn-sec{opacity:0;pointer-events:none}
+  #sidenav .sn-tog svg{transition:transform .22s cubic-bezier(.4,0,.2,1)}
+  #sidenav.mini .sn-tog svg{transform:scaleX(-1)}
+  /* 左内衬 19：30 宽的按钮中心落在 x=34，跟上面菜单项的图标同一条竖线（原来 14，偏左 5px，
+     用户 2026-11-21 指出上下对不上） */
+  #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
+  #snshade{display:none}
+  /* 板块页：这里 6px，加上卡片自己的 8px，两边各留 14px，跟卡片之间的间距一样；顶栏到第一张卡片是 12px，底部是 5px
+     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」，再定「除了上面统一12、下面5不变其他全部统一成14」）；
+     顶栏用负边距撑回整宽，仍然贴边 */
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 6px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -6px}
+}
+@media screen and (max-width:1279.98px){
+  /* 抽屉：平时推到屏幕外，.open 滑进来 */
+  #sidenav{width:280px;max-width:86vw;transform:translateX(-102%);transition:transform .18s ease}
+  /* 投影只在打开时给 —— 收着的时候投影会从屏幕左边漏出一条灰边 */
+  #sidenav.open{transform:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.45)}
+  #sidenav .sn-tog{display:none}
+  .bar [data-snmenu],#home [data-snmenu]{display:inline-flex;align-items:center;justify-content:center}
+  body.sn-on #home{padding:0 18px 12px}
+}
+@media screen and (max-width:560px){
+  body.sn-on #home{padding:0 14px 10px}
+}
+body.sn-on #back,body.sn-on #iback,body.sn-on #pback,
+body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
+@media print{#sidenav,#snshade{display:none!important}}
+

@@ -1,0 +1,26 @@
+/* ── 不合格日历：卡片内部布局 ──────────────────────────────────────
+   整行宽度下热力图在左、板块分布在右（中间一道竖线），图例跟在热力图下面。
+   手机上分布条挪到热力图下面。热力图显示多少周由 heatWeeks() 按卡片宽度算，
+   右边这栏的宽度（250 + 间距 24 + 内衬 22）跟那里的 296 是同一个数，改一处要改两处。
+   试过一版「首页改版」（顶部细条 + 两栏 / 一列铺满 1240 宽），评审觉得太宽、
+   不如原来好看，已撤回 —— 首页其余部分维持改版前的样子。 */
+@media screen{
+  #home .hhcard{
+    /* 热力图这栏按格子的最大宽度封顶（max-content），再宽的地方空在热力图和板块分布中间，
+       板块分布照旧贴右边 */
+    display:grid;grid-template-columns:minmax(0,max-content) 250px;justify-content:space-between;
+    grid-template-areas:"g m" "f m";column-gap:24px;row-gap:8px;align-items:start;
+    padding:16px 18px 14px;transition:transform .12s,box-shadow .12s;
+  }
+  /* hover 跟板块卡片、最近报告的行逐字一致：抬起 2px + 同一组投影 */
+  #home .hhcard:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,41,.07),0 14px 30px -16px rgba(15,23,41,.4)}
+  #home .hhcard .hh-grid{grid-area:g}
+  #home .hhcard .hh-foot{grid-area:f;margin:0;padding:0;border:0;justify-content:flex-end}
+  #home .hhcard .hh-mods{grid-area:m;align-self:stretch;justify-content:center;margin:0;
+    padding-left:22px;border-left:1px solid var(--card-line);gap:9px}
+  #home .hhcard .hh-mod{grid-template-columns:76px minmax(0,1fr) 46px}
+  @media (max-width:760px){
+    #home .hhcard{grid-template-columns:minmax(0,1fr);grid-template-areas:"g" "f" "m"}
+    #home .hhcard .hh-mods{padding:12px 0 0;border-left:0;border-top:1px solid var(--card-line)}
+  }
+}

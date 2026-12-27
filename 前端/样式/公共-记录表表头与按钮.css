@@ -1,0 +1,57 @@
+/* ── 共用：记录表的固定表头 ────────────────────────────────────────
+   表头不动、只有内容滚。做法是让记录表的 wrapper 自己纵向滚（给一个
+   max-height），表头 position:sticky 粘在它顶上。
+
+   **为什么不能直接粘在页面上**：这些 wrapper 本来写的是 `overflow-x:auto`，
+   而 CSS 规范规定一个轴不是 visible、另一个轴就 computed 成 auto —— 所以
+   wrapper 早就是一个纵向滚动容器了，只是没有高度限制、永远滚不动。
+   sticky 是相对**最近的滚动祖先**定位的，粘在一个永不滚动的容器上 = 无效。
+   实验室那张表早就写了 position:sticky，一直是死代码，就是这个原因。
+
+   另外两件必须一起做的：
+   1. 表头要**不透明底色**，否则滚上来的行会从字底下透出来；
+   2. `border-collapse:collapse` 下粘住的单元格**边框不画**，
+      分隔线要改用 inset box-shadow。 */
+/* 表格能显示多高 = 视口高 - 上面工具栏和筛选栏占掉的。实测那部分是
+   172~211px（成品检验的筛选栏最高），留 215 之后最挤的一屏底下还剩 ~20px。
+   这里只能是个估算 —— 筛选栏会随窗口宽度换行，精确值要 JS 量。
+   原来写的是 min(68vh,700px)，在大屏上被 700 封死，行数上不去。
+   两行 max-height 是给不认 dvh 的旧内核留的回退（认 dvh 的会用第二行）。 */
+/* 2026-11-29 用户：表格顶满时「实验室底下留了一点，其他的没留，都改成和实验室一样」。
+   实验室卡片头部比别的板块矮 4px，顶满时卡片底离屏幕底 5px，别的只剩 1px。别的板块减 4px，
+   两边顶满时都留 5px 左右。2026-12-27 顶栏矮了 4px，这几个数跟着减 4（219 → 215、215 → 211） */
+:root{ --recmaxh:calc(100vh - 215px); }
+@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 215px); } }
+#lab{ --recmaxh:calc(100vh - 211px); }
+@supports (height:100dvh){ #lab{ --recmaxh:calc(100dvh - 211px); } }
+
+/* ── 共用：记录表上的操作按钮（清除筛选 / 导出 / 导入） ───────────────
+   原来五个板块各写各的：成品检验和来料检验是 .frec-clear / .irec-clear（描边
+   小按钮），实验室那两个挤在 h2 里用的是更小的透明按钮，制程检验的「导出明细」
+   还特意描了蓝边。同一类动作长四个样子，用户一眼就看出来了。统一成这一个类。
+   颜色全走 var()，所以在各板块自己的深色 token 下都对。 */
+.recbtn{font:inherit;font-size:12.5px;line-height:1.25;padding:6px 10px;border-radius:4px;
+  border:1px solid var(--rule-2);background:var(--paper);color:var(--ink-2);cursor:pointer}
+.recbtn:hover{border-color:var(--accent);color:var(--accent)}
+@media(prefers-color-scheme:dark){ :where(:root:not([data-theme="light"])) .recbtn{background:#262624;border-color:#4a4844} }
+:where(:root[data-theme="dark"]) .recbtn{background:#262624;border-color:#4a4844}
+
+
+/* ── 共用：型号 / 类型建议下拉 ─────────────────────────────────────
+   三个板块共用一个弹层实例，挂在 body 上、position:fixed，所以不会被
+   装柜检验货物明细那个横向滚动容器裁掉。 */
+/* 深色 token 必须在 #pmpop 上自己再声明一遍。:root 上的一直是浅色那套，
+   深色是各板块在自己的根节点上重新声明的（#ipqc / #oqc / …）。这个弹层挂在
+   <body> 底下、在所有板块根节点之外，只写 background 不改 token 的话
+   var(--ink) 会拿到浅色的 #161a1f，深色底上就是"型号那行整个看不见、只剩
+   下面一行小字"。第一版就是这么写的，实测 popColor 和 popBg 差 1 个色阶。 */
+#pmpop{position:fixed;z-index:60;max-width:min(420px,92vw);max-height:min(300px,46vh);
+  overflow-y:auto;background:var(--field);border:1px solid var(--field-line);border-radius:5px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;color:var(--ink)}
+.pmsugg-row{padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--hairline);line-height:1.3}
+.pmsugg-row:last-child{border-bottom:0}
+.pmsugg-row:hover,.pmsugg-row.on{background:var(--accent-soft)}
+.pmsugg-row b{color:var(--ink)}
+.pmsugg-row small{display:block;color:var(--ink-3);font-size:11px;margin-top:1px}
+.pmsugg-empty{padding:9px 10px;font-size:12px;color:var(--ink-3)}
+

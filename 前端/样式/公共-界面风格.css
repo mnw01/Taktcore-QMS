@@ -1,0 +1,428 @@
+/* ── 界面风格：照 Cloudflare 控制台（2026-10-07 用户要求「照抄 dash.cloudflare.com」）──
+   数值是在控制台页面上量出来的（Kumo 设计系统）：
+     字体 Inter，正文 13~14px、多数文字 500 字重、字距 -0.01em；
+     画布 #fbfbfb，内容直接放在画布上；卡片 / 表格白底、8px 圆角、1px 10% 黑描边
+     + 0 1px 2px 5% 黑投影；顶栏 58px、底部一条 10% 黑细线；
+     侧边栏 260px、画布底 + 右侧细线，菜单项 34px 高、8px 圆角、13px/500，
+     当前项是 #f3f3f3 灰底（不是蓝）；小节标题 13px/500 灰字；
+     主按钮 36px 高、8px 圆角；标题 20px/600，说明 14px 灰字。
+   **蓝 / 绿 / 红（主色、合格、不合格及其浅底）不跟控制台**，沿用原来那套 ——
+   用户 2026-10-07 看过两版后定的：原来的更好看，热力图的红也是原来的。所以下面
+   只覆盖字体、灰阶、描边、圆角，不碰 --accent* / --ok / --no / --okbg / --nobg；
+   数据分析条形图的灰底槽（--rule-2）也沿用原来的。
+   原色值是 oklch，老安卓浏览器不认（整条声明作废），这里全部换算成十六进制。
+   只在 @media screen 里覆盖 token —— 打印件（A4）一个像素不动。 */
+@media screen{
+  :root{
+    --sans:"Inter Variable","Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    --cf-canvas:#fbfbfb;
+  }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --cf-canvas:#262624 } }
+  :root[data-theme="dark"]{ --cf-canvas:#262624 }
+  /* 原生控件（日期框的日历图标、滚动条、下拉框）跟着页面主题走，不跟系统走 ——
+     只写在根上的 color-scheme:light dark 是跟系统的：系统浅色、页面切深色时，
+     日历图标画成黑的（深底上看不见）、滚动条是白的（用户 2026-10-07 报的两处） */
+  :root[data-theme="dark"]{ color-scheme:dark }
+  :root[data-theme="light"]{ color-scheme:light }
+  body{letter-spacing:-.01em}
+
+  /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
+     只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+    --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
+    --hairline:#e9e9e9;
+    --card:#ffffff; --card-line:rgba(10,10,10,.1);
+    --field:#ffffff; --field-line:rgba(10,10,10,.14);
+    --deck:#fbfbfb; --bar-bg:#fbfbfb; --seg-bg:#f2f2f2; --seg-on:#ffffff; --sunk:#f3f3f3;
+    --r-card:8px; --r-ctl:8px; --r-seg:8px;
+    --sh-1:0 1px 2px rgba(0,0,0,.05);
+  }
+  /* 深色不照控制台（它是近纯黑 + 纯白字），改成 Claude 桌面面板那种暖灰（用户
+     2026-10-07：「黑能不能改成 claude 面板这种颜色，白字太亮不好看」）：
+     画布 #262624、卡片 #30302e，正文 #e3e1d9 不用纯白。
+     原来侧边栏用更深一档的 #1f1e1d（照 Claude 面板），右边铺满卡片以后显得太黑、
+     跟顶栏接不上，2026-10-20 改成跟顶栏同色（见 #sidenav）。--seg-bg 原来也是
+     #1f1e1d：它是悬停底（顶栏按钮、记录表的清除筛选 / 导出）和头像圆底，深色下
+     悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
+     板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+      --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
+      --hairline:#34332f;
+      --card:#30302e; --card-line:#3e3d39;
+      --field:#262624; --field-line:#4a4844;
+      --deck:#262624; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
+      --sh-1:none;
+    }
+  }
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+    --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
+    --hairline:#34332f;
+    --card:#30302e; --card-line:#3e3d39;
+    --field:#262624; --field-line:#4a4844;
+    --deck:#262624; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
+    --sh-1:none;
+  }
+  /* 不合格日历的格子沿用原来的样子（用户 2026-10-07：「热力图也是之前的那个红好看」）。
+     空格子用的 --sunk、深浅五档混色用的 --card 都换回原值 —— 只挂在格子和图例上，
+     卡片本身的底色照新风格。控制台的深色凹陷灰是 #0b0b0b，空格子几乎看不见。 */
+  #home .hhcard .hh-grid,#home .hhcard .hh-leg,#home .hhcard .hh-mods{--sunk:#eef0f3;--card:#ffffff}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]) #home .hhcard .hh-grid,:root:not([data-theme="light"]) #home .hhcard .hh-leg,:root:not([data-theme="light"]) #home .hhcard .hh-mods{--sunk:#3a3936;--card:#30302e}
+  }
+  :root[data-theme="dark"] #home .hhcard .hh-grid,:root[data-theme="dark"] #home .hhcard .hh-leg,:root[data-theme="dark"] #home .hhcard .hh-mods{--sunk:#3a3936;--card:#30302e}
+  /* 分段控件（记录表 / 数据分析 …）照控制台 Worker 详情页那排标签（量过）：
+     轨道 36px 高、#f3f3f3 底、8px 圆角、左右 2px 内衬；每格 32px 高、14px/500、
+     左右 10px；当前格黑字、其余灰字。白色那块「浮起来的卡」是**单独一层**
+     （.seg-ind），点哪格就滑到哪格：0.2s、cubic-bezier(.4,0,.2,1)，跟控制台一样 ——
+     原来是当前那格自己变白，一点就「啪」地跳过去（用户嫌生硬）。
+     .seg-ind 由 segInit() 插进去、跟着 .cur 走；它没插进去（脚本没跑到）时
+     下面 .cur 自己的白底照样兜底。工具栏按钮一起拉到 36px，跟轨道等高。 */
+  .bar select,.bar button,.bar .sync{min-height:36px}
+  .segnav{position:relative;align-items:center;gap:0;padding:0 2px;height:36px;background:var(--sunk);border-radius:8px}
+  .segnav button{position:relative;z-index:1;min-height:32px;height:32px;padding:0 10px;border-radius:6px;
+    font-size:14px;font-weight:500;color:var(--ink-3);background:transparent;transition:color .15s}
+  .segnav button:hover{color:var(--ink);background:transparent}
+  .segnav button.cur,.segnav button.cur:hover{color:var(--ink);font-weight:500;background:var(--seg-on);
+    box-shadow:0 0 0 1px var(--card-line),0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1)}
+  .segnav.has-ind button.cur,.segnav.has-ind button.cur:hover{background:transparent;box-shadow:none}
+  .segnav .seg-ind{position:absolute;z-index:0;top:2px;bottom:2px;left:0;width:0;border-radius:6px;
+    background:var(--seg-on);box-shadow:0 0 0 1px var(--card-line),0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);
+    transition:transform .2s cubic-bezier(.4,0,.2,1),width .2s cubic-bezier(.4,0,.2,1);pointer-events:none}
+  .segnav .seg-ind.still{transition:none}
+  /* 各板块顶栏的「记录表 / 数据分析 …」改成下划线标签（用户 2026-11-29 给的参考图）：
+     没有底板，灰字；当前那项黑字 + 底下一条蓝色短线（跟文字等宽）。短线仍是 .seg-ind 那一层，
+     点哪项就滑过去。只管顶栏（.bar）里的 —— 结构图页的语言 / 格式两组是选项开关，仍是分段控件。
+     脚本没跑到（没有 .seg-ind）时，当前那项用整格宽的内阴影线兜底。 */
+  .bar .tabrow .segnav{background:transparent;padding:0;gap:4px;border-radius:0}
+  .bar .tabrow .segnav button{padding:0 12px;border-radius:0}
+  .bar .tabrow .segnav button.cur,.bar .tabrow .segnav button.cur:hover{background:transparent;box-shadow:inset 0 -2px 0 var(--accent)}
+  .bar .tabrow .segnav.has-ind button.cur,.bar .tabrow .segnav.has-ind button.cur:hover{box-shadow:none}
+  .bar .tabrow .segnav .seg-ind{top:auto;bottom:0;height:2px;border-radius:0;background:transparent;box-shadow:none}
+  .bar .tabrow .segnav .seg-ind::after{content:"";position:absolute;left:12px;right:12px;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+  /* 顶栏第二行 .tabrow：页面标签单独一排（参考图），蓝线压在顶栏底边那条细线上。
+     右端 .tabacts 是「当前这一批」的操作（切换 / 删除 / 提交并锁定），只在录入页出现。 */
+  .bar.has-tabs{padding-bottom:0;row-gap:2px}
+  .bar .tabrow{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-width:0}
+  .bar .tabrow .segnav{align-self:stretch;height:44px;gap:6px;margin-left:-14px}
+  .bar .tabrow .segnav button{height:44px;min-height:44px;padding:0 14px;font-size:15px}
+  .bar .tabrow .segnav .seg-ind{bottom:-1px}
+  .bar .tabrow .segnav .seg-ind::after{left:14px;right:14px}
+  .bar .tabrow .tabacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
+  .bar .tabrow .tabacts[hidden]{display:none}
+  /* ══ 来料检验新界面（2026-11-29，本机预览中；标签恢复原来的分段样式，不用下划线）══════════════════════════════
+     用户定的范围（第四版）：
+     - 顶栏：板块名不要字、只留图标，「记录表 / 数据分析 / 物料资料」标签放进顶栏，选中项下面一条
+       蓝线压在顶栏底边上；右边同步状态。
+     - 记录表：原样不动（筛选、查看、点行选中都照旧），只是删除 / 提交并锁定挪到记录表卡片右上角；
+       录入页时这一组挪到「批次信息」卡片右上角（iqcShow 搬节点，按钮和显示规则不变）。
+     - 数据分析：指标一整条分四格；下面面板「图标 + 标题 + 说明」，图表 / 列表外面再套一层框。
+     配色只用这套已有的 token（用户：「配色按原有的，不要新增」）。 */
+  /* ── 各板块共用的新顶栏 / 动作组（2026-11-29 从来料检验铺开到全部板块）──────────────
+     .qacts 写两遍、前面再挂板块根 id：各板块卡片标题里的按钮有自己的样式（实验室那条是
+     #lab .lcard > h2 button:not(.recbtn)），权重得压过它们
+     顶栏：板块图标（不写字）+ 分段标签（灰底白滑块），右边「● 已同步」小标记。
+     .qacts：提交并锁定 / 删除。记录表时在记录表卡片头右边，点选一行之前不出现；
+     录入页时 qActsPlace() 把整组挪到第一张卡片右上角；手机上是屏幕底部一条。 */
+  /* 所有屏幕宽度都从左排，只把「已同步」推到最右（用户 2026-12-07：「所有的屏幕尺寸都要靠左不要有这种居中的」）。
+     原来是两端分散：761~900px 两组 .grp 是 display:contents，☰ / 板块图标 / 标签直接摊在顶栏上被拉开，
+     板块图标落到正中间。宽屏两组还在时，靠第二组 margin-left:auto 推到右边，跟原来一样 */
+  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:48px;padding-top:4px;padding-bottom:4px}
+  .bar.qbar > .grp{align-items:center}
+  .bar.qbar > .grp:last-child,.bar.qbar .sync{margin-left:auto}
+  /* 顶栏里别的东西（菜单 ☰、图标、同步）不许被标签挤扁；窄屏标签放不下就横着滑 */
+  .bar.qbar [data-snmenu],.bar.qbar .qmark,.bar.qbar .sync{flex:none;align-self:center}
+  /* 同步状态做成小标记（用户 2026-11-29）：不要边框、字小；
+     图标和颜色见 .bar .sync 那几条（2026-12-02 起是云图标，正常灰、待上传黄、失败红） */
+  .bar.qbar .sync{border:0;background:transparent;min-height:0;height:auto;padding:3px 5px;
+    font-size:11px;font-weight:500;line-height:1.3;border-radius:6px}
+  .bar.qbar .sync:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .bar.qbar .segnav{min-width:0;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .bar .qmark{display:inline-flex;align-items:center;color:var(--ink-2);margin-right:10px}
+  .bar .qmark .q-bic{width:22px;height:22px}
+  .bar .qmark .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .bar.qbar .segnav button{display:inline-flex;align-items:center;gap:6px}
+  .bar.qbar .q-tic{width:15px;height:15px;flex:none}
+  :is(#iqc,#ipqc) > .bar.qbar .iqtabn{font-size:11px;font-weight:500;color:var(--ink-3);background:var(--sunk);border-radius:99px;padding:0 7px;line-height:18px}
+  :is(#iqc,#ipqc) > .bar.qbar .iqtabn:empty{display:none}
+
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts{display:inline-flex;align-items:center;gap:8px;margin-left:auto;letter-spacing:0}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{font:inherit;font-size:13px;font-weight:500;min-height:32px;height:auto;padding:0 13px;border-radius:var(--r-ctl);cursor:pointer;
+    border:1px solid var(--field-line);background:var(--card);color:var(--ink-2)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button[hidden]{display:none}
+  /* 记录表上没点选哪一行时整组不出现（用户 2026-11-29：删除也要点了才出现，免得删到自动载入、
+     没人挑过的那一条）；两个按钮都藏着（观察者 / 非管理员没有删除）也不出现 */
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="rec"]:has(> [data-qlock][hidden]),
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts:not(:has(> button:not([hidden],:disabled))){display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts-sel{display:none}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]){color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);background:transparent}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button.danger:not([data-qlock]):hover{background:var(--no);border-color:var(--no);color:#fff}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:hover{filter:brightness(1.1)}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock].danger{background:transparent;color:var(--no);border-color:color-mix(in srgb,var(--no) 34%,transparent);font-weight:500}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{display:none}   /* 已提交、又不是管理员：点不动的「已锁定」不显示，标题旁已有「已提交 时间」（用户 2026-12-27） */
+  h2:has(> .qacts){display:flex;align-items:center;gap:10px}
+  /* 标题后面的「已提交 日期 时间」（见 lockNote）；成品是整张单据、没有卡片标题，放单据左上角，跟右边按钮同一行 */
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote{font-size:12.5px;font-weight:500;line-height:1.4;letter-spacing:0;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #mod #s1 > .qlocknote{position:absolute;top:19px;left:10mm}
+  h2:has(> .plx):has(> .qacts){padding-right:40px}
+  /* 录入页标题栏：按钮组跟右上角关闭 ✕ 拉开一点（用户 2026-12-04：「X 关闭和按钮离的太近了」，原来只隔 10px）。
+     手机上按钮组是底部固定条，不受影响。
+     top:-7px：按钮组跟 ✕ 竖向对齐（用户 2026-12-04「对齐」）。卡片标题行离卡片顶 19px、高 32 → 按钮组中线在 35，✕（上 14、高 28）中线在 28；用 relative 只挪显示、不改标题行高度 */
+  @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px;position:relative;top:-7px} }
+  /* ── 数据分析共用（2026-11-29 从来料检验铺开）：面板「图标 + 标题 + 说明」、里面一层框、
+     月度趋势折线（指标块 2026-11-29 用户定：照原来的样子，不加图标） ─────────────────────────── */
+  .qpanel{display:flex;flex-direction:column;gap:14px}
+  .qph{display:flex;align-items:flex-start;gap:12px}
+  .qph-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--card-line);border-radius:9px;color:var(--ink-2)}
+  .qph-ic svg{width:16px;height:16px}
+  .qph-t{flex:1;min-width:0}
+  .qph-t h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+  .qph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+  .qph-t p:empty{display:none}
+  .qbox{min-width:0;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
+  /* 里面是表格的：表格自己就有框，不再套一层（用户 2026-11-29） */
+  .qbox.qbox-bare{border:0;padding:0;background:none;border-radius:0}
+  /* 半宽 / 三分之一宽卡片里的表格不要固定最小宽度，不然底下总挂着横向滚动条 */
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox-bare table{min-width:0}
+  /* 这些表格外框借的是记录表那套（带最小高度、最大高度），数据分析里只有几行，不要留一大块空白 */
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox-bare > div{min-height:0;max-height:none}
+  /* 窄屏上表头、长名称可以折行，尽量不出横向滚动（用户 2026-11-29：「尽量不要左右滑动」） */
+  /* 写成 .qbox.qbox-bare table：要压过各板块记录表的「#ipqc table.iprec-table th」那一级 */
+  /* 实验室「按品号」不在内：13 列、品号要一行写完，折行会把品号拆成一个字一行（用户 2026-11-29 截图） */
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+  /* 序号、数字不能拆：「10」拆成两行（用户 2026-11-29：出货数量排名序号 10 以后换行了） */
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).seq,
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
+  /* 手机上数据分析里的表格收小间距和字号，五列的也能放下（表头本来就是小字，不动字号） */
+  @media (max-width:760px){
+    :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
+    :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table td{font-size:12px}
+  }
+  /* 实验室「按品号」有 13 列：窄屏上收小字和间距，尽量塞下；手机上实在放不下才横着滑 */
+  @media (max-width:900px){ #ldash .qbox-bare table.lmodel th,#ldash .qbox-bare table.lmodel td{padding:5px 3px;font-size:11px;letter-spacing:0} }
+  /* 卡片内边距收小，框离卡片边近一点，多留位置给数据（用户 2026-11-29） */
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qpanel{padding:12px}
+  /* touch-action:pan-y —— 手机上手指在曲线上左右划 = 逐月看（不会把页面横着拖），上下划照常滚动 */
+  .qtrend{position:relative;height:250px;touch-action:pan-y}
+  .qtrend svg{display:block;width:100%;height:100%;overflow:visible}
+  .qtrend .qt-gl{stroke:var(--hairline);stroke-width:1}
+  .qtrend .qt-ax{fill:var(--ink-3);font-size:11.5px;font-family:inherit}
+  .qtrend .qt-ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .qtrend .qt-g0{stop-color:var(--accent);stop-opacity:.2}
+  .qtrend .qt-g1{stop-color:var(--accent);stop-opacity:0}
+  .qtrend .qt-dot,.qtrend .qt-end,.qtrend .qt-cd{fill:var(--accent);stroke:var(--card);stroke-width:2}
+  .qtrend .qt-endv{fill:var(--ink);font-size:12.5px;font-weight:600}
+  .qtrend .qt-cx{stroke:var(--ink-3);stroke-width:1}
+  .qtrend .qt-tip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--card);
+    font-size:12px;line-height:1.5;border-radius:8px;padding:6px 10px;transform:translate(-50%,calc(-100% - 12px));box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .qtrend .qt-tip[hidden]{display:none}
+  .qtrend .qt-tip b{font-size:13.5px}
+  .qtrend svg.qt-anim .qt-ln{stroke-dasharray:var(--qtlen);stroke-dashoffset:var(--qtlen);animation:qtdraw .9s cubic-bezier(.4,0,.2,1) forwards}
+  .qtrend svg.qt-anim .qt-ar{opacity:0;animation:qtfade .6s .3s ease-out forwards}
+  .qtrend svg.qt-anim .qt-end,.qtrend svg.qt-anim .qt-endv,.qtrend svg.qt-anim .qt-dot{opacity:0;animation:qtfade .3s .8s ease-out forwards}
+  @keyframes qtdraw{to{stroke-dashoffset:0}}
+  /* 切回数据分析、改筛选时：上次那张先藏着，带数据那次画上来才露出（见 qWait） */
+  .qtrend.qt-wait svg{visibility:hidden}
+  @keyframes qtfade{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){ .qtrend svg.qt-anim *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important} }
+  @media (max-width:760px){ .qbox{padding:10px} .qtrend{height:210px} }
+  /* ── SPC 控制图（2026-12-19，实验室 / 制程 / 成品 / 阻燃四个数据分析共用，JS 见 spcDraw）──
+     中心线灰实线、控制限红虚线、规格限琥珀点划线，三种线一眼分得开；异常点红色实心大点。 */
+  .qspc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+  .qspc-bar .qtm{height:30px}
+  .qspc-bar .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
+  .qspc-sel{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3)}
+  .qspc-sel[hidden]{display:none}
+  .qspc-sel select{font:inherit;font-size:13px;color:var(--ink);background:var(--field);border:1px solid var(--field-line);
+    border-radius:var(--r-ctl);height:30px;padding:0 8px;max-width:300px}
+  .qspc{position:relative;min-height:120px}
+  .qspc .qs-stats{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;color:var(--ink-3);margin:2px 0 10px}
+  .qspc .qs-stats b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-left:6px}
+  .qspc .qs-stats b.qs-v-bad{color:var(--no)}
+  .qspc .qs-stats b.qs-v-good{color:var(--ok)}
+  .qspc .qs-plot{position:relative;touch-action:pan-y}
+  .qspc svg{display:block;width:100%;overflow:visible}
+  .qspc .qs-gl{stroke:var(--hairline);stroke-width:1}
+  .qspc .qs-ax{fill:var(--ink-3);font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+  .qspc .qs-cap{fill:var(--ink-3);font-size:11px;font-weight:600}
+  .qspc .qs-cl{stroke:var(--ink-3);stroke-width:1.2;fill:none}
+  .qspc .qs-lim{stroke:var(--no);stroke-width:1.2;stroke-dasharray:5 4;fill:none}
+  .qspc .qs-spec{stroke:var(--lock-off);stroke-width:1.5;stroke-dasharray:10 4 2 4;fill:none}
+  .qspc .qs-lb{font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+  .qspc .qs-lb-cl{fill:var(--ink-3)}
+  .qspc .qs-lb-lim{fill:var(--no)}
+  .qspc .qs-lb-spec{fill:var(--lock-off)}
+  .qspc .qs-ln{fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+  .qspc .qs-dot{fill:var(--accent)}
+  .qspc .qs-bad{fill:var(--no);stroke:var(--card);stroke-width:1.5}
+  .qspc .qs-oos{fill:none;stroke:var(--no);stroke-width:1.5}
+  .qspc .qs-cx{stroke:var(--ink-3);stroke-width:1}
+  .qspc .qs-hot{fill:none;stroke:var(--ink);stroke-width:1.5}
+  .qspc .qs-tip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--card);
+    font-size:12px;line-height:1.55;border-radius:8px;padding:6px 10px;transform:translate(-50%,calc(-100% - 12px));box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .qspc .qs-tip.qs-below{transform:translate(-50%,14px)}
+  .qspc .qs-tip[hidden]{display:none}
+  .qspc .qs-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:var(--ink-3)}
+  .qspc .qs-leg span{display:inline-flex;align-items:center;gap:6px}
+  .qspc .qs-leg i{display:inline-block;width:20px;height:0}
+  .qspc .qs-leg .qs-k-cl{border-top:1.5px solid var(--ink-3)}
+  .qspc .qs-leg .qs-k-lim{border-top:1.5px dashed var(--no)}
+  .qspc .qs-leg .qs-k-spec{border-top:2px dotted var(--lock-off)}
+  .qspc .qs-leg .qs-k-bad{width:8px;height:8px;border-radius:50%;background:var(--no)}
+  .qspc .qs-leg .qs-k-oos{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--no);box-sizing:border-box}
+  .qspc .qs-note{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
+  .qspc .qs-empty{padding:32px 0;text-align:center;font-size:13px;color:var(--ink-3)}
+  /* 数据分析分行：上面「月度 2 : 判定 1」，下面两列 / 三列；手机一律一列 */
+  .qgrid{display:grid;gap:14px;min-width:0}
+  .qgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .qgrid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qgrid > .qpanel{margin:0;max-width:none;min-width:0}
+  .qpanel > .qbox{flex:1}
+  #fdash > .qgrid{max-width:1180px;margin:14px auto}
+  #fdash > .frec-card{margin-bottom:14px}
+  #fdash > .qpanel{margin-top:14px}
+  .qph > .qtm{flex:none;height:30px}
+  .qph > .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
+  /* 列表（各板块原来的绿红条 / 横条）在框里统一成：上面名称 + 数，下面一根细条 */
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bars,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litems{display:flex;flex-direction:column;gap:14px;margin:0}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem > :first-child{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track{grid-area:2/1/3/3;height:6px;border-radius:3px;justify-self:stretch}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track{justify-self:start}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .num{grid-area:1/2;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i){border-radius:3px}
+  /* 判定分布 */
+  .qmix-big{font-size:13px;color:var(--ink-3)}
+  .qmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
+  .qmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
+  .qmix i{display:block;min-width:4px;border-radius:3px}
+  .qmix-ok{background:var(--ok)} .qmix-no{background:var(--no)} .qmix-na{background:var(--ink-3)}
+  .qmix-leg{display:flex;flex-direction:column;gap:12px}
+  .qmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+  .qmix-d{width:8px;height:8px;border-radius:50%}
+  .qmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  .qmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+  .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
+  @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
+  /* 成品检验的录入页是一整张单据，没有卡片标题：放在单据右上角，让开右边那个 ✕ */
+  .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
+
+  /* 数据分析 */
+  #iqc .iqdash{gap:14px}
+  #iqc .iqdash > .iqan-bar{margin-bottom:0}
+  #iqc .iqgrid{display:grid;gap:14px}
+  /* SPC 的物料下拉：编码 + 名称一行写完（用户 2026-12-19「加宽一点一行显示完」）。共用的 .qspc-sel select
+     限宽 300px，桌面端的 base-select 放不下就折成两行；这里放宽，窄屏上最多占满一行、超出打省略号 */
+  #iqc #id-spc-matw{max-width:100%;min-width:0}
+  #iqc #id-spc-matw > span{flex:none;white-space:nowrap}
+  #iqc #id-spc-mat{max-width:min(100%,640px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #iqc .iqgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  #iqc .iqgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #iqc .iqpanel{min-width:0;display:flex;flex-direction:column;gap:14px;padding:12px;background:var(--card);
+    border:1px solid var(--card-line);border-radius:14px;box-shadow:var(--sh-1)}
+  #iqc .iqph{display:flex;align-items:flex-start;gap:12px}
+  #iqc .iqph-ic{width:32px;height:32px;flex:none;display:grid;place-items:center;border:1px solid var(--card-line);border-radius:9px;color:var(--ink-2)}
+  #iqc .iqph-ic svg{width:16px;height:16px}
+  #iqc .iqph-t{flex:1;min-width:0}
+  #iqc .iqph-t h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+  #iqc .iqph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+  /* 合格率 / 批次切换：用顶栏标签同一套分段控件（.segnav），白色滑块会滑过去（用户 2026-11-29：「太生硬」），
+     只是小一号 */
+  #iqc .segnav.iqseg{flex:none;height:30px}
+  #iqc .segnav.iqseg button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
+  #iqc .iqmix-big{font-size:13px;color:var(--ink-3)}
+  #iqc .iqmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
+  #iqc .iqmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
+  #iqc .iqmix i{display:block;min-width:4px;border-radius:3px}
+  #iqc :is(.iqmix i,.iqmix-d).iqok{background:var(--ok)}
+  #iqc :is(.iqmix i,.iqmix-d).iqno{background:var(--no)}
+  #iqc :is(.iqmix i,.iqmix-d).iqna{background:var(--ink-3)}
+  #iqc .iqmix-leg{display:flex;flex-direction:column;gap:12px}
+  #iqc .iqmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+  #iqc .iqmix-d{width:8px;height:8px;border-radius:50%}
+  #iqc .iqmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  #iqc .iqmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
+  #iqc .iqlist{display:flex;flex-direction:column;gap:14px;max-height:380px;overflow:auto}
+  /* 面板里图表 / 列表外面那层框（用户 2026-11-29 圈出来要的） */
+  #iqc .iqbox{flex:1;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
+  #iqc .iqrow{display:flex;flex-direction:column;gap:6px}
+  #iqc .iqrow-t{display:flex;align-items:baseline;gap:10px}
+  #iqc .iqrow-n{flex:1;min-width:0;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #iqc .iqrow-v{display:flex;gap:8px;align-items:baseline;font-variant-numeric:tabular-nums}
+  #iqc .iqrow-v b{font-size:13.5px;font-weight:600;color:var(--ink)}
+  #iqc .iqrow-v em{font-style:normal;font-size:12px;color:var(--ink-3);min-width:46px;text-align:right}
+  #iqc .iqrbar{display:block;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+  #iqc .iqrbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+  #iqc .iqrbar.iqno i{background:var(--no)}
+  #iqc .iqrbar.iqwarn i{background:var(--lock-off)}
+  #iqc .iqrow-s{font-size:12px;color:var(--ink-3)}
+  /* 供应商评分：等级标签跟系统状态色走（A 绿 / B 蓝 / C 琥珀 / D 红） */
+  #iqc .iqsc-w{overflow:auto;height:min(520px,70vh)}      /* 高度固定、在里面滚动：供应商有几十家（用户 2026-12-23；当天嫌 320 太矮，加高） */
+  #iqc .iqsc{border-collapse:collapse;width:100%;min-width:760px;font-size:13px;color:var(--ink)}
+  #iqc .iqsc th{position:sticky;top:0;z-index:1;background:var(--card);color:var(--ink-3);font-weight:600;font-size:12px;text-align:left;padding:4px 8px 8px;box-shadow:inset 0 -1px 0 var(--card-line);white-space:nowrap}
+  #iqc .iqsc td{padding:8px;border-bottom:1px solid var(--hairline);vertical-align:top}
+  #iqc .iqsc tbody tr:last-child td{border-bottom:0}
+  #iqc .iqsc .iqsc-n{text-align:right;font-variant-numeric:tabular-nums}
+  #iqc .iqsc small{display:block;margin-top:2px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+  #iqc .iqsc .iqsc-tot{font-size:15px;font-weight:700}
+  #iqc .iqsc-bar{display:block;width:64px;height:5px;margin:6px 0 0 auto;border-radius:3px;background:var(--sunk);overflow:hidden}
+  #iqc .iqsc-bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+  #iqc .iqsc-bar .iqsc-mA{background:var(--ok)} #iqc .iqsc-bar .iqsc-mC{background:var(--lock-off)} #iqc .iqsc-bar .iqsc-mD{background:var(--no)}
+  #iqc .iqsc-gr{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--sunk);color:var(--ink-2)}
+  #iqc .iqsc-gr.iqsc-gA{background:var(--okbg);color:var(--ok)}
+  #iqc .iqsc-gr.iqsc-gB{background:var(--accent-soft);color:var(--accent)}
+  #iqc .iqsc-gr.iqsc-gC{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
+  #iqc .iqsc-gr.iqsc-gD{background:var(--nobg);color:var(--no)}
+
+  /* 手机 */
+  @media (max-width:760px){
+    /* 手机上两组 .grp 是 display:contents，元素直接摊在顶栏上；两端分散会让标签少的板块拉得很开、
+       多的挤成一团。统一从左排，只把「已同步」推到最右（用户 2026-11-29） */
+    /* 记录表 / 物料资料 / 产品资料的卡片：手机上原来贴满屏宽（margin:18px auto，屏比卡片窄就没边距了），
+       实验室那边 .lwrap 留了 10px。统一成实验室那样：上 12px、左右 10px（用户 2026-11-29「实验室的才是对的」） */
+    #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
+    #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
+    #mod #fdash > .frec-card{margin-bottom:14px}
+    #mod #fdash > .qgrid{margin-left:10px;margin-right:10px}      /* 成品数据分析中间几张跟上下的卡片一样宽 */
+    .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
+    /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
+       选中的才显示文字；七个板块一个样。文字还在按钮里（字号 0），读屏照样读得到。
+       物料 / 产品资料后面的条数角标手机上不显示 */
+    .bar.qbar .segnav button{padding:0 9px;gap:5px}
+    .bar.qbar .segnav button:not(.cur){font-size:0;gap:0}
+    :is(#iqc,#ipqc) > .bar.qbar .iqtabn{display:none}
+    .bar .qmark{margin-right:2px}
+    .bar.qbar .segnav button{white-space:nowrap}
+    #iqc .iqbox{padding:10px}
+    #mod #s1 > .qlocknote{position:static;display:block;margin:0 0 8px}
+    /* 手机：提交并锁定 / 删除做成屏幕底部一条，左边写选中的是哪一批 */
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .sheet > .qacts{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:45;margin:0;gap:8px;
+      /* 下边距：原来是 10px + 整个安全区（iPhone 34px），按钮下面空一大截（用户 2026-11-29「往下放一点」，
+         第二次又说「再往下一点」）。按钮压进安全区，只躲开底部那条横杠（离底 8～13px）：iPhone 上约 14px。
+         左右 23px：按钮往中间收一点（用户：「分开的往中间靠一点」，边距定的是 23px） */
+      padding:8px 23px max(8px, calc(env(safe-area-inset-bottom) - 20px));background:var(--card);
+      border-top:1px solid var(--card-line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="rec"] .qacts-sel{display:block;flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--ink);
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    /* 录入页：按钮撑满中间那段，左右边距跟记录表那条一样（23px），整段长度跟记录表选中一行时一样
+       （用户 2026-11-29：先 168px「太短」，再两边多收 22px 还是短，定的是「长度和第三个一样」）。
+       有删除时两个一起排在这段宽度里 */
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts[data-v="entry"] > [data-qlock]{flex:1}
+    :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > button{min-height:38px;font-size:14px;flex:none;padding-left:18px;padding-right:18px}
+    :is(#frec,#mod .wrap,#irec,#iqcv,#iprec,#ipqcv,#orec,#oqcv,#ftrec,#ftret,#ftentryv,#rlrec,#rlentryv,#lsheetv){padding-bottom:84px}
+    #lab > .lwrap{padding-bottom:84px}
+    /* 数据分析 */
+    #iqc .iqgrid-21,#iqc .iqgrid-3{grid-template-columns:minmax(0,1fr)}
+    #iqc .iqpanel{padding:12px}
+  }
+  /* 切屏淡入：记录表 / 数据分析 / 标准表这几屏一出现就 0.18s 淡入，不再「啪」地换掉。
+     只动 opacity 不动 transform —— transform 会让里面的 sticky 表头 / 浮层错位 */
+  :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#rldash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
+  @keyframes qcfade{from{opacity:0}to{opacity:1}}
+  /* 各板块顶栏：跟控制台顶栏一样，画布底 + 底部细线，板块名改无衬线 */
+  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:48px}   /* 58 → 52 → 48（用户 2026-12-27：「上下菜单栏再窄一点」「和上面高度要一致」，收到 44 又说「上面砍太多了，改成48」，底部最后定「左侧底部那条44改成46」）：各板块顶栏、首页顶栏、侧边栏顶部都是 48，侧边栏底部是 46；上面三处线要对齐 */
+  .bar .brand{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
+}
+

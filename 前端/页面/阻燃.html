@@ -1,0 +1,308 @@
+<!-- ══ 16 CFR 1633 防火检测 ═══════════════════════════════════════════ -->
+<section id="cfr1633" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" id="ftback" title="返回板块">← 板块</button>
+    <span class="qmark" title="16 CFR 1633 阻燃检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg><span class="brand">16 CFR 1633 阻燃检验</span></span>
+    <span class="segnav">
+      <button type="button" id="ftrecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="ftdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="ftretbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4h17v4h-17z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>留样清单</button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="ftsync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="ftwrap" id="ftentryv">
+<div id="ftlockbar" hidden></div>
+  <section class="ftcard">
+    <h2>测试信息<button type="button" class="plx" id="fte-close" title="关闭" data-lockok>✕</button></h2>
+    <div class="fthead">
+      <!-- 样品编号（用户 2026-12-17，名称跟三个测试板块统一）：从留样清单里选一件，型号 / 产品类型跟着带出来；
+           存在 fields.retainId。见「阻燃检验：留样清单」 -->
+      <label class="ftfield"><span>样品编号</span>
+        <input id="ft-retain" data-pm="retain" autocomplete="off" placeholder="输入 SKU 选择"></label>
+      <label class="ftfield"><span>产品类型</span>
+        <select id="ft-prodtype">
+          <option value="">—</option>
+          <option value="弹簧床垫">弹簧床垫</option>
+          <option value="海绵床垫">海绵床垫</option>
+        </select></label>
+      <label class="ftfield"><span>型号</span>
+        <input id="ft-sku" data-pm="model" autocomplete="off"></label>
+      <label class="ftfield"><span>测试日期</span>
+        <input type="date" id="ft-testdate"></label>
+      <label class="ftfield"><span>生产日期</span>
+        <input type="date" id="ft-proddate"></label>
+      <label class="ftfield"><span>测试视频编号</span>
+        <input id="ft-videono"></label>
+      <label class="ftfield"><span>检测人员</span>
+        <input id="ft-inspector"></label>
+      <label class="ftfield" style="grid-column:1/-1"><span>工艺要求</span>
+        <input id="ft-craft"></label>
+    </div>
+  </section>
+
+  <section class="ftcard">
+    <h2>测试照片</h2>
+    <div class="ftphotos" id="ft-photo-wrap">
+      <div class="ftpbox ftpbox-add" id="ft-photo-add" title="点击上传或拖入照片">
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg><span>添加照片</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ftcard">
+    <h2>测试报告 <span class="fthint">PDF 或图片，单个不超过 8 MB</span></h2>
+    <!-- 跟测试照片一样是动态网格：格子由 ftBuildRptGrid 生成（一次测试可能有燃烧报告 + 材料报告等好几份）。
+         末尾一格「添加报告」长得跟空报告格一样，点它或拖入文件才多出一格（2026-12-18 前是「增加报告」按钮，
+         点了先建空格）；还有空着的报告格时不显示。 -->
+    <div class="ftphotos" id="ft-rpt-wrap">
+      <div class="ftpbox ftpbox-add" id="ft-rpt-add" title="点击上传或拖入测试报告（图片或 PDF）">
+        <span class="ftplabel"><svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/></svg><span>添加报告</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ftcard">
+    <h2>测试结果</h2>
+    <div class="fthead">
+      <!-- 单位用半角括号：全角（）两个就占 25px，整条标签要 155px、
+           而单栏只有 148px，正好折行把 (kW) 顶到第二排。半角只要 141px，
+           一行放得下。括号里是拉丁字母，本来也该配半角。
+           这两个框的 ≤ 200 / ≤ 15 是判定阈值，不是示例，所以留着 —— 其余
+           几个框的示例文案用户要求一律留空（"不用写说明"）。 -->
+      <label class="ftfield"><span>峰值热释放率 PHRR (kW)</span>
+        <input id="ft-phrr" inputmode="decimal" placeholder="≤ 200"></label>
+      <label class="ftfield"><span>总热释放量 THR (MJ)</span>
+        <input id="ft-thr" inputmode="decimal" placeholder="≤ 15"></label>
+      <label class="ftfield"><span>燃烧时间</span>
+        <input id="ft-result"></label>
+      <label class="ftfield" style="grid-column:1/-1"><span>备注</span>
+        <input id="ft-remark"></label>
+    </div>
+    <div class="ftsum">
+      <div class="ftverdict" id="ft-verdict">—</div>
+      <div class="ftmetrics">
+        <span>PHRR: <b id="ft-phrr-v">—</b><span class="unit">kW</span></span>
+        <span>THR: <b id="ft-thr-v">—</b><span class="unit">MJ</span></span>
+      </div>
+    </div>
+  </section>
+
+<!-- 灰色示例（placeholder）是用户 2026-10-26 要的：空着要填的格子写个样子，照着填。
+     只是提示，不存、不打印。上面「测试结果」那块用户要求不写示例，别混。 -->
+<!-- 报告信息：按《1633防火测试报告-空白模板.docx》要填的那些栏，模板里有、上面几块
+     没有的都在这里（用户 2026-10-26 要全部录进系统，打印出来不用手写）。
+     上面已经有的（SKU / 产品类型、测试日期、工艺要求、PHRR、THR、燃烧时间 = 自熄时间、
+     合格判定）不再重复录，打印时直接取。不常变的几格带默认值，显示出来，改了才存。 -->
+<section class="ftcard" id="ftrpt">
+  <h2>报告信息
+    <button type="button" class="ftprt" id="ftrpt-print" data-lockok>打印报告 / 存 PDF</button></h2>
+  <div class="fthead">
+    <label class="ftfield"><span>报告编号</span><input data-ftr="no" placeholder="26102601"></label>
+    <label class="ftfield"><span>测试类别</span>
+      <select data-ftr="kind"><option value="研发筛选">研发筛选</option><option value="首件确认">首件确认</option><option value="留样观察">留样观察</option></select></label>
+    <label class="ftfield"><span>产品型号 / 名称</span><input data-ftr="model" placeholder="N-2503M801-10-Q / 海绵床垫"></label>
+    <div class="ftfield"><span>样品规格 (cm)</span>
+      <div class="ftsize"><input data-ftr="L" inputmode="decimal" placeholder="长"><i>×</i><input data-ftr="W" inputmode="decimal" placeholder="宽"><i>×</i><input data-ftr="H" inputmode="decimal" placeholder="高"></div></div>
+    <label class="ftfield"><span>样品数量</span><input data-ftr="qty" placeholder="1"></label>
+    <label class="ftfield"><span>样品来源</span><input data-ftr="source" placeholder="留样"></label>
+    <label class="ftfield"><span>面料材质</span><input data-ftr="fabric" placeholder="10542 白色针织布 300g"></label>
+    <label class="ftfield"><span>阻燃层 (FR Barrier)</span><input data-ftr="barrier" placeholder="防火内套 300g"></label>
+    <label class="ftfield"><span>测试地点</span><input data-ftr="place" placeholder="公司内部实验室"></label>
+    <label class="ftfield"><span>温度 (℃)</span><input data-ftr="temp" inputmode="decimal" placeholder="26"></label>
+    <label class="ftfield"><span>相对湿度 (%RH)</span><input data-ftr="rh" inputmode="decimal" placeholder="60"></label>
+    <label class="ftfield" style="grid-column:1/-1"><span>工艺结构描述</span><input data-ftr="struct" placeholder="面层 10542 白针织 + 防火内套 300g + 5cm 凝胶记忆绵 + 20cm 海绵芯"></label>
+  </div>
+  <h3 class="ftsub">观察记录 <span class="fthint">峰值热释放率、总热释放量、自熄时间取自上方「测试结果」</span></h3>
+  <!-- 一项一行：项目 | 实测 | 判定，跟打印件第三部分同一个顺序
+       （用户 2026-12-07：原来四列一排、实测和判定拆在两格里「着实让人很难看懂」） -->
+  <div class="ftobs">
+    <span class="ftoh">观察项目</span><span class="ftoh">实测结果</span><span class="ftoh">判定结果</span>
+    <span class="ftoname">施焰方式</span>
+    <label class="ftfield"><input data-ftr="flame" aria-label="施焰方式 · 实测" placeholder="顶面 70 秒 / 侧面 50 秒"></label>
+    <label class="ftfield"><select data-ftr="flameJ" aria-label="施焰方式 · 判定"></select></label>
+    <span class="ftoname">监测时长</span>
+    <label class="ftfield"><input data-ftr="mon" aria-label="监测时长 · 实测" placeholder="30 分钟"></label>
+    <label class="ftfield"><select data-ftr="monJ" aria-label="监测时长 · 判定"></select></label>
+    <span class="ftoname">燃烧现象观察</span>
+    <label class="ftfield"><input data-ftr="phen" aria-label="燃烧现象观察 · 实测" placeholder="火焰逐渐变小，未蔓延"></label>
+    <label class="ftfield"><select data-ftr="phenJ" aria-label="燃烧现象观察 · 判定"></select></label>
+    <span class="ftoname">自熄时间</span>
+    <span class="ftoro">取自「测试结果」</span>
+    <label class="ftfield"><select data-ftr="selfJ" aria-label="自熄时间 · 判定"></select></label>
+    <span class="ftoname">试样烧穿 / 结构破坏</span>
+    <label class="ftfield"><input data-ftr="burn" aria-label="试样烧穿 / 结构破坏 · 实测" placeholder="无"></label>
+    <label class="ftfield"><select data-ftr="burnJ" aria-label="试样烧穿 / 结构破坏 · 判定"></select></label>
+  </div>
+  <div class="fthead ftconcl">
+    <label class="ftfield"><span>结论</span>
+      <select data-ftr="concl"><option value="">自动判定</option><option value="通过">通过</option><option value="不通过">不通过</option></select></label>
+  </div>
+</section>
+</div>
+
+<!-- 记录表 -->
+<div id="ftrec" hidden>
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>阻燃检验 <span id="ftrec-scope"></span></h2>
+    <button type="button" class="recnew" id="ftnew">+ 新记录</button>
+    <!-- 提交并锁定 / 删除（用户 2026-11-29：放记录表右上方；录入页时整组挪到第一张卡片右上角，见 qActsPlace）。点选一行之前不出现 -->
+    <span class="qacts" id="ftacts"><span class="qacts-sel" id="ftacts-sel"></span><button type="button" data-lockok data-qlock id="ftlockbtn">提交并锁定</button><button type="button" data-lockok id="ftdel" class="danger">删除</button></span>
+  </div>
+  <!-- 字段顺序照另外三张记录表：标识 → 分类 → 范围 → 日期 → 判定 → 清除筛选。
+       「判定」一律压在最后（成品 / 来料 / 装柜都是），别插在范围和日期中间。 -->
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="ftrec-sku" placeholder="全部"></label>
+    <label class="frec-field"><span>产品类型</span>
+      <select id="ftrec-prodtype">
+        <option value="">全部</option>
+        <option value="弹簧床垫">弹簧床垫</option>
+        <option value="海绵床垫">海绵床垫</option>
+      </select></label>
+    <label class="frec-field"><span>范围</span>
+      <select id="ftrec-range">
+        <option value="day">当天</option>
+        <option value="month" selected>当月</option>
+        <option value="1">上个月</option>
+        <option value="3">近 3 个月</option>
+        <option value="6">近 6 个月</option>
+        <option value="12">近 12 个月</option>
+        <option value="all">全部（最近 200 条）</option>
+      </select></label>
+    <label class="frec-field"><span>测试日期</span><input type="date" id="ftrec-date"></label>
+    <label class="frec-field"><span>判定</span>
+      <select id="ftrec-verdict">
+        <option value="">全部</option>
+        <option value="合格">合格</option>
+        <option value="不合格">不合格</option>
+      </select></label>
+    <button type="button" class="recbtn" id="ftrec-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="ftrec-table"></table></div>
+</section>
+</div>
+
+<!-- 留样清单（用户 2026-12-17）：每月《留样筛选结果.xlsx》导入；做过哪些测试从记录现算，做过阻燃的划掉 -->
+<div id="ftret" hidden>
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>留样清单 <span id="ftret-scope"></span></h2>
+    <button type="button" class="recbtn" id="ftret-import" hidden>导入 Excel 表</button>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>SKU / 样品编号</span><input type="text" id="ftret-q" placeholder="全部"></label>
+    <label class="frec-field"><span>留样月份</span><select id="ftret-ym"><option value="">全部</option></select></label>
+    <label class="frec-field"><span>产品类型</span>
+      <select id="ftret-type">
+        <option value="">全部</option>
+        <option value="海绵床垫">海绵床垫</option>
+        <option value="弹簧床垫">弹簧床垫</option>
+      </select></label>
+    <label class="frec-field"><span>测试时间</span>
+      <select id="ftret-plan">
+        <option value="">全部</option>
+        <option value="立即">立即</option>
+        <option value="2个月">2个月</option>
+        <option value="6个月">6个月</option>
+      </select></label>
+    <label class="frec-field"><span>状态</span>
+      <select id="ftret-st">
+        <option value="">全部</option>
+        <option value="todo">未测试</option>
+        <option value="due">到期未测</option>
+        <option value="done">已测试</option>
+        <option value="fire">已做阻燃</option>
+      </select></label>
+    <button type="button" class="recbtn" id="ftret-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="ftret-table"></table></div>
+</section>
+<input type="file" id="ftretpick" accept=".xlsx" hidden>
+</div>
+
+<!-- 数据分析 -->
+<div id="ftdash" hidden>
+  <div class="ftwrap">
+    <section class="ftcard">
+      <h2 class="dtitle">阻燃检验
+      </h2>
+      <div class="frec-bar">
+        <label class="frec-field"><span>区间</span>
+          <select id="ftd-range">
+            <option value="cur" selected>当月</option>
+            <option value="1">上个月</option>
+            <option value="3">近 3 个月</option>
+            <option value="6">近 6 个月</option>
+            <option value="12">近 12 个月</option>
+            <option value="all">全部</option>
+          </select></label>
+          <label class="frec-field"><span>基准日期</span><input type="date" id="ftd-date"></label>
+        <label class="frec-field"><span>产品类型</span>
+          <select id="ftd-prodtype">
+            <option value="">全部</option>
+            <option value="弹簧床垫">弹簧床垫</option>
+            <option value="海绵床垫">海绵床垫</option>
+          </select></label>
+        <label class="frec-field"><span>型号</span><input type="text" id="ftd-sku" placeholder="全部"></label>
+        <button type="button" class="recbtn" id="ftd-clear">清除筛选</button>
+      </div>
+      <div class="ftan-kpis" id="ftd-kpis"></div>
+      <p class="fthint" id="ftd-scope"></p>
+    </section>
+
+    <div class="qgrid qgrid-21">
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="ftd-months"></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定构成</h3><p>不合格超标项</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-verdict"></div></div>
+</section>
+</div>
+
+<div class="qgrid qgrid-3">
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>峰值热释放率 PHRR 分布</h3><p>限值 ≤ 200 kW</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-phrr"></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>总热释放量 THR 分布</h3><p>限值 ≤ 15 MJ</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-thr"></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>燃烧时间分布</h3><p>取自「燃烧时间」的分钟数</p></div></div>
+  <div class="qbox"><div class="ftan-items" id="ftd-burn"></div></div>
+</section>
+</div>
+
+<div class="qgrid qgrid-2">
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按产品类型</h3><p></p></div></div>
+  <div class="qbox qbox-bare"><div class="frec-wrap"><table class="frec-table" id="ftd-types"></table></div></div>
+</section>
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不合格最多的前 15 个</p></div></div>
+  <div class="qbox qbox-bare"><div class="frec-wrap"><table class="frec-table" id="ftd-skus"></table></div></div>
+</section>
+</div>
+
+<section class="ftcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>单值-移动极差图（I-MR），每条测试记录为一个点，海绵床垫、弹簧床垫分别计算</p></div></div>
+  <div class="qspc-bar"><span class="segnav qtm" id="ftd-spc-item"><button type="button" data-sv="phrr" class="cur">PHRR</button><button type="button" data-sv="thr">THR</button></span><span class="segnav qtm" id="ftd-spc-type"><button type="button" data-sv="海绵床垫" class="cur">海绵床垫</button><button type="button" data-sv="弹簧床垫">弹簧床垫</button></span></div>
+  <div class="qbox"><div class="qspc" id="ftd-spc"></div></div>
+</section>
+  </div>
+</div>
+
+
+<!-- accept 在点击时按格子改（报告格放开 PDF，照片格只收图片），见 ftBindPhotoBox -->
+<input type="file" id="ftpick" accept="image/*" hidden>
+<div class="ftsheet" id="ftsheet"></div>
+</section>
+

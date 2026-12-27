@@ -1,0 +1,140 @@
+<section id="ipqc" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <button type="button" id="pback" title="返回板块">← 板块</button>
+    <span class="qmark" title="制程检验"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/><circle cx="9" cy="6.5" r="2.1"/><circle cx="15.5" cy="12" r="2.1"/><circle cx="8" cy="17.5" r="2.1"/></svg><span class="brand">制程检验</span></span>
+    <span class="segnav">
+      <button type="button" id="precbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="pdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
+      <button type="button" id="pmattab"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>产品资料<span class="iqtabn" id="pmatn"></span></button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="psync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+
+<div class="ipwrap" id="ipqcv">
+<div id="plockbar" hidden></div>
+  <section class="ipcard">
+    <h2>本次检验<button type="button" class="plx" id="ipe-close" title="关闭" data-lockok>✕</button></h2>
+    <div class="iphead">
+      <label class="ipfield"><span>日期</span><input type="date" id="ip-date"></label>
+      <label class="ipfield"><span>班次</span><select id="ip-shift"></select></label>
+      <label class="ipfield"><span>车间</span><select id="ip-ws"></select></label>
+      <label class="ipfield"><span>工序</span><select id="ip-proc"></select></label>
+      <label class="ipfield"><span>检查数量（生产数量）</span><input id="ip-qty" inputmode="numeric"></label>
+      <label class="ipfield"><span>检验员</span><input id="ip-inspector"></label>
+    </div>
+    <!-- 检验要求与标准：随工序切换，内容来自 SIP（ipqcPaintSip 现填） -->
+    <div class="ipsip" id="ip-sip" hidden></div>
+    <div class="ipsum">
+      <span>不良合计 <b id="ip-bad">0</b></span>
+      <span class="bad">不良率 <b id="ip-rate">—</b></span>
+      <span class="ok">合格率 <b id="ip-pass">—</b></span>
+    </div>
+  </section>
+
+  <section class="ipcard">
+    <h2>不良明细 <span class="iphint" id="ip-dcount"></span></h2>
+    <div class="ipdlist" id="ip-defects"></div>
+    <button type="button" class="ipadd" id="ip-dadd">＋ 记一条不良</button>
+    <p class="iphint">每发生一次不良记录一条，无需合并。型号与上一条相同时自动带出，仅需选择不良描述并填写数量。</p>
+  </section>
+</div>
+
+<div id="iprec" hidden>
+<section class="iprec-card">
+  <div class="iprec-head">
+    <h2>制程检验 <span id="iprec-scope"></span></h2>
+    <!-- 从工具栏挪过来的：新建属于列表，不属于全局导航 -->
+    <button type="button" class="recnew" id="pnew">+ 新记录</button>
+    <!-- 提交并锁定 / 删除（用户 2026-11-29：放记录表右上方；录入页时整组挪到第一张卡片右上角，见 qActsPlace）。点选一行之前不出现 -->
+    <span class="qacts" id="pacts"><span class="qacts-sel" id="pacts-sel"></span><button type="button" data-lockok data-qlock id="plockbtn">提交并锁定</button><button type="button" data-lockok id="pdel" class="danger">删除</button></span>
+  </div>
+  <div class="iprec-bar">
+    <label class="iprec-field wide"><span>起始日期</span><input type="date" id="iprec-from"></label>
+    <label class="iprec-field wide"><span>结束日期</span><input type="date" id="iprec-to"></label>
+    <label class="iprec-field"><span>班次</span><select id="iprec-shift"><option value="">全部</option></select></label>
+    <label class="iprec-field"><span>车间</span><select id="iprec-ws"><option value="">全部</option></select></label>
+    <label class="iprec-field"><span>工序</span><select id="iprec-proc"><option value="">全部</option></select></label>
+    <button type="button" class="recbtn" id="iprec-clear">清除筛选</button>
+    <button type="button" class="recbtn" id="iprec-csv">导出明细</button>
+  </div>
+  <div class="iprec-wrap"><table class="iprec-table" id="iprec-table"></table></div>
+</section>
+</div>
+
+<!-- 产品资料（2026-11-29 用户：跟来料检验的物料资料一样，单独一个标签页）。
+     制程 / 装柜 / 成品三个板块共用这一份，导入口只有这里，导入只限管理员 -->
+<div id="ipmat" hidden>
+<section class="iprec-card">
+  <div class="iprec-head">
+    <h2>产品资料 <span id="ipmat-scope"></span></h2>
+    <button type="button" class="recbtn" id="pmatbtn">导入 Excel 表</button>
+  </div>
+  <div class="iprec-bar">
+    <label class="iprec-field wide"><span>搜索</span><input type="text" id="ipmat-q" placeholder="型号、规格"></label>
+    <label class="iprec-field"><span>类型</span><select id="ipmat-type"><option value="">全部</option></select></label>
+  </div>
+  <div class="iprec-wrap"><table class="iprec-table" id="ipmat-table"></table></div>
+</section>
+</div>
+
+<!-- ══ 制程检验 ══════════════════════════════════════════════════════ -->
+<div id="ipdash" hidden>
+  <div class="ipwrap">
+    <section class="ipcard">
+      <h2 class="dtitle">制程检验
+      </h2>
+      <div class="iprec-bar">
+        <label class="iprec-field wide"><span>起始日期</span><input type="date" id="ipd-from"></label>
+        <label class="iprec-field wide"><span>结束日期</span><input type="date" id="ipd-to"></label>
+        <label class="iprec-field"><span>班次</span><select id="ipd-shift"><option value="">全部</option></select></label>
+        <label class="iprec-field"><span>车间</span><select id="ipd-ws"><option value="">全部</option></select></label>
+        <label class="iprec-field"><span>工序</span><select id="ipd-proc"><option value="">全部</option></select></label>
+        <button type="button" class="recbtn" id="ipd-clear">清除筛选</button>
+      </div>
+      <div class="ipan-kpis" id="ipd-kpis"></div>
+      <p class="iphint" id="ipd-scope"></p>
+    </section>
+
+    <div class="qgrid qgrid-21">
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span><div class="qph-t"><h3>月度合格率</h3><p>近 12 个月，随筛选条件变化</p></div><span class="segnav qtm"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">数量</button></span></div>
+  <div class="qbox"><div class="qtrend" id="ipd-months"></div></div>
+</section>
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>良品 / 不良</h3><p>按检查数量计</p></div></div>
+  <div class="qbox"><div id="ipd-mix"></div></div>
+</section>
+</div>
+
+<div class="qgrid qgrid-2">
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7h9M11 12h9M11 17h9"/><path d="m4 5.5 3 3m0-3-3 3M4 15.5l3 3m0-3-3 3"/></svg></span><div class="qph-t"><h3>不良描述排行</h3><p>前 15 项</p></div></div>
+  <div class="qbox"><div class="ipan-items" id="ipd-defects"></div></div>
+</section>
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="m3.5 7.8 8.5 4.6 8.5-4.6M12 12.4v8.4"/></svg></span><div class="qph-t"><h3>按型号</h3><p>不良最多的前 15 个型号</p></div></div>
+  <div class="qbox qbox-bare"><div class="iprec-wrap"><table class="iprec-table" id="ipd-models"></table></div></div>
+</section>
+</div>
+
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.4 6.4a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/></svg></span><div class="qph-t"><h3>按工序</h3><p></p></div></div>
+  <div class="qbox qbox-bare"><div class="iprec-wrap"><table class="iprec-table" id="ipd-procs"></table></div></div>
+</section>
+
+<section class="ipcard qpanel">
+  <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5h17M3.5 18.5h17" stroke-dasharray="2 3"/><path d="m3.5 13.5 3.2-4 3.2 5 3.2-6.5 3.2 7 4.2-3.5"/></svg></span><div class="qph-t"><h3>SPC 控制图</h3><p>Laney p′ 图：每个班次的不良率作为一个点，按车间 · 工序分别计算</p></div></div>
+  <div class="qspc-bar"><label class="qspc-sel"><span>车间 · 工序</span><select id="ipd-spc-grp"></select></label></div>
+  <div class="qbox"><div class="qspc" id="ipd-spc"></div></div>
+</section>
+  </div>
+</div>
+
+
+<input type="file" id="ipmatpick" accept=".xlsx" hidden>
+</section>
+

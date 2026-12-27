@@ -1,0 +1,58 @@
+<section id="home" hidden>
+  <!-- 原来的首页大标题（公司名 + QUALITY MANAGEMENT SYSTEM）侧边栏改版后一直隐藏，2026-11-14 删了。
+       这个 header 只剩 .hcorner，开机时 sideRender 把它搬进侧边栏底部 #snfoot。 -->
+  <header class="hhead">
+    <div class="hcorner">
+      <div class="langsw" id="langsw" role="group" aria-label="Language / 语言">
+        <button type="button" data-lang="zh">中文</button>
+        <button type="button" data-lang="id">Bahasa</button>
+        <button type="button" data-lang="en">English</button>
+      </div>
+      <button type="button" class="ntcbtn" id="ntcbtn" title="公告" aria-label="公告"><span class="ntcbadge" id="ntcdot" hidden></span></button>
+      <span class="rolechip" id="rolename"></span>
+      <button type="button" class="logoutbtn" id="logout">退出</button>
+    </div>
+  </header>
+  <div class="hd-top">
+    <button type="button" class="hmenu" data-snmenu title="菜单" aria-label="菜单"></button>
+    <!-- 原来这里是面包屑「品质管理系统 / 首页看板」，跟下面的大标题重复；改放滚动公告（用户 2026-12-06）。
+         没有公告时整块不显示，外层 hd-ntcw 照样占住中间那段，日期 / 同步 / 天气仍靠右。 -->
+    <div class="hd-ntcw" id="hdntcw"><button type="button" class="hd-ntc" id="hdntc" hidden aria-label="公告"><span class="ic" aria-hidden="true"></span><span class="vp"><span class="tk" id="hdntctk"></span></span></button></div>
+    <span class="hd-date" id="hddate"></span>
+    <!-- 顺序：日期 · 同步 · 天气（用户 2026-12-02） -->
+    <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
+    <!-- 巴淡岛实时天气（用户 2026-11-20）：图标 + 温度，鼠标移上去 / 点一下看详情。拿不到就不显示。 -->
+    <span class="hd-wxw" id="hdwxw" hidden>
+      <button type="button" class="hd-wx" id="hdwx" aria-describedby="hdwxpop"><span class="ic" id="hdwxic"></span><b id="hdwxt"></b></button>
+      <span class="hd-wxpop" id="hdwxpop" role="tooltip"></span>
+    </span>
+  </div>
+  <div class="hd-title"><h1><span class="ic" id="hdtic" aria-hidden="true"></span>首页看板</h1><p class="hd-lede" id="hdlede">本月质检概况</p><button type="button" class="hd-back" id="hdback" hidden>回到本月</button></div>
+  <!-- 进入卡片撤掉了（进板块走侧边栏 / 手机抽屉），renderCards 还往这里写，留着不显示 -->
+  <div class="hgrid" id="modcards" hidden></div>
+  <!-- 数据看板：本月概况 / 各板块本月 / 近 6 个月走势（renderDash） -->
+  <div class="hd-kpis" id="hdkpis"></div>
+  <section class="recent">
+    <h2><span class="ic" data-ic="bars" aria-hidden="true"></span><span id="hdmodsh">各板块本月</span></h2>
+    <div class="hd-mods" id="hdmods"></div>
+    <div class="hd-tip hd-sptip" id="hdsptip" hidden></div>
+    <div class="hd-tip hd-synctip" id="hdsynctip" hidden></div>
+  </section>
+  <!-- 不合格日历放在最近的报告上面，两块都整行。都挂 .recent：小标题同一条规则，
+       上下间距也是 .recent 自带的 margin-top。 -->
+  <section class="recent hheat">
+    <h2><span class="ic" data-ic="cal" aria-hidden="true"></span>不合格日历</h2>
+    <div class="hhcard" id="hheat"></div>
+  </section>
+  <section class="recent">
+    <h2><span class="ic" data-ic="trend" aria-hidden="true"></span>近一年合格率</h2>
+    <div class="hd-trend" id="hdtrend"></div>
+  </section>
+  <section class="recent">
+    <h2><span class="ic" data-ic="hist" aria-hidden="true"></span>最近的报告</h2>
+    <div id="recentlist"></div>
+  </section>
+  <!-- 版权行（用户 2026-11-21，原文照用，不翻译） -->
+  <footer class="hd-copy">© 2026 PT. Prestova Home Living Indonesia</footer>
+</section>
+

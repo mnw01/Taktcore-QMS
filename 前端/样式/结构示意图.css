@@ -1,0 +1,131 @@
+/* ── 工艺：结构示意图（屏幕）─────────────────────────────────────────
+   列表用共用的 .frec-card / .frec-table（跟各板块记录表一个样子）；查看页一张卡片，
+   宽度、内边距照防火 .ftwrap / .ftcard。颜色全走 token（#struct 已加进共用列表）。 */
+#struct .stwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+#struct .stcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+  padding:16px 18px;box-shadow:var(--sh-1)}
+#struct .stcard>h2{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 12px;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-right:26px}
+#struct .stcard>h2 .stsub{font-size:12px;font-weight:400;color:var(--ink-3)}
+/* 管理员的标题输入框：平时看着就是标题，悬停 / 聚焦才露出框 */
+#struct .stcard>h2 .stmodelin{font:inherit;font-size:15px;font-weight:700;color:var(--ink);
+  background:transparent;border:1px solid transparent;border-radius:var(--r-ctl);
+  padding:2px 6px;margin-left:-7px;width:min(100%,24ch)}
+@supports (field-sizing:content){ #struct .stcard>h2 .stmodelin{field-sizing:content;width:auto;min-width:10ch} }
+#struct .stcard>h2 .stmodelin:hover{border-color:var(--field-line)}
+#struct .stcard>h2 .stmodelin:focus{border-color:var(--accent);background:var(--field);outline:none}
+/* 关闭 ✕ 统一照用户管理那套（用户 2026-12-04）：28×28，离卡片外沿 上 14 / 右 17 */
+#struct .stcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#struct .stcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#struct .sttools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+#struct .sttools .stsp{flex:1 1 auto}
+#struct .sttools .recbtn{height:32px}
+#struct .sttools .recbtn:disabled{opacity:.45;cursor:default;border-color:var(--rule-2);color:var(--ink-2)}
+#struct .sttools .stdel{color:var(--no)}
+#struct .sttools .stdel:hover{border-color:var(--no);color:var(--no)}
+#struct .segnav button:disabled{opacity:.4;cursor:default}
+/* 整张图放进一个固定高度的框里（跟看 PDF 一样），滚轮 / 双指缩放、拖动看细节（panZoom）。
+   原来是按宽度铺满、整页往下滚，滚轮被页面占着，没法拿来缩放（用户 2026-10-30 要滚轮缩放）。
+   框没放大时手机上仍可上下滑页面（pan-y），放大后手势全归缩放。 */
+#struct .ststage{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
+  height:calc(100vh - 226px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  touch-action:pan-y}
+#struct .ststage.pz-on{touch-action:none}
+#struct .ststage .stimg{display:block;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff;
+  transform-origin:center center}
+#struct .ststage.pz-on .stimg{cursor:grab}
+#struct .ststage .stpdf{display:block;width:100%;height:100%;border:0;background:#fff}
+#struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
+/* 下载失败那句是个按钮，点了重下（用户 2026-11-16：跟照片格的「加载失败，请重试」一致） */
+#struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
+#struct .ststage button.stmsg:hover{color:var(--accent)}
+/* 生成任务列表底下「N 条已完成任务，点击显示」 */
+#struct .stjob-more td{text-align:center;padding:8px 6px;background:transparent}
+#struct .stjob-more button{border:0;background:transparent;font:inherit;font-size:12.5px;
+  color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
+#struct .stjob-more button:hover{background:var(--accent-soft)}
+#struct .stjob-more button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#struct .sthint{font-size:11.5px;color:var(--ink-3);font-weight:400;line-height:1.5;margin:10px 2px 0}
+/* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */
+#struct .frec-wrap{min-height:0}
+/* 型号列不加粗：别的记录表正文都是常规字重，这里单独粗了一档，看着像换了字体（用户 2026-11-14） */
+#struct .frec-table td.stmodel{color:var(--ink)}
+/* 类型、语言跟型号 / 名称 / 时间同一个字色（用户 2026-11-26：原来 --ink-2 显得暗一档） */
+#struct .frec-table td.stkind{white-space:nowrap;color:var(--ink)}
+#struct .frec-table td.stname{color:var(--ink)}
+#struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink)}
+/* 更新时间接了「›」以后仍跟型号同字号同颜色，箭头本身照共用的 */
+#struct #strec-table .recst-b{font-size:13px}
+#struct #strec-table .recst-b:not(:hover){color:var(--ink)}
+#struct #strec-table .recst-a{font-size:12.5px}
+#struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
+/* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
+   双击 / 点最后一列的「›」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「›」那格是手。 */
+#struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
+  padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
+#struct .frec-table .stnone{color:var(--ink-3)}
+/* 生成任务卡片：画图服务在线 / 离线的小标记、状态药丸、提交面板 */
+#struct .stagent{font-size:12px;font-weight:500;color:var(--ink-3);margin-left:6px;white-space:nowrap}
+#struct .stagent::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--ink-3);margin-right:5px;vertical-align:1px}
+/* 文字一律灰，只有圆点上色：在线绿、暂停黄、其余灰（用户 2026-11-29：问答、画图统一，文字都用灰）。
+   在线但暂停领任务（额度用完 / 登录失效 / 画图脚本版本落后）：黄点，跟同步按钮「离线」同一个色 */
+#struct .stagent.on::before{background:var(--ok)}
+#struct .stagent.hold::before{background:var(--flag)}
+#struct .sthold{margin:-2px 0 10px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+#struct .stwait{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+#struct .segnav .stbadge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:6px;
+  border-radius:999px;background:var(--no);color:#fff;font-size:10.5px;font-weight:700;text-align:center;vertical-align:1px}
+#struct .stpill{display:inline-block;font-size:11.5px;font-weight:600;line-height:1.6;padding:0 8px;border-radius:999px;
+  background:var(--sunk);color:var(--ink-2);white-space:nowrap}
+#struct .stpill.run{background:var(--accent-soft);color:var(--accent)}
+#struct .stpill.review{background:color-mix(in srgb,var(--lock-off) 18%,transparent);color:var(--ink)}
+#struct .stpill.ok{background:var(--okbg);color:var(--ok)}
+#struct .stpill.bad{background:var(--nobg);color:var(--no)}
+#struct .frec-table td.stsrc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#struct .stsubp{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
+  padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+#struct .stsubrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#struct .stsubhint{font-size:12px;color:var(--ink-3)}
+#struct .stsublab{font-size:12px;color:var(--ink-3)}
+#struct .stsheets{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto}
+#struct .stchk{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+#struct .stchk.off{color:var(--ink-3);cursor:default}
+#struct .stchk small{font-size:11.5px;color:var(--ink-3)}
+/* 一次选了好几个文件时，每个文件一个小标题 */
+#struct .stsubfile{font-size:12px;font-weight:600;color:var(--ink-2);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#struct .stsubfile:first-child{margin-top:0}
+#struct .stsubnote{width:100%;font:inherit;font-size:13px;height:32px;padding:0 8px;border:1px solid var(--field-line);
+  border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
+#struct .stsubbtns{justify-content:flex-end}
+/* 查看页里任务那一块 */
+#struct .stjobinfo{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+#struct .stjobstat{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px;color:var(--ink-2)}
+#struct .stconfirm{border:1px solid color-mix(in srgb,var(--lock-off) 45%,transparent);border-radius:var(--r-ctl);
+  background:color-mix(in srgb,var(--lock-off) 8%,transparent);padding:10px 12px;font-size:13px;color:var(--ink)}
+#struct .stconfirm ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+#struct .stjobacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#struct .stjobacts .recbtn{height:32px}
+#struct .stjobacts .stdel{color:var(--no)}
+/* 重画框上方：这个任务以前提过的修改要求（重画时一并沿用，这次只写新的） */
+#struct .stredohist{margin:0 0 8px;padding:8px 10px;border:1px solid var(--card-line);border-radius:var(--r-ctl);
+  background:var(--sunk);font-size:12.5px;color:var(--ink-2);line-height:1.5}
+#struct .stredohist b{display:block;font-weight:600;color:var(--ink);margin-bottom:2px}
+#struct .stredohist ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px}
+#struct .stredohist p{margin:4px 0 0;color:var(--ink-3)}
+#struct .stredo textarea{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--field-line);
+  border-radius:var(--r-ctl);background:var(--field);color:var(--ink);resize:vertical;margin-bottom:8px}
+/* 重画附图（用户 2026-11-23：光写字说不清）：重画框里待传的、任务信息里已附的，同一种小图 */
+#struct .stredopics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#struct .stredopic{position:relative;width:88px;height:66px;border:1px solid var(--card-line);border-radius:var(--r-ctl);
+  overflow:hidden;background:var(--field);padding:0;cursor:zoom-in}
+#struct .stredopic img{width:100%;height:100%;object-fit:cover;display:block}
+#struct .stredopic .stredox{position:absolute;top:2px;right:2px;width:20px;height:20px;border:0;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer}
+@media (max-width:760px){
+  #struct .stwrap{padding:12px 10px 48px}
+  #struct .stcard{padding:14px 12px}
+  #struct .sttools .stsp{display:none}
+}
+

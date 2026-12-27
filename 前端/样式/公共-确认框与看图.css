@@ -1,0 +1,105 @@
+/* ── full-screen photo viewer ─────────────────────────────────────── */
+/* ── 确认 / 提示对话框（2026-12-04）──────────────────────────────────
+   换掉浏览器自带的 confirm / alert / prompt：原生框样式跟系统对不上（按钮是系统语言、
+   手机上框顶还带出网址），删除这类危险操作也没有醒目的区分。用 <dialog>.showModal()：
+   自带最顶层、焦点圈在框里、Esc 关闭。token 跟板块那张列表走（#uidlg 已加进去），
+   深浅主题自动跟。危险操作（删除 / 停用 / 重置密码）确定键用红色、默认焦点落在「取消」，
+   回车不会误删。 */
+#uidlg{border:0;padding:0;margin:auto;background:transparent;color:var(--ink);max-width:calc(100vw - 32px);overflow:visible}
+#uidlg::backdrop{background:rgba(12,16,22,.42)}
+#uidlg .ud-box{width:min(400px,calc(100vw - 32px));box-sizing:border-box;margin:0;background:var(--card);
+  border:1px solid var(--card-line);border-radius:12px;padding:22px 22px 18px;
+  box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);
+  display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;align-items:start}
+#uidlg .ud-t{grid-column:2;margin:7px 0 0;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink);
+  overflow-wrap:anywhere;white-space:pre-line}
+#uidlg .ud-m{grid-column:2;margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
+#uidlg .ud-m[hidden],#uidlg .ud-in[hidden],#uidlg button[hidden]{display:none}
+#uidlg .ud-in{grid-column:2;margin-top:12px;font:inherit;font-size:14px;height:36px;padding:0 10px;box-sizing:border-box;width:100%;
+  color:var(--ink);background:var(--field);border:1px solid var(--field-line);border-radius:var(--r-ctl)}
+#uidlg .ud-in:focus{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:1px;border-color:var(--accent)}
+#uidlg .ud-acts{grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+#uidlg .ud-acts button{font:inherit;font-size:13.5px;font-weight:500;height:34px;min-width:76px;padding:0 16px;border-radius:var(--r-ctl);
+  cursor:pointer;border:1px solid var(--field-line);background:var(--card);color:var(--ink-2)}
+#uidlg .ud-acts .ud-no:hover{background:var(--seg-bg);color:var(--ink)}
+#uidlg .ud-acts .ud-ok{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);font-weight:600}
+#uidlg.danger .ud-acts .ud-ok{background:var(--no);border-color:var(--no);color:var(--card)}   /* 深色下 --no 是浅红，白字看不清，字用卡片底色 */
+#uidlg .ud-acts .ud-ok:hover{filter:brightness(1.08)}
+#uidlg .ud-acts button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media screen and (max-width:520px){
+  #uidlg .ud-box{padding:20px 18px 16px}
+  #uidlg .ud-acts button{flex:1 1 0;height:40px}
+}
+@media print{#uidlg{display:none!important}}
+/* 线条图标（UI_ICO）：照片格里原来的 📷 / 📄 表情换成这个，跟侧边栏、顶栏的图标一个画法 */
+svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
+#lightbox{
+  position:fixed;inset:0;z-index:100;background:rgba(10,13,17,.94);
+  display:flex;flex-direction:column;
+}
+.lbbar{
+  display:flex;align-items:center;gap:8px;padding:10px 12px;color:#eef1f5;flex:0 0 auto;
+}
+.lbcap{
+  flex:1 1 auto;text-align:center;font-size:13px;letter-spacing:.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.lbcount{flex:0 0 auto;font-size:12px;color:#9aa3ae;font-variant-numeric:tabular-nums}
+.lbbtn{
+  flex:0 0 auto;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef1f5;
+  border-radius:5px;font-size:16px;line-height:1;padding:8px 13px;cursor:pointer;
+}
+.lbbtn:hover{background:rgba(255,255,255,.12)}
+.lbbtn[disabled]{opacity:.3;cursor:default}
+.lbstage{
+  flex:1 1 auto;min-height:0;display:grid;place-items:center;overflow:auto;padding:0 10px 12px;
+}
+/* 「适应窗口」这一档，轨道必须钉死成舞台的可视尺寸。
+   默认的 auto 轨道会被图片自己撑大（外面是 overflow:auto，撑大了就滚动），
+   于是 img 上的 max-height:100% 解析成的是「图片自己的高度」—— 自己限制自己，
+   等于没限制。实测：舞台 1506x784、照片 1400x1050，"适应窗口"下渲染出来仍是
+   1400x1050（100%），再点「原尺寸」放大 1.00x，看起来就像这个功能坏了。
+   只钉 :not(.actual)：原尺寸那一档要让轨道跟着图长大，不然图比轨道宽时
+   justify-items:center 会把左半边挤到滚不到的地方。 */
+.lbstage:not(.actual){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.lbstage img{max-width:100%;max-height:100%;object-fit:contain;display:block;cursor:zoom-in;transform-origin:center center}
+/* 缩放 / 拖动交给 panZoom：手势不让浏览器拿去滚页面；放大后鼠标显示可拖 */
+.lbstage{touch-action:none;overflow:hidden}
+.lbstage.pz-on img{cursor:grab}
+/* actual-size mode: let the frame scroll so a defect can be inspected closely */
+.lbstage.actual{place-items:start center}
+.lbstage.actual img{max-width:none;max-height:none;cursor:zoom-out}
+.lbhint{
+  flex:0 0 auto;text-align:center;color:#79828d;font-size:11.5px;padding:0 12px 10px;
+}
+@media screen and (max-width:520px){
+  .lbbtn{padding:10px 14px;font-size:17px}
+  .lbcap{font-size:12px}
+}
+.pfit{
+  position:absolute;top:0;left:0;display:none;border:0;background:rgba(255,255,255,.9);
+  /* 白底是有意的：这标签浮在照片上，照片什么颜色都可能。所以字色钉死深蓝，
+     不能跟 --accent 翻 —— 深色下 --accent 是浅蓝，压白底只有 2.01:1。 */
+  color:#17458c;cursor:pointer;font-size:10px;line-height:1;padding:3px 6px;
+}
+.pimg.has .pfit{display:block}
+.pimg.cover img{object-fit:cover}
+/* no bottom margin + a definite height: the caption then centres between the
+   rule above it and the cell border below, instead of hugging the rule */
+.pcap{
+  border-top:1px solid var(--hairline);margin:0 1.4mm;min-height:6.4mm;
+  display:flex;align-items:center;gap:2px;
+}
+.pcap input{
+  width:100%;border:0;background:transparent;text-align:center;padding:0;
+  font-size:7.6pt;letter-spacing:.02em;
+}
+.pcap input:focus{background:var(--accent-soft)}
+.pflag{
+  border:0;background:transparent;cursor:pointer;color:var(--ink-3);font-size:10px;   /* 同上，原 --rule-2 深纸上 1.43:1 */
+  padding:0 2px;line-height:1;flex:0 0 auto;
+}
+.slot.bad .pcap input{color:var(--fail);font-weight:700}
+.slot.bad .pflag{color:var(--fail)}
+.slot.bad .pimg{border-color:var(--fail)}
+

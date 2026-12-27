@@ -1,0 +1,19 @@
+<!-- 公告：浮层。管理员写什么语言就显示什么语言（原文照登，不翻译）——
+     公告是当场打的字，tr() 只认词典里的固定词条，翻不了；机器翻译又可能把
+     「本周起改用新标准」这种话翻拧，比不翻更糟。 -->
+<div id="ntcwrap" hidden>
+  <div class="ntcbox" role="dialog" aria-modal="true" aria-labelledby="ntctitle">
+    <div class="ntchead">
+      <span class="ntct" id="ntctitle">公告</span>
+      <button type="button" class="plx" id="ntcx" aria-label="关闭">✕</button>
+    </div>
+    <div class="ntcbody" id="ntclist"></div>
+    <div class="ntcnew" id="ntcnew" hidden>
+      <textarea id="ntctext" rows="3" placeholder="输入公告内容…"></textarea>
+      <div class="ntcrow">
+        <button type="button" class="recbtn key" id="ntcadd">发布</button>
+      </div>
+    </div>
+  </div>
+</div>
+

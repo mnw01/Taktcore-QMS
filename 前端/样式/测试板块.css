@@ -1,0 +1,188 @@
+/* ── 滚压测试（屏幕）（2026-12-17）──────────────────────────────────────
+   侧边栏「测试 → 美标滚压测试 / 欧标滚压测试」，两份记录共用这一个板块 #roll，
+   表单按《美标 / 欧标滚压测试记录A0.docx》七个部分排。外观照抄防火 .ftwrap / .ftcard，
+   字段、输入框直接写成「界面视觉系统」那段的最终值（那段的共用选择器里没有 #roll）。 */
+#roll .rlwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
+#roll .rlcards{display:flex;flex-direction:column;gap:14px}
+#roll .rlcard{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);
+  padding:18px 20px;box-shadow:var(--sh-1)}
+#roll .rlcard>h2{font-size:15px;font-weight:600;letter-spacing:-.005em;color:var(--ink);margin:0 0 12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-right:26px}
+#roll .rlcard>h2 .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+#roll .rlcard>h2 button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;
+  background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
+#roll .rlcard>h2 button.plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#roll .rlcard>h2 .rlprt{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;
+  font:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;
+  border:1px solid var(--accent-fill);border-radius:var(--r-ctl);background:var(--accent-fill);color:var(--accent-on)}
+#roll .rlcard>h2 .rlprt:hover{filter:brightness(1.14)}
+/* 换行排：每格至少要放得下自己的内容（固定值不折行、带单位的几个小框不被挤扁），
+   一行放不下就整格换到下一行（用户 2026-12-17：「这里不行就另起一行，挤成这样干嘛」） */
+#roll .rlhead{display:flex;flex-wrap:wrap;gap:10px 14px}
+#roll .rlfield{display:flex;flex-direction:column;gap:4px;flex:1 1 170px}
+#roll .rlfield.wide{flex-basis:100%}
+#roll .rlhead.rlfixrow{margin-top:12px}
+#roll .rlfield.rlenv{flex:0 1 340px}
+#roll .rlfixrow > .rlfield{flex:1 1 140px}   /* 定死的一行：美标 6 格在 1180 宽也排得下，不让压盘单独掉一行拉满 */
+#roll .rlfield.w2{flex:2 1 340px}
+#roll .rlfield > span:first-child{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+#roll .rlfield input,#roll .rlfield select,#roll .rltbl input,#roll .rltbl select{font:inherit;font-size:13.5px;padding:8px 11px;
+  border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);min-width:0;width:100%;box-sizing:border-box}
+#roll .rlfield > input,#roll .rlfield > select{margin-top:auto}
+#roll .rlfield input:focus,#roll .rlfield select:focus,#roll .rltbl input:focus,#roll .rltbl select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
+/* 标准值（照记录表印好的，不用填）：灰底一块，跟输入框一样高 */
+#roll .rlstd{margin-top:auto;font-size:13px;line-height:1.4;padding:8px 11px;border-radius:var(--r-ctl);
+  background:var(--seg-bg);color:var(--ink-2);min-height:36px;box-sizing:border-box}
+#roll .rlstd.txt{min-height:0;font-size:12.5px}
+#roll .rlstd{white-space:nowrap}
+/* 「____ ℃ / ____ %RH」这种一格里几个空：输入框 + 单位排一行 */
+#roll .rlunit{margin-top:auto;display:flex;align-items:center;gap:6px;min-width:0}
+#roll .rlunit input,#roll .rlunit select{flex:1 1 64px;min-width:64px}
+#roll .rlunit i{font-style:normal;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+#roll .rlunit b{font-weight:500;font-size:13px;color:var(--ink-2);white-space:nowrap}
+/* 数据表（高度 / 软硬度 / 测试过程 / 判定） */
+#roll .rltw{overflow-x:auto;margin-top:2px}
+#roll .rltbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+#roll .rltbl th{font-size:12px;font-weight:500;color:var(--ink-3);text-align:left;padding:0 6px 6px;white-space:nowrap}
+#roll .rltbl td{padding:4px 6px;vertical-align:middle;border-top:1px solid var(--hairline)}
+#roll .rltbl td.st{font-size:13px;color:var(--ink-2);white-space:nowrap;min-width:110px}
+#roll .rltbl td input,#roll .rltbl td select{padding:7px 9px}
+#roll .rltbl td.cv{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;white-space:nowrap;min-width:72px;text-align:center}
+/* 判定表的「实测」是一句话，靠左；测量表里的平均、变化量、变化率跟上面输入的数一样居中 */
+#roll .rltbl.rljd td.cv{text-align:left}
+#roll .rltbl.rlproc td.ap{min-width:180px}
+#roll .rltbl.rlproc td.ph{padding:6px}
+#roll .rltbl.rlproc .rlphotos{gap:6px;flex-wrap:nowrap}
+#roll .rltbl.rlproc .rlpbox{width:96px;height:72px}
+/* 压缩恢复的尺寸表：14 列，数字框收窄；压缩前那行高度只有一个数，框不拉满 */
+#roll .rltbl th.c{text-align:center}
+#roll .rltbl.crrec td.num{padding:4px 3px}
+#roll .rltbl.crrec td.num input{min-width:54px;padding:7px 4px}
+#roll .rltbl.crrec td.h0 input{max-width:140px;display:block;margin:0 auto}
+#roll .rltbl.crrec tr.phr td{border-top:0;padding-top:0}
+#roll .rltbl.crrec tr.phr td.st{font-size:12px;color:var(--ink-3)}
+#roll .rltbl.crrec .rlphotos{flex-wrap:wrap}
+#roll .rltbl tr.calc td{background:color-mix(in srgb,var(--seg-bg) 60%,transparent)}
+#roll .rltbl tr.calc td.st{color:var(--ink-3)}
+#roll .rltbl td.num input{text-align:center;font-variant-numeric:tabular-nums;min-width:64px}
+#roll .rltbl td.fix{font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+#roll .rltbl .rlok{color:var(--ok)}
+#roll .rltbl .rlng{color:var(--no)}
+/* 判定表：允许值那格是「≤ __ mm 或 ≤ __ %」 */
+#roll .rlallow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+#roll .rlallow input{width:76px!important;flex:none;text-align:center}
+#roll .rltbl.rljd td.cv{font-weight:500}
+#roll .rlverd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline)}
+#roll .rlverd b{font-size:15px;font-weight:700}
+#roll .rlverd b.ok{color:var(--ok)}
+#roll .rlverd b.ng{color:var(--no)}
+#roll .rlverd b.na{color:var(--ink-3);font-weight:500}
+#roll .rlverd select{width:auto}
+#roll h3.rlsub{font-size:13px;font-weight:600;color:var(--ink-2);margin:16px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#roll h3.rlsub .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+#roll .rlnote{font-size:12.5px;line-height:1.55;color:var(--ink-3);margin:10px 0 0}
+#roll .rlnote b{color:var(--ink-2);font-weight:600}
+/* 照片：每个阶段一行，有图的格子 + 末尾一个空格子（点它加照片） */
+#roll .rlpgrp{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr);gap:8px 14px;align-items:start;
+  padding:10px 0;border-top:1px solid var(--hairline)}
+#roll .rlpgrp:first-of-type{border-top:0}
+#roll .rlpgrp > .rlpg-h{font-size:13px;color:var(--ink-2);padding-top:6px;display:flex;flex-direction:column;gap:6px}
+#roll .rlpgrp > .rlpg-h input{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--field-line);border-radius:var(--r-ctl);
+  background:var(--field);color:var(--ink);width:100%;box-sizing:border-box}
+#roll .rlphotos{display:flex;gap:10px;flex-wrap:wrap}
+#roll .rlpbox{width:132px;height:100px;border:2px dashed var(--hairline);border-radius:var(--r-ctl);
+  position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  background:var(--field);transition:border-color .15s}
+#roll .rlpbox:hover{border-color:var(--accent)}
+#roll .rlpbox.dragover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--field))}
+#roll .rlpbox.has{border-style:solid;cursor:zoom-in}
+#roll .rlpbox img{width:100%;height:100%;object-fit:cover;display:none}
+#roll .rlpbox.has img{display:block}
+#roll .rlpbox .rlplabel{font-size:12px;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#roll .rlpbox .rlplabel svg{width:22px;height:22px}
+#roll .rlpbox.has .rlplabel{display:none}
+#roll .rlpbox .rlpdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:none;
+  align-items:center;justify-content:center;line-height:1;padding:0}
+#roll .rlpbox.has .rlpdel{display:flex}
+/* 服务器上有、本机没下下来的格子（加载中 / 加载失败）也给 ✕：照片坏了、服务器上没了也能删掉
+   （用户 2026-12-17：「加载失败的照片不能删除吗」）。锁定后照样由 #rlentryv.locked 那条藏掉 */
+#roll .rlpbox.ploading .rlpdel,#roll .rlpbox.pmissing .rlpdel{display:flex;z-index:1}
+#roll .rlpbox .pwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;color:var(--ink-3);background:var(--field)}
+#roll .rlpbox.ploading .pwait{color:var(--accent);animation:pwaitPulse 1.4s ease-in-out infinite}
+#roll .rlpbox.ploading .rlplabel,#roll .rlpbox.pmissing .rlplabel{display:none}
+@media (prefers-reduced-motion:reduce){ #roll .rlpbox.ploading .pwait{animation:none} }
+@media (max-width:560px){
+  #roll .rlpgrp{grid-template-columns:1fr}
+  #roll .rlpbox{width:104px;height:80px}
+  #roll .rlfield.w2{flex-basis:100%}
+}
+/* 压缩恢复的数据分析（2026-12-26）：指标块照各板块那套（字号、底色在「界面视觉系统」的共用列表里），
+   恢复曲线两条线：海绵 = 主题色、弹簧 = 深灰虚线，靠线型也分得开；允许值线跟控制图的标准线同一个画法 */
+#roll .rlan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:4px}
+#roll .rlan-kpi .n{font-variant-numeric:tabular-nums}
+#roll .rlan-kpi.bad .n{color:var(--no)}
+#roll .rlan-kpi.good .n{color:var(--ok)}
+#roll .rlan-scope{font-size:12.5px;color:var(--ink-3);line-height:1.5;margin:8px 0 0}
+#roll .rlan-cv .rlan-l2{stroke:var(--ink-2);stroke-dasharray:6 4}
+#roll .rlan-cv .rlan-d1{fill:var(--accent)}
+#roll .rlan-cv .rlan-d2{fill:var(--ink-2)}
+#roll .rlan-cv .rlan-lim{stroke:var(--lock-off);stroke-width:1.5;stroke-dasharray:10 4 2 4;fill:none}
+#roll .rlan-cv .rlan-lt{fill:var(--lock-off);font-size:11.5px;font-family:inherit}
+#roll .rlan-cv .rlan-vt{fill:var(--ink-2);font-size:12px;font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums}
+/* 手机上「按型号」只留品号、记录数、恢复率、合格率五列，品号一行写完，表头折行 */
+#roll #rldash #rld-skus td:first-child{white-space:nowrap}
+@media (max-width:760px){
+  #roll #rld-skus tr > :nth-child(2),#roll #rld-skus tr > :nth-child(6),#roll #rld-skus tr > :nth-child(7){display:none}
+  #roll #rldash #rld-skus th.num{white-space:normal;font-size:10.5px}
+  #roll #rldash #rld-skus th,#roll #rldash #rld-skus td{padding-left:3px;padding-right:3px}
+  #roll #rldash #rld-skus td:first-child{font-size:11.5px;letter-spacing:-.01em}
+}
+#roll .rlan-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:var(--ink-3)}
+#roll .rlan-leg span{display:inline-flex;align-items:center;gap:6px}
+#roll .rlan-leg i{width:20px;border-top:2px solid var(--accent)}
+#roll .rlan-leg i.l2{border-top:2px dashed var(--ink-2)}
+#roll .rlan-leg i.lim{border-top:2px dotted var(--lock-off)}
+#roll .rlsheet{display:none}
+
+/* ── 滚压测试记录：A4 纵向 ─────────────────────────────────────────────
+   照两份 Word 记录表：页眉跟阻燃 / 实验室报告同一套，七个部分各一张带灰底标题行的表，
+   照片直接印在对应阶段的格子里（不另附图）。内容超过一页就接着排，表格不在中间断开。 */
+@media print{
+  #roll > :not(.rlsheet){display:none!important}
+  #roll .rlsheet{display:block}
+}
+  #roll .rlsheet{width:auto;background:#fff;color:#000;font-family:var(--rpt);font-size:10pt;padding:6mm 10mm}
+  #roll .rlsheet .rlhdr{display:flex;align-items:center;gap:4mm;padding-bottom:1.6mm;border-bottom:1.1mm solid #6b4a2f}
+  #roll .rlsheet .rlhdr .lg{width:22mm;flex:none}
+  #roll .rlsheet .rlhdr .lg img{width:100%;display:block}
+  #roll .rlsheet .rlhdr .tx{flex:1 1 auto;min-width:0;font-family:Arial,"Helvetica Neue",sans-serif}
+  #roll .rlsheet .rlhdr .tx h1{font-size:16pt;font-weight:700;line-height:1.1;margin:0}
+  #roll .rlsheet .rlhdr .tx p{font-size:9pt;margin:.6mm 0 0;line-height:1.25}
+  #roll .rlsheet .rlhdr .fbar{width:3.2mm;height:17mm;background:#949971;flex:none}
+  #roll .rlsheet h2.ttl{text-align:center;font-size:16pt;font-weight:700;margin:4mm 0 1mm;letter-spacing:.04em}
+  #roll .rlsheet .ver{text-align:right;font-size:9pt;margin:0 0 2mm}
+  #roll .rlsheet h3{font-size:10.5pt;font-weight:700;margin:3mm 0 1.2mm;break-after:avoid;page-break-after:avoid}
+  #roll .rlsheet table.rb{width:100%;border-collapse:collapse;table-layout:fixed;break-inside:avoid;page-break-inside:avoid}
+  #roll .rlsheet table.rb th,#roll .rlsheet table.rb td{border:.3mm solid #000;padding:.8mm 1.4mm;font-size:9.5pt;
+    line-height:1.25;vertical-align:middle;word-break:break-word}
+  #roll .rlsheet table.rb th,#roll .rlsheet table.rb td.k{background:#f2f2f2;font-weight:700;text-align:center}
+  #roll .rlsheet table.rb td.c{text-align:center}
+  #roll .rlsheet table.rb td.c,#roll .rlsheet table.rb th,#roll .rlsheet table.rb td.k{padding-left:.6mm;padding-right:.6mm}
+  #roll .rlsheet .ck{white-space:nowrap;display:inline-block;margin-right:3mm}
+  #roll .rlsheet .cbx{font-family:"Segoe UI Symbol","Microsoft YaHei",sans-serif}
+  #roll .rlsheet p.np{font-size:9.5pt;line-height:1.45;margin:1.2mm 0 0}
+  #roll .rlsheet .blk{break-inside:avoid;page-break-inside:avoid}
+  #roll .rlsheet h3{break-after:avoid;page-break-after:avoid}
+  #roll .rlsheet .pim{display:flex;flex-wrap:wrap;gap:1.2mm;justify-content:center;margin:.6mm 0}
+  #roll .rlsheet .pim img{width:28mm;height:21mm;object-fit:cover;border:.3mm solid #999}
+  #roll .rlsheet .sig{display:flex;justify-content:space-between;gap:6mm;margin-top:9mm;font-size:10.5pt}
+  #roll .rlsheet .sig span{display:flex;align-items:flex-end}
+  /* 定高：有名字、没名字的三条线对齐在同一条水平线上 */
+  #roll .rlsheet .sig u{display:block;min-width:34mm;height:5.2mm;line-height:5.2mm;padding:0 1mm;border-bottom:.3mm solid #000;text-decoration:none;text-align:center}
+  #roll .rlsheet .sigd{text-align:right;font-size:10.5pt;margin:2.5mm 0 0}
+  /* 页码：几页由内容多少定，让浏览器印在页边里 */
+  #roll .rlsheet{page:rlsheet}
+  @page rlsheet{size:A4;margin:9mm;@bottom-center{content:"第 " counter(page) " 页 共 " counter(pages) " 页";font:9pt SimSun,"Songti SC",serif;color:#000}}
+

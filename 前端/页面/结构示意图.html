@@ -1,0 +1,103 @@
+<section id="struct" hidden>
+<div class="bar qbar">
+  <span class="grp">
+    <!-- 「← 板块」不显示（用户 2026-10-27：进结构示意图走侧边栏，不要这颗）。元素
+         留着、只藏起来：窄屏的 ☰ 菜单是插在它前面的（见 sideRender 那段），删了 ☰
+         也跟着没了。看详情时回列表走右上角的 ✕。 -->
+    <button type="button" id="stback" title="返回板块" hidden>← 板块</button>
+    <span class="qmark" title="结构示意图"><svg class="q-bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="10.2" width="17" height="3.2" rx="1.2"/><rect x="3.5" y="15.4" width="17" height="4.6" rx="1.2"/></svg><span class="brand">结构示意图</span></span>
+    <span class="segnav">
+      <button type="button" id="strecbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
+      <button type="button" id="stjobbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4.5h-5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/><path d="M17.8 3.8a1.9 1.9 0 0 1 2.7 2.7l-7.3 7.3-3.4.7.7-3.4z"/></svg>生成结构图<span class="stbadge" id="st-jobbadge" hidden></span></button>
+    </span>
+  </span>
+  <span class="grp">
+    <button type="button" class="sync" id="stsync" hidden title="同步状态，点击立即同步"></button>
+  </span>
+</div>
+<div id="strec">
+<section class="frec-card">
+  <div class="frec-head">
+    <h2>结构示意图 <span id="strec-scope"></span></h2>
+    <button type="button" class="recnew" id="stup" hidden>+ 上传</button>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="strec-q" placeholder="全部" autocomplete="off"></label>
+    <label class="frec-field"><span>类型</span><select id="strec-kind">
+      <option value="">全部</option><option value="foam">海绵床垫</option><option value="spring">弹簧床垫</option><option value="none">未标</option>
+    </select></label>
+    <button type="button" class="recbtn" id="strec-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="strec-table"></table></div>
+</section>
+</div>
+<div id="stjobv" hidden>
+<!-- 生成任务：提交工艺单 → 管理员电脑上的画图服务出图 → 管理员发布。观察者只看不提交。 -->
+<section class="frec-card stjobs" id="stjobs" hidden>
+  <div class="frec-head">
+    <h2>生成结构图 <span class="stagent" id="st-agent"></span></h2>
+    <button type="button" class="recnew" id="st-subbtn" hidden>+ 提交工艺单</button>
+  </div>
+  <!-- 画图服务暂停时写清楚为什么、要不要人动手（stAgentPaint 填） -->
+  <p class="sthold" id="st-hold" hidden></p>
+  <div class="stsubp" id="st-subp" hidden>
+    <div class="stsubrow"><b id="st-subfile"></b><span class="stsubhint" id="st-subhint"></span></div>
+    <div class="stsheets" id="st-sheets"></div>
+    <div class="stsubrow">
+      <span class="stsublab">语言</span>
+      <label class="stchk"><input type="checkbox" data-stsublang="zh" checked><span>中文</span></label>
+      <label class="stchk"><input type="checkbox" data-stsublang="id" checked><span>印尼语</span></label>
+      <label class="stchk"><input type="checkbox" data-stsublang="en"><span>英文</span></label>
+    </div>
+    <div class="stsubrow"><input type="text" id="st-subnote" class="stsubnote" placeholder="补充说明（选填），如：新工艺，内套为双层 220g" autocomplete="off"></div>
+    <div class="stsubrow stsubbtns">
+      <button type="button" class="recbtn" id="st-subcancel">取消</button>
+      <button type="button" class="recnew" id="st-subgo">提交</button>
+    </div>
+  </div>
+  <div class="frec-bar">
+    <label class="frec-field"><span>型号</span><input type="text" id="stjob-q" placeholder="全部" autocomplete="off"></label>
+    <button type="button" class="recbtn" id="stjob-clear">清除筛选</button>
+  </div>
+  <div class="frec-wrap"><table class="frec-table" id="stjob-table"></table></div>
+</section>
+</div>
+<div class="stwrap" id="stview" hidden>
+  <section class="stcard">
+    <h2><span id="st-model"></span><input id="st-model-in" class="stmodelin" hidden autocomplete="off" spellcheck="false" title="完整型号，如 SN-2606M01523-12-Q-GJ"><span class="stsub" id="st-sub"></span><button type="button" class="plx" id="st-close" title="关闭">✕</button></h2>
+    <!-- 生成任务才有：状态、待确认清单、管理员的发布 / 重画 / 删除 -->
+    <div class="stjobinfo" id="st-jobinfo" hidden>
+      <div class="stjobstat" id="st-jobstat"></div>
+      <div class="stredopics" id="st-redoshown" hidden></div>
+      <div class="stconfirm" id="st-confirm" hidden><b>待确认</b><ul id="st-confirm-list"></ul></div>
+      <div class="stjobacts" id="st-jobacts" hidden>
+        <button type="button" class="recnew" id="st-approve">批准生成</button>
+        <button type="button" class="recnew" id="st-pub">发布</button>
+        <button type="button" class="recbtn" id="st-redo">写说明重画</button>
+        <button type="button" class="recbtn" id="st-src">下载工艺单</button>
+        <button type="button" class="recbtn stdel" id="st-jobdel">删除任务</button>
+      </div>
+      <div class="stredo" id="st-redobox" hidden>
+        <div class="stredohist" id="st-redohist" hidden></div>
+        <textarea id="st-redonote" rows="2" placeholder="请说明修改内容，如：内套应为双层 220g；刺绣位于床头大侧"></textarea>
+        <div class="stredopics" id="st-redopics" hidden></div>
+        <div class="stjobacts"><button type="button" class="recbtn" id="st-redocancel">取消</button><button type="button" class="recnew" id="st-redogo">重画</button></div>
+      </div>
+    </div>
+    <div class="sttools">
+      <span class="segnav" id="st-lang"><button type="button" data-stlang="zh"></button><button type="button" data-stlang="id"></button><button type="button" data-stlang="en"></button><button type="button" data-stlang="ar"></button></span>
+      <span class="segnav" id="st-fmt"><button type="button" data-stfmt="img"></button><button type="button" data-stfmt="pdf">PDF</button></span>
+      <span class="stsp"></span>
+      <button type="button" class="recbtn" id="st-dl">下载</button>
+      <button type="button" class="recbtn" id="st-open">新窗口打开</button>
+      <select id="st-kind" class="stkindsel" hidden title="类型"><option value="">类型：未标</option><option value="foam">海绵床垫</option><option value="spring">弹簧床垫</option></select>
+      <button type="button" class="recbtn stdel" id="st-del" hidden>删除此型号</button>
+    </div>
+    <div class="ststage" id="st-stage"></div>
+    <p class="sthint" id="st-tip">滚轮或双指缩放，放大后拖动查看；点击放大，再次点击还原。</p>
+  </section>
+</div>
+<input type="file" id="stpick" accept="image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf" multiple hidden>
+<input type="file" id="stsubpick" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+</section>
+

@@ -1,0 +1,181 @@
+/* ── 搜索、提示、弹窗、切换板块（2026-12-27）──────────────────────────────
+   用户：「只保留搜索、提示、弹窗、板块菜单切换没那么生硬就行了」。样子和动效照 ERPNext（没有搬它的代码，
+   它是 GPL），颜色、字体用本系统原来的 token，别处的样式一律不动。
+   · 整段在 @media screen 里，打印件一条都不沾。
+   · 弹窗 / 提示的开合用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
+     hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。 */
+@media screen{
+  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+    --dl-line:rgba(10,10,10,.1);--dl-mask:rgba(12,16,22,.5);
+    --dl-sh:0 0 0 1px rgba(0,0,0,.05),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.18)}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+    --dl-line:#3e3d39;--dl-mask:rgba(0,0,0,.6);--dl-sh:0 0 0 1px #3e3d39,0 24px 48px -8px rgba(0,0,0,.6)}
+
+  /* 深色下 --sunk 跟卡片底色几乎一样：搜索选中的一行、「取消」「稍后」看不出来 */
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
+
+  /* ── 对话框：靠上，标题栏 + 细线 + 右上角关闭，底部按钮靠右；从上方滑下来 ── */
+  #uidlg,#ncrdlg,#cmdk{position:fixed;inset-block:0;margin:28px auto auto;opacity:0}      /* 位置写死：不支持 overlay 过渡的浏览器一关就退出最顶层，不写会先跳到页面底部 */
+  #uidlg,#ncrdlg{transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #uidlg[open],#ncrdlg[open],#cmdk[open]{opacity:1}
+  #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk)::backdrop{background:rgba(0,0,0,.6)}
+  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:1}
+  #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-28px);transition:transform .2s ease-out}
+  #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
+  #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]){pointer-events:none}   /* 收起的那 0.2 秒点不到 */
+  @starting-style{
+    #uidlg[open],#ncrdlg[open],#cmdk[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:0}
+    #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-28px)}
+  }
+  #uidlg .ud-box{display:block;position:relative;width:min(480px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--dl-sh);overflow:hidden}
+  #uidlg .ud-t{display:flex;align-items:baseline;gap:8px;margin:0;padding:12px 48px 12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #uidlg.danger .ud-t::before,#uidlg[data-kind="alert"] .ud-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
+  #uidlg.danger .ud-t::before{background:var(--no)}
+  #uidlg .ud-m{margin:0;padding:16px;font-size:14px;line-height:1.6;color:var(--ink-2);max-height:50vh;overflow:auto}
+  #uidlg .ud-in{margin:16px;width:calc(100% - 32px)}
+  #uidlg .ud-m:not([hidden]) + .ud-in{margin-top:0}
+  #uidlg .ud-acts{margin:0;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #uidlg .ud-m[hidden] + .ud-in[hidden] + .ud-acts{border-top:0}
+  #uidlg .ud-acts button{height:32px;min-width:64px;padding:0 14px}
+  #uidlg .ud-acts .ud-no{background:var(--sunk);border-color:transparent;color:var(--ink)}
+  #uidlg .ud-acts .ud-no:hover{background:var(--seg-bg)}
+  #uidlg .ud-x,#ncrdlg .nc-dx{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
+  #uidlg .ud-x:hover,#ncrdlg .nc-dx:hover{background:var(--sunk);color:var(--ink)}
+  #ncrdlg#ncrdlg:has(.nc-dimg){margin:auto}      /* 看大图居中 */
+  #ncrdlg .nc-dbox{position:relative;border:0;border-radius:12px;padding:0 16px;gap:12px;width:min(520px,calc(100vw - 30px));max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);box-shadow:var(--dl-sh)}
+  #ncrdlg .nc-dbox > h4{position:sticky;top:0;z-index:2;margin:0 -16px;padding:12px 48px 12px 16px;background:var(--card);border-bottom:1px solid var(--dl-line);line-height:1.5}
+  #ncrdlg .nc-dbox > .nc-drow{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px;background:var(--card);border-top:1px solid var(--dl-line)}
+
+  /* 公告、修改密码 / 用户管理：同一种开合方式 */
+  #ntcwrap,#acctwrap{align-items:flex-start;padding:28px 15px;background:var(--dl-mask);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
+  #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:1}
+  #ntcwrap[hidden]{pointer-events:none}
+  #acctwrap[hidden]{transition:none}   /* 收起时内容马上清空，直接消失 */
+  #ntcwrap .ntcbox,#acctwrap .ac-box{border:0;border-radius:12px;box-shadow:var(--dl-sh);transform:translateY(-28px);transition:transform .2s ease-out;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:none}
+  @starting-style{
+    #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:0}
+    #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:translateY(-28px)}
+  }
+
+  /* ── 收起 / 展开侧边栏、切换语言：用浏览器的画面过渡（View Transitions）──
+     收起：右边内容一次排好，旧画面和新画面靠左对齐、一起移过去，交叉淡变；侧边栏自己照常播（sideToggle）。
+     语言：整页重载，旧画面一直留到新语言的内容画好，再淡过去（setLang、build-standalone.js 的 <head>）。 */
+  html.side-vt body.sn-on{transition:none}
+  html.side-vt #sidenav :is(.sn-tx,.sn-who b,.sn-who small){text-overflow:clip}      /* 展开到一半时不闪省略号 */
+  html.side-vt::view-transition{pointer-events:none}
+  html.side-vt::view-transition-group(*){animation-duration:.22s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  html.side-vt::view-transition-old(root){display:none}
+  html.side-vt::view-transition-new(root){animation:none}
+  html.side-vt::view-transition-old(qc-main),html.side-vt::view-transition-new(qc-main){width:auto;height:auto;max-width:none;animation-duration:.13s;animation-timing-function:linear}
+  html.lang-in::view-transition-old(root),html.lang-in::view-transition-new(root){animation-duration:.24s}
+  html.lang-wait::view-transition-old(root),html.lang-wait::view-transition-new(root){animation-play-state:paused}
+
+  /* ── 提示条、版本更新：跟弹窗同一个位置、同一种滑入（电脑顶部居中，手机贴底）── */
+  #toast{inset:28px 0 auto;margin:0 auto;width:max-content;height:auto;min-width:220px;max-width:min(480px,calc(100vw - 30px));padding:10px 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;line-height:1.5;text-align:center;overflow:visible;
+    background:#fff;color:var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.12),0 10px 28px -4px rgba(0,0,0,.24);      /* 浅色主题浅底，深色主题深底；没有遮罩衬着，边线和投影比弹窗重一点 */
+    transform:translateY(-28px);opacity:0;visibility:hidden;transition:transform .2s ease-in,opacity .15s linear,visibility 0s .2s}
+  :root[data-theme="dark"] #toast{background:#3d3c38;color:var(--ink);box-shadow:0 0 0 1px #5b5953,0 10px 28px -4px rgba(0,0,0,.65)}
+  #toast.on{transform:none;opacity:1;visibility:visible;transition:transform .2s ease-out,opacity .15s linear}
+  @starting-style{ #toast.on{transform:translateY(-28px);opacity:0} }
+  @media (hover:hover){ #toast.on{pointer-events:auto;cursor:pointer} }
+  /* 浏览器不支持 popover（旧 iPad）：提示条盖不过弹窗，电脑宽度下仍放底部 */
+  @media (min-width:761px){ @supports not selector(:popover-open){ #toast{inset:auto 0 22px;z-index:101} } }
+  /* 版本更新不盖遮罩：它只在有人正开着记录时出现，整屏挡住会打断填写 */
+  :root #updbar{inset:28px 0 auto;margin:0 auto;width:min(480px,calc(100vw - 30px));max-width:none;display:block;padding:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;box-shadow:var(--dl-sh);overflow:hidden;
+    transform:translateY(-28px);opacity:0;transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete}
+  :root #updbar[hidden]{display:none}
+  :root #updbar:not([hidden]){transform:none;opacity:1}
+  @starting-style{ :root #updbar:not([hidden]){transform:translateY(-28px);opacity:0} }
+  #updbar .ut{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #updbar .ut::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  #updbar .um{display:block;padding:16px;line-height:1.6;color:var(--ink-2)}
+  #updbar .ua{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #updbar button{height:32px;padding:0 14px;border-radius:var(--r-ctl);font-size:13.5px}
+  #updbar .ul{background:var(--sunk);color:var(--ink)}
+  #updbar .ul:hover{background:var(--seg-bg)}
+  :root #updbar .ug.ug{background:var(--accent-fill);color:var(--accent-on)}
+  #updbar .ug:hover{filter:brightness(1.08)}
+  body:has(#updbar:not([hidden])) #toast{top:216px;bottom:auto}
+  /* 问答面板开着：在面板左边那一块里居中，不盖住对话 */
+  @media (min-width:900px){ body:has(#askwrap:not([hidden])) :is(#toast,:root #updbar){right:508px;max-width:calc(100vw - 538px)} }
+  @media (max-width:760px){
+    #toast{inset:auto 8px calc(8px + env(safe-area-inset-bottom));margin:0;width:auto;max-width:none;transform:translateY(120%)}
+    @starting-style{ #toast.on{transform:translateY(120%)} }
+    :root #updbar{inset:auto 8px calc(8px + env(safe-area-inset-bottom));margin:0;width:auto;transform:translateY(120%)}
+    @starting-style{ :root #updbar:not([hidden]){transform:translateY(120%)} }
+    #updbar button{height:40px;flex:1 1 0}
+    /* 手机底部有「提交并锁定 / 删除」操作条：提示放到它上面 */
+    body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden],:disabled)) :is(#toast,:root #updbar),
+    body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden],:disabled)) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
+    body:has(#updbar:not([hidden])) #toast{top:auto;bottom:calc(252px + env(safe-area-inset-bottom))}
+    html:not([lang^="zh"]) body:has(#updbar:not([hidden])) #toast{bottom:calc(280px + env(safe-area-inset-bottom))}      /* 英语、印尼语的说明折两行 */
+  }
+
+  /* ── 搜索面板（Ctrl+K）── */
+  #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
+  /* 中文菜单字距 2%（用户 2026-12-27 比过原样、2%、4%、6% 后定）：全站的 -1% 是给拉丁字母收紧用的，套在中文上偏挤。
+     只改侧边栏；表格里数字、编号多，不跟着加。印尼语、英文界面不变 */
+  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who small){letter-spacing:.02em}
+  /* 菜单行距（用户 2026-12-27：「上下间距太大了」）：每行连间隙 36 → 32，小标题上下也收一点。
+     只在侧边栏常驻的宽屏上；平板、手机的抽屉要用手指点，仍是 34 高 */
+  @media (min-width:1280px){ #sidenav .sn-item{height:30px} }
+  @media (min-width:1280px) and (min-height:761px){ #sidenav .sn-sec{padding:10px 12px 4px} }
+  /* 矮屏收起时再矮 2px，最下面的退出不用滚动就看得到 */
+  @media (max-height:895px){ #sidenav.mini .sn-item{height:28px} }
+  @media (max-height:820px){ #sidenav.mini .sn-item{height:26px} }
+  #sidenav .sn-find kbd{transition:opacity .16s ease}
+  #sidenav.mini .sn-find kbd{opacity:0}
+  #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
+  #cmdk{transform:translateY(-28px);transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #cmdk[open]{transform:none}
+  @starting-style{ #cmdk[open]{transform:translateY(-28px)} }
+  #cmdk .ck-in{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;color:var(--ink-3)}
+  #cmdk .ck-in svg{width:16px;height:16px;flex:none}
+  #cmdk .ck-in input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+  #cmdk .ck-in input::placeholder{color:var(--ink-3)}
+  #cmdk .ck-list{box-sizing:border-box;max-height:min(432px,calc(100vh - 110px));overflow:auto;padding:6px;border-top:1px solid var(--dl-line);scrollbar-width:thin}
+  #cmdk .ck-row{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:5px 10px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+  #cmdk .ck-row.on{background:var(--sunk)}
+  #cmdk .ck-row .ck-ic{flex:0 0 16px;height:16px;display:grid;place-items:center;color:var(--ink-3)}
+  #cmdk .ck-row .ck-ic svg{width:16px;height:16px}
+  #cmdk .ck-row b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+  #cmdk .ck-row small{font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:60px}
+  #cmdk .ck-row kbd{font:inherit;font-size:12px;line-height:18px;min-width:18px;padding:0 5px;text-align:center;border-radius:5px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--card-line)}
+  #cmdk .ck-row kbd{flex:none;visibility:hidden}
+  #cmdk .ck-row.on kbd{visibility:visible}
+  #cmdk .ck-more{padding:8px 10px 4px;text-align:center;font-size:13px;color:var(--ink-3)}      /* 只列前 30 条记录，后面还有 */
+  #cmdk .ck-row:has(+ .ck-more){scroll-margin-bottom:36px}      /* 用方向键走到最后一条时一起露出来 */
+  #cmdk .ck-no{padding:22px 8px;text-align:center;font-size:14px;color:var(--ink-3)}
+
+  /* ── 切换板块：选中的底色滑过去（sideMark），内容等记录表画好再整块淡入（swWatch）── */
+  #sidenav .sn-body{position:relative;isolation:isolate}
+  #sidenav .sn-ind{position:absolute;z-index:-1;left:0;top:0;border-radius:8px;background:var(--sunk);pointer-events:none}
+  #sidenav .sn-body:has(> .sn-ind) .sn-item.on{background:transparent}
+  #sidenav .sn-item:hover{background:transparent}   /* 悬停只把图标变深，灰底只留给选中的那一块 */
+  #sidenav .sn-item:hover .sn-ic{color:var(--ink)}
+  .sw-wait > :not(.bar,.hd-top){opacity:0!important;pointer-events:none}   /* !important 才压得住记录表自己那段 qcfade */
+
+  /* ── 手机 ── */
+  @media (max-width:760px){
+    #cmdk{margin-top:8px;width:calc(100vw - 16px)}
+    #cmdk .ck-row{min-height:44px}
+    #sidenav .sn-find kbd{display:none}
+    #ntcwrap,#acctwrap{padding:8px}
+    #ntcwrap .ntcbox,#acctwrap .ac-box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    #ncrdlg{margin-top:8px}
+    #ncrdlg .nc-dbox{width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    #ncrdlg .nc-dbox > .nc-drow .nc-btn{height:40px;flex:1 1 0}
+    #uidlg .ud-acts button{height:40px;flex:1 1 0}
+    /* 只有确认 / 提示（不带输入框）做成底部抽屉：带输入框的放底部会被手机键盘盖住 */
+    #uidlg:has(.ud-in[hidden]){margin:auto 0 0;width:100%;max-width:none}
+    #uidlg:has(.ud-in[hidden]) .ud-box{width:100%;border-radius:20px 20px 0 0;padding-top:14px;padding-bottom:max(6px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+    #uidlg[open]:has(.ud-in[hidden]) .ud-box{transform:none;transition-duration:.25s}
+    @starting-style{ #uidlg[open]:has(.ud-in[hidden]) .ud-box{transform:translateY(100%)} }
+    #uidlg:has(.ud-in[hidden]) .ud-box::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule-2)}
+    #uidlg:has(.ud-in[hidden]) .ud-x{display:none}
+    #uidlg:not(:has(.ud-in[hidden])){margin-top:8px}
+  }
+}
+@media print{#cmdk{display:none!important}}

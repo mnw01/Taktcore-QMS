@@ -1,0 +1,91 @@
+/* ── print: exact A4 facsimile ────────────────────────────────────── */
+@media print{
+  @page{size:A4;margin:9mm}
+  :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
+  html,body{background:#fff;color:#000}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar,.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
+  /* #iqc 不再整块藏（2026-11-20 加了来料检验报告，.iqsheet 在它里面）——跟 #oqc 一样，它自己的
+     @media print 段落藏掉录入屏 / 记录表 / 看板，只留 .iqsheet。不在来料板块时 #iqc 本来就是 hidden。 */
+  /* 日期：纸上不要浏览器区域格式，换成存的那份 DD/MM/YYYY */
+  .val > input[type="date"]{display:none!important}
+  .val > .dpr{display:block;padding:1.4mm 1.8mm;font-size:9.6pt;
+    font-variant-numeric:tabular-nums;min-height:8.2mm;background:var(--accent-soft)}
+  /* #oqc 本身不能整块藏——装柜检验的打印件（.oqsheet）就在它里面。它自己的
+     @media print 段落负责把录入屏/记录表/选择器藏掉、只留 .oqsheet。 */
+  .wrap{padding:0;gap:0;display:block}
+  /* Each sheet is exactly one printable page tall and lays itself out as a
+     flex column, so the photo grid (p1) and the checklist (p2) absorb the
+     leftover height instead of leaving a gap at the foot of the page.
+
+     274mm assumes Chrome's 9mm @page margin (279mm usable) and leaves almost
+     no slack. iOS has a smaller printable area (every iOS browser is WebKit),
+     so printing from an iPhone splits this into 4 pages. Kept deliberately at
+     the user's request: filling the page on desktop/Android takes priority. */
+  .sheet{
+    width:auto;max-width:none;padding:0;box-shadow:none;background:#fff;
+    height:274mm;display:flex;flex-direction:column;
+    break-after:page;page-break-after:always;
+  }
+  .sheet:last-of-type{break-after:auto;page-break-after:auto}
+  /* minmax(0,1fr), not 1fr: a bare 1fr keeps an `auto` minimum, so a tall
+     portrait photo forces its row taller than the others and the grid
+     overruns the page. flex-basis must be 0 for the same reason. */
+  #grid1{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr)}
+  #grid1 .slot{min-height:0;overflow:hidden}
+  #grid1 .pimg{flex:1 1 0;height:auto;min-height:0}
+  /* row 1 (the header) sizes to its own 3 lines; only the body rows share
+     the leftover height equally */
+  #chk{flex:1 1 auto;min-height:0;grid-template-rows:auto;grid-auto-rows:minmax(0,1fr)}
+  #chk > *{min-height:0}
+  #chk .hd{font-size:8pt;line-height:1.15}
+  .val > input,.sub input,.trip input,#res textarea{background:transparent!important;color:#000}
+  .slot,.desc,.rslt,.sl,.sv,.cat{break-inside:avoid;page-break-inside:avoid}
+
+  /* Densities below are tuned so sheet 1 and sheet 2 each land inside one
+     A4 page (279mm printable at 9mm margins). Changing any of them can push
+     the report to three pages — re-measure if you do. */
+  .sheet,.head h1,.head h2,.head .cn,.moist ol{font-family:var(--rpt)}
+  .head{margin-bottom:3.4mm}
+  .head h1{font-size:13pt}
+  .head h2{font-size:10pt}
+
+  .fg > *{min-height:5.4mm;padding:.7mm 1.4mm}
+  .lbl{font-size:8pt;line-height:1.18}
+  .val > input{font-size:8.8pt;min-height:5.4mm;padding:.9mm 1.4mm}
+  .sub > div{min-height:5.8mm}
+  .sub > div:nth-child(-n+3){font-size:7.6pt}
+  .sub input{font-size:8.8pt;padding:.9mm 0}
+  .res{gap:4mm}
+  .res .tick{font-size:7.6pt}
+
+  .pg{margin-top:2.2mm}
+  .pimg{border:1px solid #000;margin:.7mm;aspect-ratio:auto}
+  .pg.three .pimg{height:42mm}
+  /* caption + moisture block are kept tight on purpose: page 1 is a fixed
+     height, so every mm saved here is handed to the photo grid above */
+  .pcap{margin:0 .7mm;min-height:4.2mm;align-items:center}
+  .pcap input{font-size:6.4pt;padding:0;text-align:center;color:#000}
+  .slot.bad .pcap input{color:#b32d23}
+
+  .moist{margin-top:2mm;padding:1.1mm 1.6mm;gap:2mm}
+  .moist h3{font-size:8.2pt;margin-bottom:.6mm}
+  .moist ol{font-size:7pt;line-height:1.28}
+  .moist .pimg{height:28mm;width:17.5mm;max-width:none;margin:0 auto;flex:none}
+
+  #chk{margin-top:2.6mm}
+  .sv{padding-left:0;padding-right:0}   /* every mm goes to the number fields */
+  .desc,.rslt,.sl{font-size:7pt;line-height:1.14}
+  .rslt .tick{font-size:7.2pt}
+  .trip input{font-size:8pt;padding:.6mm 0}
+  .trip.over input{color:#b32d23;background:transparent!important}
+
+  #res{margin-top:2.6mm;flex:none}
+  #res textarea{font-size:8.4pt;min-height:22mm;padding:1.2mm 1.6mm}
+  #sig{flex:none}
+  #sig .cell{min-height:30mm}
+  #sig .sigcap{font-size:8.6pt;padding:1mm 0}
+  #sig [data-sig]{min-height:22mm}
+  .sheetnum{color:#555;font-size:7pt;margin-top:1mm;flex:none}
+}
+
