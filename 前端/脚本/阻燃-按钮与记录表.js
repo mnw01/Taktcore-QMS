@@ -151,6 +151,8 @@ async function ftrecRender(){
   rows = rangeFilter("#ftrec-range","#ftrec-date",rows,r=>r.testDate);
   const pt=$("#ftrec-prodtype").value;
   if(pt) rows=rows.filter(r=>(r.productType||"")==pt);
+  const kd=$("#ftrec-kind").value;
+  if(kd) rows=rows.filter(r=>r.ftKind===kd);
   const vf=$("#ftrec-verdict").value;
   if(vf) rows=rows.filter(r=>(r.ftVerdict||"")==vf);
   /* SKU 模糊匹配，跟装柜「柜号」/ 来料「品号」一个写法：SKU 很长，
@@ -215,7 +217,7 @@ async function ftrecRender(){
   });
   tbl.appendChild(body);
 }
-["ftrec-prodtype","ftrec-verdict"].forEach(id=>{
+["ftrec-prodtype","ftrec-kind","ftrec-verdict"].forEach(id=>{
   $("#"+id).addEventListener("change",ftrecRender);
 });
 /* 区间 + 日期锚点走共用的 rangeWire（它会在用户手改日期时记 RANGE_TOUCHED，
@@ -224,7 +226,7 @@ rangeWire("#ftrec-range","#ftrec-date",ftrecRender);
 /* 文本框走 input 不是 change —— 打一个字就筛，跟装柜柜号 / 来料品号一致 */
 $("#ftrec-sku").addEventListener("input",ftrecRender);
 $("#ftrec-clear").addEventListener("click",()=>{
-  $("#ftrec-range").value="month"; $("#ftrec-prodtype").value=""; $("#ftrec-verdict").value="";
+  $("#ftrec-range").value="month"; $("#ftrec-prodtype").value=""; $("#ftrec-kind").value=""; $("#ftrec-verdict").value="";
   $("#ftrec-sku").value="";
   rangeToday("#ftrec-date", true);   /* force：连 RANGE_TOUCHED 一起复位 */
   ftrecRender();

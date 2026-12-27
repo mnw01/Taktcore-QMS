@@ -35,7 +35,7 @@ async function ftDashAgg(rangeO){
      全部，都是完整自然月窗口（to 是本月 1 号，不含）。原来是两个手填的
      起止日期框，跟另外几个看板不是一套。 */
   const r=labRangeOf(rangeO||$("#ftd-range").value, dashAnchor("#ftd-date"));
-  const pt=$("#ftd-prodtype").value;
+  const pt=$("#ftd-prodtype").value, kd=$("#ftd-kind").value;
   const sku=$("#ftd-sku").value.trim().toLowerCase();
   /* 只算已提交的，见 fqcDashAgg 那条 */
   let rows=(await metaAll()).filter(x=>x.type==="cfr1633" && x.locked);
@@ -46,6 +46,7 @@ async function ftDashAgg(rangeO){
     return true;
   });
   if(pt)   rows=rows.filter(x=>(x.productType||"")===pt);
+  if(kd)   rows=rows.filter(x=>x.ftKind===kd);
   if(sku)  rows=rows.filter(x=>String(x.sku||"").toLowerCase().includes(sku));
 
   const out={ n:0, pass:0, fail:0, unrated:0, months:new Map(),
@@ -191,10 +192,10 @@ async function ftdashRender(){
 }
 $("#ftdashbtn").addEventListener("click",()=>ftShow("dash"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);
-$("#ftd-prodtype").addEventListener("change",ftdashRender);
+["ftd-prodtype","ftd-kind"].forEach(id=>$("#"+id).addEventListener("change",ftdashRender));
 $("#ftd-sku").addEventListener("input",ftdashRender);   /* 文本框打一个字就重算 */
 $("#ftd-clear").addEventListener("click",()=>{
-  $("#ftd-range").value="cur"; $("#ftd-prodtype").value=""; $("#ftd-sku").value="";
+  $("#ftd-range").value="cur"; $("#ftd-prodtype").value=""; $("#ftd-kind").value=""; $("#ftd-sku").value="";
   rangeToday("#ftd-date", true);
   ftdashRender();
 });
@@ -213,7 +214,7 @@ async function ftSpcRender(){
   const seq=(host._seq=(host._seq||0)+1);
   let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="cfr1633" && m.locked); }catch(e){}
   if(seq!==host._seq) return;
-  const pt=$("#ftd-prodtype").value;
+  const pt=$("#ftd-prodtype").value, kd=$("#ftd-kind").value;
   if(pt && pt!==FT_SPC_PG) spcSetSv("#ftd-spc-type", pt);
   FT_SPC_PG=pt;
   const it=spcSv("#ftd-spc-item")||"phrr", type=spcSv("#ftd-spc-type")||"海绵床垫";
@@ -228,6 +229,7 @@ async function ftSpcRender(){
   const all=[];
   rows.forEach(m=>{
     if((m.productType||"").trim()!==type) return;
+    if(kd && m.ftKind!==kd) return;
     if(sku && !String(m.sku||"").toLowerCase().includes(sku)) return;
     const d=parseDMY(m.testDate); if(!d || d.getTime()>=toT) return;
     const x=lnum(m[it]); if(x==null) return;

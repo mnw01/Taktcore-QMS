@@ -29,6 +29,10 @@ function ftNorm(rec){
   return rec;
 }
 
+/* 测试类别：没选过的按默认「留样观察」算，跟录入页、报告显示的一致（索引、筛选也用它） */
+const FT_KIND_DEF="留样观察";
+const ftKindOf = rec => ((rec.cfr1633||{}).rpt||{}).kind || FT_KIND_DEF;
+
 function ftVerdict(rec){
   const f=rec.fields||{};
   const phrr=lnum(f.phrr), thr=lnum(f.thr);
@@ -130,7 +134,7 @@ function ftRptDefaults(){
   const model=[(f.sku||"").trim(), (f.productType||"").trim()].filter(Boolean).join(" / ");
   const sz=ftSizeOf(f.sku)||{L:"",W:"",H:""};
   /* 测试类别默认「留样观察」、样品来源默认「留样」（用户 2026-10-26） */
-  return { no:ftRptNoDefault(), kind:"留样观察", model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"留样",
+  return { no:ftRptNoDefault(), kind:FT_KIND_DEF, model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"留样",
            fabric:"", barrier:"", place:"公司内部实验室", temp:"", rh:"", struct:(f.craft||"").trim(),
            flame:"顶面 70 秒 / 侧面 50 秒", flameJ:"合格", mon:"30 分钟", monJ:"合格",
            phen:"", phenJ:"", selfJ:"", burn:"无", burnJ:"", concl:"" };
@@ -155,7 +159,7 @@ const FT_DEF_L = LANG==="id" ? FT_DEF_ID : LANG==="en" ? FT_DEF_EN : {};
 function ftPaintRpt(){
   if(!FT) return;
   const d=ftRpt(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{}, f=FT.fields;
-  document.querySelectorAll("#ftrpt [data-ftr]").forEach(el=>{
+  document.querySelectorAll("#ftentryv [data-ftr]").forEach(el=>{
     const k=el.dataset.ftr;
     let v=d[k]??"";
     if(LATIN && !(k in p)){
@@ -177,8 +181,9 @@ const ftRptEdit=e=>{
   if(el.dataset.ftr==="kind"){ delete FT.cfr1633.rpt.source; ftPaintRpt(); }
   ftSave();
 };
-$("#ftrpt").addEventListener("input",ftRptEdit);
-$("#ftrpt").addEventListener("change",ftRptEdit);
+/* 听整个录入页：测试类别在「测试信息」里也有一格 */
+$("#ftentryv").addEventListener("input",ftRptEdit);
+$("#ftentryv").addEventListener("change",ftRptEdit);
 /* 打印件。列宽照模板（twip）换成百分比：样品信息 1600/3350/1600/3350，
    观察记录 600/2850/2730/2425/1295，结论 1900/8000，签名 3168/3169/3563 */
 /* 第三部分标题、结论栏和重要声明按「测试类别」换。模板原文是研发筛选那一套

@@ -179,6 +179,17 @@ console.log("\n— 板块规则 —");
   ok("认不出的类型拿到空规则", Object.keys(X.typeRule("没有这种")).length === 0 && Object.keys(X.typeRule("toString")).length === 0);
 }
 
+/* ── 阻燃的测试类别：索引、筛选、报告同一个口径 ── */
+console.log("\n— 阻燃：测试类别 —");
+{
+  const at = src.indexOf('const FT_KIND_DEF='), end = src.indexOf("\n", src.indexOf("const ftKindOf", at));
+  const K = vm.runInContext(src.slice(at, end) + "; ftKindOf", vm.createContext({}));
+  ok("没选过的按留样观察算，选过的照选的", K({}) === "留样观察" && K({ cfr1633: { rpt: {} } }) === "留样观察" && K({ cfr1633: { rpt: { kind: "研发筛选" } } }) === "研发筛选");
+  const opts = (s) => [...(s || "").split("</select>")[0].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]).filter(Boolean).join(), opt = (tag) => opts(src.split(tag)[1]);
+  const want = "研发筛选,首件确认,留样观察", two = src.split('data-ftr="kind">').slice(1);
+  ok("测试信息、报告信息、记录表、数据分析的类别选项一致", two.length === 2 && two.every((s) => opts(s) === want) && opt('id="ftrec-kind">') === want && opt('id="ftd-kind">') === want);
+}
+
 /* ── isBlankReport：配置记录永远不能被判成空壳 ─────────────────────────
    2026-09-08 线上事故：加公告（type:"notice"）时，isBlankReport 和 cleanupBlanks
    里那两份**各自硬写的**配置类型清单都没跟着加。公告记录没有 fields、没有照片、

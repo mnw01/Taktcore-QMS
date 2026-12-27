@@ -12,6 +12,10 @@
 #cfr1633 .ftcard>h2 .fthint{font-weight:400;font-size:12px;color:var(--ink-3);margin-top:0}
 #cfr1633 .ftfield input,#cfr1633 .ftfield select{font:inherit;font-size:13px;padding:5px 8px;
   border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
+/* 工艺要求占一整行。正好排七列时（每列至少 140 + 间距 14），测试类别会单独掉到第二行，让工艺要求跟它同一行 */
+#cfr1633 .ftf-head{container-type:inline-size}
+#cfr1633 .ftf-craft{grid-column:1/-1}
+@container (min-width:1064px) and (max-width:1217.9px){ #cfr1633 .ftf-craft{grid-column:2/-1} }
 #cfr1633 .ftpbox{width:180px;height:140px}
 #cfr1633 .ftpbox .ftplabel{text-align:center;gap:6px}
 /* 报告格装的是 PDF 时：没有图可显示，把 label 放回来当文件卡片

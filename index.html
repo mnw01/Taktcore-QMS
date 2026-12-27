@@ -1720,6 +1720,9 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #cfr1633 .ftcard>h2 .fthint{font-weight:400;font-size:12px;color:var(--ink-3);margin-top:0}
 #cfr1633 .ftfield input,#cfr1633 .ftfield select{font:inherit;font-size:13px;padding:5px 8px;
   border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
+#cfr1633 .ftf-head{container-type:inline-size}
+#cfr1633 .ftf-craft{grid-column:1/-1}
+@container (min-width:1064px) and (max-width:1217.9px){ #cfr1633 .ftf-craft{grid-column:2/-1} }
 #cfr1633 .ftpbox{width:180px;height:140px}
 #cfr1633 .ftpbox .ftplabel{text-align:center;gap:6px}
 #cfr1633 .ftpbox.has.pdf img{display:none}
@@ -4880,7 +4883,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div id="ftlockbar" hidden></div>
   <section class="ftcard">
     <h2>测试信息<button type="button" class="plx" id="fte-close" title="关闭" data-lockok>✕</button></h2>
-    <div class="fthead">
+    <div class="fthead ftf-head">
       <label class="ftfield"><span>样品编号</span>
         <input id="ft-retain" data-pm="retain" autocomplete="off" placeholder="输入 SKU 选择"></label>
       <label class="ftfield"><span>产品类型</span>
@@ -4899,7 +4902,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <input id="ft-videono"></label>
       <label class="ftfield"><span>检测人员</span>
         <input id="ft-inspector"></label>
-      <label class="ftfield" style="grid-column:1/-1"><span>工艺要求</span>
+      <label class="ftfield ftf-kind"><span>测试类别</span>
+        <select data-ftr="kind"><option value="研发筛选">研发筛选</option><option value="首件确认">首件确认</option><option value="留样观察">留样观察</option></select></label>
+      <label class="ftfield ftf-craft"><span>工艺要求</span>
         <input id="ft-craft"></label>
     </div>
   </section>
@@ -5003,6 +5008,13 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <option value="弹簧床垫">弹簧床垫</option>
         <option value="海绵床垫">海绵床垫</option>
       </select></label>
+    <label class="frec-field"><span>测试类别</span>
+      <select id="ftrec-kind">
+        <option value="">全部</option>
+        <option value="研发筛选">研发筛选</option>
+        <option value="首件确认">首件确认</option>
+        <option value="留样观察">留样观察</option>
+      </select></label>
     <label class="frec-field"><span>范围</span>
       <select id="ftrec-range">
         <option value="day">当天</option>
@@ -5084,6 +5096,13 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
             <option value="">全部</option>
             <option value="弹簧床垫">弹簧床垫</option>
             <option value="海绵床垫">海绵床垫</option>
+          </select></label>
+        <label class="frec-field"><span>测试类别</span>
+          <select id="ftd-kind">
+            <option value="">全部</option>
+            <option value="研发筛选">研发筛选</option>
+            <option value="首件确认">首件确认</option>
+            <option value="留样观察">留样观察</option>
           </select></label>
         <label class="frec-field"><span>型号</span><input type="text" id="ftd-sku" placeholder="全部"></label>
         <button type="button" class="recbtn" id="ftd-clear">清除筛选</button>
@@ -5916,6 +5935,7 @@ boardRules({
         m.result=(f.result||"").trim();
         m.inspector=(f.inspector||"").trim();
         m.ftVerdict=ftVerdict(r);
+        m.ftKind=ftKindOf(r);
         m.retainId=(f.retainId||"").trim(); 
       },
       auto:["testDate","itemNo","po"], photos:true
@@ -6338,7 +6358,7 @@ document.addEventListener("visibilitychange",()=>{
   else [R,LR,IR,PR,OR,FT,RL].forEach(o=>{ if(o && o.id) recCatchUp(o.id).catch(()=>{}); });
 });
 window.addEventListener("pagehide",()=>{ saveFlush(); });
-const META_VER = 13; 
+const META_VER = 14; 
 const META_VER_KEY = "qc-meta-ver";
 
 function rebuildMeta(){
@@ -12009,6 +12029,9 @@ function ftNorm(rec){
   return rec;
 }
 
+const FT_KIND_DEF="留样观察";
+const ftKindOf = rec => ((rec.cfr1633||{}).rpt||{}).kind || FT_KIND_DEF;
+
 function ftVerdict(rec){
   const f=rec.fields||{};
   const phrr=lnum(f.phrr), thr=lnum(f.thr);
@@ -12096,7 +12119,7 @@ function ftRptDefaults(){
   const f=FT.fields;
   const model=[(f.sku||"").trim(), (f.productType||"").trim()].filter(Boolean).join(" / ");
   const sz=ftSizeOf(f.sku)||{L:"",W:"",H:""};
-  return { no:ftRptNoDefault(), kind:"留样观察", model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"留样",
+  return { no:ftRptNoDefault(), kind:FT_KIND_DEF, model, L:sz.L, W:sz.W, H:sz.H, qty:"1", source:"留样",
            fabric:"", barrier:"", place:"公司内部实验室", temp:"", rh:"", struct:(f.craft||"").trim(),
            flame:"顶面 70 秒 / 侧面 50 秒", flameJ:"合格", mon:"30 分钟", monJ:"合格",
            phen:"", phenJ:"", selfJ:"", burn:"无", burnJ:"", concl:"" };
@@ -12116,7 +12139,7 @@ const FT_DEF_L = LANG==="id" ? FT_DEF_ID : LANG==="en" ? FT_DEF_EN : {};
 function ftPaintRpt(){
   if(!FT) return;
   const d=ftRpt(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{}, f=FT.fields;
-  document.querySelectorAll("#ftrpt [data-ftr]").forEach(el=>{
+  document.querySelectorAll("#ftentryv [data-ftr]").forEach(el=>{
     const k=el.dataset.ftr;
     let v=d[k]??"";
     if(LATIN && !(k in p)){
@@ -12135,8 +12158,8 @@ const ftRptEdit=e=>{
   if(el.dataset.ftr==="kind"){ delete FT.cfr1633.rpt.source; ftPaintRpt(); }
   ftSave();
 };
-$("#ftrpt").addEventListener("input",ftRptEdit);
-$("#ftrpt").addEventListener("change",ftRptEdit);
+$("#ftentryv").addEventListener("input",ftRptEdit);
+$("#ftentryv").addEventListener("change",ftRptEdit);
 const FT_KIND_TXT={
   "研发筛选":{ sec:"三、内 部 筛 选 观 察 记 录", lbl:"筛选结论",
     ok:"通过（研发筛选，可进入第三方送测）", ng:"不通过（需重新选型验证）",
@@ -12476,7 +12499,7 @@ const FT_BURN_LABELS=["≤ 5 min","5–10 min","10–20 min","20–30 min","> 30
 
 async function ftDashAgg(rangeO){
   const r=labRangeOf(rangeO||$("#ftd-range").value, dashAnchor("#ftd-date"));
-  const pt=$("#ftd-prodtype").value;
+  const pt=$("#ftd-prodtype").value, kd=$("#ftd-kind").value;
   const sku=$("#ftd-sku").value.trim().toLowerCase();
   let rows=(await metaAll()).filter(x=>x.type==="cfr1633" && x.locked);
   if(r.from||r.to) rows=rows.filter(x=>{
@@ -12486,6 +12509,7 @@ async function ftDashAgg(rangeO){
     return true;
   });
   if(pt)   rows=rows.filter(x=>(x.productType||"")===pt);
+  if(kd)   rows=rows.filter(x=>x.ftKind===kd);
   if(sku)  rows=rows.filter(x=>String(x.sku||"").toLowerCase().includes(sku));
 
   const out={ n:0, pass:0, fail:0, unrated:0, months:new Map(),
@@ -12617,10 +12641,10 @@ async function ftdashRender(){
 }
 $("#ftdashbtn").addEventListener("click",()=>ftShow("dash"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);
-$("#ftd-prodtype").addEventListener("change",ftdashRender);
+["ftd-prodtype","ftd-kind"].forEach(id=>$("#"+id).addEventListener("change",ftdashRender));
 $("#ftd-sku").addEventListener("input",ftdashRender); 
 $("#ftd-clear").addEventListener("click",()=>{
-  $("#ftd-range").value="cur"; $("#ftd-prodtype").value=""; $("#ftd-sku").value="";
+  $("#ftd-range").value="cur"; $("#ftd-prodtype").value=""; $("#ftd-kind").value=""; $("#ftd-sku").value="";
   rangeToday("#ftd-date", true);
   ftdashRender();
 });
@@ -12633,7 +12657,7 @@ async function ftSpcRender(){
   const seq=(host._seq=(host._seq||0)+1);
   let rows=[]; try{ rows=(await metaAll()).filter(m=>m.type==="cfr1633" && m.locked); }catch(e){}
   if(seq!==host._seq) return;
-  const pt=$("#ftd-prodtype").value;
+  const pt=$("#ftd-prodtype").value, kd=$("#ftd-kind").value;
   if(pt && pt!==FT_SPC_PG) spcSetSv("#ftd-spc-type", pt);
   FT_SPC_PG=pt;
   const it=spcSv("#ftd-spc-item")||"phrr", type=spcSv("#ftd-spc-type")||"海绵床垫";
@@ -12644,6 +12668,7 @@ async function ftSpcRender(){
   const all=[];
   rows.forEach(m=>{
     if((m.productType||"").trim()!==type) return;
+    if(kd && m.ftKind!==kd) return;
     if(sku && !String(m.sku||"").toLowerCase().includes(sku)) return;
     const d=parseDMY(m.testDate); if(!d || d.getTime()>=toT) return;
     const x=lnum(m[it]); if(x==null) return;
@@ -12808,6 +12833,8 @@ async function ftrecRender(){
   rows = rangeFilter("#ftrec-range","#ftrec-date",rows,r=>r.testDate);
   const pt=$("#ftrec-prodtype").value;
   if(pt) rows=rows.filter(r=>(r.productType||"")==pt);
+  const kd=$("#ftrec-kind").value;
+  if(kd) rows=rows.filter(r=>r.ftKind===kd);
   const vf=$("#ftrec-verdict").value;
   if(vf) rows=rows.filter(r=>(r.ftVerdict||"")==vf);
   const sku=$("#ftrec-sku").value.trim().toLowerCase();
@@ -12859,13 +12886,13 @@ async function ftrecRender(){
   });
   tbl.appendChild(body);
 }
-["ftrec-prodtype","ftrec-verdict"].forEach(id=>{
+["ftrec-prodtype","ftrec-kind","ftrec-verdict"].forEach(id=>{
   $("#"+id).addEventListener("change",ftrecRender);
 });
 rangeWire("#ftrec-range","#ftrec-date",ftrecRender);
 $("#ftrec-sku").addEventListener("input",ftrecRender);
 $("#ftrec-clear").addEventListener("click",()=>{
-  $("#ftrec-range").value="month"; $("#ftrec-prodtype").value=""; $("#ftrec-verdict").value="";
+  $("#ftrec-range").value="month"; $("#ftrec-prodtype").value=""; $("#ftrec-kind").value=""; $("#ftrec-verdict").value="";
   $("#ftrec-sku").value="";
   rangeToday("#ftrec-date", true); 
   ftrecRender();
@@ -19570,7 +19597,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="1e66eeee4431b8a7", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="dfcb1982ce66ddc5", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

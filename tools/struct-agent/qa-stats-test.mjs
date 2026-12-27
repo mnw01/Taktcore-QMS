@@ -81,7 +81,7 @@ const cut = (name) => {
 /* 各板块的索引字段写在 xx-板块规则.js 里，metaOf 读它 */
 const rulesSrc = src.slice(src.indexOf("const RULES=[]"), src.indexOf("/* ── tiny helpers ─────────────────────────────────────────────────── */"));
 const NAMES = ["metaOf", "lnum", "r2", "parseDMY", "fmtD", "toDateInput", "fromDateInput", "labRangeOf", "iqcNormItem", "iqcBlankRow", "iqcBlankItem", "iqcNum", "iqcUnit", "IQC_SPC", "iqcSpcSum", "iqcAutoVerdict", "iqcVerdict",
-  "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "IPQC_NG_PCT", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
+  "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "FT_KIND_DEF", "ftKindOf", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "IPQC_NG_PCT", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
   "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
   "SPC_RULES", "spcWindow", "spcAt", "spcMean", "spcIMR", "spcLaney", "spcPExact", "spcRules", "spcCpk", "spcDec", "fqSpcRender", "iqSpcRender", "ipSpcRender", "ftSpcRender", "labSpcRender", "IPQC_WS",
   "NC_H", "NC_DEF_NONE", "ncDefKey", "ncSupScores", "pmSize3", "rtTypeNorm", "rtSizeNorm", "rtPm", "rtNorm", "rtSpec", "rtYm", "rtRefreshUse", "rtFireUses", "RT_HAD", "rtOff", "rtGone", "RT_BURN", "rtTypeZh", "rtRender"];

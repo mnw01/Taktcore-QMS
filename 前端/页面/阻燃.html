@@ -19,7 +19,7 @@
 <div id="ftlockbar" hidden></div>
   <section class="ftcard">
     <h2>测试信息<button type="button" class="plx" id="fte-close" title="关闭" data-lockok>✕</button></h2>
-    <div class="fthead">
+    <div class="fthead ftf-head">
       <!-- 样品编号（用户 2026-12-17，名称跟三个测试板块统一）：从留样清单里选一件，型号 / 产品类型跟着带出来；
            存在 fields.retainId。见「阻燃检验：留样清单」 -->
       <label class="ftfield"><span>样品编号</span>
@@ -40,7 +40,10 @@
         <input id="ft-videono"></label>
       <label class="ftfield"><span>检测人员</span>
         <input id="ft-inspector"></label>
-      <label class="ftfield" style="grid-column:1/-1"><span>工艺要求</span>
+      <!-- 跟下面「报告信息」的测试类别是同一个值（data-ftr="kind"），改哪边两边都变，报告跟着走（用户 2026-12-28） -->
+      <label class="ftfield ftf-kind"><span>测试类别</span>
+        <select data-ftr="kind"><option value="研发筛选">研发筛选</option><option value="首件确认">首件确认</option><option value="留样观察">留样观察</option></select></label>
+      <label class="ftfield ftf-craft"><span>工艺要求</span>
         <input id="ft-craft"></label>
     </div>
   </section>
@@ -164,6 +167,13 @@
         <option value="弹簧床垫">弹簧床垫</option>
         <option value="海绵床垫">海绵床垫</option>
       </select></label>
+    <label class="frec-field"><span>测试类别</span>
+      <select id="ftrec-kind">
+        <option value="">全部</option>
+        <option value="研发筛选">研发筛选</option>
+        <option value="首件确认">首件确认</option>
+        <option value="留样观察">留样观察</option>
+      </select></label>
     <label class="frec-field"><span>范围</span>
       <select id="ftrec-range">
         <option value="day">当天</option>
@@ -247,6 +257,13 @@
             <option value="">全部</option>
             <option value="弹簧床垫">弹簧床垫</option>
             <option value="海绵床垫">海绵床垫</option>
+          </select></label>
+        <label class="frec-field"><span>测试类别</span>
+          <select id="ftd-kind">
+            <option value="">全部</option>
+            <option value="研发筛选">研发筛选</option>
+            <option value="首件确认">首件确认</option>
+            <option value="留样观察">留样观察</option>
           </select></label>
         <label class="frec-field"><span>型号</span><input type="text" id="ftd-sku" placeholder="全部"></label>
         <button type="button" class="recbtn" id="ftd-clear">清除筛选</button>
