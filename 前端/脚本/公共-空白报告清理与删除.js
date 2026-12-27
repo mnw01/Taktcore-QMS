@@ -36,8 +36,6 @@ function isBlankReport(rec){
      一路走到底被判成空白，满 1 小时就被 cleanupBlanks 连服务端一起删掉。
      现场实际发生了 —— 昨天发的公告第二天全没了。 */
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
-  /* 处理单永远不算空白：还没编号、又没有车间 / 供应商的，下面几条都挡不住 */
-  if(rec.ncr) return false;
   /* 提交过的绝不能被自动清理 —— 哪怕它看起来"什么都没填" */
   if(rec.locked) return false;
   /* serverPhotos 也算（2026-12-19）：服务器上有、本机还没下载（或 7 天清理收掉了本机那份）
@@ -46,9 +44,6 @@ function isBlankReport(rec){
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }
-  /* 阻燃的报告信息格（cfr1633.rpt）是人填的，只填了这些也不是空记录 */
-  const frpt=(rec.cfr1633||{}).rpt||{};
-  if(Object.keys(frpt).some(k=>String(frpt[k]==null?"":frpt[k]).trim())) return false;
   const f=rec.fields||{};
   /* itemNo/po 在好几个板块里是**镜像**，不是人直接打进去的：实验室的
      itemNo=品号、po=批号（labSave），来料的 itemNo=品号、po=供应商（iqcSave），
@@ -58,80 +53,18 @@ function isBlankReport(rec){
      批号的 ymd/line/seq —— 所以 po 在实验室仍然"证明不了什么"，这条还成立。） */
   /* 建记录那一刻自动填上的字段 —— 它们有值证明不了"人真的用过这条"。
 
-     **按 type 全部列出，不留兜底。** 原来写成
-         lab ? [...] : iqc ? [...] : ["inspDate"]
-     fqc 的字段名当了兜底，于是后加的 ipqc / oqc 全掉进去 —— 它们的日期字段叫
-     date 不叫 inspDate，永远匹配不上，下面那个循环就把 ipqcBlank() 默认填的
-     早班/车间/工序当成"有内容"，一律 return false。结果这两个板块的废弃草稿
-     一条都清理不掉，而下面专门为它们写的判据（检查数量 / 不良明细 / 勾选项）
-     根本执行不到。2026-08-30 实测：制程 110 条有效记录里 17 条是这种空壳。
-
-     加新板块时在这张表里补一行。认不出的 type 拿到空列表 —— 任何字段有值都
-     保护住，宁可不清也不误删。 */
-  const AUTO_FIELDS = {
-    fqc:  ["inspDate"],
-    lab:  ["testDate","itemNo","po"],
-    iqc:  ["date","itemNo","po"],
-    /* 只有 date 是建记录时自动填的（今天）；itemNo/po 是 ws/proc 的镜像
-       （见 ipqcSave），本身不是人填的。班次/车间/工序/检验员**不在这里** ——
-       ipqcBlank() 现在留空、「+新记录」也不照抄，所以它们有值就是人填的，
-       让下面那个通用循环直接判就行。形状跟 iqc 那行一样。 */
-    ipqc: ["date","itemNo","po"],
-    /* oqcBlank() 只自动填日期。柜号/封条号**故意不进这张表** —— 它们是导入
-       计划表填的，导完还没验的柜子要留着，别被清理端走。判据是下面的勾选项、
-       实际数量、备注。 */
-    oqc:  ["date"],
-    cfr1633: ["testDate","itemNo","po"],
-    /* 滚压测试：itemNo / po 是品号、样品编号的镜像（见 rlSave） */
-    rollus: ["testDate","itemNo","po","purpose"],   /* purpose 新建时默认「留样」 */
-    rolleu: ["testDate","itemNo","po","purpose"],
-    comprec: ["testDate","itemNo","po","purpose"],
-  };
-  const auto = AUTO_FIELDS[rec.type] || [];
+     **每个类型各写各的（xx-板块规则 的 auto），不留兜底。** 原来 fqc 的字段名当了兜底，
+     后加的 ipqc / oqc 日期字段叫 date 不叫 inspDate，永远匹配不上，废弃草稿一条都清不掉
+     （2026-08-30 实测：制程 110 条有效记录里 17 条是空壳）。认不出的 type 拿到空列表 ——
+     任何字段有值都保护住，宁可不清也不误删。 */
+  const auto = typeRule(rec.type).auto || [];
   for(const k of Object.keys(f)){
     if(auto.includes(k)) continue;                 /* auto-filled at creation */
     if(String(f[k]==null?"":f[k]).trim()) return false;
   }
-  /* a lab batch keeps its numbers outside `fields`; any reading protects it */
-  const lv=(rec.lab||{}).v||{};
-  for(const k of Object.keys(lv)){
-    if((lv[k]||[]).some(x=>String(x==null?"":x).trim())) return false;
-  }
-  const lf=(rec.lab||{}).fat||{};
-  if(String(lf.h||"").trim()||String(lf.i||"").trim()) return false;
-  /* 滚压测试的测量值、条件都在 rec.roll 里 */
-  if(rlHasData(rec)) return false;
-  /* 人工改判本身就是"人动过这条记录"，不能被空记录清理端走 */
-  if(((rec.iqc||{}).override||"").trim() || ((rec.oqc||{}).override||"").trim()) return false;
-  /* 结论 / 反馈（2026-12-11）是人写的，写了就不是空记录 */
-  if(String((rec.iqc||{}).fb||"").trim()) return false;
-  /* 制程检验：检查数量或任意一条不良明细，都说明这条记录真的被用过 */
-  const pq=(rec.ipqc||{});
-  if(String((rec.fields||{}).qty||"").trim()) return false;
-  if((pq.defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||
-                              (lnum(d.n)||0)>0)) return false;
-  /* an oqc container: the goods list comes from the imported plan (not typed),
-     so it proves nothing on its own — what counts is a check ticked, a photo,
-     or anything typed into the actual/order/remark columns the inspector owns */
-  const oo=rec.oqc||{};
-  if(Object.keys(oo.checks||{}).some(k=>(oo.checks[k]||{}).r||(oo.checks[k]||{}).note)) return false;
-  if((oo.goods||[]).some(g=>String(g.actual||"").trim()||String(g.order||"").trim()||String(g.remark||"").trim())) return false;
-  if(String(oo.remark||"").trim()||String(oo.opinion||"").trim()) return false;
-  /* an iqc batch keeps its checklist outside `fields` too — any item switched
-     on, or any value typed into one, means the inspector actually worked it */
-  const iItems=(rec.iqc||{}).items||{};
-  for(const k of Object.keys(iItems)){
-    const it=iItems[k]||{};
-    if(it.on) return false;
-    /* rows[] 是现在的形状，扁平字段是 2026-08-10 之前的老记录 —— 两种都要看，
-       不然没被打开归一化过的老记录会被当成空白清掉 */
-    const bags = Array.isArray(it.rows) ? it.rows : [it];
-    for(const r of bags){
-      for(const kk of ["qty","std","actual","remark","action"]){
-        if(String((r||{})[kk]==null?"":r[kk]).trim()) return false;
-      }
-    }
-  }
+  /* fields 以外的内容（读数、勾选项、不良明细、人工改判……）各板块自己判，见 xx-板块规则 的 used。
+     不按 type 挑，全部问一遍：任何一个板块认得出内容就保住 */
+  if(RULES.some(b=>b.used && b.used(rec))) return false;
   return true;
 }
 
@@ -179,27 +112,15 @@ async function cleanupBlanks(){
   const cutoff=Date.now()-BLANK_TTL;
   let removed=0;
   for(const m of rows){
-    if(R && m.id===R.id) continue;                              /* never the open one */
-    if(LR && m.id===LR.id) continue;
-    if(IR && m.id===IR.id) continue;
-    if(OR && m.id===OR.id) continue;
-    if(PR && m.id===PR.id) continue;
-    if(FT && m.id===FT.id) continue;
-    if(RL && m.id===RL.id) continue;
+    if(openRecs().some(x=>x.id===m.id)) continue;               /* never the open one */
     /* 配置记录一律不收（见 isBlankReport 里那段：这份清单漏一个类型的代价是
        那类记录被当空壳删掉，而且 syncedAt>0 时连服务端一起删）。 */
     if(CFG_TYPES.indexOf(m.type)>=0) continue;
     if((m.updatedAt||0)>cutoff) continue;                       /* too fresh */
     /* For fqc these two are typed, so their presence proves the report is real.
-       A lab batch derives them from the model and serial it inherits from the
-       previous batch, so they prove nothing — let isBlankReport read the
-       actual measurements instead. Same story for iqc: itemNo/po mirror
-       品号/供应商, and 供应商 is one of the fields "+ 新批次" carries forward
-       onto an otherwise-untouched record, so its presence alone proves nothing. */
-    /* oqc joins lab/iqc here for the same reason: itemNo/po mirror 柜号/封条号,
-       which the plan import fills in before anyone has inspected anything. */
-    if(m.type!=="lab" && m.type!=="iqc" && m.type!=="oqc" && m.type!=="ipqc" &&
-       ((m.itemNo||"").trim() || (m.po||"").trim())) continue;
+       有的板块是从别的字段抄过来的（copyNo，见各板块规则），有值证明不了什么 ——
+       let isBlankReport read the actual content instead. */
+    if(!typeRule(m.type).copyNo && ((m.itemNo||"").trim() || (m.po||"").trim())) continue;
     if(m.photoPending) continue;
     let rec; try{ rec=await dbGet(m.id); }catch(e){ continue; }
     if(!isBlankReport(rec)) continue;
@@ -265,7 +186,7 @@ function photoReput(rec, slots){
   });
 }
 function recReviveOpen(id, at){
-  [R,OR,FT,IR,LR,RL,PR].forEach(o=>{ if(o && o.id===id) recRevive(o, at); });
+  openRecs().forEach(o=>{ if(o.id===id) recRevive(o, at); });
 }
 /* 收到别人的删除。本机没有没传的内容才删；有就留住重传 */
 async function recPeerDeleted(row){

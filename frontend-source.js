@@ -73,6 +73,17 @@ const SCRIPTS = [
   "公共-接收旧地址设置",
   "成品-检验项目定义",
   "公共-板块清单",
+  "公共-板块规则",
+  "实验室-板块规则",
+  "来料-板块规则",
+  "装柜-板块规则",
+  "制程-板块规则",
+  "成品-板块规则",
+  "阻燃-板块规则",
+  "测试板块-板块规则",
+  "结构示意图-板块规则",
+  "公告-板块规则",
+  "不合格处理-板块规则",
   "公共-小工具与确认框",
   "公共-语言切换",
   "公共-角色权限",
@@ -167,6 +178,9 @@ function readFrontend() {
   const twice = listed.filter((f, i) => listed.indexOf(f) !== i);
   if (missing.length) throw new Error("前端/ 缺少文件：" + missing.join("、"));
   if (extra.length) throw new Error("前端/ 有文件没有写进 frontend-source.js 的顺序表：" + extra.join("、"));
+  /* 各板块规则要紧跟在「公共-板块规则」后面连成一段：后面的脚本一加载就按它们算出「哪些类型 / 数据键要同步」，排晚了会漏登记 */
+  const at = SCRIPTS.indexOf("公共-板块规则"), late = SCRIPTS.filter((n) => n.endsWith("板块规则")).filter((n, i) => SCRIPTS[at + i] !== n);
+  if (late.length) throw new Error("frontend-source.js：板块规则要紧跟在「公共-板块规则」后面，位置不对：" + late.join("、"));
   if (twice.length) throw new Error("frontend-source.js 的顺序表里重复：" + twice.join("、"));
 
   const read = (f) => {

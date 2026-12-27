@@ -1,7 +1,7 @@
 /* ── 防火数据分析 ──────────────────────────────────────────────────
    围绕合格率 / PHRR / THR / 燃烧时间四件事。
 
-   **全程只读 metaAll() 这份轻索引，不逐条 dbGet** —— metaOf 的 cfr1633 分支
+   **全程只读 metaAll() 这份轻索引，不逐条 dbGet** —— 阻燃-板块规则 的 index
    已经把 phrr / thr / result / productType / sku / testDate / ftVerdict 都存进
    索引了，而记录本体带着照片 Blob，为了算个平均值把它们全拉进内存正是这个
    索引设计出来要避免的浪费。 */

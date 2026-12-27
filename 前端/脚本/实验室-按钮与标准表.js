@@ -81,8 +81,8 @@ $("#ldel").addEventListener("click",async()=>{
   /* 在哪删就留在哪 —— 原来无条件 labShow("entry")，从记录表点删除会被踢进
      录入页，跟另外四个板块都不一样。
      记录表**不能只重画** —— labRecRecords() 读的是 LAB_SHEET，打开时读一次，
-     不重读画出来的还是含被删那条的旧数据。品号下拉一并重建。跟同步里
-     labChanged 那段是同一套动作。 */
+     不重读画出来的还是含被删那条的旧数据。品号下拉一并重建。跟同步后
+     （实验室-板块规则 的 redraw）是同一套动作。 */
   if(!$("#lsheetv").hidden) await labSheetLoad();
   else if(isGhost(LR)) await labOpenSheet();   /* 删光了，没有可留的录入页 */
   else labShow("entry");

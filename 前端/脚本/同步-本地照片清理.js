@@ -24,7 +24,7 @@
 const PHOTO_KEEP_MS   = 7*24*60*60*1000;
 const PHOTO_CLEAN_KEY = "qc-photo-clean-at";
 const PHOTO_OPEN_KEY  = "qc-photo-opened";    /* {id: 最后打开时间} */
-const PHOTO_TYPES     = ["fqc","oqc","cfr1633","iqc","lab","rollus","rolleu","comprec","ncr"];      /* 处理单：全部结案 / 作废（locked）以后才清 */
+const PHOTO_TYPES     = typesWith("photos");      /* 见各板块规则 */
 function photoOpenedAll(){
   try{ return JSON.parse(localStorage.getItem(PHOTO_OPEN_KEY)||"{}")||{}; }catch(e){ return {}; }
 }
@@ -47,7 +47,7 @@ function photoCleanable(rec, now, opened){
   if((rec.updatedAt||0)!==(rec.syncedAt||0) || !(rec.syncedAt>0)) return false;
   if(Object.keys(rec.photoOps||{}).length) return false;
   if(now-(opened[rec.id]||0) < PHOTO_KEEP_MS) return false;
-  if([R,OR,FT,IR,LR,RL,NC].some(x=>x && x.id===rec.id)) return false;
+  if(openRecs().some(x=>x.id===rec.id)) return false;
   return Object.keys(rec.photos||{}).some(s=>rec.photos[s] && photoOnServer(rec, s));
 }
 async function cleanupOldPhotos(force){
