@@ -1131,5 +1131,45 @@ console.log("\n— 留样清单：手动划掉 / 恢复，不冲掉别人的改�
   ok("划掉的件别的记录不能选，原来就选了它的那条照样能用", w.ctx.gone({ id: "X", off: { note: "a" } }, "r2") && w.ctx.gone({ id: "X", off: { note: "a" } }) && !w.ctx.gone({ id: "X", off: { note: "a" } }, "r1"));
 }
 
+console.log("\n— 搜索（Ctrl+K）：每种记录的标题、日期、能不能搜到（2026-12-27）—");
+{
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const code = cut("const reportDate=", "function reportDayOf(m){") + cut("function parseDMY(s){", "\n}\n") + "\n}\n" + cut("function pickLabel(r){", "\n}\n") + "\n}\n" +
+    cut("const ckNorm=", "\n") + "\n" + cut("const ckDay=", "\n") + "\n" + cut("async function ckRecs(){", "\n}\n") + "\n}\n" + cut("const ncDefOne=", "const ncDefTx=") + cut("const ncDefTx=", "\n") + ";globalThis.run=ckRecs;globalThis.day=ckDay;";
+  const DAY = new Date(2026, 11, 27).getTime(), n = (id, type, o) => ({ id, type, updatedAt: DAY, itemNo: "", po: "", testDate: "", ...o });
+  const metas = [
+    n("nc1", "ncr", { itemNo: "NCR-261203-01", po: "弹簧车间", nc: { no: "NCR-261203-01", src: "ipqc" } }), n("nc2", "ncr", { nc: undefined }),
+    n("ru", "rollus", { sku: "SKU-US", sampleNo: "2612-01", testDate: "05/12/2026" }), n("cr", "comprec", { sku: "SKU-CR", testDate: "" }),
+    n("l1", "lab", { itemNo: "D28", po: "26120301A01", model: "D28", ymd: "261203", testDate: "04/12/2026" }), n("l2", "lab", { itemNo: "D28", po: "26120302A01", model: "D28", ymd: "261203", testDate: "04/12/2026" }),
+    n("fq", "fqc", { itemNo: "02538", po: "PO-9", inspDate: "06/12/2026", desc: "MATTRESS" }), n("iq", "iqc", { itemNo: "1A01", po: "SUP-A", name: "布料", date: "07/12/2026" }),
+    n("ip", "ipqc", { ws: "弹簧车间", proc: "串簧", date: "08/12/2026" }), n("oq", "oqc", { container: "CONT1", podi: "PO-7", seal: "S-1", date: "09/12/2026" }),
+    n("cf", "cfr1633", { sku: "FR-1", videoNo: "V-3", testDate: "10/12/2026" }), n("st", "struct", {}),
+    n("ncv", "ncr", { nc: { no: "NCR-261203-02" } }), n("ncc", "ncr", { nc: { no: "NCR-261203-03" } }),
+    ...["fqc", "iqc", "ipqc", "oqc", "lab", "cfr1633"].map(t => n("nd-" + t, t, { sku: "X", container: "X" })) ];
+  const DICT = { "弹簧车间": "Spring Workshop", "串簧": "Coiling", "脏污": "Stain" };
+  let DAYF;
+  const mk = async lang => {
+    const ctx = vm.createContext({ LANG: lang, LATIN: lang !== "zh", tr: s => lang === "zh" ? s : DICT[s] || s, tProc: (w, p) => p, ncT: k => k === "ncr" ? "不合格处理" : k, ncNo: t => t.no,
+      metaAll: async () => metas, CFG_TYPES: ["struct", "ncr"], ROLL_SPEC: { rollus: { zh: "美标滚压测试" }, comprec: { zh: "压缩恢复测试" } }, moduleById: id => ({ fqc: 1, iqc: 1, ipqc: 1, oqc: 1, lab: 1, cfr1633: 1 })[id] && { zh: "板块" + id },
+      NC_ALL: [{ id: "nc1", ncr: { no: "NCR-261203-01", at: new Date(2026, 11, 3, 9).getTime(), where: "弹簧车间", proc: "串簧", model: "SPR-88", def: "脏污 ×3", lot: "全检", status: "open" } },
+        { id: "ncv", ncr: { no: "NCR-261203-02", at: new Date(2026, 11, 3, 9).getTime(), model: "A", status: "void" } }, { id: "ncc", ncr: { no: "NCR-261203-03", at: new Date(2026, 11, 3, 9).getTime(), model: "B", status: "closed" } }] });
+    vm.runInContext(code, ctx);
+    DAYF = ctx.day;
+    return Object.fromEntries((await ctx.run()).map(r => [r.id, r]));
+  };
+  const z = await mk("zh"), e = await mk("en"), has = (r, ...w) => w.every(x => r.hay.includes(x.toLowerCase()));
+  ok("处理单：型号、问题、车间、工序、检验方式都搜得到", has(z.nc1, "spr-88", "脏污", "弹簧车间", "串簧", "全检") && z.nc1.vals.includes("spr-88"), z.nc1.hay);
+  ok("处理单：显示开单日和型号，不是最后修改日", z.nc1.s === "不合格处理 · 03/12/2026 · SPR-88 · 弹簧车间", z.nc1.s);
+  ok("英语：车间显示译文，中文和译文都搜得到", e.nc1.s.endsWith("SPR-88 · Spring Workshop") && has(e.nc1, "spring workshop", "coiling", "stain", "弹簧车间", "脏污"), e.nc1.s);
+  ok("一条坏的处理单不影响别的记录", z.nc2 && z.nc2.t === "NCR" && Object.keys(z).length === metas.length - 1, Object.keys(z).join());
+  ok("滚压测试显示测试日期；没填的不显示日期", z.ru.s === "美标滚压测试 · 05/12/2026" && z.cr.s === "压缩恢复测试", z.ru.s + " | " + z.cr.s);
+  ok("六个检验板块没填日期的也不显示日期（不拿修改日充数）", ["fqc", "iqc", "ipqc", "oqc", "lab", "cfr1633"].every(t => !/\d\d\/\d\d\/\d{4}/.test(z["nd-" + t].s + z["nd-" + t].hay)), z["nd-ipqc"].s);
+  ok("处理单：作废、关闭的标出状态，进行中的不标", z.ncv.s.startsWith("不合格处理 · st_void · 03/12/2026") && z.ncc.s.startsWith("不合格处理 · st_closed · ") && has(z.ncv, "st_void") && !z.nc1.s.includes("st_"), z.ncv.s + " | " + z.ncc.s);
+  ok("日期几种写法都认，品号不会被当成日期", DAYF("2026-11-03") === "03/11/2026" && DAYF("2026/11/3") === "03/11/2026" && DAYF("2026-11") === "/11/2026" && !DAYF("02538-16") && !DAYF("26120301a01"), [DAYF("2026-11-03"), DAYF("2026/11/3"), DAYF("2026-11")].join());
+  ok("实验室同一天同型号的两批分得开", z.l1.t === "D28 · 26120301A01" && z.l2.t === "D28 · 26120302A01", z.l1.t + " | " + z.l2.t);
+  ok("成品、来料、制程、装柜、阻燃的标题和日期", [z.fq, z.iq, z.ip, z.oq, z.cf].map(r => r.t + "@" + (r.s.match(/\d\d\/\d\d\/\d{4}/) || [""])[0]).join("|") ===
+    "02538 · PO-9@06/12/2026|1A01 · SUP-A@07/12/2026|弹簧车间 · 串簧@08/12/2026|CONT1 · PO-7@09/12/2026|FR-1@10/12/2026", [z.fq, z.iq, z.ip, z.oq, z.cf].map(r => r.t).join("|"));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

@@ -102,7 +102,7 @@
    那段注释警告过、用户报过两次的坑。
    同理 --accent 系列只加在这个模块列表上，不动 :root：报告表单里那些
    background:var(--accent-soft) 的输入格是打印件的一部分。 */
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -117,7 +117,7 @@
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -129,7 +129,7 @@
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -140,7 +140,7 @@
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -172,7 +172,7 @@ body{
 }
 input,textarea,button,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important} *::backdrop{transition:none!important}}
 
 [hidden]{display:none!important}
 
@@ -442,7 +442,8 @@ input,textarea,button,select{font:inherit;color:inherit}
 #askwrap[hidden]{display:none}
 @media print{#askwrap{display:none!important}}
 /* 问答面板开着时，提示条（#toast，平时 z-index 80）要盖在面板（94）上面，不然手机上面板铺满，
-   「提问没有发出去」「所选模型不能识别图片」这类提示被挡住看不见（2026-12-03 附图时发现）。只在面板开着时生效 */
+   「提问没有发出去」「所选模型不能识别图片」这类提示被挡住看不见（2026-12-03 附图时发现）。
+   2026-12-27 起提示条是 popover、自己在最顶层，这条只给不支持 popover 的旧浏览器用 */
 body:has(#askwrap:not([hidden])) #toast{z-index:95}
 /* 打开从右边滑进来、淡入；关闭滑出去、淡出（用户 2026-11-27）。关闭的动画在 askClose 里：先加 ak-out，动画放完再藏 */
 #askwrap:not([hidden]){animation:akIn .24s cubic-bezier(.2,.8,.2,1)}
@@ -1085,10 +1086,6 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
   border:1px solid var(--card-line);border-radius:12px;padding:22px 22px 18px;
   box-shadow:0 24px 60px -18px rgba(15,23,41,.45),0 2px 6px rgba(15,23,41,.08);
   display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:14px;align-items:start}
-#uidlg .ud-ic{grid-column:1;grid-row:1 / span 3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
-  background:var(--accent-soft);color:var(--accent)}
-#uidlg.danger .ud-ic{background:color-mix(in srgb,var(--no) 13%,var(--card));color:var(--no)}
-#uidlg .ud-ic svg{width:19px;height:19px}
 #uidlg .ud-t{grid-column:2;margin:7px 0 0;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink);
   overflow-wrap:anywhere;white-space:pre-line}
 #uidlg .ud-m{grid-column:2;margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
@@ -1104,11 +1101,6 @@ input[type="date"]:not([readonly]):not(:disabled),input[type="month"]:not([reado
 #uidlg.danger .ud-acts .ud-ok{background:var(--no);border-color:var(--no);color:var(--card)}   /* 深色下 --no 是浅红，白字看不清，字用卡片底色 */
 #uidlg .ud-acts .ud-ok:hover{filter:brightness(1.08)}
 #uidlg .ud-acts button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#uidlg[open] .ud-box{animation:udIn .16s cubic-bezier(.2,.8,.2,1)}
-#uidlg[open]::backdrop{animation:udFade .16s ease-out}
-@keyframes udIn{from{opacity:0;transform:translateY(6px) scale(.98)}}
-@keyframes udFade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){#uidlg[open] .ud-box,#uidlg[open]::backdrop{animation:none}}
 @media screen and (max-width:520px){
   #uidlg .ud-box{padding:20px 18px 16px}
   #uidlg .ud-acts button{flex:1 1 0;height:40px}
@@ -1243,33 +1235,13 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
 .prod-hd{font-size:9.5pt;font-weight:700;margin-bottom:1.6mm}
 
 /* ── toast ────────────────────────────────────────────────────────── */
-#toast{
-  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(8px);
-  background:var(--ink);color:#fff;padding:9px 16px;border-radius:5px;font-size:13px;
-  box-shadow:0 8px 26px -8px rgba(0,0,0,.5);opacity:0;pointer-events:none;
-  transition:opacity .18s,transform .18s;z-index:80;max-width:min(90vw,420px);text-align:center;
-}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #toast{background:#f4f5f7;color:#16191d}}
-:where(:root[data-theme="dark"]) #toast{background:#f4f5f7;color:#16191d}
-/* ── 新版本提示条（2026-12-06）：跟 toast 同一个位置、同一套配色，但常驻、带按钮。
-   它在的时候 toast 往上让，两个不叠在一起。左右都钉 0 再 margin:auto 居中、宽度按内容：用 left:50% 平移的话，
-   手机上可用宽度只剩一半，文字会被挤成一字一行。 ── */
-#updbar{position:fixed;left:0;right:0;bottom:22px;margin:0 auto;width:max-content;z-index:81;display:flex;align-items:center;gap:6px;
-  max-width:min(94vw,460px);padding:7px 7px 7px 16px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;
-  box-shadow:0 8px 26px -8px rgba(0,0,0,.5)}
+/* 样子和位置在下面「搜索、提示、弹窗、切换板块」那段（@media screen），这里只留两处都要的 */
+#toast{position:fixed;left:0;right:0;bottom:22px;pointer-events:none;z-index:80}      /* 不认 inset 的旧浏览器靠这里的位置，不然会掉到整页最下面 */
+/* ── 新版本提示条（2026-12-06）：跟 toast 同一个位置，但常驻、带按钮。它在的时候 toast 往下让（手机往上让） ── */
+#updbar{position:fixed;left:0;right:0;bottom:22px;z-index:81}
 #updbar[hidden]{display:none}
-#updbar .um{flex:1 1 auto;min-width:0;line-height:1.4}
-#updbar button{flex:0 0 auto;height:30px;padding:0 12px;border-radius:5px;border:0;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
-#updbar .ug{background:#fff;color:var(--ink)}
-#updbar .ul{background:none;color:inherit;opacity:.75}
-#updbar .ul:hover{opacity:1}
+#updbar button{border:0;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
 #updbar button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-body:has(#updbar:not([hidden])) #toast{bottom:74px}
-@media (prefers-color-scheme:dark){:where(:root:not([data-theme="light"])) #updbar{background:#f4f5f7;color:#16191d}
-  :where(:root:not([data-theme="light"])) #updbar .ug{background:#16191d;color:#f4f5f7}}
-:where(:root[data-theme="dark"]) #updbar{background:#f4f5f7;color:#16191d}
-:where(:root[data-theme="dark"]) #updbar .ug{background:#16191d;color:#f4f5f7}
 @media print{#updbar{display:none!important}}
 
 
@@ -1340,12 +1312,12 @@ body:has(#updbar:not([hidden])) #toast{bottom:74px}
    原来写的是 min(68vh,700px)，在大屏上被 700 封死，行数上不去。
    两行 max-height 是给不认 dvh 的旧内核留的回退（认 dvh 的会用第二行）。 */
 /* 2026-11-29 用户：表格顶满时「实验室底下留了一点，其他的没留，都改成和实验室一样」。
-   实验室卡片头部比别的板块矮 4px，顶满时卡片底离屏幕底 5px，别的只剩 1px。别的板块减 4px（219），
-   实验室保持 215 —— 两边顶满时都留 5px 左右 */
-:root{ --recmaxh:calc(100vh - 219px); }
-@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 219px); } }
-#lab{ --recmaxh:calc(100vh - 215px); }
-@supports (height:100dvh){ #lab{ --recmaxh:calc(100dvh - 215px); } }
+   实验室卡片头部比别的板块矮 4px，顶满时卡片底离屏幕底 5px，别的只剩 1px。别的板块减 4px，
+   两边顶满时都留 5px 左右。2026-12-27 顶栏矮了 4px，这几个数跟着减 4（219 → 215、215 → 211） */
+:root{ --recmaxh:calc(100vh - 215px); }
+@supports (height:100dvh){ :root{ --recmaxh:calc(100dvh - 215px); } }
+#lab{ --recmaxh:calc(100vh - 211px); }
+@supports (height:100dvh){ #lab{ --recmaxh:calc(100dvh - 211px); } }
 
 /* ── 共用：记录表上的操作按钮（清除筛选 / 导出 / 导入） ───────────────
    原来五个板块各写各的：成品检验和来料检验是 .frec-clear / .irec-clear（描边
@@ -1741,40 +1713,9 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 /* 品号标准表标题里的「+ 新增品号」「保存」也用 .recbtn（用户 2026-11-16 要跟清除筛选一个样）；
    .recbtn 是 font:inherit，在 h2 里会继承粗体，这里压回常规字重 */
 #lab .lcard > h2 > .recbtn{height:32px;font-weight:400}
-.frec-open{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:4px;
-  border:1px solid var(--field-line);background:var(--field);color:var(--accent);cursor:pointer}
-/* ── 记录表「查看」的 hover：五个板块统一 ─────────────────────────────
-   以前只有实验室有（#lab .lrecbtn:hover），其余四个连一条 hover 规则都没有，
-   鼠标移上去毫无反馈。常态样式本来就几乎一样，只差这一下。
-   填色写死 #17458c 而不是 var(--accent)：深色下 --accent 是浅蓝 #7ea6e8，
-   配白字只有 2.3:1 —— 跟主操作按钮那次是同一个坑。
-   实验室这条同时管着「出检验报告」（也是 .lrecbtn），一起统一。 */
-.frec-open:hover,
+/* 实验室「出检验报告」的 hover */
 #lab .lrecbtn:hover{
   background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-}
-/* ── 「查看」按钮兼作锁状态：已提交实心蓝，未提交空心 ──────────────────
-   原来"已锁 / 未锁"全靠上面 .draft 那条 opacity:.6 —— 同一个颜色的深浅，
-   不是两个状态，车间光线下手机上认不出来。压暗保留不动（那条对比度是实测过
-   的，见 .draft 那段注释），锁的信号挪到按钮上：按钮本来就有实心/空心两个态，
-   不用往表里再塞新的视觉语言。
-   一律限定在记录表的 tbody 里：#lab .lrecbtn 同时是「出检验报告」(#lprt)，
-   那个按钮在表**外面**，写成裸的 .lrecbtn 会把它一起染成实心蓝。 */
-table.frec-table tbody tr:not(.draft) .frec-open{
-  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-}
-/* 实心蓝原本就是按钮的 hover 色，现在被拿去表示"已锁"了，两个态各自再找一档。
-   **少了这两条，鼠标一划过未锁的按钮就变实心蓝、看着像"锁上了"**，
-   刚立起来的信号当场就废。已锁的则是 hover 跟常态同色、等于没有反馈。
-   填色照旧写死 #17458c / #0f3269，不用 var(--accent)：深色下 --accent 是浅蓝
-   #7ea6e8，配白字只有 2.3:1。 */
-table.frec-table tbody tr:not(.draft) .frec-open:hover{
-  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-  filter:brightness(1.14);
-}
-table.frec-table tbody tr.draft .frec-open:hover{
-  background:color-mix(in srgb,var(--accent) 16%,transparent);
-  border-color:var(--accent);color:var(--accent);
 }
 /* ── 记录表「状态」「处理」两列（用户 2026-12-22）：六个检验板块；三个测试板块只有「状态」──────────────
    「已提交 ›」是打开记录的按钮，长得像文字；「处理」列的小标签点开处理单，没有的显示「—」。
@@ -1941,6 +1882,7 @@ table.frec-table tbody tr.draft .lockdot,
 :root[data-theme="dark"] #iqc .iqfield input.iqfixed{background:var(--sunk);color:var(--ink-2);cursor:default}
 #iqc .iqfield input.iqfixed:focus{outline:none}
 #iqc .iqhint{font-size:11.5px;color:var(--ink-3);font-weight:400}
+#iqc #id-scope{line-height:1.5;margin-top:8px}      /* 数据分析的区间说明，跟其他板块一样离上面 8px */
 /* 批次选择器的空态。外壳（.plbox/.plday/.plrow…）走 check-isolation 的 SHARED
    白名单，跟成品检验/实验室共用，只有这一条空态文字是本板块自己的 */
 #iqc .iqempty{padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
@@ -2793,7 +2735,7 @@ table.frec-table tbody tr.draft .lockdot,
    .labsheet is unaffected: its print rules pin #000 on #fff explicitly. */
 
 #lab .lwrap{max-width:1180px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:14px}
-/* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 215px，是按别的板块「框下面只有卡片 19px 内边距」算的。
+/* 记录表 / 标准表：表格框上限 --recmaxh = 屏幕高 - 211px，是按别的板块「框下面只有卡片 19px 内边距」算的。
    这里 .lwrap 底下还多 60px，表格一顶满整页就高出屏幕、多出一条页面滚动条（用户 2026-11-29：
    「实验室有滚动条其他的没有」）。电脑上这两屏去掉；手机底部要给提交条让位，另有规则 */
 @media screen and (min-width:761px){ #lab #lsheetv .lwrap,#lab #lstd .lwrap{padding-bottom:0} }
@@ -3062,13 +3004,6 @@ table.frec-table tbody tr.draft .lockdot,
   color:var(--ink-2);vertical-align:middle}
 #lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
   border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
-/* 记录表里的「查看」按钮跟另外四个板块统一：12.5px / padding 4px 10px /
-   --field-line 描边 / --field 底（.frec-open 及其三个同族的规格）。原来是
-   11.5px / 5px 9px / --accent 描边，同一个按钮五个板块两套长相。
-   限定在 table.lrec 里 —— .lrecbtn 同时是录入页那个「出检验报告」(#lprt)，
-   那是另一个位置的主操作按钮，不该跟着变。
-   用 --field 而不是 --paper，深色下就不用再补一条覆盖（--paper 是"纸"，深色下
-   仍是浅色）。已提交那行的实心蓝规则特异性更高，不受影响。 */
 /* ── 实验室的高亮条：画在 td 的 background-**image** 上 ────────────────
    另外四张表的高亮画在 tr 上就行，这张不行 —— 它的单元格自己带底色（超差红底
    td.over、操作列 td.act）。底色在 td、高亮在 tr，td 就把 tr 盖住了：三行的
@@ -3647,32 +3582,6 @@ table.frec-table tbody tr.draft .lockdot,
   #ipqc table.iprec-table tr:hover td,#oqc table.orec-table tr:hover td{
     background:color-mix(in srgb,var(--accent) 15%,transparent);
   }
-  /* 「查看」只换配色和圆角，尺寸不动 —— 它才是行高的实际决定者。
-     实验室那个叫 .lrecbtn，一起纳进来（漏掉它的话五张表就它一个是 4px 圆角）。
-     限定在 tbody 里：.lrecbtn 同时是录入页那个「出检验报告」(#lprt)，它在表外面。 */
-  .frec-open{
-    border-radius:var(--r-ctl);border-color:var(--field-line);
-    background:var(--card);color:var(--accent);
-  }
-  /* 「已锁 = 实心 / 草稿 = 空心」那套约定。**五个板块原来都写死 #17458c**
-     （改版前的 accent），换 token 之后跟同一张卡片上的「+ 新建」(--accent-fill
-     = #1f4fa8) 差一档，两个蓝并排放着能看出来。统一走 --accent-fill。
-     **只改底色，字体一概不动**：字号 12.5px、字重 400、内边距 4px 10px 全部
-     保持原值。这个按钮是记录表行高的实际决定者，评审时要求行高不变；
-     字重试过对齐成 600，评审下来也不要。 */
-  table.frec-table tbody tr:not(.draft) .frec-open{
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-  }
-  table.frec-table tbody tr:not(.draft) .frec-open:hover{
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-    filter:brightness(1.14);
-  }
-  /* 通用那条 hover（空心态划上去变实心蓝）也还写着旧蓝。它管得到的主要是
-     **表外面**的实验室「出检验报告」#lprt —— 那个按钮也是 .lrecbtn，但不在
-     tbody 里，上面几条限定在 tbody 的规则都罩不到它，只有这条通用的能管。
-     ⚠ 上一轮我扫「旧蓝残留」时只量了静态 backgroundColor，:hover 根本没被
-     覆盖到，所以报了 0 处 —— 是漏，不是没有。 */
-  .frec-open:hover,
   #lab .lrecbtn:hover{
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
   }
@@ -3947,7 +3856,7 @@ table.frec-table tbody tr.draft .lockdot,
 
 /* ── 不合格处理（屏幕）（2026-12-21）──────────────────────────────────
    样子照用户看过的整页样图（v2）。类名一律 nc- 打头，规则一律挂在 #ncr / #ncrdlg 下（见 check-isolation.js）。 */
-#ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:16px}
+#ncr .nc-wrap{padding:12px 8px 96px;display:flex;flex-direction:column;gap:14px}
 #ncr .nc-card{background:var(--card);border:1px solid var(--card-line);border-radius:var(--r-card);box-shadow:var(--sh-1);padding:18px 20px;min-width:0}
 #ncr .nc-card > h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
 #ncr .nc-empty{text-align:center;color:var(--ink-3);padding:24px}
@@ -4051,8 +3960,8 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-mdf{font-size:14px;font-weight:500}
 #ncr .nc-mmeta{font-size:12px;color:var(--ink-3)}
 /* 详情 */
-#ncr .nc-det{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-#ncr .nc-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+#ncr .nc-det{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+#ncr .nc-col{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* 关闭 ✕ 统一照用户管理那套：28×28，离卡片外沿 上 14 / 右 17 */
 #ncr .nc-top{position:relative}
 #ncr .nc-top > button.plx{position:absolute;top:13px;right:16px;margin:0;border:0;background:transparent;width:28px;height:28px;padding:0;border-radius:6px;font-size:15px;font-weight:400;line-height:1;color:var(--ink-3)}
@@ -4242,7 +4151,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-card > .nc-note{margin-top:10px}
 /* 数据分析 / 设置 */
 #ncr .nc-card.qpanel{padding:12px}
-#ncr .qgrid{gap:16px}
 #ncr .qgrid > .qpanel > .qbox{flex:1}
 #ncr .nc-lg{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);padding-top:7px;white-space:nowrap}
 #ncr .nc-lg i{width:10px;height:10px;border-radius:3px}
@@ -4303,10 +4211,9 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 @media (max-width:1100px){ #ncr .nc-det{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:900px){ #ncr .nc-limrow{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @media (max-width:760px){
-  #ncr .nc-wrap{padding:10px 10px 40px;gap:12px}
+  #ncr .nc-wrap{padding:10px 10px 40px}
   #ncr .nc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #ncr .nc-kpi{padding:12px 13px}
-  #ncr .qgrid{gap:12px}
   #ncr .nc-stph,#ncr .nc-stpr{grid-template-columns:72px minmax(0,1fr) 92px 34px;gap:8px;font-size:12px}
   #ncr .nc-kn{font-size:22px}
   #ncr .nc-tw{display:none}
@@ -4409,7 +4316,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
    原来是按宽度铺满、整页往下滚，滚轮被页面占着，没法拿来缩放（用户 2026-10-30 要滚轮缩放）。
    框没放大时手机上仍可上下滑页面（pan-y），放大后手势全归缩放。 */
 #struct .ststage{border:1px solid var(--hairline);border-radius:var(--r-ctl);background:var(--sunk);
-  height:calc(100vh - 230px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  height:calc(100vh - 226px);min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;
   touch-action:pan-y}
 #struct .ststage.pz-on{touch-action:none}
 #struct .ststage .stimg{display:block;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;background:#fff;
@@ -4435,9 +4342,13 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #struct .frec-table td.stkind{white-space:nowrap;color:var(--ink)}
 #struct .frec-table td.stname{color:var(--ink)}
 #struct .frec-table td.stlangs{white-space:nowrap;color:var(--ink)}
+/* 更新时间接了「›」以后仍跟型号同字号同颜色，箭头本身照共用的 */
+#struct #strec-table .recst-b{font-size:13px}
+#struct #strec-table .recst-b:not(:hover){color:var(--ink)}
+#struct #strec-table .recst-a{font-size:12.5px}
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 /* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
-   双击 / 点「查看」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「查看」是手。 */
+   双击 / 点最后一列的「›」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「›」那格是手。 */
 #struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
   padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
@@ -4613,7 +4524,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 
   /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
      只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1);
@@ -4631,7 +4542,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
      板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39;
@@ -4640,7 +4551,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39;
@@ -4712,7 +4623,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   /* 所有屏幕宽度都从左排，只把「已同步」推到最右（用户 2026-12-07：「所有的屏幕尺寸都要靠左不要有这种居中的」）。
      原来是两端分散：761~900px 两组 .grp 是 display:contents，☰ / 板块图标 / 标签直接摊在顶栏上被拉开，
      板块图标落到正中间。宽屏两组还在时，靠第二组 margin-left:auto 推到右边，跟原来一样 */
-  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:52px;padding-top:6px;padding-bottom:6px}
+  .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:48px;padding-top:4px;padding-bottom:4px}
   .bar.qbar > .grp{align-items:center}
   .bar.qbar > .grp:last-child,.bar.qbar .sync{margin-left:auto}
   /* 顶栏里别的东西（菜单 ☰、图标、同步）不许被标签挤扁；窄屏标签放不下就横着滑 */
@@ -4856,14 +4767,15 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qspc .qs-note{margin:8px 0 0;font-size:12px;color:var(--ink-3);line-height:1.6}
   .qspc .qs-empty{padding:32px 0;text-align:center;font-size:13px;color:var(--ink-3)}
   /* 数据分析分行：上面「月度 2 : 判定 1」，下面两列 / 三列；手机一律一列 */
-  .qgrid{display:grid;gap:18px;min-width:0}
+  .qgrid{display:grid;gap:14px;min-width:0}
   .qgrid-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
   .qgrid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .qgrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qgrid > .qpanel{margin:0;max-width:none;min-width:0}
   .qpanel > .qbox{flex:1}
-  #fdash > .qgrid{max-width:1180px;margin:18px auto}
-  #fdash > .qpanel{margin-top:18px}
+  #fdash > .qgrid{max-width:1180px;margin:14px auto}
+  #fdash > .frec-card{margin-bottom:14px}
+  #fdash > .qpanel{margin-top:14px}
   .qph > .qtm{flex:none;height:30px}
   .qph > .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
   /* 列表（各板块原来的绿红条 / 横条）在框里统一成：上面名称 + 数，下面一根细条 */
@@ -4891,10 +4803,9 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
 
   /* 数据分析 */
-  #iqc .iqdash{gap:18px}
+  #iqc .iqdash{gap:14px}
   #iqc .iqdash > .iqan-bar{margin-bottom:0}
-  #iqc .iqdash > #id-scope{margin:-8px 0 0}
-  #iqc .iqgrid{display:grid;gap:18px}
+  #iqc .iqgrid{display:grid;gap:14px}
   /* SPC 的物料下拉：编码 + 名称一行写完（用户 2026-12-19「加宽一点一行显示完」）。共用的 .qspc-sel select
      限宽 300px，桌面端的 base-select 放不下就折成两行；这里放宽，窄屏上最多占满一行、超出打省略号 */
   #iqc #id-spc-matw{max-width:100%;min-width:0}
@@ -4966,6 +4877,8 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
        实验室那边 .lwrap 留了 10px。统一成实验室那样：上 12px、左右 10px（用户 2026-11-29「实验室的才是对的」） */
     #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
     #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card{margin:12px 10px}
+    #mod #fdash > .frec-card{margin-bottom:14px}
+    #mod #fdash > .qgrid{margin-left:10px;margin-right:10px}      /* 成品数据分析中间几张跟上下的卡片一样宽 */
     .bar.qbar{padding-left:10px;padding-right:10px;gap:8px}
     /* 手机放不下三四个「图标 + 文字」的标签（375 宽只有 210px 左右）：没选中的只留图标，
        选中的才显示文字；七个板块一个样。文字还在按钮里（字号 0），读屏照样读得到。
@@ -5001,7 +4914,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#frec,#fdash,#irec,#idash,#imat,#ipmat,#iprec,#ipdash,#orec,#oqdash,#ftrec,#ftret,#ftdash,#rldash,#lsheetv,#ldash,#lstd):not([hidden]){animation:qcfade .18s ease-out}
   @keyframes qcfade{from{opacity:0}to{opacity:1}}
   /* 各板块顶栏：跟控制台顶栏一样，画布底 + 底部细线，板块名改无衬线 */
-  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:52px}   /* 58 → 52（用户 2026-11-29：顶栏收窄一点，左边栏顶部、首页顶栏同步收，线要对齐） */
+  .bar{background:var(--bar-bg);border-bottom:1px solid var(--card-line);min-height:48px}   /* 58 → 52 → 48（用户 2026-12-27：「上下菜单栏再窄一点」「和上面高度要一致」，收到 44 又说「上面砍太多了，改成48」，底部最后定「左侧底部那条44改成46」）：各板块顶栏、首页顶栏、侧边栏顶部都是 48，侧边栏底部是 46；上面三处线要对齐 */
   .bar .brand{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
 }
 
@@ -5073,7 +4986,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     select:not(.sheet select) option:disabled{color:var(--ink-3);cursor:default}
   }
 }
-#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:52px;flex:0 0 52px;padding:0 14px 0 18px;
+#sidenav .sn-brand{display:flex;align-items:center;gap:10px;height:48px;flex:0 0 48px;box-sizing:border-box;padding:0 14px 0 18px;
   border-bottom:1px solid var(--card-line)}
 /* 公司标志（房子 + 叶子，米色底，从实验室报告页眉那张 logo 裁出来的），两个主题都一样 */
 #sidenav .sn-logo{flex:0 0 30px;width:30px;height:30px;border-radius:8px;overflow:hidden;
@@ -5137,7 +5050,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #sidenav .sn-who b{font-size:13px;font-weight:500;color:var(--ink)}
 #sidenav .sn-who small{font-size:12px;color:var(--ink-3)}
 /* 底部一条：收起按钮（照控制台放左下角，上面一条细线） */
-#sidenav .sn-bottom{flex:0 0 48px;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
+#sidenav .sn-bottom{flex:0 0 46px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:0 14px;border-top:1px solid var(--card-line)}
 /* 名字那行右边：修改密码 / 退出登录两个小图标 */
 /* 头像中心对齐上面菜单图标、姓名对齐菜单文字（原来整行偏右 3px，用户 2026-11-21 指出） */
 #sidenav .sn-me{padding-left:9px;padding-right:4px;gap:7px}
@@ -5158,12 +5071,14 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 /* 竖排的头像 / 钥匙 / 退出居中在 x=34，跟上面菜单项的图标（左内衬 14 + 12、宽 16）对齐 */
 #sidenav.mini .sn-me{flex-direction:column;align-items:center;height:auto;gap:4px;width:40px;padding:6px 0}
-#sidenav.mini .sn-me .sn-who{display:none}
+#sidenav .sn-me{position:relative}
+#sidenav.mini .sn-me .sn-who{position:absolute;left:44px;top:4px}      /* 留在原处淡出，不占位 */
 /* 收起时小标题的字本来就看不见，却还占着一行高 —— 收成一条细分隔线，省出的高度
    正好放下竖排的头像 / 钥匙 / 退出，侧边栏不用滚（用户 2026-11-21） */
 #sidenav.mini .sn-body .sn-sec{font-size:0;line-height:0;height:0;padding:0;margin:5px 8px 4px 0;border-top:1px solid var(--card-line);opacity:1}
 /* 收起时头像圆圈不显示（只是装饰，名字本来就看不见），留钥匙和退出两个能点的 */
-#sidenav.mini .sn-me .sn-av{display:none}
+#sidenav .sn-me .sn-av{transition:opacity .16s ease}
+#sidenav.mini .sn-me .sn-av{position:absolute;left:9px;top:6px;opacity:0}
 #sidenav.mini .sn-body .sn-sec:first-child{margin-top:2px;border-top:0}
 /* 名字那行：姓名在上、角色在下两行（右边多了两个图标，挤在一行时角色会被截成「管理」） */
 #sidenav .sn-me .sn-who{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25}
@@ -5176,8 +5091,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #sidenav .sn-item{height:30px}
   #sidenav .sn-sec{padding:8px 12px 3px}
   #sidenav .sn-body{padding:6px 14px}
-  #sidenav .sn-bottom{flex-basis:44px}
-  /* 品牌栏 58 高不动：它要跟右边顶栏的底线接成一条 */
 }
 /* 原来的右上角那组：只做「被点的那个按钮」，不显示 */
 #sidenav .sn-foot{display:none}
@@ -5192,11 +5105,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
    侧边栏、各板块顶栏、首页顶栏都是实底，盖住格子 —— 格子只露在内容区。 */
 /* 大屏（27 寸 2560×1440 这类）：各板块的录入页 / 记录表 / 数据分析 / 标准表原来都限在
    1180~1380px 居中，侧边栏右边还剩 2300px，两边空出一大片，首页却是铺满的（用户
-   2026-10-07：「27 寸屏幕看起来很难看」）。≥1600 时改成跟首页一样铺满、左右留 32px。
+   2026-10-07：「27 寸屏幕看起来很难看」）。≥1600 时改成跟首页一样铺满。
    成品检验录入页那张 A4 纸（#s1 / #s2）是纸，宽度不动。
    选择器都带板块根的 id：要压过「页面宽度：两档」那段的 #frec .frec-card / #irec .irec-card
    （一个 id），以及 #lab #lsheetv .lwrap（两个 id，单独列出来）。
-   板块外层已经有 24px 内边距，这里再给 8px，合起来跟首页一样离侧边栏 32px。
+   板块外层有 6px 内边距，这里再给 8px，合起来两边各 14px（首页仍是 32px，用户 2026-12-27）。
    门槛原来是 1600，2026-11-14 降到 1280（= 侧边栏常驻的门槛，用户：「全部统一」）。
    1280~1599 这一档（1920 开 125% 缩放的电脑网页宽 1536 就在这里）原来还套着「两档」的上限：
    展开时记录表（1380）放得满、贴左，录入 / 数据分析（1180）放不满就居中，各页离侧边栏
@@ -5208,14 +5121,31 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   body.sn-on #iqc .iqwrap,body.sn-on #ipqc .ipwrap,body.sn-on #oqc .oqwrap,body.sn-on #cfr1633 .ftwrap,body.sn-on #roll .rlwrap,body.sn-on #struct .stwrap,
   body.sn-on #lab .lwrap,body.sn-on #lab #lsheetv .lwrap{max-width:none;padding-left:8px;padding-right:8px}
   body.sn-on #fdash > .qgrid{max-width:none;margin-left:8px;margin-right:8px}
+  body.sn-on #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}      /* 边距只由外面那层给，不然两层叠加，上下排错开、中间也变宽 */
+}
+/* 平板、窄窗口（侧边栏收成抽屉）：原来这些卡片居中限宽 1180，窗口再窄就贴到两边，录入页那边却是 14px。统一 14 */
+@media screen and (min-width:761px) and (max-width:1279.98px){
+  #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
+  #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{max-width:none;margin-left:14px;margin-right:14px}
+  #mod #fdash > .qgrid > .frec-card{margin-left:0;margin-right:0}
+  #iqc .iqwrap,#ipqc .ipwrap,#oqc .oqwrap,#cfr1633 .ftwrap,#roll .rlwrap,#struct .stwrap,#lab .lwrap,#lab #lsheetv .lwrap{max-width:none;padding-left:14px;padding-right:14px}
 }
 /* 顶栏到第一张卡片的间隙：电脑上 18 → 12px（用户 2026-11-30：「顶部菜单栏改矮后上面和表格间的间隙有点大」，
    顶栏 58 → 52 之后显得空）。记录表 / 物料 / 产品资料的表格框按实际位置算高（recFit），自动多出这 6px；
-   数据分析、录入页、标准表整体上移。卡片之间的间距不变（上下外边距合并，取大的 18）。手机上本来就是 12 */
+   数据分析、录入页、标准表整体上移。卡片之间是 14px（2026-12-27 起）。手机上本来就是 12 */
 @media screen and (min-width:761px){
   #mod .frec-card,#cfr1633 .frec-card,#roll .frec-card,#struct .frec-card,
   #iqc .irec-card,#ipqc .iprec-card,#oqc .orec-card,#mod #fdash > .qgrid{margin-top:12px}
   #mod .wrap,#iqc .iqwrap,#ipqc .ipwrap,#cfr1633 .ftwrap,#roll .rlwrap,#oqc .oqwrap,#lab .lwrap,#struct .stwrap{padding-top:12px}
+}
+/* 记录表行高 41 → 36（用户 2026-12-27：「41砍到多少合适」「按36改」）：「›」按钮 26 + 上 5 下 4 + 分隔线 1（不用 4.5：半像素会让状态列的字比同行高 1px）；字号、按钮不变。
+   手机要用手指点，仍是 41；实验室、不合格处理、物料 / 产品资料不动。
+   跨列的格子（没有记录、更多……）留原来的内边距，所以排除 colspan */
+@media screen and (min-width:761px){
+  #mod #frec-table tbody td:not([colspan]),#iqc #irec-table tbody td:not([colspan]),#ipqc #iprec-table tbody td:not([colspan]),
+  #oqc #orec-table tbody td:not([colspan]),#cfr1633 #ftrec-table tbody td:not([colspan]),#roll #rlrec-table tbody td:not([colspan]),
+  #struct #strec-table tbody td:not([colspan]),#struct #stjob-table tbody td:not([colspan]){padding-top:5px;padding-bottom:4px}
+  #cfr1633 #ftret .frec-table tbody td:not([colspan]){padding-top:6px;padding-bottom:6px}      /* 这张里是小按钮，高 23 */
 }
 /* 只在屏幕上：这条原来没包 @media screen，又带 !important，把打印段里
    html,body{background:#fff} 也压过去了 —— 打印开着 print-color-adjust:exact，
@@ -5232,11 +5162,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 
 @media screen and (min-width:1280px){
   /* 收起 / 展开：宽度 0.22s 平滑过渡、内容区跟着走，文字淡出而不是一下消失
-     （用户嫌原来「啪」地变太生硬）。图标位置在两种宽度下不变（左内衬 14 + 12 =
+     （用户嫌原来「啪」地变太生硬）。2026-12-27 起由 sideToggle 播画面过渡，这里的 padding 过渡只给不支持的浏览器用。图标位置在两种宽度下不变（左内衬 14 + 12 =
      26px，64 宽时正好居中附近），所以收起过程中图标不跳，只是右边被裁掉。 */
   body.sn-on{padding-left:260px;transition:padding-left .22s cubic-bezier(.4,0,.2,1)}
   body.sn-on.sn-mini{padding-left:64px}
-  #sidenav{overflow:hidden;transition:width .22s cubic-bezier(.4,0,.2,1)}
+  #sidenav{overflow:hidden}      /* 宽度和里面的高度由 sideToggle 一起播 */
   #sidenav.mini{width:64px}
   #sidenav .sn-name,#sidenav .sn-tx,#sidenav .sn-badge,#sidenav .sn-who,#sidenav .sn-sec{transition:opacity .16s ease}
   #sidenav.mini .sn-name,#sidenav.mini .sn-tx,#sidenav.mini .sn-badge,#sidenav.mini .sn-who,#sidenav.mini .sn-sec{opacity:0;pointer-events:none}
@@ -5246,10 +5176,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
      用户 2026-11-21 指出上下对不上） */
   #sidenav.mini .sn-bottom{flex-basis:auto;flex-direction:column;align-items:flex-start;padding:8px 14px 8px 19px}
   #snshade{display:none}
-  /* 板块页：内容跟侧边栏之间留 24px（记录表 1380 宽，1440 的屏上会贴着侧边栏）；
+  /* 板块页：这里 6px，加上卡片自己的 8px，两边各留 14px，跟卡片之间的间距一样；顶栏到第一张卡片是 12px，底部是 5px
+     （原来 24 + 8；用户 2026-12-27：「除了首页，其他的所有表单再宽一点，两边缝隙不要留那么大」，再定「除了上面统一12、下面5不变其他全部统一成14」）；
      顶栏用负边距撑回整宽，仍然贴边 */
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 24px}
-  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -24px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr){padding:0 6px}
+  body.sn-on :is(#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#mod,#ncr) > .bar{margin:0 -6px}
 }
 @media screen and (max-width:1279.98px){
   /* 抽屉：平时推到屏幕外，.open 滑进来 */
@@ -5267,9 +5198,9 @@ body.sn-on #back,body.sn-on #iback,body.sn-on #pback,
 body.sn-on #oback,body.sn-on #ftback,body.sn-on #lback{display:none}
 @media print{#sidenav,#snshade{display:none!important}}
 
-/* ── 首页顶部：顶栏（52px，底部细线，面包屑）+ 标题 / 说明 ─────────── */
+/* ── 首页顶部：顶栏（48px，底部细线，面包屑）+ 标题 / 说明 ─────────── */
 /* 首页顶栏钉在顶上，往下翻也在（各板块的顶栏本来就是 sticky） */
-#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:52px;background:var(--cf-canvas,#fbfbfb);
+#home .hd-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:48px;background:var(--cf-canvas,#fbfbfb);
   border-bottom:1px solid var(--card-line);margin:0 -32px;padding:0 32px}
 /* 滚动公告（用户 2026-12-06，替换原来的面包屑）：喇叭 + 公告，**一次一条、上下滚动**（用户：「上下滚动」）。
    每条的标题和正文接成一行，放不下用省略号；停 5 秒后向上滑走，下一条从下面滑上来。
@@ -5530,7 +5461,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,41,.07),0 14px 30px -16px rgba(15,23,41,.4)}
 /* 手机：板块卡片两列，小折线挪到大数字下面整宽 —— 一张一行的话六张要滑好几屏 */
 @media (max-width:560px){
-  #home .hd-top{margin:0 -14px;padding:0 14px;height:54px}
+  #home .hd-top{margin:0 -14px;padding:0 14px}
   #home .hd-date{display:none}
   #home .hd-title{margin-top:20px}
   #home .hd-kpis{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:18px}
@@ -5544,14 +5475,197 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #home .hd-mod .cnt{font-size:11px}
   #home .recent{margin-top:24px}
 }
+/* 首页左右内边距是 18px 的整个范围，顶栏的负边距跟着用 18，不然页面会横向多出 14px */
+@media (min-width:561px) and (max-width:1279.98px){ #home .hd-top{margin:0 -18px;padding:0 18px} }
 @media (min-width:561px) and (max-width:900px){
-  #home .hd-top{margin:0 -18px;padding:0 18px}
   #home .hd-kpis{gap:8px}
   #home .hd-kpi{padding:12px;gap:10px}
   #home .hd-kpi .mwm{width:80px;height:80px;right:-18px;bottom:-14px}
   #home .hd-kpi .n{font-size:20px}
 }
 @media print{#home .hd-tip{display:none}}
+
+/* ── 搜索、提示、弹窗、切换板块（2026-12-27）──────────────────────────────
+   用户：「只保留搜索、提示、弹窗、板块菜单切换没那么生硬就行了」。样子和动效照 ERPNext（没有搬它的代码，
+   它是 GPL），颜色、字体用本系统原来的 token，别处的样式一律不动。
+   · 整段在 @media screen 里，打印件一条都不沾。
+   · 弹窗 / 提示的开合用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
+     hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。 */
+@media screen{
+  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+    --dl-line:rgba(10,10,10,.1);--dl-mask:rgba(12,16,22,.5);
+    --dl-sh:0 0 0 1px rgba(0,0,0,.05),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.18)}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+    --dl-line:#3e3d39;--dl-mask:rgba(0,0,0,.6);--dl-sh:0 0 0 1px #3e3d39,0 24px 48px -8px rgba(0,0,0,.6)}
+
+  /* 深色下 --sunk 跟卡片底色几乎一样：搜索选中的一行、「取消」「稍后」看不出来 */
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
+
+  /* ── 对话框：靠上，标题栏 + 细线 + 右上角关闭，底部按钮靠右；从上方滑下来 ── */
+  #uidlg,#ncrdlg,#cmdk{position:fixed;inset-block:0;margin:28px auto auto;opacity:0}      /* 位置写死：不支持 overlay 过渡的浏览器一关就退出最顶层，不写会先跳到页面底部 */
+  #uidlg,#ncrdlg{transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #uidlg[open],#ncrdlg[open],#cmdk[open]{opacity:1}
+  #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk)::backdrop{background:rgba(0,0,0,.6)}
+  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:1}
+  #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-28px);transition:transform .2s ease-out}
+  #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
+  #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]){pointer-events:none}   /* 收起的那 0.2 秒点不到 */
+  @starting-style{
+    #uidlg[open],#ncrdlg[open],#cmdk[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:0}
+    #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-28px)}
+  }
+  #uidlg .ud-box{display:block;position:relative;width:min(480px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--dl-sh);overflow:hidden}
+  #uidlg .ud-t{display:flex;align-items:baseline;gap:8px;margin:0;padding:12px 48px 12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #uidlg.danger .ud-t::before,#uidlg[data-kind="alert"] .ud-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
+  #uidlg.danger .ud-t::before{background:var(--no)}
+  #uidlg .ud-m{margin:0;padding:16px;font-size:14px;line-height:1.6;color:var(--ink-2);max-height:50vh;overflow:auto}
+  #uidlg .ud-in{margin:16px;width:calc(100% - 32px)}
+  #uidlg .ud-m:not([hidden]) + .ud-in{margin-top:0}
+  #uidlg .ud-acts{margin:0;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #uidlg .ud-m[hidden] + .ud-in[hidden] + .ud-acts{border-top:0}
+  #uidlg .ud-acts button{height:32px;min-width:64px;padding:0 14px}
+  #uidlg .ud-acts .ud-no{background:var(--sunk);border-color:transparent;color:var(--ink)}
+  #uidlg .ud-acts .ud-no:hover{background:var(--seg-bg)}
+  #uidlg .ud-x,#ncrdlg .nc-dx{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
+  #uidlg .ud-x:hover,#ncrdlg .nc-dx:hover{background:var(--sunk);color:var(--ink)}
+  #ncrdlg#ncrdlg:has(.nc-dimg){margin:auto}      /* 看大图居中 */
+  #ncrdlg .nc-dbox{position:relative;border:0;border-radius:12px;padding:0 16px;gap:12px;width:min(520px,calc(100vw - 30px));max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);box-shadow:var(--dl-sh)}
+  #ncrdlg .nc-dbox > h4{position:sticky;top:0;z-index:2;margin:0 -16px;padding:12px 48px 12px 16px;background:var(--card);border-bottom:1px solid var(--dl-line);line-height:1.5}
+  #ncrdlg .nc-dbox > .nc-drow{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px;background:var(--card);border-top:1px solid var(--dl-line)}
+
+  /* 公告、修改密码 / 用户管理：同一种开合方式 */
+  #ntcwrap,#acctwrap{align-items:flex-start;padding:28px 15px;background:var(--dl-mask);opacity:0;transition:opacity .15s linear,display .2s allow-discrete}
+  #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:1}
+  #ntcwrap[hidden]{pointer-events:none}
+  #acctwrap[hidden]{transition:none}   /* 收起时内容马上清空，直接消失 */
+  #ntcwrap .ntcbox,#acctwrap .ac-box{border:0;border-radius:12px;box-shadow:var(--dl-sh);transform:translateY(-28px);transition:transform .2s ease-out;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:none}
+  @starting-style{
+    #ntcwrap:not([hidden]),#acctwrap:not([hidden]){opacity:0}
+    #ntcwrap:not([hidden]) .ntcbox,#acctwrap:not([hidden]) .ac-box{transform:translateY(-28px)}
+  }
+
+  /* ── 收起 / 展开侧边栏、切换语言：用浏览器的画面过渡（View Transitions）──
+     收起：右边内容一次排好，旧画面和新画面靠左对齐、一起移过去，交叉淡变；侧边栏自己照常播（sideToggle）。
+     语言：整页重载，旧画面一直留到新语言的内容画好，再淡过去（setLang、build-standalone.js 的 <head>）。 */
+  html.side-vt body.sn-on{transition:none}
+  html.side-vt #sidenav :is(.sn-tx,.sn-who b,.sn-who small){text-overflow:clip}      /* 展开到一半时不闪省略号 */
+  html.side-vt::view-transition{pointer-events:none}
+  html.side-vt::view-transition-group(*){animation-duration:.22s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+  html.side-vt::view-transition-old(root){display:none}
+  html.side-vt::view-transition-new(root){animation:none}
+  html.side-vt::view-transition-old(qc-main),html.side-vt::view-transition-new(qc-main){width:auto;height:auto;max-width:none;animation-duration:.13s;animation-timing-function:linear}
+  html.lang-in::view-transition-old(root),html.lang-in::view-transition-new(root){animation-duration:.24s}
+  html.lang-wait::view-transition-old(root),html.lang-wait::view-transition-new(root){animation-play-state:paused}
+
+  /* ── 提示条、版本更新：跟弹窗同一个位置、同一种滑入（电脑顶部居中，手机贴底）── */
+  #toast{inset:28px 0 auto;margin:0 auto;width:max-content;height:auto;min-width:220px;max-width:min(480px,calc(100vw - 30px));padding:10px 16px;border:0;border-radius:10px;font-size:14px;font-weight:500;line-height:1.5;text-align:center;overflow:visible;
+    background:#fff;color:var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.12),0 10px 28px -4px rgba(0,0,0,.24);      /* 浅色主题浅底，深色主题深底；没有遮罩衬着，边线和投影比弹窗重一点 */
+    transform:translateY(-28px);opacity:0;visibility:hidden;transition:transform .2s ease-in,opacity .15s linear,visibility 0s .2s}
+  :root[data-theme="dark"] #toast{background:#3d3c38;color:var(--ink);box-shadow:0 0 0 1px #5b5953,0 10px 28px -4px rgba(0,0,0,.65)}
+  #toast.on{transform:none;opacity:1;visibility:visible;transition:transform .2s ease-out,opacity .15s linear}
+  @starting-style{ #toast.on{transform:translateY(-28px);opacity:0} }
+  @media (hover:hover){ #toast.on{pointer-events:auto;cursor:pointer} }
+  /* 浏览器不支持 popover（旧 iPad）：提示条盖不过弹窗，电脑宽度下仍放底部 */
+  @media (min-width:761px){ @supports not selector(:popover-open){ #toast{inset:auto 0 22px;z-index:101} } }
+  /* 版本更新不盖遮罩：它只在有人正开着记录时出现，整屏挡住会打断填写 */
+  :root #updbar{inset:28px 0 auto;margin:0 auto;width:min(480px,calc(100vw - 30px));max-width:none;display:block;padding:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;box-shadow:var(--dl-sh);overflow:hidden;
+    transform:translateY(-28px);opacity:0;transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete}
+  :root #updbar[hidden]{display:none}
+  :root #updbar:not([hidden]){transform:none;opacity:1}
+  @starting-style{ :root #updbar:not([hidden]){transform:translateY(-28px);opacity:0} }
+  #updbar .ut{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #updbar .ut::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  #updbar .um{display:block;padding:16px;line-height:1.6;color:var(--ink-2)}
+  #updbar .ua{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #updbar button{height:32px;padding:0 14px;border-radius:var(--r-ctl);font-size:13.5px}
+  #updbar .ul{background:var(--sunk);color:var(--ink)}
+  #updbar .ul:hover{background:var(--seg-bg)}
+  :root #updbar .ug.ug{background:var(--accent-fill);color:var(--accent-on)}
+  #updbar .ug:hover{filter:brightness(1.08)}
+  body:has(#updbar:not([hidden])) #toast{top:216px;bottom:auto}
+  /* 问答面板开着：在面板左边那一块里居中，不盖住对话 */
+  @media (min-width:900px){ body:has(#askwrap:not([hidden])) :is(#toast,:root #updbar){right:508px;max-width:calc(100vw - 538px)} }
+  @media (max-width:760px){
+    #toast{inset:auto 8px calc(8px + env(safe-area-inset-bottom));margin:0;width:auto;max-width:none;transform:translateY(120%)}
+    @starting-style{ #toast.on{transform:translateY(120%)} }
+    :root #updbar{inset:auto 8px calc(8px + env(safe-area-inset-bottom));margin:0;width:auto;transform:translateY(120%)}
+    @starting-style{ :root #updbar:not([hidden]){transform:translateY(120%)} }
+    #updbar button{height:40px;flex:1 1 0}
+    /* 手机底部有「提交并锁定 / 删除」操作条：提示放到它上面 */
+    body:has(.qacts:not([hidden] *) > [data-qlock]:not([hidden])) :is(#toast,:root #updbar),
+    body:has(.qacts[data-v="entry"]:not([hidden] *) > button:not([hidden])) :is(#toast,:root #updbar){bottom:calc(68px + env(safe-area-inset-bottom))}
+    body:has(#updbar:not([hidden])) #toast{top:auto;bottom:calc(252px + env(safe-area-inset-bottom))}
+    html:not([lang^="zh"]) body:has(#updbar:not([hidden])) #toast{bottom:calc(280px + env(safe-area-inset-bottom))}      /* 英语、印尼语的说明折两行 */
+  }
+
+  /* ── 搜索面板（Ctrl+K）── */
+  #sidenav .sn-find kbd{flex:none;font:inherit;font-size:11px;line-height:16px;padding:0 5px;border-radius:5px;color:var(--ink-3);background:var(--card);box-shadow:0 0 0 1px var(--card-line)}
+  /* 中文菜单字距 2%（用户 2026-12-27 比过原样、2%、4%、6% 后定）：全站的 -1% 是给拉丁字母收紧用的，套在中文上偏挤。
+     只改侧边栏；表格里数字、编号多，不跟着加。印尼语、英文界面不变 */
+  #sidenav.cjk :is(.sn-tx,.sn-sec,.sn-name small,.sn-who small){letter-spacing:.02em}
+  /* 菜单行距（用户 2026-12-27：「上下间距太大了」）：每行连间隙 36 → 32，小标题上下也收一点。
+     只在侧边栏常驻的宽屏上；平板、手机的抽屉要用手指点，仍是 34 高 */
+  @media (min-width:1280px){ #sidenav .sn-item{height:30px} }
+  @media (min-width:1280px) and (min-height:761px){ #sidenav .sn-sec{padding:10px 12px 4px} }
+  /* 矮屏收起时再矮 2px，最下面的退出不用滚动就看得到 */
+  @media (max-height:895px){ #sidenav.mini .sn-item{height:28px} }
+  @media (max-height:820px){ #sidenav.mini .sn-item{height:26px} }
+  #sidenav .sn-find kbd{transition:opacity .16s ease}
+  #sidenav.mini .sn-find kbd{opacity:0}
+  #cmdk{width:min(575px,calc(100vw - 30px));max-width:none;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
+  #cmdk{transform:translateY(-28px);transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #cmdk[open]{transform:none}
+  @starting-style{ #cmdk[open]{transform:translateY(-28px)} }
+  #cmdk .ck-in{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;color:var(--ink-3)}
+  #cmdk .ck-in svg{width:16px;height:16px;flex:none}
+  #cmdk .ck-in input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink)}
+  #cmdk .ck-in input::placeholder{color:var(--ink-3)}
+  #cmdk .ck-list{box-sizing:border-box;max-height:min(432px,calc(100vh - 110px));overflow:auto;padding:6px;border-top:1px solid var(--dl-line);scrollbar-width:thin}
+  #cmdk .ck-row{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:5px 10px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+  #cmdk .ck-row.on{background:var(--sunk)}
+  #cmdk .ck-row .ck-ic{flex:0 0 16px;height:16px;display:grid;place-items:center;color:var(--ink-3)}
+  #cmdk .ck-row .ck-ic svg{width:16px;height:16px}
+  #cmdk .ck-row b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+  #cmdk .ck-row small{font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:60px}
+  #cmdk .ck-row kbd{font:inherit;font-size:12px;line-height:18px;min-width:18px;padding:0 5px;text-align:center;border-radius:5px;background:var(--card);color:var(--ink-2);box-shadow:0 0 0 1px var(--card-line)}
+  #cmdk .ck-row kbd{flex:none;visibility:hidden}
+  #cmdk .ck-row.on kbd{visibility:visible}
+  #cmdk .ck-more{padding:8px 10px 4px;text-align:center;font-size:13px;color:var(--ink-3)}      /* 只列前 30 条记录，后面还有 */
+  #cmdk .ck-row:has(+ .ck-more){scroll-margin-bottom:36px}      /* 用方向键走到最后一条时一起露出来 */
+  #cmdk .ck-no{padding:22px 8px;text-align:center;font-size:14px;color:var(--ink-3)}
+
+  /* ── 切换板块：选中的底色滑过去（sideMark），内容等记录表画好再整块淡入（swWatch）── */
+  #sidenav .sn-body{position:relative;isolation:isolate}
+  #sidenav .sn-ind{position:absolute;z-index:-1;left:0;top:0;border-radius:8px;background:var(--sunk);pointer-events:none}
+  #sidenav .sn-body:has(> .sn-ind) .sn-item.on{background:transparent}
+  #sidenav .sn-item:hover{background:transparent}   /* 悬停只把图标变深，灰底只留给选中的那一块 */
+  #sidenav .sn-item:hover .sn-ic{color:var(--ink)}
+  .sw-wait > :not(.bar,.hd-top){opacity:0!important;pointer-events:none}   /* !important 才压得住记录表自己那段 qcfade */
+
+  /* ── 手机 ── */
+  @media (max-width:760px){
+    #cmdk{margin-top:8px;width:calc(100vw - 16px)}
+    #cmdk .ck-row{min-height:44px}
+    #sidenav .sn-find kbd{display:none}
+    #ntcwrap,#acctwrap{padding:8px}
+    #ntcwrap .ntcbox,#acctwrap .ac-box{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    #ncrdlg{margin-top:8px}
+    #ncrdlg .nc-dbox{width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+    #ncrdlg .nc-dbox > .nc-drow .nc-btn{height:40px;flex:1 1 0}
+    #uidlg .ud-acts button{height:40px;flex:1 1 0}
+    /* 只有确认 / 提示（不带输入框）做成底部抽屉：带输入框的放底部会被手机键盘盖住 */
+    #uidlg:has(.ud-in[hidden]){margin:auto 0 0;width:100%;max-width:none}
+    #uidlg:has(.ud-in[hidden]) .ud-box{width:100%;border-radius:20px 20px 0 0;padding-top:14px;padding-bottom:max(6px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .2s cubic-bezier(.32,.72,0,1)}
+    #uidlg[open]:has(.ud-in[hidden]) .ud-box{transform:none;transition-duration:.25s}
+    @starting-style{ #uidlg[open]:has(.ud-in[hidden]) .ud-box{transform:translateY(100%)} }
+    #uidlg:has(.ud-in[hidden]) .ud-box::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule-2)}
+    #uidlg:has(.ud-in[hidden]) .ud-x{display:none}
+    #uidlg:not(:has(.ud-in[hidden])){margin-top:8px}
+  }
+}
+@media print{#cmdk{display:none!important}}
 </style>
 
 <nav id="sidenav" aria-label="导航">
@@ -7326,17 +7440,20 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" class="pscancel" id="ps-cancel">Cancel</button>
   </div>
 </div>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <!-- 发了新版、但此刻不便自动刷新时的提示条（见脚本「发新版后刷新」） -->
-<div id="updbar" hidden role="status" aria-live="polite"><span class="um">系统已更新至新版本。</span><button type="button" class="ug" id="updgo">立即刷新</button><button type="button" class="ul" id="updlater">稍后</button></div>
+<div id="updbar" hidden role="status" aria-live="polite"><b class="ut">版本更新</b><span class="um">系统已更新至新版本，请刷新页面。</span><span class="ua"><button type="button" class="ul" id="updlater">稍后</button><button type="button" class="ug" id="updgo">立即刷新</button></span></div>
 <!-- 确认 / 提示对话框：uiConfirm / uiAlert / uiPrompt 用（见样式表「确认 / 提示对话框」） -->
 <dialog id="uidlg" aria-labelledby="ud-t" aria-describedby="ud-m"><form method="dialog" class="ud-box">
-  <span class="ud-ic" aria-hidden="true"></span>
   <h3 class="ud-t" id="ud-t"></h3>
+  <button type="button" class="ud-x" aria-label="关闭">✕</button>
   <p class="ud-m" id="ud-m"></p>
   <input class="ud-in" id="ud-in" autocomplete="off" hidden>
   <div class="ud-acts"><button type="button" class="ud-no">取消</button><button type="submit" class="ud-ok">确定</button></div>
 </form></dialog>
+<!-- 搜索面板（Ctrl+K / 左侧菜单「搜索」），见脚本「搜索面板」 -->
+<dialog id="cmdk" aria-label="搜索"><div class="ck-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="ck-q" type="text" role="combobox" aria-expanded="false" aria-controls="ck-list" autocomplete="off" spellcheck="false" enterkeyhint="go"></div>
+  <div class="ck-list" id="ck-list" role="listbox" hidden></div></dialog>
 <!-- 共用的型号 / 类型建议下拉，挂在 body 上避免被板块内的滚动容器裁掉 -->
 <div id="pmpop" hidden></div>
 
@@ -7492,20 +7609,32 @@ const esc = s => String(s==null?"":s).replace(/[&<>"']/g,
   c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $  = (s,r)=> (r||document).querySelector(s);
 const el = (t,c,h)=>{const n=document.createElement(t); if(c)n.className=c; if(h!=null)n.innerHTML=h; return n;};
-let toastTimer;
+/* 提示条：跟弹窗同一个位置（电脑顶部居中、手机底部）。鼠标停在上面不消失，移开重新计时；点一下收起。
+   每次都重新放到最上层（popover）：弹窗开着时它跟弹窗在同一处，不这样会被弹窗盖住 */
+let toastTimer, toastMs=2600;
+const toastArm=()=>{ clearTimeout(toastTimer); toastTimer=setTimeout(()=>$("#toast").classList.remove("on"), toastMs); };
 function toast(msg,ms){
-  const t=$("#toast"); t.textContent=msg; t.classList.add("on");
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("on"), ms||2600);
+  const t=$("#toast");
+  if(t.showPopover) try{ if(t.matches(":popover-open")) t.hidePopover(); t.showPopover(); }catch(e){}
+  t.textContent=msg; t.classList.add("on");
+  toastMs=ms||2600; toastArm();
 }
+$("#toast").addEventListener("mouseenter",()=>clearTimeout(toastTimer));
+$("#toast").addEventListener("mouseleave",toastArm);
+$("#toast").addEventListener("click",e=>{ clearTimeout(toastTimer); e.currentTarget.classList.remove("on"); });
+/* 弹窗开着时，弹窗以外的元素收不到鼠标（提示条也算），点上去会落到它下面的弹窗上：按坐标认，效果跟上面三条一样 */
+const toastAt=e=>{ const t=$("#toast"); if(!t.classList.contains("on") || !document.querySelector("dialog[open]") || !matchMedia("(hover:hover)").matches) return false;
+  const r=t.getBoundingClientRect(); return e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom; };
+let toastHeld=false;
+document.addEventListener("mousemove",e=>{ const on=toastAt(e); if(on===toastHeld) return; toastHeld=on; if(on) clearTimeout(toastTimer); else toastArm(); },true);
+["mousedown","click"].forEach(n=>document.addEventListener(n,e=>{ if(!toastAt(e)) return; e.preventDefault(); e.stopPropagation();
+  if(n==="click"){ clearTimeout(toastTimer); toastHeld=false; $("#toast").classList.remove("on"); } },true));
 /* 线条图标：24 格、1.7 线宽，跟侧边栏图标同一画法；颜色跟文字走（currentColor） */
 const UI_SVG=p=>'<svg class="uico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const UI_ICO={
   cam:  UI_SVG('<path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.5-2h6.6l1.5 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/>'),
   doc:  UI_SVG('<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>'),
-  plus: UI_SVG('<path d="M12 5.5v13M5.5 12h13"/>'),
-  warn: UI_SVG('<path d="M10.3 4.6 3.2 17a2 2 0 0 0 1.7 3h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 16.6v.1"/>'),
-  info: UI_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>'),
-  ask:  UI_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2-2.3 3.5M12 16.7v.1"/>')
+  plus: UI_SVG('<path d="M12 5.5v13M5.5 12h13"/>')
 };
 /* ── 确认 / 提示对话框（2026-12-04 换掉浏览器自带的 confirm / alert / prompt）──────
    uiConfirm(msg,{title,ok,danger}) → Promise<boolean>
@@ -7532,8 +7661,7 @@ function uiDialog(o){
       if(m){ title=m[1]; msg=m[2]; } else { title=msg; msg=""; }
     }
     msg=msg.trim();
-    d.classList.toggle("danger", !!o.danger);
-    $(".ud-ic",d).innerHTML=UI_ICO[o.danger ? "warn" : o.kind==="alert" ? "info" : o.kind==="prompt" ? "doc" : "ask"];
+    d.classList.toggle("danger", !!o.danger); d.dataset.kind=o.kind;
     $(".ud-t",d).textContent=title;
     const m=$(".ud-m",d); m.textContent=msg; m.hidden=!msg;
     const inp=$(".ud-in",d); inp.hidden=o.kind!=="prompt"; inp.value=o.value||""; inp.placeholder=o.placeholder||"";
@@ -7542,7 +7670,7 @@ function uiDialog(o){
     ok.textContent=o.ok || tr("确定");
     let val=false;
     const done=v=>{ val=v; if(d.open) d.close(); };
-    no.onclick=()=>done(false);
+    no.onclick=()=>done(false); $(".ud-x",d).onclick=()=>done(o.kind==="alert");
     $("form",d).onsubmit=e=>{ e.preventDefault(); done(true); };
     d.onclick=e=>{ if(e.target===d) done(o.kind==="alert"); };       /* 点框外 = 取消（提示框 = 知道了） */
     d.onkeydown=e=>{ if(e.key==="Escape") e.stopPropagation(); };      /* 别让底下的问答面板 / 账号浮层也跟着关 */
@@ -7578,7 +7706,7 @@ function today(){
       value 的 option 其 value 就是文字，一翻 select.value 全乱。
    2. **不要靠读 textContent 来判断状态。** 那层文字可能已经是印尼语了。
 
-   切换语言直接 reload：所有编辑 400ms 内就落库了，reload 比维护"翻回中文"
+   切换语言整页重新打开（setLang）：所有编辑 400ms 内就落库了，重开比维护"翻回中文"
    的还原逻辑可靠得多（还原要么泄漏节点引用，要么碰上重名词条还原错）。 */
 const LANG_KEY="qc-lang";
 let LANG="zh";
@@ -7678,7 +7806,34 @@ function setLang(v){
   /* 登录页的语言（qc-gate-lang）一起改：退出登录后登录页跟应用是同一种语言 */
   const l=v==="id"||v==="en"?v:"zh";
   try{ localStorage.setItem(LANG_KEY, l); localStorage.setItem("qc-gate-lang", l); }catch(e){}
+  /* 旧画面留着，新语言的内容画好再淡过去。浏览器对「刷新」不给过渡，所以换成打开同一页、
+     地址里临时带个 ?l=（<head> 里那段一进来就去掉）。不支持的浏览器照旧刷新。 */
+  if("onpagereveal" in window && /^http/.test(location.protocol) && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+    try{
+      sessionStorage.setItem("qc-langsw", JSON.stringify({t:Date.now(), y:scrollY, s:$("#snbody").scrollTop, h:location.hash}));
+      const st=document.createElement("style"); st.textContent="@view-transition{navigation:auto}"; document.head.appendChild(st);
+      location.replace(location.pathname+"?l="+l+location.hash);
+      return;
+    }catch(e){}
+  }
   location.reload();
+}
+/* 换完语言进来的：等眼前这一屏画好（最多 2.5 秒，<head> 里兜底），再放旧画面淡出 */
+function langReveal(opened){
+  const H=document.documentElement; if(!window.QC_LANG_AT) return;      /* 不看 lang-wait：打开超过 3 秒它已被兜底去掉，滚动位置照样要还原 */
+  const at=window.QC_LANG_AT, t0=performance.now(); let open=false;
+  Promise.resolve(opened).catch(()=>{}).then(()=>{ open=true; });      /* 打开板块的最后一步会滚回顶部，等它走完再还原位置 */
+  const step=()=>{
+    const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden);
+    const ok=open && root && !root.classList.contains("sw-wait") && (root.id==="home" ? !$("#hheat").classList.contains("hh-wait") && !root.classList.contains("hd-wait") : swReady(root));
+    if(!ok && performance.now()-t0<2500){ setTimeout(step,30); return; }
+    /* 页面已经提前露出来（超过 3 秒）、人又动过的，就不再替他滚 */
+    if(H.classList.contains("lang-wait") || (location.hash===at.h && !scrollY && !$("#snbody").scrollTop)){ if(at.y) scrollTo(0,at.y); if(at.s) $("#snbody").scrollTop=at.s; }
+    /* 只是换了语言，图表不用从头再播一遍入场 */
+    const still=()=>{ if(root && root.getAnimations) root.getAnimations({subtree:true}).forEach(a=>{ try{ a.finish(); }catch(e){} }); };
+    requestAnimationFrame(()=>{ still(); requestAnimationFrame(()=>{ still(); H.classList.remove("lang-wait"); }); });
+  };
+  step();
 }
 
 /* ── 角色：QC / 管理员 ─────────────────────────────────────────────────
@@ -9066,7 +9221,7 @@ function wireRowMark(sel, loadRec, lockSel, keyOf, curOf){
     try{ window.getSelection().removeAllRanges(); }catch(err){}
     const id=tr.dataset.row;
     const rows=[...tbl.querySelectorAll("tbody tr")].filter(x=>x.dataset.row===id);
-    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.recst-b,.frec-open")).find(Boolean);
+    const btn=rows.map(x=>x.querySelector("[data-rpt],[data-iprpt],[data-orpt],.recst-b")).find(Boolean);
     if(btn) btn.click();
   });
 }
@@ -11162,7 +11317,7 @@ const spcTipDate = d => d ? fmtD(d) : "";
    顶满时卡片底都离屏幕底约 5px（实验室原来就是这样）；记录表、物料 / 产品资料、标准表都算（用户：「标准表物料成品资料也要」）。最少 300px，跟 CSS 的 min-height 一样。
    手机上照旧用 CSS（底部还有提交条，整页本来就要滚）。卡片尺寸变了（切页面、行数变、筛选栏折行）
    和窗口缩放时重算；算出来一样就不写，免得 ResizeObserver 来回触发。 */
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
+const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#stjobs .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
                  "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap","#ncr .nc-lw"];
 const REC_GAP=4;   /* 上面取整会多出约 1px，实际留空 5px，跟实验室原来一样 */
 function recFit(){
@@ -16336,6 +16491,7 @@ $("#ftret-table").addEventListener("click",async e=>{
   }
   const b=e.target.closest(".rtlink"); if(!b) return;
   const t=b.dataset.rtt, id=b.dataset.rti;
+  snapView();      /* 现在停在留样清单：不记的话，再点「阻燃检验」会打开更早看的那条 */
   history.replaceState(null,"","#/"+t);
   if(ROLL_SPEC[t]) return enterRoll(t,{ view:"entry", id });
   await enterModule(t,id);
@@ -16966,6 +17122,9 @@ function rlPaintHead(){
 }
 async function enterRoll(kind, back){
   const sp=ROLL_SPEC[kind]; if(!sp) return showHome();
+  /* 几个测试板块共用这张表：换了板块先清空，免得露出上一个板块的记录；本来就开着这一屏的也走一遍淡入 */
+  if(RL_KIND!==kind) $("#rlrec-table").innerHTML="";
+  const again=RL_KIND!==kind && !$("#roll").hidden;
   CURRENT=kind; RL_KIND=kind;
   ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#ncr"].forEach(s=>{ $(s).hidden=true; });
   $("#roll").hidden=false;
@@ -16982,6 +17141,7 @@ async function enterRoll(kind, back){
   if(!RL || RL.type!==kind) RL=ghost(rlBlank(kind));
   rlPaintAll();
   rlShow("rec");
+  if(again) swWatch($("#roll"));      /* 要等落在记录表再看：还开着记录时没有表可等，会先露出空表 */
   pmLoad().catch(()=>{});
   rtLoad().then(()=>rtRefreshUse()).catch(()=>{});   /* 留样编号的候选 */
   try{
@@ -17663,12 +17823,11 @@ async function stRender(){
       '<td class="stkind">'+esc(stKindLabel(stKind(r)))+'</td>'+
       '<td class="stlangs">'+(ls ? esc(ls) : '<span class="stnone">—</span>')+'</td>'+
       /* 带时分（用户 2026-11-17），跟生成任务列表的提交时间同一个格式 */
-      '<td>'+esc(r.updatedAt ? fmtDT(r.updatedAt) : "")+'</td>'+
-      '<td><button type="button" class="frec-open">查看</button></td></tr>';
+      '<td>'+recGoBtn(esc(r.updatedAt ? fmtDT(r.updatedAt) : ""))+'</td></tr>';
   }).join("");
   $("#strec-table").innerHTML='<thead><tr><th class="seq">序号</th><th>型号</th><th>产品名称</th><th>类型</th><th>语言</th>'+
-    '<th>更新时间</th><th>操作</th></tr></thead><tbody>'+
-    (rows || '<tr><td class="frec-empty" colspan="7">'+(filtered ? '没有符合筛选的型号。' : '暂无结构示意图。')+'</td></tr>')+
+    '<th>更新时间</th></tr></thead><tbody>'+
+    (rows || '<tr><td class="frec-empty" colspan="6">'+(filtered ? '没有符合筛选的型号。' : '暂无结构示意图。')+'</td></tr>')+
     '</tbody>';
 }
 
@@ -17958,12 +18117,11 @@ async function stJobsRender(){
       '<td class="stsrc" title="'+esc(j.srcName||"")+'">'+esc(j.srcName||"")+'</td>'+
       '<td class="stmodel">'+esc(stJobTitle(r))+'</td>'+
       '<td>'+esc((j.langs||[]).map(stLangName).join(P_LIST))+'</td>'+
-      '<td>'+stJobPill(j.status)+(stJobWait(j) ? '<span class="stwait">'+esc(stWaitText(stJobWait(j)))+'</span>' : '')+'</td>'+
-      '<td><button type="button" class="frec-open">查看</button></td></tr>';
+      '<td>'+recGoBtn(stJobPill(j.status)+(stJobWait(j) ? '<span class="stwait">'+esc(stWaitText(stJobWait(j)))+'</span>' : ''))+'</td></tr>';
   }).join("");
-  $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
-    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="7">'+(q ? '没有符合筛选的任务。' : isViewer() ? '暂无生成任务。' : '暂无生成任务，请点击「+ 提交工艺单」并选择工艺单 xlsx。')+'</td></tr>'))+
-    (oldN ? '<tr class="stjob-more"><td colspan="7"><button type="button" id="stjob-more">'+
+  $("#stjob-table").innerHTML='<thead><tr><th class="seq">序号</th><th>提交时间</th><th>工艺单</th><th>型号</th><th>语言</th><th>状态</th></tr></thead><tbody>'+
+    (body || (oldN ? '' : '<tr><td class="frec-empty" colspan="6">'+(q ? '没有符合筛选的任务。' : isViewer() ? '暂无生成任务。' : '暂无生成任务，请点击「+ 提交工艺单」并选择工艺单 xlsx。')+'</td></tr>'))+
+    (oldN ? '<tr class="stjob-more"><td colspan="6"><button type="button" id="stjob-more">'+
       esc(LANG==="en"
         ? (ST_JOB_OLD ? "Hide "+oldN+" finished job"+(oldN===1?"":"s") : oldN+" finished job"+(oldN===1?"":"s")+", click to show")
         : LANG==="id"
@@ -18445,7 +18603,7 @@ async function stKindBackfill(recs){
 $("#strec-clear").addEventListener("click",()=>{ $("#strec-q").value=""; $("#strec-kind").value=""; stRender(); });
 $("#stjob-q").addEventListener("input",()=>stJobsRender());
 $("#stjob-clear").addEventListener("click",()=>{ $("#stjob-q").value=""; stJobsRender(); });
-/* 两张表都是：单击选中（高亮），双击或点「查看」才打开 —— 跟六个检验板块的记录表一样
+/* 两张表都是：单击选中（高亮），双击或点最后一列的「›」才打开 —— 跟六个检验板块的记录表一样
    （用户 2026-10-28）。原来单击整行就打开。选中的那条记在 ST_MARK，表重画（同步拉到新数据）
    时高亮还在；没点过就落在上次打开的那条上。 */
 let ST_MARK=null;
@@ -20500,19 +20658,21 @@ $("#ncrdlg").addEventListener("close",()=>pmClose());
 function ncDlgHide(d){ if(typeof d.close==="function") d.close(); else d.removeAttribute("open"); }
 function ncDlg(html, onOk){
   pmClose();      /* 候选弹层可能还挂在对话框里，换内容之前先收回去 */
-  const d=$("#ncrdlg"); d.innerHTML='<form method="dialog" class="nc-dbox">'+html+'</form>';
+  const d=$("#ncrdlg"); d.innerHTML='<form method="dialog" class="nc-dbox">'+
+    html.replace("</h4>",'<button type="button" class="nc-dx" data-ncx aria-label="'+tr("关闭")+'">✕</button></h4>')+'</form>';      /* 关闭在固定的标题栏里，内容滚动时不跟着走 */
   const f=$("form",d); let busy=false;
   /* 提交过程中再点一次不算：手动开单连点两次会开出两张 */
   f.onsubmit=async e=>{ e.preventDefault(); if(busy) return; busy=true;
     const ok=f.querySelector("button:not([type=button])"); if(ok) ok.disabled=true;
-    try{ if(await onOk(f)!==false) ncDlgHide(d); }
+    let done=false;
+    try{ done=await onOk(f)!==false; if(done) ncDlgHide(d); }
     catch(err){ console.error("ncDlg", err); toast(tr("保存失败，存储空间可能已满")); }
-    finally{ busy=false; if(ok) ok.disabled=false; } };
+    finally{ if(!done){ busy=false; if(ok) ok.disabled=false; } } };      /* 成了就不再放开：框收起的那一下还能点到，会开出两张 */
   f.querySelectorAll("[data-ncx]").forEach(b=>b.onclick=()=>ncDlgHide(d));
   let down=false; d.onmousedown=e=>{ down=e.target===d; };      /* 选候选、拖选文字时在空白处松开，不关对话框 */
   d.onclick=e=>{ if(e.target===d && down) ncDlgHide(d); };
   ncDlgShow(d);
-  const first=f.querySelector("input,select,textarea"); if(first) first.focus();
+  const first=f.querySelector("input:not([type=hidden]),select,textarea"); if(first) first.focus();
 }
 function ncDlgImg(url, name){
   const d=$("#ncrdlg");
@@ -20884,8 +21044,11 @@ function ncCsv(){
    · 处理：不合格（ng）并且开过处理单的显示走到哪一步，点开处理单；其余是「—」。测试板块不开处理单，没有这一列。
    attr 是各板块自己认的属性名（data-rpt / data-iprpt / data-orpt），打开逻辑还在各板块原来的监听里 */
 function recStCell(id, locked, attr){
-  return '<button type="button" class="recst-b" '+attr+'="'+esc(id)+'" title="'+esc(tr("查看"))+'"><span class="lockdot" aria-hidden="true"></span>'+
-    esc(tr(locked?"已提交":"未提交"))+'<span class="recst-a" aria-hidden="true">›</span></button>';
+  return recGoBtn('<span class="lockdot" aria-hidden="true"></span>'+esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"');
+}
+/* 带「›」的打开按钮，所有记录表共用；结构示意图两张表接在最后一列（更新时间 / 状态）后面（用户 2026-12-27：「就像其他记录表那种统一一样的」） */
+function recGoBtn(inner, attr){
+  return '<button type="button" class="recst-b"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
 }
 /* 表头走 ncT：词典里的「处理」是报告上另一个意思（Proses / Action） */
 function recHdTh(at){ return '<th'+(at||"")+'>'+esc(ncT("thHandle"))+'</th>'; }
@@ -20989,11 +21152,9 @@ let HEAT_LAST_ROWS=null;
 const LAB_NG_CACHE=new Map();   /* id -> {u:updatedAt, bad:boolean} */
 let HEAT_SEQ=0;
 let HEAT_DREW=false;   /* 进首页时日历流式出现一次；showHome 清掉，见 .hh-anim */
+const reportDate=m=>parseDMY(m.type==="fqc" ? m.inspDate : (m.type==="lab" || m.type==="cfr1633" || ROLL_SPEC[m.type]) ? m.testDate : m.date);      /* 表上填的日期，没填是 null */
 function reportDayOf(m){
-  const s = m.type==="fqc" ? m.inspDate
-          : (m.type==="lab" || m.type==="cfr1633") ? m.testDate
-          : m.date;
-  const d = parseDMY(s) || (m.updatedAt ? new Date(m.updatedAt) : null);
+  const d = reportDate(m) || (m.updatedAt ? new Date(m.updatedAt) : null);
   return d && !isNaN(d) ? d : null;
 }
 /* 除实验室以外，索引行自己就能判 */
@@ -21254,12 +21415,13 @@ async function renderHeat(rows, opt){
 let HEAT_RESIZE_T=0, HEAT_LAST_W=0;
 function heatWidthChanged(){
   clearTimeout(HEAT_RESIZE_T);
-  HEAT_RESIZE_T=setTimeout(()=>{
-    const host=$("#hheat");
-    if(!host || $("#home").hidden || !HEAT_LAST_ROWS) return;
-    const w=host.clientWidth; if(!w || w===HEAT_LAST_W) return;
-    HEAT_LAST_W=w; renderHeat(HEAT_LAST_ROWS);
-  },150);
+  HEAT_RESIZE_T=setTimeout(heatFit,150);
+}
+function heatFit(){
+  const host=$("#hheat");
+  if(!host || $("#home").hidden || !HEAT_LAST_ROWS) return;
+  const w=host.clientWidth; if(!w || w===HEAT_LAST_W) return;
+  HEAT_LAST_W=w; renderHeat(HEAT_LAST_ROWS);
 }
 /* 两路都听：卡片尺寸（滚动条出现 / 消失这类窗口没变的情况）+ 窗口 resize（横竖屏、
    拖窗口；跨过 760 断点时右边那一栏会挪到下面，可用宽度会跳）。heatWidthChanged
@@ -21697,6 +21859,7 @@ function noticeClose(){
 }
 $("#ntcbtn").addEventListener("click",noticeOpen);
 $("#ntcx").addEventListener("click",noticeClose);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !e.isComposing && !$("#ntcwrap").hidden){ e.preventDefault(); noticeClose(); } });   /* preventDefault：别让底下的问答面板也跟着关 */
 /* 点浮层背景（不是内容框）也关掉 —— 跟批次选择器一个手感 */
 $("#ntcwrap").addEventListener("click",e=>{ if(e.target.id==="ntcwrap") noticeClose(); });
 
@@ -22390,9 +22553,10 @@ async function askOpenRec(id){
   if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
   if(t==="ncr"){ if(innerWidth<=720) askClose(); ncOpen(id); return; }
   /* 测试三个板块不在 MODULES 里，走 enterRoll（跟留样清单里的链接同一条路） */
-  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
+  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); snapView(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
   if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
+  snapView();      /* 不走 route()，离开的那条要自己记，不然回去打开的是更早那条 */
   history.replaceState(null,"","#/"+t);
   await enterModule(t,id);
 }
@@ -22708,8 +22872,14 @@ function viewResume(key, back, row){
   if(key==="struct") stRender().catch(()=>{});
   return true;
 }
-async function route(){
+async function route(first){
   snapView();
+  /* 换页：开着的菜单和对话框一起收掉（照 ERPNext）。刚打开页面那一次（boot）不算换页：慢电脑上读库要几秒，
+     这时已经打开的搜索框、退出确认不能自己关掉，也不滚回顶部 */
+  if(!first){
+    pmClose(); if(SN_LANG_MENU) sideLangMenu(false);
+    document.querySelectorAll("dialog[open]").forEach(ncDlgHide);
+  }
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
   let back=LAST_VIEW[h];
   if(back){
@@ -22718,6 +22888,7 @@ async function route(){
     if(back.id && (!r || r.deleted)){ delete LAST_VIEW[h]; back=null; }
     else if(viewResume(h, back, r)) return;
   }
+  if(!first) window.scrollTo(0,0);      /* 换页回到最上面；回到原来那条记录的走上面 viewResume，滚动位置照旧还原 */
   if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
   if(ROLL_SPEC[h]) return enterRoll(h, back);   /* 测试：滚压测试，同上不在 MODULES 里 */
   if(h==="ncr") return enterNcr();               /* 不合格处理，同上 */
@@ -22727,7 +22898,8 @@ async function route(){
   await enterModule(m.id, rid);
   if(rid) viewRestoreScroll(back);
 }
-window.addEventListener("hashchange",route);
+let ROUTING=Promise.resolve();      /* 当前这次换页；搜索面板要等它打开完再点标签 */
+window.addEventListener("hashchange",()=>{ ROUTING=route(); });
 
 /* ── 侧边栏 / 手机抽屉（样式见 #sidenav 那段）─────────────────────────
    点哪项就改 hash，跟原来首页卡片走同一条路由；「不合格日历」= 回首页并滚到
@@ -22739,6 +22911,7 @@ const SIDE_IC={
   home:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>',
   cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2M12 13.5h2M16 13.5h.01M8 17h2M12 17h2"/>',
   tog:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
+  find:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
@@ -22797,7 +22970,7 @@ const sideSvgRainbow=k=>{ const id="rbw"+(++RAINBOW_N);
 let SIDE_CUR="home", SIDE_NG=null, SIDE_NG_DAY="", SIDE_NG_BY=null, SIDE_NTC=0, SIDE_TO_CAL=false;
 function sideMini(){ try{ return localStorage.getItem(SIDE_MINI_KEY)==="1"; }catch(e){ return false; } }
 function sideItem(key, ic, zh, badge, badgeTip, badgeCls){
-  return '<button type="button" class="sn-item'+(SIDE_CUR===key?' on':'')+'" data-sn="'+key+'" title="'+esc(tr(zh))+'">'+
+  return '<button type="button" class="sn-item" data-sn="'+key+'" title="'+esc(tr(zh))+'">'+
     '<span class="sn-ic">'+ic+'</span>'+
     '<span class="sn-tx">'+esc(tr(zh))+'</span>'+
     (badge!=null?'<span class="sn-badge'+(badgeCls?' '+badgeCls:'')+'"'+(badgeTip?' title="'+esc(tr(badgeTip))+'"':'')+'>'+badge+'</span>':'')+
@@ -22832,13 +23005,14 @@ function sideRender(){
   $("#sidenav").classList.toggle("mini", mini);
   const role=isAdmin() ? tr("管理员") : isViewer() ? tr("观察者") : tr("检验员 QC");
   const av=isAdmin() ? "AD" : isViewer() ? "VW" : "QC";
-  body.innerHTML=
+  const html=
+    '<button type="button" class="sn-item sn-find" data-sn="find" title="'+esc(tr("搜索"))+' (Ctrl+K)"><span class="sn-ic">'+sideSvg("find")+'</span><span class="sn-tx">'+esc(tr("搜索"))+'</span><kbd>Ctrl K</kbd></button>'+
     '<div class="sn-sec">'+esc(tr("概览"))+'</div>'+
     sideItem("home", sideSvg("home"), "首页看板")+
     sideItem("cal", sideSvg("cal"), "不合格日历", SIDE_NG||null, sideNgTip(), "ng")+
     /* 2026-11-26 只给管理员，2026-11-27 起所有角色都能用（用户定）。
        名字和图标（用户 2026-11-27）：「数据问答」改叫「AI 智能问答」，图标跟面板顶栏一样用星芒 */
-    sideItem("ask", sideSvgRainbow("spark"), "AI 智能问答")+
+    sideItem("ask", SIDE_SPARK, "AI 智能问答")+
     '<div class="sn-sec">'+esc(tr("检验"))+'</div>'+
     /* 角标跟公告一样：没有就不显示（用户 2026-10-07：「没必要显示个 0」） */
     MODULES.filter(m=>m.ready).map(m=>sideItem(m.id, micon(m.id), m.zh,
@@ -22869,6 +23043,10 @@ function sideRender(){
       (WHO ? '<button type="button" class="sn-btn sn-meb" data-sn="pw" title="'+esc(tr("修改密码"))+'" aria-label="'+esc(tr("修改密码"))+'">'+sideSvg("key")+'</button>' : '')+
       '<button type="button" class="sn-btn sn-meb" data-sn="logout" title="'+esc(tr("退出登录"))+'" aria-label="'+esc(tr("退出登录"))+'">'+sideSvg("out")+'</button>'+
     '</div>';
+  /* 内容没变就不重画：换一次板块会连着来两三次，每次都换掉按钮，悬停和滑动会跟着断一下 */
+  if(html!==SIDE_HTML || !body.firstChild){ body.innerHTML=html; SIDE_HTML=html; }
+  else { const lb=body.querySelector('[data-sn="lang"]'); if(lb) lb.setAttribute("aria-expanded","false"); }
+  sideMark();
   try{ if(SN_LANG_MENU) SN_LANG_MENU.hidden=true; }catch(e){}   // 侧边栏重画了，菜单对着的那一项已经换掉；try：启动时 let 还没走到
 }
 /* 语言那一项：地球 + **当前**语言，点开菜单选；后面的小箭头 2026-11-24 去掉（用户 2026-11-21：
@@ -22911,8 +23089,30 @@ function sideInitials(s){
 function sideSetNotice(n){ if(SIDE_NTC===n) return; SIDE_NTC=n; sideSafeRender(); }
 /* 这三个会被 showHome / enterModule / renderHeat / 公告角标调用 —— 侧边栏画不出来
    也不能让进板块、画首页跟着失败，所以吞掉异常 */
+/* 选中的底色单独一层，换板块时滑过去（跟顶栏分段标签的 .seg-ind 一个做法）。整条侧边栏只有这一块灰底：
+   悬停不再另铺底色，不然鼠标停着的那一项先灰着、滑块又滑过来，看着是两块（用户 2026-12-27）。
+   这一层只建一次，侧边栏重画时原样放回去，正在滑的动画不会断。 */
+let SIDE_HTML="", SIDE_GO="", SIDE_GO_SET=false;
+const SN_IND=document.createElement("i"); SN_IND.className="sn-ind"; SN_IND.setAttribute("aria-hidden","true");
+function sideMark(){
+  const body=$("#snbody"), key=SIDE_GO||SIDE_CUR; let on=null;
+  body.querySelectorAll(".sn-item").forEach(b=>{ const y=b.dataset.sn===key; b.classList.toggle("on",y); if(y) on=b; });
+  if(!on || !on.offsetWidth){ SN_IND.remove(); SN_IND.dataset.k=""; return; }      /* 还没有尺寸：先用按钮自己的底色 */
+  if(SN_IND.parentNode!==body) body.appendChild(SN_IND);
+  const to=on.offsetTop, was=SN_IND.dataset.k, css="left:"+on.offsetLeft+"px;width:"+on.offsetWidth+"px;height:"+on.offsetHeight+"px;transform:translateY("+to+"px)";
+  if(was===key && SN_IND.dataset.css===css) return;
+  const from=was && was!==key ? new DOMMatrixReadOnly(getComputedStyle(SN_IND).transform).m42 : to;
+  SN_IND.style.cssText=css; SN_IND.dataset.css=css; SN_IND.dataset.k=key;
+  if(!SN_IND.animate) return;
+  SN_IND.getAnimations().forEach(a=>a.cancel());
+  if(Math.abs(from-to)>1 && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+    SN_IND.animate([{transform:"translateY("+from+"px)"},{transform:"translateY("+to+"px)"}],{duration:200,easing:"cubic-bezier(.4,0,.2,1)"});
+}
+/* 等浏览器先画出一帧再往下走：滑动 / 弹出先开始，后面读数据、画表再忙也不会卡住它 */
+function afterFrame(fn){ let done=false; const go=()=>{ if(!done){ done=true; fn(); } }; requestAnimationFrame(()=>requestAnimationFrame(go)); setTimeout(go,80); }
+const SIDE_SPARK=sideSvgRainbow("spark");      /* 只做一份：每次调用渐变 id 都不同，会让上面的比对永远不相等 */
 function sideSafeRender(){ try{ sideRender(); }catch(e){ console.error("sideRender", e); } }
-function sideSync(key){ SIDE_CUR=key; sideSafeRender(); }
+function sideSync(key){ SIDE_CUR=key; if(key===SIDE_GO || SIDE_GO_SET) SIDE_GO=""; sideSafeRender(); }
 function sideSetNg(n, day, by){
   const byKey=JSON.stringify(by||null);
   if(SIDE_NG===n && SIDE_NG_DAY===day && JSON.stringify(SIDE_NG_BY)===byKey) return;
@@ -22951,6 +23151,7 @@ function sideInit(){
   $("#snlogo").innerHTML='<img src="'+CO_MARK+'" alt="">';
   $("#snsub").textContent=tr("品质管理系统");
   $("#sidenav .sn-name").classList.toggle("two", LATIN);
+  $("#sidenav").classList.toggle("cjk", !LATIN);
   $("#sidenav .sn-tog").innerHTML=sideSvg("tog");
   /* 单机副本 / artifact 里没有 <head> 那段，这里补打一次（默认浅色） */
   if(!document.documentElement.getAttribute("data-theme")){
@@ -23197,25 +23398,111 @@ $("#sidenav").addEventListener("click",e=>{
   if(k==="lang"){ sideLangMenu(!SN_LANG_MENU || SN_LANG_MENU.hidden); return; }
   if(k==="toggle"){
     try{ localStorage.setItem(SIDE_MINI_KEY, sideMini()?"0":"1"); }catch(err){}
-    sideRender();
-    /* 等 0.22s 的收起 / 展开过渡走完再按新宽度重排日历 */
-    setTimeout(()=>{ try{ heatWidthChanged(); }catch(err){} }, 260);
+    sideToggle();
     return;
   }
   sideOpen(false);
   /* 「系统」那几项点的是原来首页右上角那组按钮（藏在侧边栏底部），逻辑一行不改 */
+  if(k==="find"){ ckOpen(); return; }
   if(k==="notice"){ $("#ntcbtn").click(); return; }
   if(k==="ask"){ askOpen(); return; }
   if(k==="logout"){ $("#logout").click(); return; }
   if(k==="pw"){ acctOpen("pw"); return; }
   if(k==="users"){ acctOpen("users"); return; }
   if(k==="cal"){
+    if(SIDE_GO){ SIDE_GO=""; sideMark(); }      /* 刚点过别的板块还没打开：以这一次为准 */
     /* 日历顺手选中角标那一天，右边分布就是那天各板块的不合格 */
     if(!$("#home").hidden){ if(SIDE_NG_DAY && HEAT_LAST_ROWS){ HEAT_SEL=SIDE_NG_DAY; renderHeat(HEAT_LAST_ROWS); } $("#hheat").scrollIntoView({behavior:"smooth",block:"center"}); return; }
     SIDE_TO_CAL=true; location.hash="#/"; return;
   }
-  location.hash = k==="home" ? "#/" : "#/"+k;
+  const h = k==="home" ? "#/" : "#/"+k;
+  if(b.classList.contains("on")){ location.hash=h; return; }
+  /* 底色在点下去那一刻就滑，画出第一帧再开板块。连点两项时只认最后一项 */
+  SIDE_GO=k; SIDE_GO_SET=false; sideMark();
+  afterFrame(()=>{ if(SIDE_GO!==k) return; SIDE_GO_SET=true; if(location.hash===h) SIDE_GO=""; location.hash=h; if(!SIDE_GO) sideMark(); });
 });
+/* 收起 / 展开（2026-12-27 重做，用户：「收起展开还是生硬」）。
+   原来生硬在三处：小标题一下变成细线，下面的菜单整体跳一截；退出、主题几个按钮直接换位置；
+   右边的大表每一帧都要重排，一帧几十毫秒。
+   现在：新版面一次排好，侧边栏的宽度、小标题高度、按钮位置从旧的量值平滑播到新的；
+   右边内容交给浏览器的画面过渡，不逐帧重排（不支持的浏览器仍用 body 的 padding 过渡）。 */
+const SIDE_MOVE={duration:220,easing:"cubic-bezier(.4,0,.2,1)"};
+let SIDE_VT=0, SIDE_RUN=[];
+function sideSnap(){
+  const nav=$("#sidenav"), P=["height","paddingTop","paddingBottom","marginTop","marginRight","marginBottom","marginLeft","borderTopWidth"];
+  const pick=(e,ks)=>{ const c=getComputedStyle(e), o={}; ks.forEach(k=>{ o[k]=c[k]; }); return o; };
+  return { w:nav.offsetWidth, mini:nav.classList.contains("mini"),
+    secs:[...nav.querySelectorAll(".sn-body .sn-sec")].map(e=>({e, box:pick(e,P), tx:pick(e,["fontSize","lineHeight","color","borderTopColor"])})),
+    rows:[...nav.querySelectorAll(".sn-item")].map(e=>({e, h:e.offsetHeight})),
+    boxes:[...nav.querySelectorAll(".sn-me,.sn-bottom")].map(e=>({e, h:e.offsetHeight,
+      btns:[...e.querySelectorAll(".sn-btn")].map(b=>{ const r=b.getBoundingClientRect(), p=e.getBoundingClientRect(); return {b, x:r.left-p.left, y:r.top-p.top}; }) })) };
+}
+function sidePlay(a,b){
+  const go=(e,from,to)=>{ SIDE_RUN.push(e.animate([from,to],SIDE_MOVE)); };
+  go($("#sidenav"),{width:a.w+"px"},{width:b.w+"px"});
+  a.secs.forEach((o,i)=>{ const n=b.secs[i]; if(!n || n.e!==o.e) return;
+    /* 小标题：字号不变、颜色淡掉，高度收成细线（反过来同理） */
+    const full=(a.mini?n:o).tx, line=(a.mini?o:n).tx.borderTopColor, fix={fontSize:full.fontSize,lineHeight:full.lineHeight,borderTopStyle:"solid",borderTopColor:line};
+    go(o.e,{...o.box,...fix,color:a.mini?"transparent":full.color},{...n.box,...fix,color:a.mini?full.color:"transparent"}); });
+  a.rows.forEach((o,i)=>{ const n=b.rows[i]; if(n && n.e===o.e && n.h!==o.h) go(o.e,{height:o.h+"px"},{height:n.h+"px"}); });
+  a.boxes.forEach((o,i)=>{ const n=b.boxes[i]; if(!n || n.e!==o.e) return;
+    const H=x=>({height:x.h+"px",flexBasis:x.h+"px",minHeight:"0"});
+    go(o.e,H(o),H(n));
+    o.btns.forEach((q,j)=>{ const t=n.btns[j]; if(t) go(q.b,{transform:"translate("+(q.x-t.x)+"px,"+(q.y-t.y)+"px)"},{transform:"none"}); }); });
+}
+function sideToggle(){
+  const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
+  const swap=()=>{ const a=sideSnap(); SIDE_RUN.splice(0).forEach(x=>x.cancel()); sideRender(); return [a,sideSnap()]; };      /* 连点两次：从眼前的位置接着走，先停掉上一次，不然量到的终点是半路 */
+  const late=()=>setTimeout(()=>{ try{ heatWidthChanged(); }catch(e){} }, 260);
+  if(!H.animate || matchMedia("(prefers-reduced-motion:reduce)").matches){ sideRender(); late(); return; }
+  if(!document.startViewTransition || !root){ const r=swap(); sidePlay(r[0],r[1]); late(); return; }
+  const n=++SIDE_VT, tag=[[root,"qc-main"],[$("#askwrap"),"qc-ask"],[$("#updbar"),"qc-upd"],[$("#toast"),"qc-toast"]];
+  const clear=()=>{ if(n!==SIDE_VT) return; tag.forEach(([e])=>{ e.style.viewTransitionName=""; }); H.classList.remove("side-vt"); };
+  tag.forEach(([e,v])=>{ e.style.viewTransitionName=e.hidden?"":v; }); H.classList.add("side-vt");
+  let r=null;
+  const vt=document.startViewTransition(()=>{ r=swap(); try{ heatFit(); }catch(e){} });
+  vt.ready.then(()=>sidePlay(r[0],r[1])).catch(()=>{});      /* 页面在后台时浏览器会跳过：版面已经换好，不播就是了 */
+  vt.finished.then(clear,clear);
+}
+/* 侧边栏宽度变了（收起 / 展开、横竖屏）：底色跟着量一次 */
+if(window.ResizeObserver) new ResizeObserver(()=>sideMark()).observe($("#snbody"));
+
+/* ── 换板块时内容淡入（2026-12-27）────────────────────────────────────
+   原来是先露出空壳、把空壳淡进来，记录表过几十到几百毫秒才忽然蹦出来（慢电脑接近一秒）。现在新板块的内容
+   先不露出来，等表画好再整块淡入；最多等 SW_MAX，超时先露出来，表到了只淡表身。
+   只管透明度，不碰 hidden：各板块怎么开、落在哪一屏照旧。 */
+const SW_ROOTS=["#home","#mod","#lab","#iqc","#ipqc","#oqc","#cfr1633","#roll","#struct","#ncr"], SW_MAX=600;
+let SW_TOK=0;
+/* 正开着的记录表；开着的是录入页 / 数据分析就没有 */
+function swList(root){
+  return root.id==="ncr" ? root.querySelector(".nc-lwrap")
+    : [...root.querySelectorAll("#frec,#irec,#iprec,#orec,#ftrec,#rlrec,#lsheetv,#strec")].find(e=>e.getClientRects().length) || null;
+}
+function swReady(root){
+  if(root.id==="home") return true;
+  if(root.id==="ncr" && NC_VIEW!=="list") return !!$("#ncbody").firstElementChild && !swList(root);      /* 开着单子 / 设置 */
+  const v=swList(root); if(!v) return root.id!=="ncr";
+  /* 每张表都是画的时候才有表身，空表也有；实验室「读取中…」那一行不算 */
+  return !!v.querySelector("tbody:not(.ld)");
+}
+function swFade(els){ els.forEach(e=>{ if(e.animate) e.animate([{opacity:0},{opacity:1}],{duration:200,easing:"ease-out"}); }); }
+function swWatch(root){
+  const tok=++SW_TOK, t0=performance.now(); let late=false;
+  SW_ROOTS.forEach(s=>$(s).classList.remove("sw-wait"));
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  root.classList.add("sw-wait");
+  const show=()=>{ root.classList.remove("sw-wait"); swFade([...root.children].filter(e=>!e.matches(".bar,.hd-top") && e.getClientRects().length)); };
+  const tick=()=>{
+    if(tok!==SW_TOK) return;
+    const ms=performance.now()-t0;
+    if(swReady(root)){ if(!late) show(); else { const v=swList(root); if(v) swFade([...v.querySelectorAll("tbody")]); } return; }
+    if(!late && ms>SW_MAX){ late=true; show(); }
+    if(ms<5000) setTimeout(tick,16);
+  };
+  tick();
+}
+{ const obs=new MutationObserver(ms=>{ const r=ms.map(m=>m.target).filter(n=>!n.hidden && ms.some(m=>m.target===n && m.oldValue!==null)).pop(); if(r) swWatch(r); });
+  SW_ROOTS.forEach(s=>obs.observe($(s),{attributes:true,attributeFilter:["hidden"],attributeOldValue:true})); }
 SIDE_MQ.addEventListener("change",()=>{ sideOpen(false); sideRender(); setTimeout(()=>{ try{ heatWidthChanged(); }catch(err){} },60); });
 /* sideInit() 在 boot() 开头调 —— 要用 tr()，词典在文件更后面才声明 */
 
@@ -23244,6 +23531,132 @@ function segInit(){
     place();
   });
 }
+
+/* ── 搜索面板 Ctrl+K（2026-12-26，照 ERPNext 的搜索框）──────────────────────
+   页面（左侧菜单各项 + 各板块的标签页）和本机已同步的检验 / 测试 / 不合格单记录。只查索引里的字段
+   （品号、PO、柜号、供应商、批号、检验员、日期 …），不读照片；空格隔开的几段都要对上。 */
+const CK={ rows:[], at:0, pages:[], recs:null, timer:0 };
+const ckNorm=s=>String(s).toLowerCase();
+/* 2026-11-03、2026/11/3、2026-11 这种写法换成记录里的 03/11/2026；不是日期返回空 */
+const ckDay=p=>{ const m=/^(\d{4})[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?$/.exec(p); return m ? (m[3] ? m[3].padStart(2,"0")+"/" : "/")+m[2].padStart(2,"0")+"/"+m[1] : ""; };
+function ckPages(){
+  const out=[];
+  document.querySelectorAll("#snbody .sn-item[data-sn]").forEach(b=>{
+    const k=b.dataset.sn; if(k==="find" || k==="lang") return;
+    const name=b.querySelector(".sn-tx").textContent, ic=b.querySelector(".sn-ic").innerHTML.replace(/rbw\d+/g,"rbwck");
+    const root=k==="fqc" ? "#mod" : ROLL_SPEC[k] ? "#roll" : "#"+k, tabs=/^(lab|iqc|ipqc|fqc|oqc|cfr1633|rollus|rolleu|comprec|ncr)$/.test(k);
+    out.push({ ic, t:name, s:"", go:()=>{
+      /* 已经在这个板块里（数据分析、开着记录）：地址没变，点菜单不会动，改点它的第一个标签 */
+      if(tabs && SIDE_CUR===k && !$(root).hidden){ $(root+" > .bar .segnav button").click(); window.scrollTo(0,0); return; }
+      (b.isConnected ? b : $('#snbody [data-sn="'+k+'"]')).click();
+    } });
+    if(!tabs) return;
+    if(k==="ncr") ncPaintBar();      /* 它的标签进过一次板块才画 */
+    document.querySelectorAll(root+" > .bar .segnav button").forEach((x,i)=>{
+      if(!i) return;      /* 第一个标签就是记录表，跟板块本身是同一页 */
+      /* 三个测试板块共用一条顶栏，「数据分析」只有压缩恢复有；hidden 是上次进的那个板块留下的，不能照它判断 */
+      if(ROLL_SPEC[k] ? k!=="comprec" : x.hidden) return;
+      const lb=(x.childNodes.length ? [...x.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join("") : x.textContent).trim();
+      if(lb && !out.some(p=>p.t===name && p.s===lb)) out.push({ ic, t:name, s:lb, go:()=>ckTab(k, root, x) });
+    });
+  });
+  return out;
+}
+/* 先进板块，等它整个打开完再点那个标签：进板块最后一步会落在记录表，点早了会被盖回去 */
+function ckTab(k, root, btn){
+  const click=()=>{ if(SIDE_CUR===k && btn.isConnected && !btn.hidden) btn.click(); };
+  if(!$(root).hidden && SIDE_CUR===k){ click(); return; }
+  addEventListener("hashchange",()=>ROUTING.then(click),{once:true});
+  location.hash="#/"+k;
+}
+async function ckRecs(){
+  const ncs={}; NC_ALL.forEach(r=>{ ncs[r.id]=r; });
+  return (await metaAll()).filter(m=>m.type==="ncr" || !CFG_TYPES.includes(m.type)).map(m=>{
+    const mod=moduleById(m.type), roll=ROLL_SPEC[m.type], nc=m.type==="ncr" ? ncs[m.id] : null;
+    const zh=m.type==="ncr" ? ncT("ncr") : roll ? tr(roll.zh) : mod ? tr(mod.zh) : ""; if(!zh) return null;
+    const nt=nc && nc.ncr;
+    /* 处理单看开单日，其余看表上填的日期；没填就不显示，不拿最后修改日充数 */
+    const d=m.type==="ncr" ? (nt && nt.at ? new Date(nt.at) : null) : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+    const t=m.type==="ncr" ? ((m.nc||{}).no || (nt ? ncNo(nt) : "NCR")) : roll ? [m.sku,m.sampleNo].filter(Boolean).join(" · ")||tr("未命名")
+          : m.type==="cfr1633" ? m.sku||tr("未命名") : m.type==="oqc" ? [m.container,m.podi].filter(Boolean).join(" · ")||tr("未命名")
+          : m.type==="lab" ? [m.model||m.itemNo,m.po||m.ymd].filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+    const ex=m.type==="ncr" ? (nt ? [nt.model,nt.where?tr(nt.where):""].filter(Boolean).join(" · ") : "") : m.name||m.desc||m.videoNo||m.seal||"";
+    const st=nt && nt.status && nt.status!=="open" ? ncT("st_"+nt.status) : "";      /* 作废 / 关闭的标出来，跟列表的「状态」筛选同一个词 */
+    /* vals：整个字段正好等于输入的排最前（扫码 N-100 不能先开 N-1001） */
+    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t), nt && nt.model ? ckNorm(nt.model).trim() : []);
+    const more=nt ? [nt.def,nt.where,nt.proc,nt.lot,ncDefTx(nt),tr(nt.where||""),tr(nt.proc||""),st].filter(Boolean).map(ckNorm) : [];      /* 跟处理单列表的搜索同一个口径 */
+    const hay=vals.concat(more,ckNorm(ex),ckNorm(zh),day).join(" \u0001 ");
+    return { id:m.id, type:m.type, t, s:[zh,st,day,ex].filter(Boolean).join(" · "), hay, vals, tl:ckNorm(t), at:m.updatedAt||0 };
+  }).filter(Boolean);
+}
+const ckIcon=type=>type==="ncr" ? sideSvg("ncr") : ROLL_SPEC[type] ? rlSvg(type) : micon(type);
+function ckRender(slow, keep){
+  clearTimeout(CK.timer); CK.timer=0;
+  const q=ckNorm($("#ck-q").value.trim()), parts=q.split(/\s+/).filter(Boolean).map(p=>[p,ckDay(p)]), hit=h=>parts.every(([p,d])=>h.includes(p) || (d && h.includes(d)));
+  const pages=q ? CK.pages.filter(p=>hit(ckNorm(p.t+" "+p.s))) : [];      /* 没输入就只有输入框：菜单侧边栏里都有，不再列一遍（用户 2026-12-27） */
+  let recs=[], more=false;
+  if(q && CK.recs){ const all=CK.recs.filter(r=>hit(r.hay)); more=all.length>30; recs=all.sort((a,b)=>(b.vals.includes(q)-a.vals.includes(q)) || (b.tl.startsWith(q)-a.tl.startsWith(q)) || (b.at-a.at)).slice(0,30)
+    .map(r=>({ ic:ckIcon(r.type), t:r.t, s:r.s, go:()=>askOpenRec(r.id).then(()=>window.scrollTo(0,0)) })); }
+  const at0=keep ? CK.at : 0;      /* 只是记录读完了、字没变：上下键选到哪一行就留在哪一行 */
+  CK.rows=pages.concat(recs); CK.wait=!!q && !CK.recs;
+  const list=$("#ck-list"), h0=list.offsetHeight;
+  /* 索引一般几十毫秒就读完：先不动，免得「正在读取」一闪而过；真读得久才显示 */
+  if(CK.wait && !CK.rows.length && !slow){ list.querySelectorAll(".ck-row").forEach(x=>x.classList.remove("on")); CK.timer=setTimeout(()=>ckRender(true),400); return; }
+  $("#ck-q").setAttribute("aria-expanded",String(!!q));
+  list.hidden=!q; list.innerHTML=!q ? "" : CK.rows.length ? CK.rows.map((r,i)=>'<button type="button" class="ck-row'+(i?'':' on')+'" role="option" id="ckr'+i+'" aria-selected="'+(!i)+'" tabindex="-1" data-ck="'+i+'"><span class="ck-ic">'+r.ic+'</span><b>'+esc(r.t)+'</b><small>'+esc(r.s)+'</small><kbd>↵</kbd></button>').join("")+(more ? '<div class="ck-more" role="presentation">'+esc(L3("还有更多","Masih ada lagi","More results"))+'</div>' : "")
+    : '<div class="ck-no">'+esc(q && !CK.recs ? L3("正在读取记录…","Memuat data…","Loading records…") : L3("没有匹配的结果","Tidak ada hasil","No matching results"))+'</div>';
+  if(!keep) list.scrollTop=0;
+  ckMark(Math.max(0,Math.min(at0,CK.rows.length-1)));
+  /* 结果多了少了，面板高度平着变过去 */
+  if(list.getAnimations) list.getAnimations().forEach(a=>a.cancel());      /* 先停掉上一次的，不然量到的是半路的高度 */
+  const h1=list.offsetHeight;
+  if($("#cmdk").open && h0!==h1 && !list.hidden && list.animate && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+    list.animate([{height:h0+"px",paddingTop:h0?"":"0",paddingBottom:h0?"":"0",overflow:"hidden"},{height:h1+"px",overflow:"hidden"}],{duration:160,easing:"ease-out"});
+  }
+}
+function ckMark(i){
+  CK.at=i;
+  $("#ck-list").querySelectorAll(".ck-row").forEach((x,n)=>{ x.classList.toggle("on",n===i); x.setAttribute("aria-selected",String(n===i)); });
+  const x=$("#ck-list").querySelector(".ck-row.on"); if(x) $("#ck-q").setAttribute("aria-activedescendant",x.id); else $("#ck-q").removeAttribute("aria-activedescendant");
+  return x;
+}
+function ckOpen(){
+  const d=$("#cmdk"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
+  sideOpen(false); pmClose();
+  $("#ck-q").value=""; $("#ck-q").placeholder=L3("搜索板块、品号、PO、单号","Cari menu, nomor item, PO, dokumen","Search pages, item no., PO, doc no.");
+  CK.pages=ckPages(); CK.recs=null; CK.enter=false; CK.open=(CK.open||0)+1; ckRender(); d.showModal(); $("#ck-q").focus();
+  const n=CK.open; setTimeout(()=>{ if(d.open && n===CK.open) ckLoad(); },260);      /* 整理一万多条索引要占一会儿，等弹出动画走完；先打了字就马上读 */
+}
+function ckLoad(){
+  if(CK.recs || CK.loading===CK.open) return;
+  const d=$("#cmdk"), n=CK.loading=CK.open;
+  const mine=()=>n===CK.open && d.open;
+  ckRecs().then(r=>{ if(!mine()) return; CK.recs=r; if($("#ck-q").value.trim()){ ckRender(false,true); if(CK.enter) ckGo(0); } })
+    .catch(e=>{ console.error("ckRecs",e); if(!mine() || CK.recs) return; CK.loading=0; CK.enter=false;      /* 再打字会重读一次 */
+      if($("#ck-q").value.trim() && !CK.rows.length){ clearTimeout(CK.timer); $("#ck-list").hidden=false; $("#ck-list").innerHTML='<div class="ck-no">'+esc(L3("读取记录失败，请重试","Gagal memuat data, coba lagi","Could not load records, please try again"))+'</div>'; } });
+}
+const ckClose=()=>{ const d=$("#cmdk"); if(d.open) d.close(); };
+function ckGo(i){ const r=CK.rows[i]; if(!r) return; ckClose(); pmClose(); iqcSuggClose(); r.go(); }      /* 关掉后焦点回到原来那一格，会把它的候选下拉又带出来 */
+$("#cmdk").addEventListener("close",()=>{ CK.recs=null; CK.rows=[]; });
+$("#cmdk").addEventListener("mousedown",e=>{ if(e.target.id==="cmdk") ckClose(); });
+$("#cmdk").addEventListener("click",e=>{ const b=e.target.closest("[data-ck]"); if(b) ckGo(+b.dataset.ck); });
+$("#cmdk").addEventListener("mousemove",e=>{ const b=e.target.closest("[data-ck]"); if(b && +b.dataset.ck!==CK.at) ckMark(+b.dataset.ck); });
+$("#cmdk").addEventListener("keydown",e=>{
+  if(e.isComposing) return;
+  if(e.key==="Escape"){ e.stopPropagation(); return; }      /* 只关搜索，不连后面的问答面板一起关 */
+  /* 扫码枪输完马上带回车：列表还是上一次的，先按现在的字重画；记录还没读出来就等读完再打开 */
+  if(CK.timer && /^(Enter|Arrow(Up|Down))$/.test(e.key)){ ckLoad(); ckRender(); }
+  const n=CK.rows.length;
+  if((e.key==="ArrowDown" || e.key==="ArrowUp") && n){ e.preventDefault(); const x=ckMark((CK.at+(e.key==="ArrowDown"?1:n-1))%n); if(x) x.scrollIntoView({block:"nearest"}); }
+  else if(e.key==="Enter"){ e.preventDefault(); if(CK.wait && !n) CK.enter=true; else ckGo(CK.at); }
+});
+$("#ck-q").addEventListener("input",()=>{ ckLoad(); CK.enter=false; clearTimeout(CK.timer); CK.timer=setTimeout(()=>ckRender(),50); });
+document.addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase()!=="k") return;
+  e.preventDefault();
+  if($("#cmdk").open) ckClose();
+  else if(!document.querySelector("#acctwrap:not([hidden]),#ntcwrap:not([hidden]),#lightbox:not([hidden])")) ckOpen();
+});
 
 /* ── 首页数据看板 ──────────────────────────────────────────────────────
    口径跟不合格日历一模一样：只算已提交锁定的；按检验日期落月（reportDayOf）；
@@ -26233,7 +26646,8 @@ const I18N_ID={
      公告**正文**不在这里，也翻不了：那是管理员当场打的字，不是固定词条。
      写公告的人自己决定用中文还是印尼语，原文照登。这里只有外壳文案。 */
   "公告": "Pengumuman",
-  "系统已更新至新版本。": "Sistem telah diperbarui ke versi baru.",
+  "版本更新": "Pembaruan versi",
+  "系统已更新至新版本，请刷新页面。": "Sistem telah diperbarui ke versi baru, silakan muat ulang halaman.",
   "立即刷新": "Muat ulang",
   "稍后": "Nanti",
   "暂无公告。": "Belum ada pengumuman.",
@@ -27698,7 +28112,8 @@ const I18N_EN={
   "无法使用本地存储（可能处于隐私模式），记录不会被保存": "Local storage unavailable (private mode?) — records will not be saved",
   "会话已过期，正在重新加载": "Session expired — reloading",
   "公告": "Announcements",
-  "系统已更新至新版本。": "The system has been updated to a new version.",
+  "版本更新": "Version updated",
+  "系统已更新至新版本，请刷新页面。": "The system has been updated to a new version. Please refresh the page.",
   "立即刷新": "Refresh now",
   "稍后": "Later",
   "暂无公告。": "No announcements.",
@@ -29714,7 +30129,7 @@ let LAB_SHEET=null, LAB_SHEET_SEQ=0;
    连着改两次范围时，先发的那次后回来不能盖掉后发的 —— 用序号认最后一次。 */
 async function labSheetLoad(){
   const seq=++LAB_SHEET_SEQ;
-  if(!LAB_SHEET) $("#lrec-table").innerHTML='<tbody><tr><td>读取中…</td></tr></tbody>';
+  if(!LAB_SHEET) $("#lrec-table").innerHTML='<tbody class="ld"><tr><td>读取中…</td></tr></tbody>';
   let metas=[]; try{ metas=(await metaAll()).filter(m=>m.type==="lab"); }catch(e){}
   /* 老索引（META_VER 7 之前建的）没有 ymd，一律读进来，交给 labRecRecords 按完整记录筛 */
   const want=metas.filter(m=>m.ymd===undefined ||
@@ -30750,7 +31165,7 @@ applyRole();
   /* 处理单先从本机读一遍：记录表的处理情况、侧边栏角标不用等第一轮同步，离线打开也有 */
   ncLoadAll().then(sideSafeRender).catch(()=>{});
   sideNgRefresh().catch(()=>{});   /* 侧边栏不合格角标：不管停在哪一屏都要有 */
-  route();
+  langReveal(route(true));
   refreshPending();
   await syncNow();    /* also probes whether a backend exists at all */
   /* after the first sync, so the server's view is known before deleting */
