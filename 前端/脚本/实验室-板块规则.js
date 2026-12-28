@@ -19,6 +19,8 @@ boardRules({
   keys:["lab","std"],
   open:()=>LR,
   box:"#lab",
+  badge:"#lsync",
+  async reopen(rec){ if(!$("#lab").hidden) await labLoad(rec.id); },
   slot:s=>lphPaintSlot(s),
   screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
   async boot(metas){

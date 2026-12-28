@@ -28,6 +28,8 @@ boardRules({
   keys:["cfr1633","retain"],
   open:()=>FT,
   box:"#cfr1633",
+  badge:"#ftsync",
+  async reopen(rec){ if(!$("#cfr1633").hidden) await ftLoad(rec.id); },
   slot:s=>ftPaintSlot(s),
   screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), land:()=>ftShow("rec"), tabs:true } },
   list:"#ftrec",

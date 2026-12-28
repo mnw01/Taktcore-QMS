@@ -11,6 +11,7 @@ boardRules({
         m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
       },
       openRec(id){ ncOpen(id); },
+      viewer:true,      /* 采购 / 仓库 / 财务用观察者的个人账号填处理单，服务端也开了口子（viewerNcrWrite） */
       notReport:true, photos:true,      /* 照片：全部结案 / 作废（locked）以后才清 */
       hollow:m=>!(m.nc && m.nc.st),
       /* 只发自己做的操作，别人的（共用平板换了人登录）留在本机等他本人；他加的 / 删的文件这一轮也不碰。
@@ -96,6 +97,17 @@ boardRules({
   keys:["ncr","ncrcfg"],
   open:()=>NC,
   box:"#ncr",
+  badge:"#ncsync",
+  clock:now=>ncSinceFix(now),
+  /* 判 NG 自动开单、来料效果验证数批、侧边栏角标、开着的处理单跟上（见 ncAfterSync） */
+  synced(pushed){ ncAfterSync(pushed).catch(e=>console.error("ncAfterSync", e)); },
+  lost:{
+    nctaken:"的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。",
+    ncno  :"的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。",
+    nceng :"的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。",
+    ncbad :"填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。",
+    ncfull:"的操作记录已满，不能再添加评论，刚才的操作未保存。"
+  },
   slot:s=>ncPaintSlot(s),
   /* 切走再回来停在哪由 enterNcr 自己管，不记 */
   screens:{ ncr:{ go:()=>enterNcr(), tabs:true, bar:()=>ncPaintBar() } },      /* bar：它的标签进过一次板块才画 */
