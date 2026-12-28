@@ -3350,9 +3350,12 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qring{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
   .qring svg{flex:0 0 auto;width:140px;height:140px}
   .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--accent) var(--p),var(--card))}
-  .qring circle{fill:none;stroke:var(--b);stroke-width:20}
+  .qring circle{fill:none;stroke:var(--b);stroke-width:20;transition:stroke-width .15s,opacity .15s}
+  .qring circle.on{stroke-width:27}
+  .qring.on :is(circle,.qmix-leg > div):not(.on){opacity:.4}
   .qring .qmix-d{background:var(--b)}
-  .qring .qmix-leg{flex:1 1 170px;max-width:300px;gap:8px}
+  .qring .qmix-leg{flex:1 1 170px;max-width:300px;gap:0;margin:-4px 0}
+  .qring .qmix-leg > div{padding:4px 0;transition:opacity .15s} 
   .qring text{text-anchor:middle;font-family:inherit}
   .qring .qring-n{fill:var(--ink);font-size:24px;font-weight:600}
   .qring .qring-u{fill:var(--ink-3);font-size:11px}
@@ -8664,7 +8667,7 @@ function qTrendDraw(host,ms,mode,unit,still){
   host.onpointerleave=ev=>{ if(ev.pointerType!=="mouse") return; hide(); };
 }
 document.addEventListener("pointerdown",ev=>{
-  document.querySelectorAll(".qtrend").forEach(h=>{ if(h._qhide && !h.contains(ev.target)) h._qhide(); });
+  document.querySelectorAll(".qtrend,.qring").forEach(h=>{ if(h._qhide && !h.contains(ev.target)) h._qhide(); });
 }, true);
 let Q_GRAD_N=0;
 function q12(months, anchor, get){
@@ -8689,9 +8692,23 @@ function qRingDraw(host, items, unit){
   if(!total){ host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
   const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0, sh=i=>'style="--p:'+Math.round(28+72*i/(items.length-1))+'%"'; let a=0, s="";
   items.forEach(([,n],i)=>{ if(!n) return; const k=n/total*C;
-    s+='<circle '+sh(i)+' cx="68" cy="68" r="50" stroke-dasharray="'+Math.max(.8,k-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a).toFixed(2)+'" transform="rotate(-90 68 68)"/>'; a+=k; });
+    s+='<circle data-i="'+i+'" '+sh(i)+' cx="68" cy="68" r="50" stroke-dasharray="'+Math.max(.8,k-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a).toFixed(2)+'" transform="rotate(-90 68 68)"/>'; a+=k; });
   host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+total+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
     '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+n+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
+  const box=host.firstChild, svg=box.firstChild, rows=[...box.lastChild.children], num=svg.querySelector(".qring-n"), cap=svg.querySelector(".qring-u");
+  const pick=ev=>{
+    const row=ev.target.closest(".qmix-leg > div"); if(row) return rows.indexOf(row);
+    const r=svg.getBoundingClientRect(), k=136/r.width, x=(ev.clientX-r.left)*k-68, y=(ev.clientY-r.top)*k-68, q=Math.hypot(x,y);
+    if(q<36||q>66) return -1;
+    let t=(Math.atan2(x,-y)/(2*Math.PI)+1)%1*total; return items.findIndex(i=>(t-=i[1])<0);
+  };
+  const mark=i=>{
+    box.classList.toggle("on",i>=0);
+    svg.querySelectorAll("circle").forEach(c=>c.classList.toggle("on",+c.dataset.i===i)); rows.forEach((r,j)=>r.classList.toggle("on",j===i));
+    num.textContent=i<0?total:items[i][1]; cap.textContent=i<0?(unit||""):items[i][0];
+  };
+  box._qhide=()=>mark(-1); box.onpointermove=box.onpointerdown=ev=>mark(pick(ev));
+  box.onpointerleave=ev=>{ if(ev.pointerType==="mouse") mark(-1); };
 }
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
 const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
@@ -19678,7 +19695,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="0bdfee42cb68d43b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="76fd9a15e876211d", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

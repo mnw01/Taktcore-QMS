@@ -310,9 +310,12 @@
   .qring{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
   .qring svg{flex:0 0 auto;width:140px;height:140px}
   .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--accent) var(--p),var(--card))}
-  .qring circle{fill:none;stroke:var(--b);stroke-width:20}
+  .qring circle{fill:none;stroke:var(--b);stroke-width:20;transition:stroke-width .15s,opacity .15s}
+  .qring circle.on{stroke-width:27}
+  .qring.on :is(circle,.qmix-leg > div):not(.on){opacity:.4}
   .qring .qmix-d{background:var(--b)}
-  .qring .qmix-leg{flex:1 1 170px;max-width:300px;gap:8px}
+  .qring .qmix-leg{flex:1 1 170px;max-width:300px;gap:0;margin:-4px 0}
+  .qring .qmix-leg > div{padding:4px 0;transition:opacity .15s}   /* 行距放进行里，上下移动时不会闪回 */
   .qring text{text-anchor:middle;font-family:inherit}
   .qring .qring-n{fill:var(--ink);font-size:24px;font-weight:600}
   .qring .qring-u{fill:var(--ink-3);font-size:11px}
