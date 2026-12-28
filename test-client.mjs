@@ -165,8 +165,8 @@ console.log("\n— 返回形状：调用方只有 .json() / .blob() 两个口 �
 console.log("\n— 制程工序设置（2026-12-28）—");
 {
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
-  const make = (LANG, dict = []) => { const cx = vm.createContext({ LANG, I18N: new Map(dict), I18N_EN: {}, L3: (z) => z, P_COLON: "：", esc: String, tPair: (z, i) => (LANG === "id" && i) || z });
-    vm.runInContext(cut("const IPQC_WS=[", "/* ── 制程检验：检验要求与标准（SIP）") + cut("function ipqcWsOf(", "/* 工序的印尼语跟车间有关") + cut("const IPQC_ALL_PROCS=", "function tProcAny(") + cut("const ipqcDefectsOf =", "\n") + "\n" + cut("function ipqcDescOptions(", "function ipqcDefectHtml(").replace('esc(tr(', 'esc((') + cut('const IPQC_CAT_ID="__ipqccat"', "/* 本机存着的那份读进来") + ";Object.assign(globalThis,{IPQC_WS,IPQC_DEFECTS,IPQC_ALL_PROCS,ipqcDefectsOf})", cx); return cx; };
+  const make = (LANG, dict = []) => { const cx = vm.createContext({ LANG, I18N: new Map(dict), I18N_EN: {}, L3: (z) => z, P_COLON: "：", esc: String, tPair: (z, i) => (LANG === "id" && i) || z }); cx.tr = (z) => cx.I18N.get(z) || z;
+    vm.runInContext(cut("const IPQC_WS=[", "/* ── 制程检验：检验要求与标准（SIP）") + cut("function ipqcWsOf(", "/* 所有工序去重后的完整列表") + cut("const IPQC_ALL_PROCS=", "function tProcAny(") + cut("const ipqcDefectsOf =", "\n") + "\n" + cut("function ipqcDescOptions(", "function ipqcDefectHtml(").replace('esc(tr(', 'esc((') + cut('const IPQC_CAT_ID="__ipqccat"', "/* 本机存着的那份读进来") + cut("function ipqcSetMerge(", "const ipqcSetList=") + ";Object.assign(globalThis,{IPQC_WS,IPQC_DEFECTS,IPQC_ALL_PROCS,ipqcDefectsOf,ipqcProcsOf})", cx); return cx; };
   const X = make("zh"), snap = (x) => JSON.stringify([x.IPQC_WS.map((w) => [w.zh, w.id, !!w.off, w.procs.map((p) => [p[0], p[1], !!p[3]])]), Object.entries(x.IPQC_DEFECTS).map(([k, v]) => [k, v.map((d) => [d[0], d[1], !!d[3]])]), x.IPQC_ALL_PROCS]);
   const before = snap(X), cat = X.ipqcCatNow(), n = cat.ws.reduce((a, w) => a + w.procs.reduce((b, p) => b + p.defs.length, 0), 0);
   ok("内置目录整份存下再读回来，车间 / 工序 / 不良描述一条不差（" + n + " 条）", X.ipqcCatCheck(cat) === "" && X.ipqcCatApply(JSON.parse(JSON.stringify(cat))) && snap(X) === before && n > 300);
@@ -182,6 +182,13 @@ console.log("\n— 制程工序设置（2026-12-28）—");
   ok("残缺的目录：服务端不收，页面也不用、继续用手上那份", wrong.length === 0, wrong.join());
   const I = make("id", [["跳线", "Benang Lompat"], ["线头", "旧"]]), c3 = I.ipqcCatNow(); c3.ws[0].procs[0].defs.find((d) => d.zh === "跳线").id = "Benang Loncat"; c3.ws[0].procs[0].defs.push({ zh: "新不良", id: "NG Baru", en: "", off: 0 }); I.ipqcCatApply(c3);
   ok("印尼语：改过的译文盖掉词典，没改的不动，新加的补进去", I.I18N.get("跳线") === "Benang Loncat" && I.I18N.get("线头") === "旧" && I.I18N.get("新不良") === "NG Baru");
+  const D = make("en", [["缝纫", "Sewing"], ["合格", "Pass"]]), c4 = D.ipqcCatNow(), sew = (i) => c4.ws[i].procs.find((p) => p.zh === "缝纫"); sew(0).en = "Sewing SPRING"; sew(1).en = "Sewing FOAM"; c4.ws[0].procs[0].defs.push({ zh: "合格", id: "", en: "Zzz", off: 0 }); D.ipqcCatApply(c4);
+  ok("英语：两个车间的同名工序各用各的译文；新名字跟界面词重名时不动界面", D.tProc("弹簧床垫车间", "缝纫") === "Sewing SPRING" && D.tProc("海绵床垫车间", "缝纫") === "Sewing FOAM" && D.I18N.get("合格") === "Pass");
+  ok("目录里没有的车间，不拿别的车间的工序顶上", X.ipqcProcsOf("没见过的车间").length === 0 && X.ipqcProcsOf("").length > 0);
+  const J3 = make("id"), c5 = J3.ipqcCatNow(), def = (id) => ({ zh: "新不良2", id, en: "", off: 0 }); c5.ws[0].procs[0].defs.push(def("Satu")); J3.ipqcCatApply(c5); c5.ws[0].procs[0].defs[c5.ws[0].procs[0].defs.length - 1].id = "Dua"; J3.ipqcCatApply(c5); ok("新译文再改一次，不用刷新就生效", J3.I18N.get("新不良2") === "Dua");
+  const M = X.ipqcSetMerge, base = X.ipqcCatNow(), mine = JSON.parse(JSON.stringify(base)), theirs = JSON.parse(JSON.stringify(base)), nw = (zh) => ({ zh, id: "", en: "", off: 0, procs: [] });
+  mine.ws[0].en = "我的"; mine.ws[0].procs[1].off = 1; mine.ws.push(nw("我加的")); theirs.ws[1].en = "别人的"; theirs.ws[0].procs[0].defs[0].off = 1; theirs.ws.push(nw("别人加的")); M(base, mine, theirs);
+  ok("两个管理员都改了：合起来一样不少", theirs.ws[0].en === "我的" && theirs.ws[0].procs[1].off === 1 && theirs.ws[1].en === "别人的" && theirs.ws[0].procs[0].defs[0].off === 1 && theirs.ws.slice(-2).map((w) => w.zh).join() === "别人加的,我加的");
   const R = vm.runInNewContext(rulesSrc + ";typeRule('ipqccat')", {}); ok("设置只剩空壳时重新下载", R.hollow({}) && !R.hollow({ cat: 1 }));
   const E = make("en"); E.ipqcCatApply(c2); ok("英语：新加的车间、工序、不良描述都有译文", ["枕头车间", "灌装", "克重不足"].map((k) => E.I18N.get(k)).join() === "Pillow,Filling,Underweight");
 }

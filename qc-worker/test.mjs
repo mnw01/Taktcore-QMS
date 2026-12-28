@@ -2445,6 +2445,19 @@ console.log("\n— 制程工序设置（ipqccat，2026-12-28）—");
   const ix = (await (await hit("/api/index?v=2&types=ipqccat&since=" + (t0 - 5000), { headers: QC })).json()).reports;
   ok("别的设备增量同步拉得到", ix.length === 1 && ix[0].id === "__ipqccat", JSON.stringify(ix));
   ok("谁都删不掉", (await hit("/api/report/__ipqccat", { method: "DELETE", headers: AD })).status === 403);
+  /* 整份覆盖式保存：要说明从哪一版改起（base），对不上不收 —— 不然后传的把先存的整份盖掉（2026-12-28 自查） */
+  const cp = () => JSON.parse(JSON.stringify(good)), ws = (zh) => ({ ...cp().ws[0], zh }), now = async () => { const r = await (await hit("/api/report/__ipqccat", { headers: QC })).json(); return { at: r.updatedAt, ws: r.payload.ipqccat.ws.map((w) => w.zh).join() }; };
+  const st = async (r) => (await r.json()).status, v1 = (await now()).at;
+  ok("不说从哪一版改起的不收", await st(await put(AD, { ws: [ws("枕头车间"), ws("甲")] }, "__ipqccat", v1 + 5)) === "stale");
+  ok("对得上版本：能加车间", await st(await put(AD, { ws: [ws("枕头车间"), ws("甲")], base: v1 }, "__ipqccat", v1 + 10)) === "saved" && (await now()).ws === "枕头车间,甲");
+  ok("  同一次保存再传一遍（回包丢了）照收", await st(await put(AD, { ws: [ws("枕头车间"), ws("甲")], base: v1 }, "__ipqccat", v1 + 10)) === "saved");
+  ok("拿旧版改的后传，不收，先存的还在", await st(await put(AD, { ws: [ws("枕头车间"), ws("乙")], base: v1 }, "__ipqccat", v1 + 20)) === "stale" && (await now()).ws === "枕头车间,甲");
+  const less = await put(AD, { ws: [ws("枕头车间"), ws("改名")], base: v1 + 10 }, "__ipqccat", v1 + 30); ok("存过的中文名少一个就不收（改名、删除）", less.status === 403 && (await less.json()).reason === "ipqccat_names");
+  const d2 = cp(); d2.ws[0].procs[0].defs = []; d2.ws.push(ws("甲")); d2.base = v1 + 10; ok("  不良描述也一样", (await put(AD, d2, "__ipqccat", v1 + 30)).status === 403);
+  const two = await Promise.all(["丙", "丁"].map((n, i) => put(AD, { ws: [ws("枕头车间"), ws("甲"), ws(n)], base: v1 + 10 }, "__ipqccat", v1 + 40 + i).then(st)));
+  ok("两个人同时存，只收一个", two.filter((x) => x === "saved").length === 1 && two.includes("stale"), two.join());
+  const put2 = (type, id) => hit("/api/report/" + id, { method: "PUT", headers: AD, body: JSON.stringify({ type, updatedAt: Date.now(), payload: { fields: {} } }) });
+  ok("管理员也不能换个类型写这条，或把这个类型写到别的编号", (await put2("fqc", "__ipqccat")).status === 403 && (await put(AD, good, "catx2")).status === 403);
 }
 
 console.log("\n— missing server config —");

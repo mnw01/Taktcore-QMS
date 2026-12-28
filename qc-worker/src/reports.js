@@ -6,7 +6,7 @@ import { SYNC_TYPES, ASK_TYPE, askVisible, isConfigRecord, NCR_TYPE } from "./re
 import { apiPutNcr } from "./ncr.js";
 import { PHOTO_GONE } from "./photos.js";
 import { hubNotify } from "./hub.js";
-import { catalogOk } from "./ipqc-catalog.js";
+import { CATALOG_ID, CATALOG_TYPE, catalogBase, catalogGate } from "./ipqc-catalog.js";
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -144,7 +144,10 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
   /* 同一个毛病的另一条：旧页面推上来的流程设置是空的，收下就等于把负责人、时限全清了 */
   if (type === "ncrcfg" && !(payload.ncrcfg && typeof payload.ncrcfg === "object")) return json({ error: "forbidden", reason: "ncrcfg_empty" }, 403);
   /* 工序设置：空的、残缺的不收，不然所有设备的下拉选项一起坏（没刷新的旧页面推上来的就是空的） */
-  if (type === "ipqccat" && !catalogOk(payload.ipqccat)) return json({ error: "forbidden", reason: "ipqccat_bad" }, 403);
+  if (id === CATALOG_ID || type === CATALOG_TYPE) {
+    const no = await catalogGate(env, id, type, payload.ipqccat, updatedAt);
+    if (no) return no;
+  }
   if (type === NCR_TYPE) {
     if (!Array.isArray(body.ops)) return json({ error: "forbidden", reason: "ncr_ops" }, 403);
     return apiPutNcr(body, env, id, role, who, ctx);
@@ -190,6 +193,7 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
     return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
   }
 
+  const isCat = type === CATALOG_TYPE;      /* 工序设置：写入时再对一次版本，两个管理员同时存只收先到的 */
   const locked = payload.locked ? 1 : 0;   // 真源在 payload，这里只是抽出来存一列
   /* 谁建的 / 谁改的：created_by、created_at 只在第一次插入时写（服务器时间），之后不动；
      updated_by 每次保存都换成这次的人。值来自会话（tokenAuth 的 who），客户端改不了。
@@ -212,7 +216,7 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
        updated_at=excluded.updated_at, deleted=0,
        locked=excluded.locked, payload=excluded.payload,
        updated_by=excluded.updated_by, srv_at=excluded.srv_at
-     WHERE reports.updated_at <= excluded.updated_at AND (reports.locked = 0 OR ? = 1)`
+     WHERE reports.updated_at <= excluded.updated_at AND (reports.locked = 0 OR ? = 1)${isCat ? " AND reports.updated_at IN (?, ?)" : ""}`
   ).bind(
     id, type,
     String(f.itemNo || "").trim(),
@@ -221,7 +225,8 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
     locked,
     JSON.stringify(payload),
     String(who || ""), Date.now(), String(who || ""), Date.now(),
-    role === "admin" ? 1 : 0
+    role === "admin" ? 1 : 0,
+    ...(isCat ? [catalogBase(payload.ipqccat), updatedAt] : [])
   ).run();
   /* 只认明确的 0：D1 的 run() 一定带 meta.changes（官方文档），万一哪天没有，按原来的「写成了」走，别把每次保存都判成输 */
   if (w && w.meta && w.meta.changes === 0) {
