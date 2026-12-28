@@ -189,12 +189,7 @@ const ofModule = (rows,id) => rows.filter(r=>(r.type||"fqc")===id)
                                   .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 function pickLabel(r){
   const f=r.fields||r;
-  /* 制程检验把 车间/工序 映射进了 itemNo/po；工序的印尼语跟车间有关，
-     所以这一类单独走 tProc，别的板块 itemNo/po 是品号、PO 这类数据，不翻。 */
-  if(r.type==="ipqc" || f.ws){
-    const ws=(f.ws||f.itemNo||"").trim(), pc=(f.proc||f.po||"").trim();
-    return (ws?tr(ws):tr("未命名"))+(pc?" · "+tProc(ws,pc):"");
-  }
+  const label=typeRule(r.type).label; if(label) return label(f);
   const a=(f.itemNo||"").trim()||tr("未命名");
   const b=(f.po||"").trim();
   return a+(b?" · "+b:"");
@@ -203,6 +198,40 @@ function pickLabel(r){
 /* 原来还要刷新「切换报告」弹层的列表；弹层 2026-11-29 撤了，只剩改写当前这份的名字 */
 async function refreshList(){
   relabel();
+}
+
+let MOD_SHOWN=false;      /* 这次打开网站以后进过成品检验没有 */
+async function enterFqc(reportId){
+  const m=moduleById("fqc");
+  CURRENT="fqc"; MOD_SHOWN=true;
+  $("#modname").textContent = m.zh;   /* 顶栏 = 侧边栏名字；reportZh 只给 A4 抬头和打印文件名 */
+  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
+  showBox("#mod");
+  /* Land on the 记录表, NOT on whatever report happens to be newest. Dropping
+     straight into an editable form was how a finished report from days ago (or,
+     once sync pulls a colleague's edit down, someone else's in-progress report
+     — "newest" is by updatedAt, which counts pulled rows) could get typed over
+     by someone who thought they were on a blank form. The overwrite then syncs
+     up and wins by last-write-wins, so there is no copy left to recover.
+     Landing on the list makes picking a record — or hitting "+ New" — a
+     deliberate act. Coming in WITH a reportId (home screen's 最近的报告) does
+     mean "open this one", so that goes straight to the form.
+
+     This has to run BEFORE the first await: deciding the view after the record
+     loads means the form paints first and visibly flashes before the list
+     replaces it. */
+  if(reportId) unghost(R);
+  frecShow(!reportId);
+  await pmLoad();                          /* 品名建议要用产品基础资料 */
+  try{
+    if(reportId){ await load(reportId); scheduleSync(300); return; }   /* load() 自己会拉照片 */
+    const mine=ofModule(await metaAll(),"fqc");
+    if(mine.length){ await load(rowNext("fqc",mine)); }
+    /* the blank made for an empty database lands after the list above already
+       rendered, so re-render to include it */
+    else fqcNone();
+    scheduleSync(300);
+  }catch(e){ fqcNone(); }
 }
 
 async function load(id, skipPhotos){

@@ -34,18 +34,10 @@ function paintPhotoWait(box, rec, slot){
 /* 「加载失败，请重试」那一格点一下就重下（hydratePhotos 只下还没在下的格子，连点不会重复下） */
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
-  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : box.closest("#lab") ? LR : box.closest("#roll") ? RL : null;
+  const b=RULES.find(x=>x.slot && box.closest(x.box)), rec=b && b.open();
   if(rec && rec.id) hydratePhotos(rec.id);
 });
-function photoRepaint(id, slot){
-  if(R  && R.id===id)  paintSlot(slot);
-  if(OR && OR.id===id) oqcPaintSlot(slot);
-  if(FT && FT.id===id) ftPaintSlot(slot);
-  if(IR && IR.id===id) iqPaintSlot(slot);
-  if(LR && LR.id===id) lphPaintSlot(slot);
-  if(RL && RL.id===id) rlPaintSlot(slot);
-  if(NC && NC.id===id) ncPaintSlot(slot);
-}
+function photoRepaint(id, slot){ photoOpen(id).forEach(([b])=>b.slot(slot)); }
 
 function paintSlot(key){
   const s=document.querySelector('.slot[data-slot="'+key+'"]'); if(!s) return;

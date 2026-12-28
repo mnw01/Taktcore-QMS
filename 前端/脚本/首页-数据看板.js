@@ -35,11 +35,11 @@ async function renderDash(rows){
   if(modh) modh.textContent = isNow ? tr("各板块本月") : LANG==="en" ? "By module · "+monName(selD) : LANG==="id" ? "Per modul "+monName(selD) : "各板块"+(selD.getMonth()+1)+"月";
   const pick=[];
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
+    if(!inStats(m) || !m.locked) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     pick.push({m,d});
   });
-  const labNg=await labNgOf(pick.filter(x=>x.m.type==="lab").map(x=>x.m));
+  const ngs=await ngIdsOf(pick.map(x=>x.m));
   if(seq!==DASH_SEQ) return;
   /* 这一次要不要播入场动画：进首页时（showHome 把 DASH_DREW 清掉）播一次，60 秒轮询不播。
      卡片上的小折线和下面的近一年曲线共用（原来只管下面那张，放在后面） */
@@ -59,12 +59,11 @@ async function renderDash(rows){
   /* 本月按天、按板块：daily[type][日] = {n, ng}，画卡片上的小折线 */
   const daily={};
   /* 制程另攒检查数量 / 不良数量（qty / bad，件）：制程卡片的合格率按件算（见 modRate） */
-  const ipQ=m=>parseFloat(String(m.qty||"").replace(",","."))||0;
   pick.forEach(({m,d})=>{
-    const t=m.type||"fqc", ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m), ym=ymOf(d);
-    const q = t==="ipqc" ? ipQ(m) : 0, bd = t==="ipqc" ? (+m.bad||0) : 0;
+    const t=m.type||"fqc", ng=ngs.has(m.id), ym=ymOf(d);
+    const pc=typeRule(t).pieces, p=pc ? pc(m) : null, q=p ? p.qty : 0, bd=p ? p.bad : 0;
     /* 合计的那几个（本月合格率、较上月、近一年走势）也把制程的件数记下，见 aRate */
-    const iq=x=>{ if(t!=="ipqc") return; const y=x.iq||(x.iq={n:0,ng:0,qty:0,bad:0}); y.n++; if(ng) y.ng++; y.qty+=q; y.bad+=bd; };
+    const iq=x=>{ if(!p) return; const y=x.iq||(x.iq={n:0,ng:0,qty:0,bad:0}); y.n++; if(ng) y.ng++; y.qty+=q; y.bad+=bd; };
     if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; iq(prevTD); }
     if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; iq(curTD); }
     if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0,qty:0,bad:0}); dd.n++; if(ng) dd.ng++; dd.qty+=q; dd.bad+=bd; }
@@ -88,7 +87,7 @@ async function renderDash(rows){
     const ipNg = q.qty ? q.n*q.bad/q.qty : q.ng;
     return (x.n-(x.ng-q.ng+ipNg))/x.n*100;
   };
-  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : aRate(x);
+  const modRate=(t,x)=> typeRule(t).pieces ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : aRate(x);
   const monLab=d=> LATIN ? monAbbr(d.getMonth()) : (d.getMonth()+1)+"月";
   const f1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
 
@@ -135,7 +134,7 @@ async function renderDash(rows){
     for(let d=1; d<=daysIn; d++){ const a=dd[d]; if(!a||!a.n) continue;
       const y=modRate(t,a); if(y==null) continue;
       pts.push([4+(d-1)*(132/Math.max(1,daysIn-1)), 34-Math.max(0,Math.min(100,y))/100*28, d, a.n, a.ng, Math.round(y*10)/10,
-                ...(t==="ipqc" ? [a.qty, a.bad] : [])]); }
+                ...(typeRule(t).pieces ? [a.qty, a.bad] : [])]); }
     const last=pts[pts.length-1];
     /* data-sp：每个点 [x, y, 日, 已提交, 不合格, 合格率(, 检查数量, 不良数量 —— 只有制程)]，
        悬停时找最近的那天（见 #hdmods 的 pointermove） */
@@ -167,7 +166,7 @@ async function renderDash(rows){
   const allDaily={};
   Object.entries(daily).forEach(([t,dd])=>Object.entries(dd).forEach(([d,a])=>{
     const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng;
-    if(t==="ipqc") x.iq={n:a.n,ng:a.ng,qty:a.qty,bad:a.bad}; }));
+    if(typeRule(t).pieces) x.iq={n:a.n,ng:a.ng,qty:a.qty,bad:a.bad}; }));
   /* 卡片内容没变就不重建：进首页时小折线正在流式画，紧跟着的同步刷新会把它换掉；60 秒轮询也不用每次重建。
      卡片上的点击 / 悬停都是挂在 #hdkpis / #hdmods 上的委托，不受影响 */
   const cardsSig=kHtml+"|"+modsHtml()+"|"+sparkOf(allDaily);
