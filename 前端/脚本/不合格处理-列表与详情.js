@@ -24,7 +24,7 @@ function ncRender(){
     if(NC_LTOP.f!==f) NC_LTOP={f,y:0};
     if(w) w.scrollTop=NC_LTOP.y;
   }
-  if(NC_VIEW==="dash") ncMonDraw(); else NC_MONSIG="";
+  if(NC_VIEW==="dash"){ ncMonDraw(); ncRingDraw(); } else NC_MONSIG="";
 }
 
 /* 列表上的小零件 */

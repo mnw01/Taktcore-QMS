@@ -192,27 +192,9 @@ async function ftdashRender(){
         + (a.unrated?(LATIN?" · ":"　·　")+a.unrated+" "+tr("条未判定（PHRR / THR 未填全）"):"")
     : tr("该区间没有已提交锁定的记录。");
 
-  /* 分布条：分母一律用「有这项数值的记录数」，不是最大那一档 —— 用最大档当
-     分母只能看出档与档的相对高低，看不出各档占多少。 */
-  /* classes 逐项给，不用「第 N 档起全红」那种粗判据 —— 判定构成里最后一档是
-     「未判定」，那是数据没填全，不是不合格，不能跟着标红。 */
-  const bars=(sel, labels, counts, total, classes)=>{
-    const el=$(sel);
-    if(!total){ el.innerHTML='<div class="ftempty">'+esc(tr("没有数据。"))+'</div>'; return; }
-    el.innerHTML=labels.map((lb,i)=>{
-      const c=counts[i], cls=(classes&&classes[i])?" "+classes[i]:"";
-      return '<div class="ftan-item'+cls+'"><span>'+esc(lb)+'</span>'+
-        '<span class="track"><span class="fill" style="width:'+Math.round(c/total*100)+'%"></span></span>'+
-        '<span class="num">'+c+P_SP+pctS(c,total)+'%</span></div>';
-    }).join('');
-  };
-
   /* 判定构成：合格 / 只超 PHRR / 只超 THR / 两项都超 / 未判定 —— 直接解释合格率。
      未判定是「数据没填全」，既不是合格也不是不合格，中性。 */
-  bars("#ftd-verdict",
-    [tr("合格"),tr("仅 PHRR 超标"),tr("仅 THR 超标"),tr("两项都超标"),tr("未判定")],
-    [a.pass,a.phrrOnly,a.thrOnly,a.bothOver,a.unrated],
-    a.n, ["ok","over","over","over",""]);
+  qMixDraw($("#ftd-verdict"), [["合格",a.pass,"ok"],["仅 PHRR 超标",a.phrrOnly,"no",40],["仅 THR 超标",a.thrOnly,"no",68],["两项都超标",a.bothOver,"no"],["未判定",a.unrated,"na"]], tr("条"));
 
   /* 条的总长按当月判过的条数占最大那个月的比例，绿红是这个月内部的构成 ——
      跟成品/制程/实验室那三张一个读法。 */

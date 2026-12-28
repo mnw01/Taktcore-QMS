@@ -60,23 +60,6 @@
    字号/圆角这些还会被样式表最后那段共用「界面视觉系统」统一盖一遍，
    .ftan-kpis / .ftan-kpi 已经登记进那几条选择器列表了。 */
 #cfr1633 .ftan-kpis{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
-/* 月度合格率：跟成品/制程/实验室同一个读法 —— 标签 | 绿红两段的条 | 数字。
-   条的总长按当月记录数占最大那个月的比例，绿红是这个月内部的构成。 */
-#cfr1633 .ftan-items{gap:10px}
-#cfr1633 .ftan-item{grid-template-columns:minmax(90px,140px) 1fr 150px}
-/* 看板条形图**只有三种颜色**：
-     蓝 var(--accent)  默认 —— 没有合格/不合格语义的一切（燃烧时间各档、未判定）
-     绿 var(--ok)      合格 / 在限值内
-     红 var(--no)      不合格 / 超限
-   红绿都跟着主题走，跟「判定分布」、数字、角标同一个（用户 2026-12-22：原来写死 #3f9d67 / #c9483c，
-   跟「判定分布」同屏两种红、两种绿）。新图表别再写字面值。
-   蓝用的是全站通用的那个 accent（浅 #1f4fa8 / 深 #5b93ea），跟语言切换选中态、
-   卡片链接、记录表行高亮同一个 token，跟着主题走。
-   **不是 --accent-fill** —— 那个是「主操作」按钮专用的填充（全站 13 处全是
-   按钮），拿来当图表色会跟按钮抢语义。 */
-#cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
-#cfr1633 .ftan-item.ok .fill{background:var(--ok)}
-#cfr1633 .ftan-item.over .fill{background:var(--no)}
 /* PHRR / THR 点图（2026-12-28），JS 见 ftDotsDraw */
 #cfr1633 .ft-dots{height:210px}
 #cfr1633 .ft-dots .ft-in{fill:var(--ok);fill-opacity:.5}

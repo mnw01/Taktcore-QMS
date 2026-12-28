@@ -303,17 +303,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-lo{background:var(--accent)} #ncr .nc-lc{background:var(--ok)}
 #ncr .qtrend .qt-ln.nc-ln2{stroke:var(--ok)} #ncr .qtrend circle.nc-ln2{fill:var(--ok)}
 /* 图表配色（用户 2026-12-22：「颜色太花了，看下其他板块做法」）：一块图一种色，颜色有含义、全用系统已有的色 ——
-   主色 = 一般分布，红 = 不良 / 报废，琥珀 = 让步，绿 = 完成。只有「来源」要分类别，用主色的四档深浅。
+   主色 = 一般分布，红 = 不良 / 报废，琥珀 = 让步，绿 = 完成。只有「来源」要分类别，用主色由深到浅。
    --nv4 是「待我处理」的黄（用户指定黄色） */
 #ncr{--nv4:#f2a600}
 :where(:root[data-theme="dark"]) #ncr{--nv4:#d28e05}
-#ncr i.nc-v1,#ncr span.nc-v1,#ncr .nc-btr i.nc-vb{background:var(--accent)}
-#ncr i.nc-v2,#ncr span.nc-v2{background:color-mix(in srgb,var(--accent) 82%,var(--card))}
-#ncr i.nc-v3,#ncr span.nc-v3{background:color-mix(in srgb,var(--accent) 65%,var(--card))}
-#ncr i.nc-v4,#ncr span.nc-v4{background:color-mix(in srgb,var(--accent) 49%,var(--card))}
-#ncr i.nc-v5,#ncr span.nc-v5{background:color-mix(in srgb,var(--accent) 34%,var(--card))}
-#ncr i.nc-v6,#ncr span.nc-v6{background:color-mix(in srgb,var(--accent) 20%,var(--card))}
-#ncr i.nc-v0,#ncr span.nc-v0{background:color-mix(in srgb,var(--ink-3) 50%,var(--card))}
+#ncr .nc-btr i.nc-vb{background:var(--accent)}
 #ncr .nc-btr i.nc-vr{background:var(--no)}
 #ncr .nc-btr i.nc-vr2{background:color-mix(in srgb,var(--no) 60%,var(--card))}
 #ncr .nc-btr i.nc-va{background:var(--lock-off)}

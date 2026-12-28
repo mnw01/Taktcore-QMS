@@ -113,7 +113,7 @@ async function rldashRender(){
   T.pick(metas).filter(T.inW).forEach(m=>{ const d=parseDMY(m.testDate), k=ymOf(d), o=by.get(k)||{ym:k,pass:0,fail:0}; if(m.rlVerdict==="合格") o.pass++; else if(m.rlVerdict==="不合格") o.fail++; by.set(k,o); });
   qTrendDraw($("#rld-months"), q12([...by.values()], dashAnchor("#rld-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
   const nv=v=>a.filter(m=>(m.rlVerdict||"")===v).length;
-  qMixDraw($("#rld-verdict"), [["合格",ok.p,"ok"],["不合格",ok.f,"no"],["仅记录",nv("仅记录"),"na"],["未判定",nv(""),"na"]], tr("条"));
+  qMixDraw($("#rld-verdict"), [["合格",ok.p,"ok"],["不合格",ok.f,"no"],["仅记录",nv("仅记录"),"na"],["未判定",nv(""),"na",45]], tr("条"));
   /* 恢复曲线 */
   const cv=$("#rld-curve");
   cv._cr={ lim:crLim(a), s:RL_MTYPE.map((t,i)=>{ const r=a.filter(m=>m.mtype===t); return { t, i, n:r.length, v:[0,1,2,3].map(k=>crAvg(r.map(m=>m.cr.r[k]))) }; }).filter(x=>x.v.some(y=>y!=null)) };

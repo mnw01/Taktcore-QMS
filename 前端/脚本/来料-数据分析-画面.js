@@ -48,13 +48,7 @@ async function idashRender(){
   IQ_TREND=iqcTrendMonths(mrows,$("#id-to").value);
   iqcTrendDraw($("#id-months"),IQ_TREND);
 
-  /* 判定分布：一根分段条 + 三行图例 */
-  const okN=a.batches-a.bad-a.pending;
-  const mix=[["合格",okN,"iqok"],["不合格",a.bad,"iqno"],["待检查",a.pending,"iqna"]];
-  $("#id-mix").innerHTML = !a.batches ? '<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>' :
-    '<div class="iqmix-big"><b>'+a.batches+'</b>'+esc(tr("批"))+'</div>'+
-    '<div class="iqmix">'+mix.filter(m=>m[1]).map(m=>'<i class="'+m[2]+'" style="flex:'+m[1]+'"></i>').join("")+'</div>'+
-    '<div class="iqmix-leg">'+mix.map(m=>'<div><span class="iqmix-d '+m[2]+'"></span><span class="iqmix-n">'+esc(tr(m[0]))+'</span><b>'+m[1]+'</b><em>'+pctS(m[1],a.batches)+'%</em></div>').join("")+'</div>';
+  qMixDraw($("#id-mix"), [["合格",a.batches-a.bad-a.pending,"ok"],["不合格",a.bad,"no"],["待检查",a.pending,"na"]], tr("批"));
 
   /* 不合格项：条长 = 这一项自己的不合格率，跟右边的数同一个口径 */
   const its=a.items.filter(i=>i.bad).sort((x,y)=>y.bad/y.n-x.bad/x.n);

@@ -85,27 +85,21 @@ function q12(months, anchor, get){
   }
   return out;
 }
-/* 判定分布（2026-11-29 从来料检验铺开）：一根分段条 + 下面几行图例。items = [[名称, 数, "ok"|"no"|"na"]] */
-function qMixDraw(host, items, unit){
-  if(!host) return;
-  const total=items.reduce((t,i)=>t+(i[1]||0),0);
-  host.innerHTML = !total ? '<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>' :
-    '<div class="qmix-big"><b>'+total.toLocaleString("en-US")+'</b>'+esc(unit||"")+'</div>'+
-    '<div class="qmix">'+items.filter(i=>i[1]).map(i=>'<i class="qmix-'+i[2]+'" style="flex:'+i[1]+'"></i>').join("")+'</div>'+
-    '<div class="qmix-leg">'+items.map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+'</span><b>'+(i[1]||0).toLocaleString("en-US")+'</b><em>'+pctS(i[1]||0,total)+'%</em></div>').join("")+'</div>';
-}
+/* 判定分布（2026-12-28 由分段条改环形图）：合格绿、不合格红、其余灰。items = [[名称, 数, "ok"|"no"|"na", 浓淡 %（默认 100）]] */
+function qMixDraw(host, items, unit){ qRingDraw(host, items.map(([t,n,c,p])=>[tr(t),n||0,c,p]), unit); }
 /* 分档占比：环形图 + 图例（用户 2026-12-28：阻燃「燃烧时间分布」、成品「软硬度分布」）。items = [[档位, 数]]，
-   按从小到大排；这些档没有合格 / 不合格的意思，不用红绿，由浅到深一种蓝。
+   按从小到大排；这些档没有合格 / 不合格的意思，不用红绿，由浅到深一种蓝。带颜色的见 qMixDraw。
    鼠标移到（手机点）某一段或右边那一行：两边一起突出，中间换成这一档的数和名称 */
 function qRingDraw(host, items, unit){
   if(!host) return;
   const total=items.reduce((t,i)=>t+i[1],0);
   if(!total){ host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
-  const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0, sh=i=>'style="--p:'+Math.round(28+72*i/(items.length-1))+'%"'; let a=0, s="";
+  const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0; let a=0, s="";
+  const sh=i=>'style="'+(items[i][2]?'--c:var(--q'+items[i][2]+');--p:'+(items[i][3]||100):'--p:'+Math.round(28+72*i/(items.length-1)))+'%"', nf=n=>n.toLocaleString("en-US");
   items.forEach(([,n],i)=>{ if(!n) return; const k=n/total*C;
     s+='<circle data-i="'+i+'" '+sh(i)+' cx="68" cy="68" r="50" stroke-dasharray="'+Math.max(.8,k-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a).toFixed(2)+'" transform="rotate(-90 68 68)"/>'; a+=k; });
-  host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+total+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
-    '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+n+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
+  host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+nf(total)+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
+    '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+nf(n)+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
   const box=host.firstChild, svg=box.firstChild, rows=[...box.lastChild.children], num=svg.querySelector(".qring-n"), cap=svg.querySelector(".qring-u");
   const pick=ev=>{
     const row=ev.target.closest(".qmix-leg > div"); if(row) return rows.indexOf(row);
@@ -117,8 +111,11 @@ function qRingDraw(host, items, unit){
   const mark=i=>{
     box.classList.toggle("on",i>=0);
     svg.querySelectorAll("circle").forEach(c=>c.classList.toggle("on",+c.dataset.i===i)); rows.forEach((r,j)=>r.classList.toggle("on",j===i));
-    num.textContent=i<0?total:items[i][1]; cap.textContent=i<0?(unit||""):items[i][0];
+    num.textContent=nf(i<0?total:items[i][1]); num.style.fontSize=Math.min(24,118/num.textContent.length)+"px";   /* 六七位数缩小，不顶到环上 */
+    cap.textContent=i<0?(unit||""):items[i][0];
+    if(i>=0 && cap.getComputedTextLength()>70) cap.textContent=pctS(items[i][1],total)+"%";   /* 名称太长放不下（外语），改写占比 */
   };
+  mark(-1);
   box._qhide=()=>mark(-1); box.onpointermove=box.onpointerdown=ev=>mark(pick(ev));
   box.onpointerleave=ev=>{ if(ev.pointerType==="mouse") mark(-1); };
 }

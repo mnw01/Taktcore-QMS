@@ -72,8 +72,9 @@ function ncMonDraw(still){
   host.onpointerleave=ev=>{ if(ev.pointerType==="mouse") hide(); };
 }
 addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonDraw(true); });
-/* 类别 → 颜色（样式里的 nc-v*，见「图表配色」） */
-const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,oqc:5,cfr1633:6,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
+/* 类别 → 环形图的颜色和浓淡：来源用主色由深到浅，「其他」灰；处置方式见样式里的「图表配色」 */
+const NC_SRC_C={iqc:["ac",100],ipqc:["ac",82],fqc:["ac",65],lab:["ac",49],oqc:["ac",34],cfr1633:["ac",20],other:["na",50]};
+const NC_DISP_R={rework:["ac",100],conc:["am",100],ret:["no",60],scrap:["no",100]}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
 /* 「车间 / 供应商」下拉（用户 2026-12-23）：只列所选区间（和来源）里出现过的 —— 开单或关单落在区间里，跟页面上的张数一个口径。
    成品、阻燃（床垫类型）和装柜（柜型）各自一组。已经选中的那一项区间里没有了也留着，不然换区间会悄悄变回「全部」 */
@@ -100,7 +101,7 @@ function ncDashHtml(){
   const steps=ncStepStats(all).filter(r=>r.k[0]!=="b"||r.n||r.od), nDone=steps.reduce((a,r)=>a+r.n+r.od,0), nLate=steps.reduce((a,r)=>a+r.late,0);
   NC_MON=ncMonStats(base, NC_D.date?ncDay(NC_D.date):0);
   const kpi=(k,v)=>'<div class="nc-kpi"><div class="nc-kn">'+v+'</div><div class="nc-kt">'+esc(ncT(k))+'</div></div>';
-  const box=h=>'<div class="qbox">'+h+'</div>', none='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>';
+  const box=(h,c)=>'<div class="qbox'+(c?' '+c:'')+'">'+h+'</div>', none='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>';
   const pct=(v,sum)=>sum?Math.round(v/sum*100)+"%":"—", big=(n,u)=>'<div class="qmix-big"><b>'+n.toLocaleString("en-US")+'</b>'+esc(u)+'</div>';
   /* 横条：长度按最大的那项，右边写数量和占全部的比例；名称单独一行，长的不截断 */
   const bars=(rows,sum)=>{ const max=Math.max(1,...rows.map(r=>r[1])); return '<div class="nc-hb">'+rows.map(([k,v,c])=>'<div class="nc-hbr'+(v?'':' nc-z')+'"><span class="nc-hbk">'+esc(k)+'</span><b>'+v.toLocaleString("en-US")+'</b><em>'+pct(v,sum)+'</em><span class="nc-btr"><i class="nc-v'+c+'" style="width:'+(v?Math.max(1.5,v/max*100):0)+'%"></i>'+'</span></div>').join("")+'</div>'; };
@@ -111,10 +112,9 @@ function ncDashHtml(){
   const stepHtml='<div class="nc-stp"><div class="nc-stph"><span></span><span class="nc-stpl"><i>'+esc(ncT("a_limc"))+'</i></span><span>'+esc(ncT("a_avg"))+' / '+esc(ncT("a_limc"))+'</span><span>'+esc(ncT("a_ov"))+'</span></div>'+
     steps.map(r=>{ const q=r.n?r.ratio/r.n:0; return '<div class="nc-stpr"><span class="nc-stpk">'+esc(ncT(r.k))+'</span><span class="nc-btr nc-rel"><i class="'+(q>1?"nc-no":q>=.7?"nc-am":"nc-gn")+'" style="width:'+Math.min(100,q/1.5*100).toFixed(1)+'%"></i><b class="nc-limk"></b></span>'+
       '<span class="nc-stpv">'+(r.n||r.od?'<b>'+esc(r.n?ncDurS(r.ms/r.n):"—")+'</b> / '+esc(limTx(r.lims)):"—")+'</span><span class="nc-stpo'+(r.late?' nc-late':'')+'">'+(r.n||r.od?r.late+'/'+(r.n+r.od):"—")+'</span></div>'; }).join("")+'</div>';
-  const srcK=NC_SRC_ALL, src=srcK.map(k=>[ncT("src_"+k),all.filter(t=>ncSrcOf(t)===k).length,NC_SRC_C[k]]).filter((x,i)=>i<NC_SRC_TYPES.length||x[1]);
-  const srcHtml=big(all.length,ncT("zhang"))+'<div class="qmix">'+src.map(x=>x[1]?'<i class="nc-v'+x[2]+'" style="flex:'+x[1]+'"></i>':'').join("")+'</div><div class="qmix-leg">'+
-    src.map(x=>'<div><span class="qmix-d nc-v'+x[2]+'"></span><span>'+esc(x[0])+'</span><b>'+x[1]+'</b><em>'+pct(x[1],all.length)+'</em></div>').join("")+'</div>';
-  const disp=["rework","conc","ret","scrap"].map(k=>[ncT("d_"+k),all.reduce((a,t)=>a+((t.disp||{})[k]||0),0),NC_DISP_C[k]]), dSum=disp.reduce((a,r)=>a+r[1],0);
+  const srcK=NC_SRC_ALL, src=srcK.map(k=>[ncT("src_"+k),all.filter(t=>ncSrcOf(t)===k).length,...NC_SRC_C[k]]).filter((x,i)=>i<NC_SRC_TYPES.length||x[1]);
+  const disp=["rework","conc","ret","scrap"].map(k=>[ncT("d_"+k),all.reduce((a,t)=>a+((t.disp||{})[k]||0),0),...NC_DISP_R[k]]), dSum=disp.reduce((a,r)=>a+r[1],0);
+  NC_RINGS=[["#ncsrc",src,ncT("zhang")],["#ncdisp",disp,ncT("pcs")]];
   /* 一张单可以有几个原因：每个原因各算一次，比例按张数，加起来可以超过 100% */
   const cause=all.map(t=>ncCats((t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c)).filter(a=>a.length);
   const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(a=>a.includes(c)).length,"b"]).sort((a,b)=>b[1]-a[1]);
@@ -125,11 +125,14 @@ function ncDashHtml(){
     '<label class="nc-f"><span>'+esc(ncT("f_where"))+'</span><select id="ncdwhere">'+ncDashWhere(every, inD)+'</select></label><button type="button" class="recbtn" data-ncact="dclr">'+esc(tr("清除筛选"))+'</button></div>';
   return '<div class="nc-wrap"><section class="nc-card">'+bar+'<div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
     kpi("a_opened",all.length)+kpi("a_closed",closed.length)+'</div></section>'+
-    '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg,tr("近 12 个月"))+ncPanel("pie",ncT("a_srcT"),box(all.length?srcHtml:none))+'</div>'+
+    '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg,tr("近 12 个月"))+ncPanel("pie",ncT("a_srcT"),box(all.length?'<div id="ncsrc"></div>':none,"qringbox"))+'</div>'+
     '<div class="qgrid qgrid-2">'+ncPanel("clock",ncT("a_step"),box(stepHtml))+ncPanel("rank",ncT("a_top5"),box(top.length?bars(top,all.length):none))+'</div>'+
-    '<div class="qgrid qgrid-2">'+ncPanel("gavel",ncT("a_dispT"),box(dSum?big(dSum,ncT("pcs"))+bars(disp,dSum):none))+ncPanel("search",ncT("a_causeT"),box(cause.length?big(cause.length,ncT("zhang"))+bars(cRows,cause.length):none))+'</div>'+
+    '<div class="qgrid qgrid-2">'+ncPanel("gavel",ncT("a_dispT"),box(dSum?'<div id="ncdisp"></div>':none,"qringbox"))+ncPanel("search",ncT("a_causeT"),box(cause.length?big(cause.length,ncT("zhang"))+bars(cRows,cause.length):none))+'</div>'+
     '</div>';
 }
+/* 「来源」「处置方式」两个环形图（用户 2026-12-28）：网页写进去之后再画，ncRender 里跟 ncMonDraw 一起叫 */
+let NC_RINGS=[];
+function ncRingDraw(){ NC_RINGS.forEach(([id,items,unit])=>qRingDraw($(id),items,unit)); }
 let NC_IQC_METAS=[];      /* 来料记录的索引：手动开单提示用过的供应商（ncSupNames） */
 /* ── 供应商评分，显示在来料检验的数据分析里（iqScoreRender）（2026-12-21 用户定：纯质量 100 分，近 3 个月；等级线 90/70/60（用户 2026-12-21 定 A 改 90；B/C/D 跟体系文件 FM-15）） ──
    合格率 50 = 50 × 来料批次合格率（来料检验已提交的批次，按检验日期落在近 3 个月里）

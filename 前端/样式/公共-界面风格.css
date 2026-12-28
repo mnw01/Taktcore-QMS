@@ -194,6 +194,9 @@
   /* 序号、数字不能拆：「10」拆成两行（用户 2026-11-29：出货数量排名序号 10 以后换行了） */
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).seq,
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
+  /* 这两张表数字列多、外语表头长：数字列的表头可以折行，不然第一列被挤成一个字母一行（2026-12-28） */
+  #ftdash #ftd-types th.num,#ipdash #ipd-procs th.num{white-space:normal}
+  #ftdash #ftd-types :is(th,td):first-child,#ipdash #ipd-procs :is(th,td):first-child{overflow-wrap:break-word}
   /* 手机上数据分析里的表格收小间距和字号，五列的也能放下（表头本来就是小字，不动字号） */
   @media (max-width:760px){
     :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
@@ -296,8 +299,6 @@
   /* 判定分布 */
   .qmix-big{font-size:13px;color:var(--ink-3)}
   .qmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
-  .qmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
-  .qmix i{display:block;min-width:4px;border-radius:3px}
   .qmix-ok{background:var(--ok)} .qmix-no{background:var(--no)} .qmix-na{background:var(--ink-3)}
   .qmix-leg{display:flex;flex-direction:column;gap:12px}
   .qmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
@@ -307,9 +308,9 @@
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
   /* 环形图（JS 见 qRingDraw）：放得下时图例在右边，窄了换到下面 */
   .qringbox{display:flex;flex-direction:column;justify-content:center}
-  .qring{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+  .qring{--qok:var(--ok);--qno:var(--no);--qna:var(--ink-3);--qac:var(--accent);--qam:var(--lock-off);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
   .qring svg{flex:0 0 auto;width:140px;height:140px}
-  .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--accent) var(--p),var(--card))}
+  .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--c,var(--accent)) var(--p),var(--card))}
   .qring circle{fill:none;stroke:var(--b);stroke-width:20;transition:stroke-width .15s,opacity .15s}
   .qring circle.on{stroke-width:27}
   .qring.on :is(circle,.qmix-leg > div):not(.on){opacity:.4}
@@ -346,18 +347,6 @@
      只是小一号 */
   #iqc .segnav.iqseg{flex:none;height:30px}
   #iqc .segnav.iqseg button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
-  #iqc .iqmix-big{font-size:13px;color:var(--ink-3)}
-  #iqc .iqmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
-  #iqc .iqmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
-  #iqc .iqmix i{display:block;min-width:4px;border-radius:3px}
-  #iqc :is(.iqmix i,.iqmix-d).iqok{background:var(--ok)}
-  #iqc :is(.iqmix i,.iqmix-d).iqno{background:var(--no)}
-  #iqc :is(.iqmix i,.iqmix-d).iqna{background:var(--ink-3)}
-  #iqc .iqmix-leg{display:flex;flex-direction:column;gap:12px}
-  #iqc .iqmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
-  #iqc .iqmix-d{width:8px;height:8px;border-radius:50%}
-  #iqc .iqmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
-  #iqc .iqmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
   #iqc .iqlist{display:flex;flex-direction:column;gap:14px;max-height:380px;overflow:auto}
   /* 面板里图表 / 列表外面那层框（用户 2026-11-29 圈出来要的） */
   #iqc .iqbox{flex:1;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}

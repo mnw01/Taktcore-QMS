@@ -1084,7 +1084,9 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
 .pmsugg-empty{padding:9px 10px;font-size:12px;color:var(--ink-3)}
 
 @media print{
-  @page{size:A4;margin:9mm}
+  @page{size:A4;margin:9mm;
+    @bottom-left{content:"https://prestova.app";font:8pt Arial,sans-serif;color:#000;vertical-align:top}
+    @bottom-right{content:counter(page) "/" counter(pages);font:8pt Arial,sans-serif;color:#000;vertical-align:top}}
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1757,11 +1759,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #cfr1633 #ftret td.rtact .recbtn{padding:3px 9px;font-size:12px}
 
 #cfr1633 .ftan-kpis{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
-#cfr1633 .ftan-items{gap:10px}
-#cfr1633 .ftan-item{grid-template-columns:minmax(90px,140px) 1fr 150px}
-#cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
-#cfr1633 .ftan-item.ok .fill{background:var(--ok)}
-#cfr1633 .ftan-item.over .fill{background:var(--no)}
 #cfr1633 .ft-dots{height:210px}
 #cfr1633 .ft-dots .ft-in{fill:var(--ok);fill-opacity:.5}
 #cfr1633 .ft-dots .ft-over{fill:var(--no);stroke:var(--card);stroke-width:1}
@@ -2877,13 +2874,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .qtrend .qt-ln.nc-ln2{stroke:var(--ok)} #ncr .qtrend circle.nc-ln2{fill:var(--ok)}
 #ncr{--nv4:#f2a600}
 :where(:root[data-theme="dark"]) #ncr{--nv4:#d28e05}
-#ncr i.nc-v1,#ncr span.nc-v1,#ncr .nc-btr i.nc-vb{background:var(--accent)}
-#ncr i.nc-v2,#ncr span.nc-v2{background:color-mix(in srgb,var(--accent) 82%,var(--card))}
-#ncr i.nc-v3,#ncr span.nc-v3{background:color-mix(in srgb,var(--accent) 65%,var(--card))}
-#ncr i.nc-v4,#ncr span.nc-v4{background:color-mix(in srgb,var(--accent) 49%,var(--card))}
-#ncr i.nc-v5,#ncr span.nc-v5{background:color-mix(in srgb,var(--accent) 34%,var(--card))}
-#ncr i.nc-v6,#ncr span.nc-v6{background:color-mix(in srgb,var(--accent) 20%,var(--card))}
-#ncr i.nc-v0,#ncr span.nc-v0{background:color-mix(in srgb,var(--ink-3) 50%,var(--card))}
+#ncr .nc-btr i.nc-vb{background:var(--accent)}
 #ncr .nc-btr i.nc-vr{background:var(--no)}
 #ncr .nc-btr i.nc-vr2{background:color-mix(in srgb,var(--no) 60%,var(--card))}
 #ncr .nc-btr i.nc-va{background:var(--lock-off)}
@@ -3245,6 +3236,8 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).seq,
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
+  #ftdash #ftd-types th.num,#ipdash #ipd-procs th.num{white-space:normal}
+  #ftdash #ftd-types :is(th,td):first-child,#ipdash #ipd-procs :is(th,td):first-child{overflow-wrap:break-word}
   @media (max-width:760px){
     :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
     :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table td{font-size:12px}
@@ -3337,8 +3330,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i){border-radius:3px}
   .qmix-big{font-size:13px;color:var(--ink-3)}
   .qmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
-  .qmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
-  .qmix i{display:block;min-width:4px;border-radius:3px}
   .qmix-ok{background:var(--ok)} .qmix-no{background:var(--no)} .qmix-na{background:var(--ink-3)}
   .qmix-leg{display:flex;flex-direction:column;gap:12px}
   .qmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
@@ -3347,9 +3338,9 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
   .qringbox{display:flex;flex-direction:column;justify-content:center}
-  .qring{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+  .qring{--qok:var(--ok);--qno:var(--no);--qna:var(--ink-3);--qac:var(--accent);--qam:var(--lock-off);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
   .qring svg{flex:0 0 auto;width:140px;height:140px}
-  .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--accent) var(--p),var(--card))}
+  .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--c,var(--accent)) var(--p),var(--card))}
   .qring circle{fill:none;stroke:var(--b);stroke-width:20;transition:stroke-width .15s,opacity .15s}
   .qring circle.on{stroke-width:27}
   .qring.on :is(circle,.qmix-leg > div):not(.on){opacity:.4}
@@ -3380,18 +3371,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #iqc .iqph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
   #iqc .segnav.iqseg{flex:none;height:30px}
   #iqc .segnav.iqseg button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
-  #iqc .iqmix-big{font-size:13px;color:var(--ink-3)}
-  #iqc .iqmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
-  #iqc .iqmix{display:flex;gap:3px;height:10px;margin:14px 0 18px}
-  #iqc .iqmix i{display:block;min-width:4px;border-radius:3px}
-  #iqc :is(.iqmix i,.iqmix-d).iqok{background:var(--ok)}
-  #iqc :is(.iqmix i,.iqmix-d).iqno{background:var(--no)}
-  #iqc :is(.iqmix i,.iqmix-d).iqna{background:var(--ink-3)}
-  #iqc .iqmix-leg{display:flex;flex-direction:column;gap:12px}
-  #iqc .iqmix-leg > div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 54px;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
-  #iqc .iqmix-d{width:8px;height:8px;border-radius:50%}
-  #iqc .iqmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
-  #iqc .iqmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
   #iqc .iqlist{display:flex;flex-direction:column;gap:14px;max-height:380px;overflow:auto}
   #iqc .iqbox{flex:1;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
   #iqc .iqrow{display:flex;flex-direction:column;gap:6px}
@@ -4342,7 +4321,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 <section class="frec-card qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定分布</h3><p>区间内已提交的报告</p></div></div>
-  <div class="qbox"><div id="fd-mix"></div></div>
+  <div class="qbox qringbox"><div id="fd-mix"></div></div>
 </section>
 </div>
 
@@ -4530,7 +4509,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
         <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span>
           <div class="iqph-t"><h3>判定分布</h3><p>区间内已提交的批次</p></div>
         </div>
-        <div class="iqbox"><div id="id-mix"></div></div>
+        <div class="iqbox qringbox"><div id="id-mix"></div></div>
       </section>
     </div>
 
@@ -4683,7 +4662,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 <section class="ipcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>良品 / 不良</h3><p>按检查数量计</p></div></div>
-  <div class="qbox"><div id="ipd-mix"></div></div>
+  <div class="qbox qringbox"><div id="ipd-mix"></div></div>
 </section>
 </div>
 
@@ -4847,7 +4826,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 <section class="oqcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定分布</h3><p>区间内已锁定的柜</p></div></div>
-  <div class="qbox"><div id="oqd-mix"></div></div>
+  <div class="qbox qringbox"><div id="oqd-mix"></div></div>
 </section>
 </div>
 
@@ -5132,7 +5111,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 <section class="ftcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定构成</h3><p>不合格超标项</p></div></div>
-  <div class="qbox"><div class="ftan-items" id="ftd-verdict"></div></div>
+  <div class="qbox qringbox"><div id="ftd-verdict"></div></div>
 </section>
 </div>
 
@@ -5495,7 +5474,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 <section class="rlcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5V12h8.5"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg></span><div class="qph-t"><h3>判定构成</h3><p></p></div></div>
-  <div class="qbox"><div id="rld-verdict"></div></div>
+  <div class="qbox qringbox"><div id="rld-verdict"></div></div>
 </section>
 </div>
 <div class="qgrid qgrid-2">
@@ -8678,23 +8657,17 @@ function q12(months, anchor, get){
   }
   return out;
 }
-function qMixDraw(host, items, unit){
-  if(!host) return;
-  const total=items.reduce((t,i)=>t+(i[1]||0),0);
-  host.innerHTML = !total ? '<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>' :
-    '<div class="qmix-big"><b>'+total.toLocaleString("en-US")+'</b>'+esc(unit||"")+'</div>'+
-    '<div class="qmix">'+items.filter(i=>i[1]).map(i=>'<i class="qmix-'+i[2]+'" style="flex:'+i[1]+'"></i>').join("")+'</div>'+
-    '<div class="qmix-leg">'+items.map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+'</span><b>'+(i[1]||0).toLocaleString("en-US")+'</b><em>'+pctS(i[1]||0,total)+'%</em></div>').join("")+'</div>';
-}
+function qMixDraw(host, items, unit){ qRingDraw(host, items.map(([t,n,c,p])=>[tr(t),n||0,c,p]), unit); }
 function qRingDraw(host, items, unit){
   if(!host) return;
   const total=items.reduce((t,i)=>t+i[1],0);
   if(!total){ host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
-  const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0, sh=i=>'style="--p:'+Math.round(28+72*i/(items.length-1))+'%"'; let a=0, s="";
+  const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0; let a=0, s="";
+  const sh=i=>'style="'+(items[i][2]?'--c:var(--q'+items[i][2]+');--p:'+(items[i][3]||100):'--p:'+Math.round(28+72*i/(items.length-1)))+'%"', nf=n=>n.toLocaleString("en-US");
   items.forEach(([,n],i)=>{ if(!n) return; const k=n/total*C;
     s+='<circle data-i="'+i+'" '+sh(i)+' cx="68" cy="68" r="50" stroke-dasharray="'+Math.max(.8,k-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a).toFixed(2)+'" transform="rotate(-90 68 68)"/>'; a+=k; });
-  host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+total+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
-    '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+n+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
+  host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+nf(total)+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
+    '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+nf(n)+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
   const box=host.firstChild, svg=box.firstChild, rows=[...box.lastChild.children], num=svg.querySelector(".qring-n"), cap=svg.querySelector(".qring-u");
   const pick=ev=>{
     const row=ev.target.closest(".qmix-leg > div"); if(row) return rows.indexOf(row);
@@ -8705,8 +8678,11 @@ function qRingDraw(host, items, unit){
   const mark=i=>{
     box.classList.toggle("on",i>=0);
     svg.querySelectorAll("circle").forEach(c=>c.classList.toggle("on",+c.dataset.i===i)); rows.forEach((r,j)=>r.classList.toggle("on",j===i));
-    num.textContent=i<0?total:items[i][1]; cap.textContent=i<0?(unit||""):items[i][0];
+    num.textContent=nf(i<0?total:items[i][1]); num.style.fontSize=Math.min(24,118/num.textContent.length)+"px"; 
+    cap.textContent=i<0?(unit||""):items[i][0];
+    if(i>=0 && cap.getComputedTextLength()>70) cap.textContent=pctS(items[i][1],total)+"%"; 
   };
+  mark(-1);
   box._qhide=()=>mark(-1); box.onpointermove=box.onpointerdown=ev=>mark(pick(ev));
   box.onpointerleave=ev=>{ if(ev.pointerType==="mouse") mark(-1); };
 }
@@ -8982,12 +8958,7 @@ async function idashRender(){
   IQ_TREND=iqcTrendMonths(mrows,$("#id-to").value);
   iqcTrendDraw($("#id-months"),IQ_TREND);
 
-  const okN=a.batches-a.bad-a.pending;
-  const mix=[["合格",okN,"iqok"],["不合格",a.bad,"iqno"],["待检查",a.pending,"iqna"]];
-  $("#id-mix").innerHTML = !a.batches ? '<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>' :
-    '<div class="iqmix-big"><b>'+a.batches+'</b>'+esc(tr("批"))+'</div>'+
-    '<div class="iqmix">'+mix.filter(m=>m[1]).map(m=>'<i class="'+m[2]+'" style="flex:'+m[1]+'"></i>').join("")+'</div>'+
-    '<div class="iqmix-leg">'+mix.map(m=>'<div><span class="iqmix-d '+m[2]+'"></span><span class="iqmix-n">'+esc(tr(m[0]))+'</span><b>'+m[1]+'</b><em>'+pctS(m[1],a.batches)+'%</em></div>').join("")+'</div>';
+  qMixDraw($("#id-mix"), [["合格",a.batches-a.bad-a.pending,"ok"],["不合格",a.bad,"no"],["待检查",a.pending,"na"]], tr("批"));
 
   const its=a.items.filter(i=>i.bad).sort((x,y)=>y.bad/y.n-x.bad/x.n);
   $("#id-items").innerHTML=its.map(i=>iqRow(i.zh,'<b>'+pctS(i.bad,i.n)+'%</b><em>'+i.bad+' / '+i.n+'</em>',pct(i.bad,i.n),"iqno")).join("")
@@ -12679,21 +12650,7 @@ async function ftdashRender(){
         + (a.unrated?(LATIN?" · ":"　·　")+a.unrated+" "+tr("条未判定（PHRR / THR 未填全）"):"")
     : tr("该区间没有已提交锁定的记录。");
 
-  const bars=(sel, labels, counts, total, classes)=>{
-    const el=$(sel);
-    if(!total){ el.innerHTML='<div class="ftempty">'+esc(tr("没有数据。"))+'</div>'; return; }
-    el.innerHTML=labels.map((lb,i)=>{
-      const c=counts[i], cls=(classes&&classes[i])?" "+classes[i]:"";
-      return '<div class="ftan-item'+cls+'"><span>'+esc(lb)+'</span>'+
-        '<span class="track"><span class="fill" style="width:'+Math.round(c/total*100)+'%"></span></span>'+
-        '<span class="num">'+c+P_SP+pctS(c,total)+'%</span></div>';
-    }).join('');
-  };
-
-  bars("#ftd-verdict",
-    [tr("合格"),tr("仅 PHRR 超标"),tr("仅 THR 超标"),tr("两项都超标"),tr("未判定")],
-    [a.pass,a.phrrOnly,a.thrOnly,a.bothOver,a.unrated],
-    a.n, ["ok","over","over","over",""]);
+  qMixDraw($("#ftd-verdict"), [["合格",a.pass,"ok"],["仅 PHRR 超标",a.phrrOnly,"no",40],["仅 THR 超标",a.thrOnly,"no",68],["两项都超标",a.bothOver,"no"],["未判定",a.unrated,"na"]], tr("条"));
 
   const a12=await ftDashAgg("t12");
   qTrendDraw($("#ftd-months"), q12(a12.months, dashAnchor("#ftd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
@@ -13981,7 +13938,7 @@ async function rldashRender(){
   T.pick(metas).filter(T.inW).forEach(m=>{ const d=parseDMY(m.testDate), k=ymOf(d), o=by.get(k)||{ym:k,pass:0,fail:0}; if(m.rlVerdict==="合格") o.pass++; else if(m.rlVerdict==="不合格") o.fail++; by.set(k,o); });
   qTrendDraw($("#rld-months"), q12([...by.values()], dashAnchor("#rld-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
   const nv=v=>a.filter(m=>(m.rlVerdict||"")===v).length;
-  qMixDraw($("#rld-verdict"), [["合格",ok.p,"ok"],["不合格",ok.f,"no"],["仅记录",nv("仅记录"),"na"],["未判定",nv(""),"na"]], tr("条"));
+  qMixDraw($("#rld-verdict"), [["合格",ok.p,"ok"],["不合格",ok.f,"no"],["仅记录",nv("仅记录"),"na"],["未判定",nv(""),"na",45]], tr("条"));
   const cv=$("#rld-curve");
   cv._cr={ lim:crLim(a), s:RL_MTYPE.map((t,i)=>{ const r=a.filter(m=>m.mtype===t); return { t, i, n:r.length, v:[0,1,2,3].map(k=>crAvg(r.map(m=>m.cr.r[k]))) }; }).filter(x=>x.v.some(y=>y!=null)) };
   crCurveDraw(cv);
@@ -16318,7 +16275,7 @@ function ncRender(){
     if(NC_LTOP.f!==f) NC_LTOP={f,y:0};
     if(w) w.scrollTop=NC_LTOP.y;
   }
-  if(NC_VIEW==="dash") ncMonDraw(); else NC_MONSIG="";
+  if(NC_VIEW==="dash"){ ncMonDraw(); ncRingDraw(); } else NC_MONSIG="";
 }
 
 function ncMini(t){
@@ -16731,7 +16688,8 @@ function ncMonDraw(still){
   host.onpointerleave=ev=>{ if(ev.pointerType==="mouse") hide(); };
 }
 addEventListener("resize",()=>{ if(!$("#ncr").hidden && NC_VIEW==="dash") ncMonDraw(true); });
-const NC_SRC_C={iqc:1,ipqc:2,fqc:3,lab:4,oqc:5,cfr1633:6,other:0}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
+const NC_SRC_C={iqc:["ac",100],ipqc:["ac",82],fqc:["ac",65],lab:["ac",49],oqc:["ac",34],cfr1633:["ac",20],other:["na",50]};
+const NC_DISP_R={rework:["ac",100],conc:["am",100],ret:["no",60],scrap:["no",100]}, NC_DISP_C={rework:"b",conc:"a",ret:"r2",scrap:"r"};
 const ncSrcOf=t=>t.src in NC_SRC_C ? t.src : "other";
 const ncWhereKey=t=>(t.src==="iqc" ? "f_sup" : NC_KIND[t.src] ? "src_"+t.src : "f_ws")+"|"+(t.where||"").trim();
 function ncDashWhere(every, inD){
@@ -16754,7 +16712,7 @@ function ncDashHtml(){
   const steps=ncStepStats(all).filter(r=>r.k[0]!=="b"||r.n||r.od), nDone=steps.reduce((a,r)=>a+r.n+r.od,0), nLate=steps.reduce((a,r)=>a+r.late,0);
   NC_MON=ncMonStats(base, NC_D.date?ncDay(NC_D.date):0);
   const kpi=(k,v)=>'<div class="nc-kpi"><div class="nc-kn">'+v+'</div><div class="nc-kt">'+esc(ncT(k))+'</div></div>';
-  const box=h=>'<div class="qbox">'+h+'</div>', none='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>';
+  const box=(h,c)=>'<div class="qbox'+(c?' '+c:'')+'">'+h+'</div>', none='<div class="qmix-empty">'+esc(ncT("a_none"))+'</div>';
   const pct=(v,sum)=>sum?Math.round(v/sum*100)+"%":"—", big=(n,u)=>'<div class="qmix-big"><b>'+n.toLocaleString("en-US")+'</b>'+esc(u)+'</div>';
   const bars=(rows,sum)=>{ const max=Math.max(1,...rows.map(r=>r[1])); return '<div class="nc-hb">'+rows.map(([k,v,c])=>'<div class="nc-hbr'+(v?'':' nc-z')+'"><span class="nc-hbk">'+esc(k)+'</span><b>'+v.toLocaleString("en-US")+'</b><em>'+pct(v,sum)+'</em><span class="nc-btr"><i class="nc-v'+c+'" style="width:'+(v?Math.max(1.5,v/max*100):0)+'%"></i>'+'</span></div>').join("")+'</div>'; };
   const cnt=(arr,f)=>{ const m=new Map(); arr.forEach(t=>{ const k=f(t); if(k) m.set(k,(m.get(k)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); };
@@ -16762,10 +16720,9 @@ function ncDashHtml(){
   const stepHtml='<div class="nc-stp"><div class="nc-stph"><span></span><span class="nc-stpl"><i>'+esc(ncT("a_limc"))+'</i></span><span>'+esc(ncT("a_avg"))+' / '+esc(ncT("a_limc"))+'</span><span>'+esc(ncT("a_ov"))+'</span></div>'+
     steps.map(r=>{ const q=r.n?r.ratio/r.n:0; return '<div class="nc-stpr"><span class="nc-stpk">'+esc(ncT(r.k))+'</span><span class="nc-btr nc-rel"><i class="'+(q>1?"nc-no":q>=.7?"nc-am":"nc-gn")+'" style="width:'+Math.min(100,q/1.5*100).toFixed(1)+'%"></i><b class="nc-limk"></b></span>'+
       '<span class="nc-stpv">'+(r.n||r.od?'<b>'+esc(r.n?ncDurS(r.ms/r.n):"—")+'</b> / '+esc(limTx(r.lims)):"—")+'</span><span class="nc-stpo'+(r.late?' nc-late':'')+'">'+(r.n||r.od?r.late+'/'+(r.n+r.od):"—")+'</span></div>'; }).join("")+'</div>';
-  const srcK=NC_SRC_ALL, src=srcK.map(k=>[ncT("src_"+k),all.filter(t=>ncSrcOf(t)===k).length,NC_SRC_C[k]]).filter((x,i)=>i<NC_SRC_TYPES.length||x[1]);
-  const srcHtml=big(all.length,ncT("zhang"))+'<div class="qmix">'+src.map(x=>x[1]?'<i class="nc-v'+x[2]+'" style="flex:'+x[1]+'"></i>':'').join("")+'</div><div class="qmix-leg">'+
-    src.map(x=>'<div><span class="qmix-d nc-v'+x[2]+'"></span><span>'+esc(x[0])+'</span><b>'+x[1]+'</b><em>'+pct(x[1],all.length)+'</em></div>').join("")+'</div>';
-  const disp=["rework","conc","ret","scrap"].map(k=>[ncT("d_"+k),all.reduce((a,t)=>a+((t.disp||{})[k]||0),0),NC_DISP_C[k]]), dSum=disp.reduce((a,r)=>a+r[1],0);
+  const srcK=NC_SRC_ALL, src=srcK.map(k=>[ncT("src_"+k),all.filter(t=>ncSrcOf(t)===k).length,...NC_SRC_C[k]]).filter((x,i)=>i<NC_SRC_TYPES.length||x[1]);
+  const disp=["rework","conc","ret","scrap"].map(k=>[ncT("d_"+k),all.reduce((a,t)=>a+((t.disp||{})[k]||0),0),...NC_DISP_R[k]]), dSum=disp.reduce((a,r)=>a+r[1],0);
+  NC_RINGS=[["#ncsrc",src,ncT("zhang")],["#ncdisp",disp,ncT("pcs")]];
   const cause=all.map(t=>ncCats((t.steps[3].d||{}).cat||((t.log||[]).filter(l=>l.k==="cause").pop()||{x:{}}).x.c)).filter(a=>a.length);
   const cRows=NC_CAUSES.map(c=>[ncCauseName(c),cause.filter(a=>a.includes(c)).length,"b"]).sort((a,b)=>b[1]-a[1]);
   const top=cnt(all,ncDefKey).slice(0,5).map(([k,v])=>[ncDefTr(k),v,"r"]);
@@ -16775,11 +16732,13 @@ function ncDashHtml(){
     '<label class="nc-f"><span>'+esc(ncT("f_where"))+'</span><select id="ncdwhere">'+ncDashWhere(every, inD)+'</select></label><button type="button" class="recbtn" data-ncact="dclr">'+esc(tr("清除筛选"))+'</button></div>';
   return '<div class="nc-wrap"><section class="nc-card">'+bar+'<div class="nc-kpis">'+kpi("a_avgClose",closed.length?esc(ncDurS(avg)):"—")+kpi("a_lateRate",nDone?Math.round(nLate/nDone*100)+"%":"—")+
     kpi("a_opened",all.length)+kpi("a_closed",closed.length)+'</div></section>'+
-    '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg,tr("近 12 个月"))+ncPanel("pie",ncT("a_srcT"),box(all.length?srcHtml:none))+'</div>'+
+    '<div class="qgrid qgrid-21">'+ncPanel("trend",ncT("a_mon"),box('<div class="qtrend" id="ncmon"></div>'),lg,tr("近 12 个月"))+ncPanel("pie",ncT("a_srcT"),box(all.length?'<div id="ncsrc"></div>':none,"qringbox"))+'</div>'+
     '<div class="qgrid qgrid-2">'+ncPanel("clock",ncT("a_step"),box(stepHtml))+ncPanel("rank",ncT("a_top5"),box(top.length?bars(top,all.length):none))+'</div>'+
-    '<div class="qgrid qgrid-2">'+ncPanel("gavel",ncT("a_dispT"),box(dSum?big(dSum,ncT("pcs"))+bars(disp,dSum):none))+ncPanel("search",ncT("a_causeT"),box(cause.length?big(cause.length,ncT("zhang"))+bars(cRows,cause.length):none))+'</div>'+
+    '<div class="qgrid qgrid-2">'+ncPanel("gavel",ncT("a_dispT"),box(dSum?'<div id="ncdisp"></div>':none,"qringbox"))+ncPanel("search",ncT("a_causeT"),box(cause.length?big(cause.length,ncT("zhang"))+bars(cRows,cause.length):none))+'</div>'+
     '</div>';
 }
+let NC_RINGS=[];
+function ncRingDraw(){ NC_RINGS.forEach(([id,items,unit])=>qRingDraw($(id),items,unit)); }
 let NC_IQC_METAS=[]; 
 function ncSupScores(all, now, lots){
   now=now||Date.now();
@@ -19695,7 +19654,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="76fd9a15e876211d", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="4f863af5cdbf3084", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

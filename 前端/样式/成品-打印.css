@@ -1,6 +1,10 @@
 /* ── print: exact A4 facsimile ────────────────────────────────────── */
 @media print{
-  @page{size:A4;margin:9mm}
+  /* 每一页页边里左下网址、右下页码，照浏览器自带页脚的样子（用户 2026-12-28）：不用勾「页眉和页脚」，存 PDF 也有。
+     不占正文；有了这两格，浏览器自带的页脚会自动让位，不会重复 */
+  @page{size:A4;margin:9mm;
+    @bottom-left{content:"https://prestova.app";font:8pt Arial,sans-serif;color:#000;vertical-align:top}
+    @bottom-right{content:counter(page) "/" counter(pages);font:8pt Arial,sans-serif;color:#000;vertical-align:top}}
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
