@@ -3,6 +3,7 @@ boardRules({
   types:{ struct:{ notReport:true, openRec(){ location.hash="#/struct"; } }, structjob:{ notReport:true }, structagent:{ notReport:true } },
   keys:["structjob","structagent"],
   box:"#struct",
+  badge:"#stsync",
   screens:{ struct:{
     view:"#stview", alt:"#stjobv", cur:()=>ST, go:(h,back)=>enterStruct(back), keepCur:true,
     snap:()=>!$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }

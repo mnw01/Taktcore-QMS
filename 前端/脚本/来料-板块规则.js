@@ -22,6 +22,8 @@ boardRules({
   keys:["iqc","mat"],
   open:()=>IR,
   box:"#iqc",
+  badge:"#isync",
+  async reopen(rec){ if(!$("#iqc").hidden) await iqcLoad(rec.id); },
   slot:s=>iqPaintSlot(s),
   screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
   list:"#irec",

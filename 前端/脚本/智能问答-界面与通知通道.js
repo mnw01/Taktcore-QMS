@@ -52,11 +52,9 @@ async function pullPushed(rows){
   try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }
   if(r && r.failed) scheduleSync(3000);
   await refreshPending();
-  if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
-  /* 不合格处理：判 NG 自动开单、来料效果验证数批、侧边栏角标、开着的处理单跟上（见 ncAfterSync） */
-  ncAfterSync().catch(e=>console.error("ncAfterSync", e));
+  syncedAll();
 }
 function hubEnsure(){
   if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;

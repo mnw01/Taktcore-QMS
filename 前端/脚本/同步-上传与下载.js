@@ -33,7 +33,7 @@ async function fetchIndex(localEmpty){
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
   const since = full ? 0 : wm;
   const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-  ncSinceFix(idx.now);
+  RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
   return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */

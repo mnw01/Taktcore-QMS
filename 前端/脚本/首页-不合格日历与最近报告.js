@@ -399,7 +399,7 @@ function paintLangSw(){
 $("#logout").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定退出登录？"),{ok:tr("退出登录")}))) return;
   /* 换个人登录以后，处理单上没传完的操作只有本人能传：先传完再退，传不完就说清楚 */
-  const left=()=>metaAll().then(rs=>rs.filter(m=>(!isViewer() || (WHO && m.type==="ncr")) && ((m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending)).length, ()=>0);
+  const left=()=>metaAll().then(rs=>rs.filter(m=>maySend(m) && unsent(m)).length, ()=>0);
   if(SYNC.enabled && await left()){
     toast(ncT("outSync"),4000);
     if(navigator.onLine) await Promise.race([syncNow().then(()=>left()).then(n=>n && syncNow()).catch(()=>{}), new Promise(r=>setTimeout(r,15000))]);
