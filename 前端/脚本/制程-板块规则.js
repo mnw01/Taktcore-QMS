@@ -18,9 +18,13 @@ boardRules({
          ipqcBlank() 现在留空、「+新记录」也不照抄，所以它们有值就是人填的。 */
       auto:["date","itemNo","po"], copyNo:true
     },
-    ipqcmat:{ notReport:true }      /* 产品资料 */
+    ipqcmat:{ notReport:true },     /* 产品资料 */
+    ipqccat:{      /* 工序设置：车间 / 工序 / 不良描述目录，见「制程-工序设置」 */
+      index(m,r){ m.cat=r.ipqccat?1:0; },      /* 内容在不在，给 hollow 用 */
+      notReport:true, hollow:m=>!m.cat
+    }
   },
-  keys:["ipqc","mat"],
+  keys:["ipqc","mat","ipqccat"],
   open:()=>PR,
   /* 检查数量或任意一条不良明细，都说明这条记录真的被用过 */
   used(rec){
@@ -28,6 +32,7 @@ boardRules({
       ((rec.ipqc||{}).defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||(lnum(d.n)||0)>0);
   },
   async pulled(rec, on, mark){
+    if(rec.id===IPQC_CAT_ID) return ipqcCatPulled(rec);      /* 不在制程板块也要换：别的板块也用车间名和译文 */
     if($("#ipqc").hidden) return;
     if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); pmatCount(); if($("#ipmat") && !$("#ipmat").hidden) pmatRender(); }
     else if(on(PR)) await ipqcLoad(rec.id);

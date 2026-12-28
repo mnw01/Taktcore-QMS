@@ -6,6 +6,7 @@ import { SYNC_TYPES, ASK_TYPE, askVisible, isConfigRecord, NCR_TYPE } from "./re
 import { apiPutNcr } from "./ncr.js";
 import { PHOTO_GONE } from "./photos.js";
 import { hubNotify } from "./hub.js";
+import { catalogOk } from "./ipqc-catalog.js";
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -142,6 +143,8 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
      没刷新的旧页面不认识这个类型，推上来的是一张空单，会把流程、负责人、附件清单全冲掉（2026-12-22 审查实测） */
   /* 同一个毛病的另一条：旧页面推上来的流程设置是空的，收下就等于把负责人、时限全清了 */
   if (type === "ncrcfg" && !(payload.ncrcfg && typeof payload.ncrcfg === "object")) return json({ error: "forbidden", reason: "ncrcfg_empty" }, 403);
+  /* 工序设置：空的、残缺的不收，不然所有设备的下拉选项一起坏（没刷新的旧页面推上来的就是空的） */
+  if (type === "ipqccat" && !catalogOk(payload.ipqccat)) return json({ error: "forbidden", reason: "ipqccat_bad" }, 403);
   if (type === NCR_TYPE) {
     if (!Array.isArray(body.ops)) return json({ error: "forbidden", reason: "ncr_ops" }, 403);
     return apiPutNcr(body, env, id, role, who, ctx);

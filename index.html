@@ -1716,6 +1716,29 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #ipqc .ipan-items{gap:10px}
 #ipqc .ipan-item{grid-template-columns:minmax(90px,140px) 1fr 150px}
 
+
+#ipqc #ipset h2 b{font:inherit}
+#ipqc #ipset .ipset-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+#ipqc #ipset .ipset-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}
+#ipqc #ipset .ipset-h h3{margin:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+#ipqc #ipset .ipset-w{overflow:auto;max-height:min(60vh,560px)}
+#ipqc #ipset table.ipset-t{min-width:520px;width:100%}
+#ipqc #ipset table.ipset-t td{padding:3px 6px;cursor:pointer}
+#ipqc #ipset table.ipset-t input{font:inherit;width:100%;min-width:90px;box-sizing:border-box;padding:4px 6px;
+  border:1px solid transparent;border-radius:3px;background:transparent;color:inherit}
+#ipqc #ipset table.ipset-t input:not([readonly]):hover{border-color:var(--field-line)}
+#ipqc #ipset table.ipset-t input:not([readonly]):focus{outline:0;border-color:var(--accent);background:var(--field)}
+#ipqc #ipset table.ipset-t input[readonly]{cursor:pointer}
+#ipqc #ipset table.ipset-t input::placeholder{color:var(--ink-3)}
+#ipqc #ipset table.ipset-t tr.off input{color:var(--ink-3);text-decoration:line-through}
+#ipqc #ipset .ipset-b{font:inherit;font-size:12px;white-space:nowrap;padding:3px 8px;border:1px solid var(--field-line);
+  border-radius:4px;background:transparent;color:var(--ink-2);cursor:pointer}
+#ipqc #ipset .ipset-b:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+#ipqc #ipset .ipset-b:disabled{opacity:.35;cursor:default}
+#ipqc #ipset .ipset-mv{white-space:nowrap}
+#ipqc #ipset .ipset-mv .ipset-b + .ipset-b{margin-left:4px}
+#ipqc #ipset :is(.recnew,.recbtn):disabled{opacity:.45;cursor:default}
+@media(max-width:900px){ #ipqc #ipset .ipset-g{grid-template-columns:minmax(0,1fr)} }
 #cfr1633 .ftcard{position:relative;padding:16px 18px}
 #cfr1633 .ftcard>h2{font-weight:700;align-items:center}
 #cfr1633 .fthint{line-height:1.5;margin-top:8px}
@@ -4577,6 +4600,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <button type="button" id="precbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>记录表</button>
       <button type="button" id="pdashbtn"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>数据分析</button>
       <button type="button" id="pmattab"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>产品资料<span class="iqtabn" id="pmatn"></span></button>
+      <button type="button" id="psettab"><svg class="q-tic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>工序设置</button>
     </span>
   </span>
   <span class="grp">
@@ -4643,6 +4667,19 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <label class="iprec-field"><span>类型</span><select id="ipmat-type"><option value="">全部</option></select></label>
   </div>
   <div class="iprec-wrap"><table class="iprec-table" id="ipmat-table"></table></div>
+</section>
+</div>
+
+<div id="ipset" hidden>
+<section class="iprec-card">
+  <div class="iprec-head">
+    <h2><b id="ipset-h">工序设置</b> <span id="ipset-scope"></span></h2>
+    <button type="button" class="recbtn" id="ipset-undo">放弃改动</button>
+    <button type="button" class="recnew" id="ipset-save">保存</button>
+  </div>
+  <p class="iphint" id="ipset-note"></p>
+  <div class="ipset-g"><div id="ipset-ws"></div><div id="ipset-pr"></div></div>
+  <div id="ipset-df"></div>
 </section>
 </div>
 
@@ -5882,15 +5919,20 @@ boardRules({
       },
       auto:["date","itemNo","po"], copyNo:true
     },
-    ipqcmat:{ notReport:true } 
+    ipqcmat:{ notReport:true }, 
+    ipqccat:{ 
+      index(m,r){ m.cat=r.ipqccat?1:0; }, 
+      notReport:true, hollow:m=>!m.cat
+    }
   },
-  keys:["ipqc","mat"],
+  keys:["ipqc","mat","ipqccat"],
   open:()=>PR,
   used(rec){
     return !!String((rec.fields||{}).qty||"").trim() ||
       ((rec.ipqc||{}).defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||(lnum(d.n)||0)>0);
   },
   async pulled(rec, on, mark){
+    if(rec.id===IPQC_CAT_ID) return ipqcCatPulled(rec); 
     if($("#ipqc").hidden) return;
     if(rec.id===PM_ID && Array.isArray(rec.mat)){ PMAT=rec.mat; pmReindex(); pmatCount(); if($("#ipmat") && !$("#ipmat").hidden) pmatRender(); }
     else if(on(PR)) await ipqcLoad(rec.id);
@@ -6207,7 +6249,7 @@ const WHO=(()=>{
 })();
 const isViewer = () => ROLE==="viewer";
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
-                  "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
+                  "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn","#psettab",
                   "#onew",
                   "#lcsv","#st-dl",
                   "#st-open"];
@@ -10318,12 +10360,15 @@ function ipqcRelabel(){
 
 function ipqcFillWsProc(){
   const ws=$("#ip-ws"), curWs=PR.fields.ws||"";
+  const wss=IPQC_WS.filter(w=>!w.off||w.zh===curWs);
+  if(curWs && !wss.some(w=>w.zh===curWs)) wss.push({zh:curWs,id:"",procs:[]});
   ws.innerHTML=(curWs?"":'<option value="">—</option>')+
-    IPQC_WS.map(w=>
+    wss.map(w=>
       '<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join('');
   ws.value=curWs;
-  const procs=curWs?ipqcProcsOf(curWs):[];
   const cur=PR.fields.proc||"";
+  const procs=curWs?ipqcProcsOf(curWs).filter(p=>!p[3]||p[0]===cur):[];
+  if(curWs && cur && !procs.some(p=>p[0]===cur)) procs.push([cur,""]);
   $("#ip-proc").innerHTML=(cur&&procs.some(p=>p[0]===cur)?"":'<option value="">—</option>')+
     procs.map(p=>
       '<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join('');
@@ -10401,7 +10446,7 @@ function ipqcPaintHead(){
   $("#ip-inspector").value=PR.fields.inspector||"";
 }
 function ipqcDescOptions(ws,proc,cur){
-  const list=ipqcDefectsOf(ws,proc).slice();
+  const list=ipqcDefectsOf(ws,proc).filter(d=>!d[3]||d[0]===cur); 
   if(cur && !list.some(d=>d[0]===cur)) list.unshift([cur,""]);
   return '<option value=""></option>'+
     list.map(d=>'<option value="'+esc(d[0])+'"'+(d[0]===cur?' selected':'')+'>'+
@@ -10462,6 +10507,8 @@ function ipqcShow(view){
   $("#iprec").hidden = view!=="rec";
   $("#ipdash").hidden = view!=="dash";
   $("#ipmat").hidden = view!=="mat";
+  $("#ipset").hidden = view!=="set";
+  $("#psettab").classList.toggle("cur", view==="set");
   $("#pmattab").classList.toggle("cur", view==="mat");
   pmatCount();
   $("#precbtn").classList.toggle("cur", view==="rec"||view==="entry");
@@ -10472,6 +10519,7 @@ function ipqcShow(view){
   if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
   if(view==="mat") pmatRender();
+  if(view==="set"){ if(CATD.dirty) ipqcSetRender(); else ipqcSetReset().catch(()=>{}); } 
 }
 function ipqcNone(){
   PR=ghost(ipqcBlank());
@@ -10484,6 +10532,7 @@ async function enterIpqc(recordId){
   if(recordId) unghost(PR);
   ipqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 制程检验");
+  await ipqcCatLoad();
   ipqcFillFilters();
   await pmLoad();
   try{
@@ -10528,6 +10577,7 @@ $("#ip-shift").addEventListener("change",e=>{
 });
 $("#ip-ws").addEventListener("change",e=>{
   PR.fields.ws=e.target.value;
+  if(!ipqcProcsOf(PR.fields.ws).some(p=>p[0]===PR.fields.proc && !p[3])) PR.fields.proc="";
   ipqcFillWsProc(); ipqcPaintDefects(); ipqcSave();
 });
 $("#ip-proc").addEventListener("change",e=>{
@@ -10898,6 +10948,156 @@ async function ipSpcRender(){
 }
 
 
+const IPQC_CAT_ID="__ipqccat";
+const ipqcCatRow=(zh,id,en,off)=>({ zh, id:id||"", en:en||"", off:off?1:0 });
+function ipqcCatNow(){
+  return { ws:IPQC_WS.map(w=>Object.assign(ipqcCatRow(w.zh,w.id,w.en,w.off),{
+    procs:w.procs.map(p=>Object.assign(ipqcCatRow(p[0],p[1],p[2],p[3]),{
+      defs:(IPQC_DEFECTS[w.zh+"|"+p[0]]||[]).map(d=>ipqcCatRow(d[0],d[1],d[2],d[3])) })) })) };
+}
+const IPQC_CAT_ID0=(()=>{ const m=new Map(); ipqcCatNow().ws.forEach(w=>{ m.set(w.zh,w.id); w.procs.forEach(p=>p.defs.forEach(d=>m.set(w.zh+"|"+p.zh+"|"+d.zh,d.id))); }); return m; })();
+function ipqcCatCheck(cat){
+  const lv=[L3("车间","Bengkel","Workshop"),L3("工序","Proses","Process"),L3("不良描述","Deskripsi NG","Defect")];
+  const list=(a,k,max,at)=>{
+    if(!Array.isArray(a)) return at+lv[k];
+    if(a.length>max) return at+lv[k]+L3("太多，最多 "," terlalu banyak, maksimal ",": too many, at most ")+max;
+    const seen=new Set();
+    for(let i=0;i<a.length;i++){
+      const x=a[i]||{}, zh=x.zh, no=at+lv[k]+" "+(i+1)+P_COLON;
+      if(typeof zh!=="string" || !zh.trim()) return no+L3("中文名没填","nama Mandarin kosong","Chinese name is empty");
+      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名字太长","nama terlalu panjang","name is too long");
+      if(k<2 && zh.includes("|")) return no+L3("名字里不能有竖线 |","nama tidak boleh memakai |","the name cannot contain |");
+      if(zh!==zh.trim() || seen.has(zh)) return no+L3("名字重复：","nama ganda: ","duplicate name: ")+zh;
+      seen.add(zh);
+      const sub=k===0 ? list(x.procs,1,80,zh+" · ") : k===1 ? list(x.defs,2,600,at+zh+" · ") : "";
+      if(sub) return sub;
+    }
+    return "";
+  };
+  if(!cat || typeof cat!=="object") return lv[0];
+  return list(cat.ws,0,40,"") ||
+    (cat.ws.some(w=>!w.off && w.procs.some(p=>!p.off)) ? "" : L3("至少要留一个启用的车间和工序","Minimal satu bengkel dan proses harus aktif","Keep at least one workshop and process in use"));
+}
+function ipqcCatApply(cat){
+  if(ipqcCatCheck(cat)) return false; 
+  IPQC_WS.splice(0,IPQC_WS.length,...cat.ws.map(w=>({ zh:w.zh, id:w.id||"", en:w.en||"", off:!!w.off, procs:w.procs.map(p=>[p.zh,p.id||"",p.en||"",!!p.off]) })));
+  Object.keys(IPQC_DEFECTS).forEach(k=>{ delete IPQC_DEFECTS[k]; });
+  cat.ws.forEach(w=>w.procs.forEach(p=>{ IPQC_DEFECTS[w.zh+"|"+p.zh]=p.defs.map(d=>[d.zh,d.id||"",d.en||"",!!d.off]); }));
+  IPQC_ALL_PROCS.splice(0,IPQC_ALL_PROCS.length,...new Set(IPQC_WS.flatMap(w=>w.procs.map(p=>p[0]))));
+  const put=(x,key)=>{
+    if(LANG==="en"){ if(x.en) I18N.set(x.zh,x.en); }
+    else if(LANG==="id" && x.id && (!I18N.has(x.zh) || IPQC_CAT_ID0.has(key) && IPQC_CAT_ID0.get(key)!==x.id)) I18N.set(x.zh,x.id);
+  };
+  cat.ws.forEach(w=>{ put(w,w.zh); w.procs.forEach(p=>{ if(LANG==="en") put(p); 
+    p.defs.forEach(d=>put(d,w.zh+"|"+p.zh+"|"+d.zh)); }); });
+  return true;
+}
+async function ipqcCatLoad(){
+  let rec=null; try{ rec=await dbGet(IPQC_CAT_ID); }catch(e){}
+  if(rec && rec.ipqccat) ipqcCatApply(rec.ipqccat);
+}
+function ipqcCatPulled(rec){
+  if(!rec.ipqccat || !ipqcCatApply(rec.ipqccat) || $("#ipqc").hidden) return;
+  ipqcFillFilters();
+  if(PR && !$("#ipqcv").contains(document.activeElement)) ipqcFillWsProc();
+  if(!$("#ipset").hidden && !CATD.dirty) ipqcSetReset().catch(()=>{});
+}
+
+const CATD={ cat:null, at:0, dirty:false, w:0, p:0 };
+async function ipqcSetReset(){
+  await ipqcCatLoad();
+  const rec=await dbGet(IPQC_CAT_ID).catch(()=>null);
+  CATD.cat=ipqcCatNow(); CATD.at=(rec && rec.updatedAt)||0; CATD.dirty=false;
+  CATD.cat.ws.forEach(w=>{ w._k=1; w.procs.forEach(p=>{ p._k=1; p.defs.forEach(d=>{ d._k=1; }); }); }); 
+  CATD.w=Math.min(CATD.w,CATD.cat.ws.length-1); CATD.p=Math.min(CATD.p,Math.max(0,CATD.cat.ws[CATD.w].procs.length-1));
+  ipqcSetRender();
+}
+const ipqcSetList=k=>{ const w=CATD.cat.ws[CATD.w]; return k==="ws" ? CATD.cat.ws : k==="pr" ? (w?w.procs:[]) : ((w && w.procs[CATD.p])||{defs:[]}).defs; };
+function ipqcSetTable(k,title,add){
+  const list=ipqcSetList(k), cur=k==="ws"?CATD.w:k==="pr"?CATD.p:-1;
+  const inp=(i,f,v,ro,ph)=>'<input data-ipset="'+k+'.'+i+'.'+f+'" value="'+esc(v||"")+'"'+(ro?' readonly tabindex="-1"':'')+(ph?' placeholder="'+esc(ph)+'"':'')+' maxlength="160" autocomplete="off" aria-label="'+esc(f==="zh"?L3("中文","Mandarin","Chinese"):f==="id"?L3("印尼语","Indonesia","Indonesian"):L3("英语","Inggris","English"))+'">';
+  const btn=(i,a,t,tip,dis)=>'<button type="button" class="ipset-b" data-ipset-act="'+a+'" data-k="'+k+'" data-i="'+i+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(dis?' disabled':'')+'>'+t+'</button>';
+  return '<div class="ipset-h"><h3>'+esc(title)+'</h3><button type="button" class="recbtn" data-ipset-act="add" data-k="'+k+'">＋ '+esc(add)+'</button></div>'+
+    '<div class="ipset-w"><table class="iprec-table ipset-t"><thead><tr><th class="seq">'+esc(L3("序号","No.","No."))+'</th><th>'+esc(L3("中文","Mandarin","Chinese"))+'</th><th>'+esc(L3("印尼语","Indonesia","Indonesian"))+'</th><th>'+esc(L3("英语","Inggris","English"))+'</th><th>'+esc(L3("状态","Status","Status"))+'</th><th></th></tr></thead><tbody>'+
+    (list.length ? list.map((x,i)=>'<tr data-ipset-row="'+k+'.'+i+'" class="'+(i===cur?"cur ":"")+(x.off?"off":"")+'"><td class="seq">'+(i+1)+'</td><td>'+inp(i,"zh",x.zh,x._k)+'</td><td>'+inp(i,"id",x.id)+'</td><td>'+inp(i,"en",x.en,false,I18N_EN[x.zh]||"")+'</td>'+
+      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点一下重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点一下停用","Klik untuk menonaktifkan","Click to turn off"))
+                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除这一行（还没保存过）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
+      '<td class="ipset-mv">'+btn(i,"up","↑",L3("上移","Naik","Move up"),!i)+btn(i,"dn","↓",L3("下移","Turun","Move down"),i===list.length-1)+'</td></tr>').join("")
+      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
+}
+function ipqcSetRender(){
+  if(!CATD.cat) return;
+  const w=CATD.cat.ws[CATD.w], p=w && w.procs[CATD.p];
+  $("#ipset-ws").innerHTML=ipqcSetTable("ws",L3("车间","Bengkel","Workshops"),L3("新增车间","Tambah bengkel","Add workshop"));
+  $("#ipset-pr").innerHTML=w ? ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(tPair(w.zh,w.id)||"—"),L3("新增工序","Tambah proses","Add process")) : "";
+  $("#ipset-df").innerHTML=p ? ipqcSetTable("df",L3("不良描述","Deskripsi NG","Defects")+P_COLON+(tPair(p.zh,p.id)||"—"),L3("新增不良描述","Tambah deskripsi NG","Add defect")) : "";
+  ipqcSetState();
+}
+function ipqcSetState(){
+  $("#ipset-scope").textContent=CATD.dirty ? L3("有改动，还没保存","Ada perubahan, belum disimpan","Unsaved changes") : "";
+  $("#ipset-save").disabled=$("#ipset-undo").disabled=!CATD.dirty;
+}
+const ipqcSetDirty=()=>{ CATD.dirty=true; ipqcSetState(); };
+async function ipqcSetSave(){
+  if(!isAdmin() || !CATD.dirty) return;
+  const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
+  const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
+  const why=ipqcCatCheck(cat); if(why){ toast(why); return; }
+  $("#ipset-save").disabled=true;
+  if(SYNC.enabled) await syncNow().catch(()=>{});
+  const old=await dbGet(IPQC_CAT_ID).catch(()=>null);
+  if(!old && SYNC.enabled && !SYNC.at){ toast(L3("还没从服务器取到现在的设置，请先同步再保存","Pengaturan dari server belum diterima, sinkronkan dulu lalu simpan","Current settings have not arrived from the server. Sync first, then save")); ipqcSetState(); return; }
+  if(((old && old.updatedAt)||0)!==CATD.at){
+    await uiConfirm(L3("别的管理员刚刚改过工序设置，已换成最新内容。你这次的改动没有保存，请重新修改。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat, perubahan Anda belum disimpan, silakan ubah lagi.","Another administrator has just changed these settings. The latest version is loaded and your changes were not saved. Please make them again."),{ok:L3("知道了","Mengerti","OK")});
+    await ipqcSetReset(); return;
+  }
+  const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:Date.now(), fields:{}, ipqccat:cat, syncedAt:0,
+              photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
+  if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); }
+  try{ await dbPut(rec); }catch(e){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); ipqcSetState(); return; }
+  await ipqcSetReset(); ipqcFillFilters(); scheduleSync(300);
+  toast(tr("已保存"));
+}
+$("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
+$("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
+$("#ipset-save").textContent=L3("保存","Simpan","Save");
+$("#ipset-undo").textContent=L3("放弃改动","Batalkan perubahan","Discard changes");
+$("#ipset-note").textContent=L3("改完点「保存」，所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
+  "Klik Simpan setelah selesai, berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
+  "Click Save when done. It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
+$("#psettab").addEventListener("click",()=>ipqcShow("set"));
+$("#ipset-save").addEventListener("click",()=>{ ipqcSetSave().catch(e=>{ console.error("ipqcSetSave",e); ipqcSetState(); }); });
+$("#ipset-undo").addEventListener("click",async()=>{
+  if(!(await uiConfirm(L3("放弃这次的改动？","Batalkan perubahan ini?","Discard these changes?"),{ok:L3("放弃","Batalkan","Discard"),danger:true}))) return;
+  await ipqcSetReset();
+});
+$("#ipset").addEventListener("focusin",e=>{ const r=e.target.closest("[data-ipset-row]"); if(r && e.target.tagName==="INPUT") ipqcSetPick(r); });
+function ipqcSetPick(row){
+  const [k,i]=row.dataset.ipsetRow.split("."); if(k==="df" || (k==="ws"?CATD.w:CATD.p)===+i) return;
+  if(k==="ws"){ CATD.w=+i; CATD.p=0; } else CATD.p=+i;
+  row.parentNode.querySelectorAll("tr.cur").forEach(t=>t.classList.remove("cur")); row.classList.add("cur");
+  const w=CATD.cat.ws[CATD.w], p=w.procs[CATD.p];
+  if(k==="ws") $("#ipset-pr").innerHTML=ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(tPair(w.zh,w.id)||"—"),L3("新增工序","Tambah proses","Add process"));
+  $("#ipset-df").innerHTML=p ? ipqcSetTable("df",L3("不良描述","Deskripsi NG","Defects")+P_COLON+(tPair(p.zh,p.id)||"—"),L3("新增不良描述","Tambah deskripsi NG","Add defect")) : "";
+}
+$("#ipset").addEventListener("input",e=>{
+  const at=e.target.dataset.ipset; if(!at) return;
+  const [k,i,f]=at.split("."), x=ipqcSetList(k)[+i]; if(!x || (f==="zh" && x._k)) return;
+  x[f]=e.target.value; ipqcSetDirty();
+});
+$("#ipset").addEventListener("click",e=>{
+  const b=e.target.closest("[data-ipset-act]");
+  if(!b){ const r=e.target.closest("[data-ipset-row]"); if(r) ipqcSetPick(r); return; }
+  const k=b.dataset.k, i=+b.dataset.i, act=b.dataset.ipsetAct, list=ipqcSetList(k);
+  const sel=n=>{ if(k==="ws"){ CATD.w=n; CATD.p=0; } if(k==="pr") CATD.p=n; };
+  if(act==="add"){ list.push(Object.assign(ipqcCatRow("","","",0), k==="ws"?{procs:[]}:k==="pr"?{defs:[]}:{})); sel(list.length-1); }
+  if(act==="off") list[i].off=list[i].off?0:1;
+  if(act==="del"){ list.splice(i,1); sel(Math.max(0,Math.min(i,list.length-1))); }
+  if(act==="up" || act==="dn"){ const j=i+(act==="up"?-1:1); if(!list[j]) return; [list[i],list[j]]=[list[j],list[i]]; const c=k==="ws"?CATD.w:CATD.p; if(k!=="df" && (c===i||c===j)){ const p0=CATD.p; sel(c===i?j:i); if(k==="ws") CATD.p=p0; } }
+  ipqcSetDirty(); ipqcSetRender();
+  if(act==="add"){ const n=$('[data-ipset="'+k+'.'+(list.length-1)+'.zh"]'); if(n){ n.focus(); n.scrollIntoView({block:"nearest"}); } }
+});
+ipqcCatLoad();
 const OQC_CHECKS=[
   ["c1","对货柜进行喷淋测试，检查是否漏水。"],
   ["c2","外箱标签无漏贴、错贴、贴错位。"],
@@ -16956,7 +17156,7 @@ async function ncDlgNew(){
     '<label class="nc-fld"><span>'+esc(ncT("sev"))+'</span><select class="nc-in" name="sev"><option value="minor">'+esc(ncT("sev_minor"))+'</option><option value="major">'+esc(ncT("sev_major"))+'</option></select></label>'+
     fld("f_sup","sup",inp("sup","ncsup"),true)+
     fld("f_type","ty",'<select class="nc-in" name="ty"></select>'+inp("tyx"),true)+
-    fld("f_ws","ws",'<select class="nc-in" name="ws">'+NONE+IPQC_WS.map(w=>'<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join("")+extra.map(w=>'<option value="'+esc(w)+'">'+esc(tr(w))+'</option>').join("")+OTHER+'</select>'+inp("wsx"))+
+    fld("f_ws","ws",'<select class="nc-in" name="ws">'+NONE+IPQC_WS.filter(w=>!w.off).map(w=>'<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join("")+extra.map(w=>'<option value="'+esc(w)+'">'+esc(tr(w))+'</option>').join("")+OTHER+'</select>'+inp("wsx"))+
     fld("f_proc","pr",'<select class="nc-in" name="pr"></select>'+inp("prx"))+
     fld("f_mat","mat",inp("mat","ncmat"))+
     fld("f_model","model",inp("model","ncmodel"))+
@@ -16991,7 +17191,7 @@ async function ncDlgNew(){
   });
   const f=$("#ncrdlg form"), cell=n=>f.querySelector('[data-ncn="'+n+'"]');
   const procs=()=>{ const w=IPQC_WS.find(x=>x.zh===f.ws.value), old=f.pr.value;
-    f.pr.innerHTML=NONE+(w?w.procs.map(p=>'<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join(""):"")+(f.ws.value?OTHER:"");
+    f.pr.innerHTML=NONE+(w?w.procs.filter(p=>!p[3]).map(p=>'<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join(""):"")+(f.ws.value?OTHER:"");
     f.pr.value=[...f.pr.options].some(o=>o.value===old)?old:""; };
   const kinds=()=>{ const a=NC_KIND[f.src.value]; if(!a) return; const old=f.ty.value;
     f.ty.innerHTML=NONE+a.map(w=>'<option value="'+w+'">'+esc(tr(w))+'</option>').join("")+OTHER; f.ty.value=old==="__other"||a.includes(old)?old:""; };
@@ -19662,7 +19862,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e0395e0a194a712c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="281bab05c0a5b75a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

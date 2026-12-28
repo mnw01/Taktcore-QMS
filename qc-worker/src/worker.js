@@ -36,6 +36,7 @@
  *   reports.js       检验记录读写          photos.js        照片与附件
  *   iqc-number.js    来料报告编号          ncr.js           不合格处理（规则在 ncr-flow.js）
  *   offline-page.js  离线缓存脚本          hub.js           通知通道
+ *   ipqc-catalog.js  制程工序设置的检查
  *   weather.js       天气                 login-art.js     登录页图片
  */
 

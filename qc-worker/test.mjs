@@ -2432,6 +2432,21 @@ console.log("\n— 来料报告编号补编 / 自动清理空记录（2026-12-23
   ok("  人删的不受影响：更早的改动盖不回来", (await put("bl-2", NW - 5000, { fields: { po: "x" } })).status === "stale");
 }
 
+console.log("\n— 制程工序设置（ipqccat，2026-12-28）—");
+{
+  const J = { "content-type": "application/json" }, AD = { cookie: await acctCookie(env, "admin"), ...J }, QC = { cookie: await acctCookie(env, "qc"), ...J };
+  const good = { ws: [{ zh: "枕头车间", id: "Bantal", en: "", off: 0, procs: [{ zh: "灌装", id: "", en: "", off: 0, defs: [{ zh: "克重不足", id: "", en: "", off: 0 }] }] }] };
+  const put = (h, cat, id = "__ipqccat", at = Date.now()) => hit("/api/report/" + id, { method: "PUT", headers: h, body: JSON.stringify({ type: "ipqccat", updatedAt: at, payload: { fields: {}, ...(cat === undefined ? {} : { ipqccat: cat }) } }) });
+  const q = await put(QC, good); ok("检验员改不了工序设置", q.status === 403 && (await q.json()).need === "admin");
+  ok("  换个编号也不行", (await put(QC, good, "catx1")).status === 403);
+  const t0 = Date.now(), a = await put(AD, good, "__ipqccat", t0); ok("管理员能存", a.status === 200 && (await a.json()).status === "saved");
+  const e = await put(AD, undefined); ok("旧页面推上来的空壳不收，原来那份还在", e.status === 403 && (await e.json()).reason === "ipqccat_bad" && (await (await hit("/api/report/__ipqccat", { headers: QC })).json()).payload.ipqccat.ws[0].zh === "枕头车间");
+  ok("  全部停用的不收", (await put(AD, { ws: [{ ...good.ws[0], off: 1 }] })).status === 403);
+  const ix = (await (await hit("/api/index?v=2&types=ipqccat&since=" + (t0 - 5000), { headers: QC })).json()).reports;
+  ok("别的设备增量同步拉得到", ix.length === 1 && ix[0].id === "__ipqccat", JSON.stringify(ix));
+  ok("谁都删不掉", (await hit("/api/report/__ipqccat", { method: "DELETE", headers: AD })).status === 403);
+}
+
 console.log("\n— missing server config —");
 {
   const r = await worker.fetch(new Request("https://qc.example.com/"), { ...env, QC_COOKIE_SECRET: "" });

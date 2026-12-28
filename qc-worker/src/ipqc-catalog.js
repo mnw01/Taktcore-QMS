@@ -1,0 +1,28 @@
+/* 制程检验的车间 / 工序 / 不良描述目录（配置记录 __ipqccat，类型 ipqccat）收下之前的检查。
+   这份目录一改，所有手机的下拉选项跟着变：空的、残缺的、重名的收下来，现场就没法录了。
+   格式：payload.ipqccat = { ws:[ { zh, id, en, off, procs:[ { zh, id, en, off, defs:[ { zh, id, en, off } ] } ] } ] }
+   库里没有这条记录时，页面用内置目录（前端/脚本/制程-工序与不良项目.js）。
+   页面保存前按同样的规则先查一遍（前端/脚本/制程-工序设置.js ipqcCatCheck），改一边要改另一边。 */
+
+const NAME_MAX = 160, LIST_MAX = { ws: 40, procs: 80, defs: 600 };
+const str = (v) => v == null || (typeof v === "string" && v.length <= NAME_MAX);
+
+function listOk(list, max, key) {
+  if (!Array.isArray(list) || list.length > max) return false;
+  const seen = new Set();
+  return list.every((x) => {
+    if (!x || typeof x !== "object" || typeof x.zh !== "string" || !str(x.zh) || !str(x.id) || !str(x.en)) return false;
+    const zh = x.zh.trim();
+    /* 车间和工序用「车间|工序」当键，名字里不能带竖线 */
+    if (!zh || zh !== x.zh || seen.has(zh) || (key && zh.includes("|"))) return false;
+    seen.add(zh);
+    return true;
+  });
+}
+
+export function catalogOk(cat) {
+  if (!cat || typeof cat !== "object" || !listOk(cat.ws, LIST_MAX.ws, true)) return false;
+  if (!cat.ws.every((w) => listOk(w.procs, LIST_MAX.procs, true) && w.procs.every((p) => listOk(p.defs, LIST_MAX.defs, false)))) return false;
+  /* 至少留一个能选的车间，里面至少有一道能选的工序 */
+  return cat.ws.some((w) => !w.off && w.procs.some((p) => !p.off));
+}

@@ -18,7 +18,9 @@ export const SYNC_TYPES = new Set(["fqc", "lab", "iqc", "ipqc", "oqc", "cfr1633"
                             /* 阻燃检验 · 留样清单（2026-12-17，配置记录 __retain） */
                             "retain",
                             /* 不合格处理（2026-12-21）：处理单 ncr，流程设置是配置记录 __ncrcfg（ncrcfg） */
-                            "ncr", "ncrcfg"]);
+                            "ncr", "ncrcfg",
+                            /* 制程检验 · 工序设置（2026-12-28）：车间 / 工序 / 不良描述目录，配置记录 __ipqccat */
+                            "ipqccat"]);
 
 /* ── 数据问答（ask）──────────────────────────────────────────────────────
    管理员在侧边栏「数据问答」里提问 → 一条 ask 记录（问题排在 payload.ask.turns 末尾，
@@ -51,7 +53,8 @@ export const askVisible = (row, role, who) => row.type !== ASK_TYPE || canAsk(ro
 /* struct（结构示意图）同理：工艺资料由管理员上传，其余角色只看、只下载。
    删除不受影响 —— DELETE 那道闸只按 id 认配置记录，结构图的 id 是随机串。 */
 /* retain（留样清单，2026-12-17）同理：每月的留样表由管理员导入，QC 只按编号选样。 */
-const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct", "retain", "ncrcfg"]);
+/* ipqccat（制程检验的工序设置，2026-12-28）同理：改一处，全厂手机上的选项都跟着变。 */
+const ADMIN_TYPES = new Set(["labstd", "iqcmat", "ipqcmat", "notice", "struct", "retain", "ncrcfg", "ipqccat"]);
 export const isConfigRecord = (id, type) => ADMIN_TYPES.has(type) || /^__/.test(id);
 
 /* 结构图生成任务、画图服务心跳（规则见 write-gates.js）；不合格处理单（规则见 ncr.js） */
