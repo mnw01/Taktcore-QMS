@@ -69,7 +69,7 @@ cd qc-worker
 node serve-worker.mjs 8801
 ```
 
-在浏览器中访问 `http://localhost:8801`。本地后端运行实际的 Worker 代码，数据库与照片存储均为内存实现，进程退出后数据清空，不连接线上环境。启动时自动创建的本地测试账号见 `qc-worker/serve-worker.mjs`。
+在浏览器中访问 `http://localhost:8801`。本地后端运行实际的 Worker 代码，数据库与照片存储均为内存实现，进程退出后数据清空，不连接线上环境。启动时自动创建的本地测试账号见 `qc-worker/serve-worker.mjs`。页面自动以该账号登录；需要查看登录页时，访问 `http://localhost:8801/?manual`。
 
 ## 系统架构
 
