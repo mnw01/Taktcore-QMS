@@ -287,8 +287,8 @@ PT. Prestova Home Living Indonesia（印尼荣升家居生活有限公司）品�
 | 组件 | 位置 | 职责 |
 |---|---|---|
 | 前端页面 | `index.html`（由 `前端/` 下的文件构建） | 全部界面与业务逻辑，包括打印与 CSV 导出（服务端没有导出接口）；IndexedDB 离线存储；Service Worker 支持离线打开 |
-| Worker `qc` | `qc-worker/src/worker.js` | 登录与会话、记录与照片 API、用户管理、静态资源分发 |
-| Durable Object `Hub` | `qc-worker/src/worker.js` 末尾 | WebSocket 通知通道，向页面与本机服务推送数据变更 |
+| Worker `qc` | `qc-worker/src/`（入口 `worker.js`，按功能分文件，见 4.2） | 登录与会话、记录与照片 API、用户管理、静态资源分发 |
+| Durable Object `Hub` | `qc-worker/src/hub.js` | WebSocket 通知通道，向页面与本机服务推送数据变更 |
 | D1 `prestova-qc` | APAC | `reports`（记录，payload 为 JSON）、`photos`（照片索引）、`users`（账号） |
 | R2 `prestova-photos` | APAC | 照片与附件实体 |
 | 画图服务 / 问答服务 | 管理员电脑（`tools/struct-agent/`） | 结构示意图生成、AI 智能问答 |
@@ -357,10 +357,7 @@ strip-comments.js      产物去注释（由构建脚本调用；源文件保留
 test-client.mjs        客户端 api() 层测试
 assets/fonts/          Inter 字体（拉丁子集，OFL-1.1）
 qc-worker/
-  src/worker.js        后端主程序：认证、API、通知通道（Hub）、Service Worker 脚本
-  src/ncr-flow.js      不合格处理的流程规则（`前端/脚本/不合格处理-流程规则.js` 中有一份相同的副本）
-  src/weather.js       天气接口 /api/wx
-  src/login-art.js     登录页图片资源
+  src/                 后端源文件，按功能分文件，见 4.2；入口是 worker.js（只有路由）
   migrations/          D1 表结构迁移文件（表结构的唯一依据）
   load-schema.mjs      拼接 migrations/，用于测试库与本地后端建表
   test.mjs             服务端测试（真实 worker.js + 内存 SQLite）
@@ -414,6 +411,29 @@ tools/struct-agent/    管理员电脑上运行的画图服务与问答服务（
 | 搜索面板、提示、弹窗 | `脚本/公共-搜索面板.js`、`脚本/公共-小工具与确认框.js`、`样式/公共-搜索提示弹窗.css` |
 
 少数共用函数沿用原来的位置，写在板块文件中：起止日期默认值 `rollMonthRange()` 在 `制程-记录表与数据分析.js`，通知通道 `HUB` 在 `智能问答-界面与通知通道.js`，首页的语言切换与退出登录在 `首页-不合格日历与最近报告.js`，点日期框弹出日历在 `侧边栏-收起展开与日期框.js`。
+
+### 4.2 修改后端哪个功能，去哪个文件
+
+都在 `qc-worker/src/` 下，彼此用 `import` / `export` 引用。`worker.js` 是入口，只负责认出是谁、按网址把请求交给对应文件。
+
+| 修改内容 | 文件 |
+|---|---|
+| 接口网址与请求分发、观察者只读、删除权限 | `worker.js` |
+| 登录会话、cookie、角色名单、密码散列 | `session.js` |
+| 用户名密码登录、注册、修改密码 | `accounts.js` |
+| Google 登录 | `google-login.js` |
+| 用户管理、能力评分、主管理员规则 | `users.js` |
+| 登录页、隐私说明页、换域名的新旧地址 | `login-page.js`（图片在 `login-art.js`） |
+| 登记记录类型（`SYNC_TYPES`）、仅管理员可写的配置记录（`ADMIN_TYPES`） | `record-types.js` |
+| 检验记录的索引（全量 / 增量）、读取、保存、删除，版本与锁定 | `reports.js` |
+| 照片与附件的读写、大小上限、版本、锁定后补传 | `photos.js` |
+| 结构图任务、画图 / 问答服务、问答记录的写入权限 | `write-gates.js` |
+| 不合格处理的保存、权限与单号 | `ncr.js`（流程规则在 `ncr-flow.js`，与 `前端/脚本/不合格处理-流程规则.js` 有一段相同的内容） |
+| 来料报告编号的补编 | `iqc-number.js` |
+| 通知通道 | `hub.js` |
+| 天气 | `weather.js` |
+| 离线打开用的缓存脚本 | `offline-page.js` |
+| JSON 响应、签名等小工具 | `util.js` |
 
 ---
 
@@ -646,7 +666,7 @@ node agent.mjs --once     # 仅运行一轮（排查用）
 
 **保持 `index.html` 与源文件一致。** 线上部署的是 CI 现场构建的版本，版本库中的副本依赖产物一致性检查维持同步。
 
-**新增板块须在 `worker.js` 的 `SYNC_TYPES` 中登记**，否则该板块的记录无法被其他设备拉取。2026-09-02 曾因阻燃检验板块未登记，导致各设备数据不一致。新板块的 CSS 根节点同时加进 `check-isolation.js`。
+**新增板块须在 `qc-worker/src/record-types.js` 的 `SYNC_TYPES` 中登记**，否则该板块的记录无法被其他设备拉取。2026-09-02 曾因阻燃检验板块未登记，导致各设备数据不一致。新板块的 CSS 根节点同时加进 `check-isolation.js`。
 
 **各板块的索引字段、空记录判断和同步登记写在 `脚本/xx-板块规则.js`。** 共用的 `metaOf()`、`isBlankReport()`、`pullAll()` 只读取规则，不再按板块写分支；可用的项目见 `脚本/公共-板块规则.js` 开头的说明。新增板块时新建一个规则文件，并在 `frontend-source.js` 中与其他板块规则排在一起（位置不对时构建中断）。
 

@@ -2290,7 +2290,7 @@ console.log("\n— 版本闸：两台设备同时推同一条、照片比新旧�
 console.log("\n— 换域名（2026-12-20，prestova.app）—");
 {
   const { readFileSync } = await import("node:fs");
-  const wsrc = readFileSync(new URL("./src/worker.js", import.meta.url), "utf8");
+  const wsrc = readFileSync(new URL("./src/login-page.js", import.meta.url), "utf8");
   const fsrc = readFrontend();
   const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
   const wFrom = /const MOVE_FROM = "([^"]+)"/.exec(wsrc), wTo = /const MOVE_TO = "([^"]+)"/.exec(wsrc);

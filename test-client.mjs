@@ -172,7 +172,7 @@ console.log("\n— 板块规则 —");
   ok("随记录上传的数据键", same(X.keys, ["lab", "std", "iqc", "mat", "oqc", "ipqc", "cfr1633", "roll", "notice", "structjob", "structagent", "retain", "ncr", "ncrcfg"]), X.keys.join());
   const all = Object.keys(X.TYPE_RULE), rep = all.filter((t) => !X.TYPE_RULE[t].notReport);
   ok("检验记录都写了索引字段和自动字段", rep.every((t) => X.TYPE_RULE[t].index && X.TYPE_RULE[t].auto), rep.join());
-  const w = readFileSync(new URL("./qc-worker/src/worker.js", import.meta.url), "utf8"), i = w.indexOf("const SYNC_TYPES = new Set(["), types = [...w.slice(i, w.indexOf("]", i + 30)).matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const w = readFileSync(new URL("./qc-worker/src/record-types.js", import.meta.url), "utf8"), i = w.indexOf("const SYNC_TYPES = new Set(["), types = [...w.slice(i, w.indexOf("]", i + 30)).matchAll(/"(\w+)"/g)].map((m) => m[1]);
   ok("每个类型服务端都登记了（SYNC_TYPES）", types.length > 9 && all.every((t) => types.includes(t)), all.filter((t) => !types.includes(t)).join());
   const h = (t, m) => X.typeRule(t).hollow(m);
   ok("处理单 / 流程设置只剩空壳时重新下载", h("ncr", {}) && h("ncr", { nc: { st: "" } }) && !h("ncr", { nc: { st: "open" } }) && h("ncrcfg", { cfg: 0 }) && !h("ncrcfg", { cfg: 1 }) && !X.typeRule("fqc").hollow);
