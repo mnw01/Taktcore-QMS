@@ -194,8 +194,9 @@
   /* 序号、数字不能拆：「10」拆成两行（用户 2026-11-29：出货数量排名序号 10 以后换行了） */
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).seq,
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
-  /* 这两张表数字列多、外语表头长：数字列的表头可以折行，不然第一列被挤成一个字母一行（2026-12-28） */
-  #ftdash #ftd-types th.num,#ipdash #ipd-procs th.num{white-space:normal}
+  /* 这两张表数字列多、外语表头长：数字列的表头可以折行，不然第一列被挤成一个字母一行（2026-12-28）。
+     keep-all：只在空格处折，中文手机上不会断成「PHRR 平 / 均」「记录 / 数」 */
+  #ftdash #ftd-types th.num,#ipdash #ipd-procs th.num{white-space:normal;word-break:keep-all}
   #ftdash #ftd-types :is(th,td):first-child,#ipdash #ipd-procs :is(th,td):first-child{overflow-wrap:break-word}
   /* 手机上数据分析里的表格收小间距和字号，五列的也能放下（表头本来就是小字，不动字号） */
   @media (max-width:760px){

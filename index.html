@@ -3236,7 +3236,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){white-space:normal;overflow-wrap:anywhere}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).seq,
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td).num{white-space:nowrap;overflow-wrap:normal}
-  #ftdash #ftd-types th.num,#ipdash #ipd-procs th.num{white-space:normal}
+  #ftdash #ftd-types th.num,#ipdash #ipd-procs th.num{white-space:normal;word-break:keep-all}
   #ftdash #ftd-types :is(th,td):first-child,#ipdash #ipd-procs :is(th,td):first-child{overflow-wrap:break-word}
   @media (max-width:760px){
     :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash) .qbox.qbox-bare table :is(th,td){padding-left:5px;padding-right:5px}
@@ -19654,7 +19654,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="4f863af5cdbf3084", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="0dc36a098e979d57", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
