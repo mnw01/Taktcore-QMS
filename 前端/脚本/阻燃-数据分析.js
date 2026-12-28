@@ -21,8 +21,6 @@ function ftBandOf(v, edges){
   for(let i=0;i<edges.length;i++) if(v<=edges[i]) return i;
   return edges.length;
 }
-const FT_PHRR_EDGES=[50,100,150,200], FT_PHRR_LABELS=["≤ 50","50–100","100–150","150–200","> 200"];
-const FT_THR_EDGES=[5,10,15],        FT_THR_LABELS=["≤ 5","5–10","10–15","> 15"];
 /* 燃烧时间分到 30 分钟：现场有烧十几二十分钟才自然熄灭的，原来 >15 一档
    把它们全糊在一起，看不出是 16 分钟还是半小时。
    10 分钟以上用 10 分钟一档而不是 5 分钟 —— 五分钟一档排出来七条太碎，
@@ -52,8 +50,7 @@ async function ftDashAgg(rangeO){
   const out={ n:0, pass:0, fail:0, unrated:0, months:new Map(),
               phrrOnly:0, thrOnly:0, bothOver:0,
               phrr:[], thr:[], burn:[], burnUnparsed:0,
-              phrrBands:new Array(FT_PHRR_LABELS.length).fill(0),
-              thrBands:new Array(FT_THR_LABELS.length).fill(0),
+              pts:[],      /* PHRR / THR 点图：每条记录一个点 */
               burnBands:new Array(FT_BURN_LABELS.length).fill(0),
               from:null, to:null, byType:new Map(), bySku:new Map() };
   for(const m of rows){
@@ -66,13 +63,14 @@ async function ftDashAgg(rangeO){
     const po=phrr!=null && phrr>FT_PHRR_LIMIT, to2=thr!=null && thr>FT_THR_LIMIT;
     if(po&&to2) out.bothOver++; else if(po) out.phrrOnly++; else if(to2) out.thrOnly++;
 
-    if(phrr!=null){ out.phrr.push(phrr); out.phrrBands[ftBandOf(phrr,FT_PHRR_EDGES)]++; }
-    if(thr!=null){  out.thr.push(thr);   out.thrBands[ftBandOf(thr,FT_THR_EDGES)]++; }
+    if(phrr!=null) out.phrr.push(phrr);
+    if(thr!=null)  out.thr.push(thr);
     const b=ftBurnMin(m.result);
     if(b!=null){ out.burn.push(b); out.burnBands[ftBandOf(b,FT_BURN_EDGES)]++; }
     else if(String(m.result||"").trim()) out.burnUnparsed++;
 
     const d=parseDMY(m.testDate);
+    if(d) out.pts.push({d, sku:(m.sku||"").trim(), rk:(m.remark||"").trim(), phrr, thr});
     if(d && (!out.from||d<out.from)) out.from=d;
     if(d && (!out.to  ||d>out.to  )) out.to=d;
     /* 月度就在这个循环里攒，所以产品类型 / SKU / 判定三个筛选它都跟着走。
@@ -106,8 +104,76 @@ const ftAvg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
 const ftMax = a => a.length ? Math.max(...a) : null;
 const ftNum = v => v==null ? "—" : nfmt(v);
 
+/* PHRR / THR：每条记录一个点，横轴测试日期、纵轴读数，虚线是限值，超过限值的点画成红色大点
+   （用户 2026-12-28 由分档横条改来：九成多落在第一档，看不出哪天超、超了多少）。没填数的不出点。 */
+function ftDotsDraw(host, c){
+  if(!host) return;
+  host.classList.remove("qt-wait");
+  host._ft=c; host._ftW=host.clientWidth;
+  const P=c.pts, leg=$("#"+host.id+"-leg");
+  if(!P.length){
+    host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; leg.innerHTML="";
+    host._qhide=host.onpointermove=host.onpointerdown=host.onpointerleave=null; return;
+  }
+  const nOver=P.filter(p=>p.v>c.lim).length;
+  leg.innerHTML=[["限值内",P.length-nOver,"ok"],["超过限值",nOver,"no"]].map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+
+    '</span><b>'+i[1]+'</b><em>'+pctS(i[1],P.length)+'%</em></div>').join("");
+  /* 横轴：选定的区间；选了好几个月时，前后整月没有数据的不留空 */
+  const ts=P.map(p=>p.d.getTime()), first=new Date(Math.min(...ts)), last=new Date(Math.max(...ts));
+  const m0=new Date(first.getFullYear(),first.getMonth(),1), m1=new Date(last.getFullYear(),last.getMonth()+1,1);
+  const from=c.from&&c.from>m0?c.from:m0, to=c.to&&c.to<m1?c.to:m1;
+  const W=host.clientWidth||320, H=host.clientHeight||210, L=34, R=8, T=12, B=26;
+  const hi=Math.max(c.lim*1.25, Math.max(...P.map(p=>p.v))*1.06);
+  const DAY=864e5, days=Math.round((to-from)/DAY), dw=(W-L-R)/days;
+  const y=v=>T+(hi-v)*(H-T-B)/hi, dayOf=d=>Math.round((d-from)/DAY);
+  /* 同一天的几条在这一天的宽度里依次排开，不叠成一个点 */
+  const cnt=new Map(), at=new Map();
+  P.forEach(p=>{ const k=dayOf(p.d); cnt.set(k,(cnt.get(k)||0)+1); });
+  P.forEach(p=>{ const k=dayOf(p.d), i=at.get(k)||0; at.set(k,i+1); p.x=L+(k+(i+.5)/cnt.get(k))*dw; p.y=y(p.v); });
+  let s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+  spcTicks(0,hi,4).forEach(t=>{
+    s+='<line class="qt-gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'"/>';
+    if(Math.abs(y(t)-y(c.lim))>13) s+='<text class="qt-ax" x="'+(L-6)+'" y="'+(y(t)+4).toFixed(1)+'" text-anchor="end">'+t+'</text>';
+  });
+  const xt=(d,lb)=>{ s+='<text class="qt-ax" x="'+(L+(dayOf(d)+.5)*dw).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(lb)+'</text>'; };
+  const k=W<360?4:5;
+  if(days<=62) for(let j=0;j<k;j++){
+    const d=new Date(from.getFullYear(),from.getMonth(),from.getDate()+Math.round((j+.5)*days/k-.5));
+    xt(d, String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"));
+  } else {
+    const ms=[]; for(let d=new Date(from.getFullYear(),from.getMonth(),1); d<to; d=new Date(d.getFullYear(),d.getMonth()+1,1)) ms.push(d);
+    const st=Math.ceil(ms.length/k);
+    ms.forEach((d,i)=>{ if(i%st===0) xt(new Date(d.getFullYear(),d.getMonth(),15), LATIN?monAbbr(d.getMonth()):(d.getMonth()+1)+"月"); });
+  }
+  const dot=p=>'<circle class="'+(p.v>c.lim?"ft-over":"ft-in")+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(p.v>c.lim?4:2.6)+'"/>';
+  s+=P.filter(p=>p.v<=c.lim).map(dot).join("")+
+    '<line class="ft-lim" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(c.lim).toFixed(1)+'" y2="'+y(c.lim).toFixed(1)+'"/>'+
+    '<text class="qt-ax ft-limt" x="'+(L-6)+'" y="'+(y(c.lim)+4).toFixed(1)+'" text-anchor="end">'+c.lim+'</text>'+
+    P.filter(p=>p.v>c.lim).map(dot).join("");
+  host.innerHTML=s+'<circle class="ft-hot" r="6" visibility="hidden"/></svg><div class="qt-tip" hidden></div>';
+  const hot=host.querySelector(".ft-hot"), tp=host.querySelector(".qt-tip");
+  const show=ev=>{
+    const r=host.getBoundingClientRect(), px=(ev.clientX-r.left)*W/(r.width||W), py=(ev.clientY-r.top)*H/(r.height||H);
+    let b=null, bd=1/0; P.forEach(p=>{ const q=(p.x-px)**2+(p.y-py)**2; if(q<bd){ bd=q; b=p; } });
+    hot.setAttribute("cx",b.x); hot.setAttribute("cy",b.y); hot.setAttribute("visibility","visible");
+    tp.innerHTML='<b>'+esc(nfmt(b.v))+'</b> '+c.un+(b.v>c.lim?' · '+esc(tr("超过限值")):'')+'<br>'+esc(fmtD(b.d))+' · '+esc(b.sku||"—")+(b.rk?'<br>'+esc(b.rk):'');
+    tp.hidden=false;
+    const half=Math.min(tp.offsetWidth/2, W/2);
+    tp.style.left=Math.max(half,Math.min(W-half,b.x))+"px"; tp.style.top=b.y+"px";
+    tp.classList.toggle("ft-below", b.y<tp.offsetHeight+4);
+  };
+  const hide=()=>{ hot.setAttribute("visibility","hidden"); tp.hidden=true; };
+  host._qhide=hide; host.onpointermove=show; host.onpointerdown=show;
+  host.onpointerleave=ev=>{ if(ev.pointerType==="mouse") hide(); };
+}
+/* 宽度变了（窗口、侧边栏收起展开）就重画 */
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(es=>es.forEach(e=>{ const h=e.target; if(h._ft && h.clientWidth && h.clientWidth!==h._ftW) ftDotsDraw(h,h._ft); }));
+  ["#ftd-phrr","#ftd-thr"].forEach(q=>ro.observe($(q)));
+}
+
 async function ftdashRender(){
-  qWait("#ftd-months");
+  ["#ftd-months","#ftd-phrr","#ftd-thr"].forEach(qWait);
   rangeToday("#ftd-date");
   $("#ftd-kpis").innerHTML='<div class="ftan-kpi"><div class="n">…</div><div class="t">'+esc(tr("读取中"))+'</div></div>';
   const a=await ftDashAgg();
@@ -140,9 +206,6 @@ async function ftdashRender(){
         '<span class="num">'+c+P_SP+pctS(c,total)+'%</span></div>';
     }).join('');
   };
-  /* PHRR / THR 的分档天然就是「在限值内 = 合格」，所以照全站那套语义上色：
-     最后一档（超限）红，前面几档绿。燃烧时间没有限值，全中性。 */
-  const inLimit=n=>Array.from({length:n},(_,i)=>i===n-1?"over":"ok");
 
   /* 判定构成：合格 / 只超 PHRR / 只超 THR / 两项都超 / 未判定 —— 直接解释合格率。
      未判定是「数据没填全」，既不是合格也不是不合格，中性。 */
@@ -156,10 +219,10 @@ async function ftdashRender(){
   const a12=await ftDashAgg("t12");
   qTrendDraw($("#ftd-months"), q12(a12.months, dashAnchor("#ftd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
 
-  bars("#ftd-phrr", FT_PHRR_LABELS, a.phrrBands, a.phrr.length, inLimit(FT_PHRR_LABELS.length));
-  bars("#ftd-thr",  FT_THR_LABELS,  a.thrBands,  a.thr.length,  inLimit(FT_THR_LABELS.length));
-  /* 燃烧时间没有限值，不套合格/不合格的语义 —— 不给 class，走默认的蓝 */
-  bars("#ftd-burn", FT_BURN_LABELS, a.burnBands, a.burn.length, null);
+  const w=labRangeOf($("#ftd-range").value, dashAnchor("#ftd-date"));
+  [["phrr",FT_PHRR_LIMIT,"kW"],["thr",FT_THR_LIMIT,"MJ"]].forEach(([k,lim,un])=>ftDotsDraw($("#ftd-"+k),
+    { lim, un, from:w.from, to:w.to, pts:a.pts.filter(p=>p[k]!=null).map(p=>({d:p.d, sku:p.sku, rk:p.rk, v:p[k]})) }));
+  qRingDraw($("#ftd-burn"), FT_BURN_LABELS.map((l,i)=>[l,a.burnBands[i]]), tr("条"));
   if(a.burnUnparsed && a.burn.length){
     $("#ftd-burn").insertAdjacentHTML("beforeend",
       '<div class="ftempty">'+a.burnUnparsed+' '+esc(tr("条的燃烧时间无法识别分钟数，未计入"))+'</div>');

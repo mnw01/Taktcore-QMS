@@ -284,10 +284,7 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
 .qc-bar .no{background:var(--no)}
 .qc-bar .num{color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .qc-bar .num b{color:var(--ink);font-weight:600}
-/* 成品「软硬度分布」：照抄防火「燃烧时间分布」（#cfr1633 .ftan-item）——
-   灰底细条、蓝色填充、条长 = 这一档占填了软硬度的份数的比例。软硬度没有
-   合格/不合格的语义，原来套月度条的绿红两段，读起来像在说合格率（用户
-   2026-10-05 要求改成跟燃烧时间一样）。蓝用 --accent，同那段注释的理由。 */
+/* 成品「不合格项分析」的横条（软硬度分布 2026-12-28 起改环形图，见 .qring） */
 #fdash .fd-dist{display:flex;flex-direction:column;gap:10px;margin-top:4px}
 #fdash .fd-dist-item{display:grid;grid-template-columns:minmax(90px,140px) 1fr 150px;gap:10px;align-items:center;font-size:12.5px}
 #fdash .fd-dist-item .track{height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}

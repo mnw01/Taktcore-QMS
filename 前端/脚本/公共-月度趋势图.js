@@ -94,6 +94,18 @@ function qMixDraw(host, items, unit){
     '<div class="qmix">'+items.filter(i=>i[1]).map(i=>'<i class="qmix-'+i[2]+'" style="flex:'+i[1]+'"></i>').join("")+'</div>'+
     '<div class="qmix-leg">'+items.map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+'</span><b>'+(i[1]||0).toLocaleString("en-US")+'</b><em>'+pctS(i[1]||0,total)+'%</em></div>').join("")+'</div>';
 }
+/* 分档占比：环形图 + 图例（用户 2026-12-28：阻燃「燃烧时间分布」、成品「软硬度分布」）。items = [[档位, 数]]，
+   按从小到大排；这些档没有合格 / 不合格的意思，不用红绿，由浅到深一种蓝 */
+function qRingDraw(host, items, unit){
+  if(!host) return;
+  const total=items.reduce((t,i)=>t+i[1],0);
+  if(!total){ host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
+  const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0, sh=i=>'style="--p:'+Math.round(28+72*i/(items.length-1))+'%"'; let a=0, s="";
+  items.forEach(([,n],i)=>{ if(!n) return; const k=n/total*C;
+    s+='<circle '+sh(i)+' cx="68" cy="68" r="50" stroke-dasharray="'+Math.max(.8,k-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a).toFixed(2)+'" transform="rotate(-90 68 68)"/>'; a+=k; });
+  host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+total+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
+    '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+n+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
+}
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
 /* 某月的 1 号 + 判过的数 + 不合格数；ym 是「YYYY-MM」 */
 const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });

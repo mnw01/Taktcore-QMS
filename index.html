@@ -1762,6 +1762,14 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
 #cfr1633 .ftan-item.ok .fill{background:var(--ok)}
 #cfr1633 .ftan-item.over .fill{background:var(--no)}
+#cfr1633 .ft-dots{height:210px}
+#cfr1633 .ft-dots .ft-in{fill:var(--ok);fill-opacity:.5}
+#cfr1633 .ft-dots .ft-over{fill:var(--no);stroke:var(--card);stroke-width:1}
+#cfr1633 .ft-dots .ft-lim{stroke:var(--no);stroke-width:1.2;stroke-dasharray:5 4}
+#cfr1633 .ft-dots .ft-limt{fill:var(--no);font-weight:600}
+#cfr1633 .ft-dots .ft-hot{fill:none;stroke:var(--ink);stroke-width:1.5}
+#cfr1633 .ft-dots .qt-tip.ft-below{transform:translate(-50%,12px)}
+#cfr1633 .ft-leg{gap:6px;margin-top:10px}
 
 #oqc .oqday{position:relative}
 #oqc .oqday .od-stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12.5px;color:var(--ink-3);margin:2px 0 12px}
@@ -3338,6 +3346,16 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
   .qmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
+  .qringbox{display:flex;flex-direction:column;justify-content:center}
+  .qring{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+  .qring svg{flex:0 0 auto;width:140px;height:140px}
+  .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--accent) var(--p),var(--card))}
+  .qring circle{fill:none;stroke:var(--b);stroke-width:20}
+  .qring .qmix-d{background:var(--b)}
+  .qring .qmix-leg{flex:1 1 170px;max-width:300px;gap:8px}
+  .qring text{text-anchor:middle;font-family:inherit}
+  .qring .qring-n{fill:var(--ink);font-size:24px;font-weight:600}
+  .qring .qring-u{fill:var(--ink-3);font-size:11px}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
   .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
 
@@ -4336,7 +4354,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </section>
 <section class="frec-card qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>软硬度分布</h3><p></p></div></div>
-  <div class="qbox"><div class="fd-dist" id="fd-hard"></div>
+  <div class="qbox qringbox"><div id="fd-hard"></div>
   <p class="fd-note" id="fd-hardnote"></p></div>
 </section>
 </div>
@@ -5118,15 +5136,15 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 <div class="qgrid qgrid-3">
 <section class="ftcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>峰值热释放率 PHRR 分布</h3><p>限值 ≤ 200 kW</p></div></div>
-  <div class="qbox"><div class="ftan-items" id="ftd-phrr"></div></div>
+  <div class="qbox"><div class="qtrend ft-dots" id="ftd-phrr"></div><div class="qmix-leg ft-leg" id="ftd-phrr-leg"></div></div>
 </section>
 <section class="ftcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>总热释放量 THR 分布</h3><p>限值 ≤ 15 MJ</p></div></div>
-  <div class="qbox"><div class="ftan-items" id="ftd-thr"></div></div>
+  <div class="qbox"><div class="qtrend ft-dots" id="ftd-thr"></div><div class="qmix-leg ft-leg" id="ftd-thr-leg"></div></div>
 </section>
 <section class="ftcard qpanel">
   <div class="qph"><span class="qph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><div class="qph-t"><h3>燃烧时间分布</h3><p>取自「燃烧时间」的分钟数</p></div></div>
-  <div class="qbox"><div class="ftan-items" id="ftd-burn"></div></div>
+  <div class="qbox qringbox"><div id="ftd-burn"></div></div>
 </section>
 </div>
 
@@ -7357,7 +7375,6 @@ async function fqcDashRender(){
       '<span class="num">'+okN+' / '+j+'　'+(j?pctS(okN,j)+"%":"—")+'</span></div>';
   }).join("")||'<div class="frec-empty">没有数据。</div>';
 
-  const hardN=a.hard.reduce((s,x)=>s+x.n,0);
   const maxI=a.items.length?a.items[0][1]:1;
   const grp=k=>tr(k.startsWith("pk")?"包装":"外观");
   const full=k=>{ for(const c of CHECKS) for(const r of c[2]) if(r[0]===k) return LANG==="en" ? tr(r[2]) : LATIN ? r[1] : r[2]; return k; };
@@ -7368,13 +7385,7 @@ async function fqcDashRender(){
           '<span class="track"><span class="fill ng" style="width:'+Math.round(n/maxI*100)+'%"></span></span>'+
           '<span class="num">'+n+' '+esc(tr("份"))+'　'+(a.n?pctS(n,a.n)+"%":"—")+'</span></div>'
       ).join("");
-  $("#fd-hard").innerHTML = !hardN
-    ? '<div class="frec-empty">'+esc(tr("没有数据。"))+'</div>'
-    : a.hard.map(x=>
-        '<div class="fd-dist-item"><span>'+esc(x.k)+'</span>'+
-          '<span class="track"><span class="fill" style="width:'+Math.round(x.n/hardN*100)+'%"></span></span>'+
-          '<span class="num">'+x.n+'　'+pctS(x.n,hardN)+'%</span></div>'
-      ).join("");
+  qRingDraw($("#fd-hard"), a.hard.map(x=>[x.k,x.n]), tr("份"));
   const hn=[];
   if(a.hardNone) hn.push(a.hardNone+" "+tr("份未填软硬度"));
   if(a.hardOut)  hn.push(a.hardOut+" "+tr("份填写的数值不在 0~10 范围内，未计入"));
@@ -8671,6 +8682,16 @@ function qMixDraw(host, items, unit){
     '<div class="qmix-big"><b>'+total.toLocaleString("en-US")+'</b>'+esc(unit||"")+'</div>'+
     '<div class="qmix">'+items.filter(i=>i[1]).map(i=>'<i class="qmix-'+i[2]+'" style="flex:'+i[1]+'"></i>').join("")+'</div>'+
     '<div class="qmix-leg">'+items.map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+'</span><b>'+(i[1]||0).toLocaleString("en-US")+'</b><em>'+pctS(i[1]||0,total)+'%</em></div>').join("")+'</div>';
+}
+function qRingDraw(host, items, unit){
+  if(!host) return;
+  const total=items.reduce((t,i)=>t+i[1],0);
+  if(!total){ host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
+  const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0, sh=i=>'style="--p:'+Math.round(28+72*i/(items.length-1))+'%"'; let a=0, s="";
+  items.forEach(([,n],i)=>{ if(!n) return; const k=n/total*C;
+    s+='<circle '+sh(i)+' cx="68" cy="68" r="50" stroke-dasharray="'+Math.max(.8,k-gap).toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-a).toFixed(2)+'" transform="rotate(-90 68 68)"/>'; a+=k; });
+  host.innerHTML='<div class="qring"><svg viewBox="0 0 136 136" aria-hidden="true">'+s+'<text class="qring-n" x="68" y="70">'+total+'</text><text class="qring-u" x="68" y="86">'+esc(unit||"")+'</text></svg>'+
+    '<div class="qmix-leg">'+items.map(([l,n],i)=>'<div><span class="qmix-d" '+sh(i)+'></span><span>'+esc(l)+'</span><b>'+n+'</b><em>'+pctS(n,total)+'%</em></div>').join("")+'</div></div>';
 }
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
 const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
@@ -12486,8 +12507,6 @@ function ftBandOf(v, edges){
   for(let i=0;i<edges.length;i++) if(v<=edges[i]) return i;
   return edges.length;
 }
-const FT_PHRR_EDGES=[50,100,150,200], FT_PHRR_LABELS=["≤ 50","50–100","100–150","150–200","> 200"];
-const FT_THR_EDGES=[5,10,15],        FT_THR_LABELS=["≤ 5","5–10","10–15","> 15"];
 const FT_BURN_EDGES=[5,10,20,30];
 const FT_BURN_LABELS=["≤ 5 min","5–10 min","10–20 min","20–30 min","> 30 min"];
 
@@ -12509,8 +12528,7 @@ async function ftDashAgg(rangeO){
   const out={ n:0, pass:0, fail:0, unrated:0, months:new Map(),
               phrrOnly:0, thrOnly:0, bothOver:0,
               phrr:[], thr:[], burn:[], burnUnparsed:0,
-              phrrBands:new Array(FT_PHRR_LABELS.length).fill(0),
-              thrBands:new Array(FT_THR_LABELS.length).fill(0),
+              pts:[], 
               burnBands:new Array(FT_BURN_LABELS.length).fill(0),
               from:null, to:null, byType:new Map(), bySku:new Map() };
   for(const m of rows){
@@ -12522,13 +12540,14 @@ async function ftDashAgg(rangeO){
     const po=phrr!=null && phrr>FT_PHRR_LIMIT, to2=thr!=null && thr>FT_THR_LIMIT;
     if(po&&to2) out.bothOver++; else if(po) out.phrrOnly++; else if(to2) out.thrOnly++;
 
-    if(phrr!=null){ out.phrr.push(phrr); out.phrrBands[ftBandOf(phrr,FT_PHRR_EDGES)]++; }
-    if(thr!=null){  out.thr.push(thr);   out.thrBands[ftBandOf(thr,FT_THR_EDGES)]++; }
+    if(phrr!=null) out.phrr.push(phrr);
+    if(thr!=null)  out.thr.push(thr);
     const b=ftBurnMin(m.result);
     if(b!=null){ out.burn.push(b); out.burnBands[ftBandOf(b,FT_BURN_EDGES)]++; }
     else if(String(m.result||"").trim()) out.burnUnparsed++;
 
     const d=parseDMY(m.testDate);
+    if(d) out.pts.push({d, sku:(m.sku||"").trim(), rk:(m.remark||"").trim(), phrr, thr});
     if(d && (!out.from||d<out.from)) out.from=d;
     if(d && (!out.to  ||d>out.to  )) out.to=d;
     if(d && (v==="合格"||v==="不合格")){
@@ -12560,8 +12579,71 @@ const ftAvg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
 const ftMax = a => a.length ? Math.max(...a) : null;
 const ftNum = v => v==null ? "—" : nfmt(v);
 
+function ftDotsDraw(host, c){
+  if(!host) return;
+  host.classList.remove("qt-wait");
+  host._ft=c; host._ftW=host.clientWidth;
+  const P=c.pts, leg=$("#"+host.id+"-leg");
+  if(!P.length){
+    host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; leg.innerHTML="";
+    host._qhide=host.onpointermove=host.onpointerdown=host.onpointerleave=null; return;
+  }
+  const nOver=P.filter(p=>p.v>c.lim).length;
+  leg.innerHTML=[["限值内",P.length-nOver,"ok"],["超过限值",nOver,"no"]].map(i=>'<div><span class="qmix-d qmix-'+i[2]+'"></span><span>'+esc(tr(i[0]))+
+    '</span><b>'+i[1]+'</b><em>'+pctS(i[1],P.length)+'%</em></div>').join("");
+  const ts=P.map(p=>p.d.getTime()), first=new Date(Math.min(...ts)), last=new Date(Math.max(...ts));
+  const m0=new Date(first.getFullYear(),first.getMonth(),1), m1=new Date(last.getFullYear(),last.getMonth()+1,1);
+  const from=c.from&&c.from>m0?c.from:m0, to=c.to&&c.to<m1?c.to:m1;
+  const W=host.clientWidth||320, H=host.clientHeight||210, L=34, R=8, T=12, B=26;
+  const hi=Math.max(c.lim*1.25, Math.max(...P.map(p=>p.v))*1.06);
+  const DAY=864e5, days=Math.round((to-from)/DAY), dw=(W-L-R)/days;
+  const y=v=>T+(hi-v)*(H-T-B)/hi, dayOf=d=>Math.round((d-from)/DAY);
+  const cnt=new Map(), at=new Map();
+  P.forEach(p=>{ const k=dayOf(p.d); cnt.set(k,(cnt.get(k)||0)+1); });
+  P.forEach(p=>{ const k=dayOf(p.d), i=at.get(k)||0; at.set(k,i+1); p.x=L+(k+(i+.5)/cnt.get(k))*dw; p.y=y(p.v); });
+  let s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+  spcTicks(0,hi,4).forEach(t=>{
+    s+='<line class="qt-gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'"/>';
+    if(Math.abs(y(t)-y(c.lim))>13) s+='<text class="qt-ax" x="'+(L-6)+'" y="'+(y(t)+4).toFixed(1)+'" text-anchor="end">'+t+'</text>';
+  });
+  const xt=(d,lb)=>{ s+='<text class="qt-ax" x="'+(L+(dayOf(d)+.5)*dw).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(lb)+'</text>'; };
+  const k=W<360?4:5;
+  if(days<=62) for(let j=0;j<k;j++){
+    const d=new Date(from.getFullYear(),from.getMonth(),from.getDate()+Math.round((j+.5)*days/k-.5));
+    xt(d, String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"));
+  } else {
+    const ms=[]; for(let d=new Date(from.getFullYear(),from.getMonth(),1); d<to; d=new Date(d.getFullYear(),d.getMonth()+1,1)) ms.push(d);
+    const st=Math.ceil(ms.length/k);
+    ms.forEach((d,i)=>{ if(i%st===0) xt(new Date(d.getFullYear(),d.getMonth(),15), LATIN?monAbbr(d.getMonth()):(d.getMonth()+1)+"月"); });
+  }
+  const dot=p=>'<circle class="'+(p.v>c.lim?"ft-over":"ft-in")+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(p.v>c.lim?4:2.6)+'"/>';
+  s+=P.filter(p=>p.v<=c.lim).map(dot).join("")+
+    '<line class="ft-lim" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(c.lim).toFixed(1)+'" y2="'+y(c.lim).toFixed(1)+'"/>'+
+    '<text class="qt-ax ft-limt" x="'+(L-6)+'" y="'+(y(c.lim)+4).toFixed(1)+'" text-anchor="end">'+c.lim+'</text>'+
+    P.filter(p=>p.v>c.lim).map(dot).join("");
+  host.innerHTML=s+'<circle class="ft-hot" r="6" visibility="hidden"/></svg><div class="qt-tip" hidden></div>';
+  const hot=host.querySelector(".ft-hot"), tp=host.querySelector(".qt-tip");
+  const show=ev=>{
+    const r=host.getBoundingClientRect(), px=(ev.clientX-r.left)*W/(r.width||W), py=(ev.clientY-r.top)*H/(r.height||H);
+    let b=null, bd=1/0; P.forEach(p=>{ const q=(p.x-px)**2+(p.y-py)**2; if(q<bd){ bd=q; b=p; } });
+    hot.setAttribute("cx",b.x); hot.setAttribute("cy",b.y); hot.setAttribute("visibility","visible");
+    tp.innerHTML='<b>'+esc(nfmt(b.v))+'</b> '+c.un+(b.v>c.lim?' · '+esc(tr("超过限值")):'')+'<br>'+esc(fmtD(b.d))+' · '+esc(b.sku||"—")+(b.rk?'<br>'+esc(b.rk):'');
+    tp.hidden=false;
+    const half=Math.min(tp.offsetWidth/2, W/2);
+    tp.style.left=Math.max(half,Math.min(W-half,b.x))+"px"; tp.style.top=b.y+"px";
+    tp.classList.toggle("ft-below", b.y<tp.offsetHeight+4);
+  };
+  const hide=()=>{ hot.setAttribute("visibility","hidden"); tp.hidden=true; };
+  host._qhide=hide; host.onpointermove=show; host.onpointerdown=show;
+  host.onpointerleave=ev=>{ if(ev.pointerType==="mouse") hide(); };
+}
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(es=>es.forEach(e=>{ const h=e.target; if(h._ft && h.clientWidth && h.clientWidth!==h._ftW) ftDotsDraw(h,h._ft); }));
+  ["#ftd-phrr","#ftd-thr"].forEach(q=>ro.observe($(q)));
+}
+
 async function ftdashRender(){
-  qWait("#ftd-months");
+  ["#ftd-months","#ftd-phrr","#ftd-thr"].forEach(qWait);
   rangeToday("#ftd-date");
   $("#ftd-kpis").innerHTML='<div class="ftan-kpi"><div class="n">…</div><div class="t">'+esc(tr("读取中"))+'</div></div>';
   const a=await ftDashAgg();
@@ -12590,7 +12672,6 @@ async function ftdashRender(){
         '<span class="num">'+c+P_SP+pctS(c,total)+'%</span></div>';
     }).join('');
   };
-  const inLimit=n=>Array.from({length:n},(_,i)=>i===n-1?"over":"ok");
 
   bars("#ftd-verdict",
     [tr("合格"),tr("仅 PHRR 超标"),tr("仅 THR 超标"),tr("两项都超标"),tr("未判定")],
@@ -12600,9 +12681,10 @@ async function ftdashRender(){
   const a12=await ftDashAgg("t12");
   qTrendDraw($("#ftd-months"), q12(a12.months, dashAnchor("#ftd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
 
-  bars("#ftd-phrr", FT_PHRR_LABELS, a.phrrBands, a.phrr.length, inLimit(FT_PHRR_LABELS.length));
-  bars("#ftd-thr",  FT_THR_LABELS,  a.thrBands,  a.thr.length,  inLimit(FT_THR_LABELS.length));
-  bars("#ftd-burn", FT_BURN_LABELS, a.burnBands, a.burn.length, null);
+  const w=labRangeOf($("#ftd-range").value, dashAnchor("#ftd-date"));
+  [["phrr",FT_PHRR_LIMIT,"kW"],["thr",FT_THR_LIMIT,"MJ"]].forEach(([k,lim,un])=>ftDotsDraw($("#ftd-"+k),
+    { lim, un, from:w.from, to:w.to, pts:a.pts.filter(p=>p[k]!=null).map(p=>({d:p.d, sku:p.sku, rk:p.rk, v:p[k]})) }));
+  qRingDraw($("#ftd-burn"), FT_BURN_LABELS.map((l,i)=>[l,a.burnBands[i]]), tr("条"));
   if(a.burnUnparsed && a.burn.length){
     $("#ftd-burn").insertAdjacentHTML("beforeend",
       '<div class="ftempty">'+a.burnUnparsed+' '+esc(tr("条的燃烧时间无法识别分钟数，未计入"))+'</div>');
@@ -19596,7 +19678,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="8b115e1c19f3f509", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="0bdfee42cb68d43b", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -22182,6 +22264,8 @@ const I18N_ID={
   "峰值热释放率 PHRR 分布": "Sebaran Laju Pelepasan Panas Puncak PHRR",
   "总热释放量 THR 分布": "Sebaran Total Pelepasan Panas THR",
   "限值 ≤ 200 kW": "Batas ≤ 200 kW",
+  "限值内": "Dalam batas",
+  "超过限值": "Melebihi batas",
   "限值 ≤ 15 MJ": "Batas ≤ 15 MJ",
   "燃烧时间分布": "Sebaran Waktu Pembakaran",
   "取自「燃烧时间」的分钟数": "Menit yang dibaca dari kolom Waktu Pembakaran",
@@ -23617,6 +23701,8 @@ const I18N_EN={
   "峰值热释放率 PHRR 分布": "Peak heat release rate (PHRR) distribution",
   "总热释放量 THR 分布": "Total heat release (THR) distribution",
   "限值 ≤ 200 kW": "Limit ≤ 200 kW",
+  "限值内": "Within limit",
+  "超过限值": "Over limit",
   "限值 ≤ 15 MJ": "Limit ≤ 15 MJ",
   "燃烧时间分布": "Burn time distribution",
   "取自「燃烧时间」的分钟数": "Minutes read from \"Burn time\"",

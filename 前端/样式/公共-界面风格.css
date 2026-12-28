@@ -305,6 +305,17 @@
   .qmix-leg b{font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
   .qmix-leg em{font-style:normal;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
   .qmix-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
+  /* 环形图（JS 见 qRingDraw）：放得下时图例在右边，窄了换到下面 */
+  .qringbox{display:flex;flex-direction:column;justify-content:center}
+  .qring{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+  .qring svg{flex:0 0 auto;width:140px;height:140px}
+  .qring :is(circle,.qmix-d){--b:color-mix(in srgb,var(--accent) var(--p),var(--card))}
+  .qring circle{fill:none;stroke:var(--b);stroke-width:20}
+  .qring .qmix-d{background:var(--b)}
+  .qring .qmix-leg{flex:1 1 170px;max-width:300px;gap:8px}
+  .qring text{text-anchor:middle;font-family:inherit}
+  .qring .qring-n{fill:var(--ink);font-size:24px;font-weight:600}
+  .qring .qring-u{fill:var(--ink-3);font-size:11px}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
   /* 成品检验的录入页是一整张单据，没有卡片标题：放在单据右上角，让开右边那个 ✕ */
   .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}

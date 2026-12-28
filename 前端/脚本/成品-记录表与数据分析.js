@@ -210,10 +210,6 @@ async function fqcDashRender(){
       '<span class="num">'+okN+' / '+j+'　'+(j?pctS(okN,j)+"%":"—")+'</span></div>';
   }).join("")||'<div class="frec-empty">没有数据。</div>';
 
-  /* 软硬度分布：跟防火「燃烧时间分布」一个画法 —— 灰底细条、蓝色填充，
-     条长 = 这一档占**填了软硬度**的份数的比例（没填的不进分母，单独在下面报）。
-     右边是份数和占比，数字后面不带「份」字（跟燃烧时间一样，用户 2026-10-05 要求）。六档全列，0 份的也留着，分布图缺档会看错形状。 */
-  const hardN=a.hard.reduce((s,x)=>s+x.n,0);
   /* 不合格项分析：只列出现过的项（跟装柜那页一样）。数字 = 判了这一项拒收的报告份数，
      百分比 = 占区间内全部已提交报告的比例；条长按最多的那项比。一份报告可以有好几项，
      所以各项加起来会超过「不合格数量」，而且整体判接受的报告里也可能有个别项拒收 */
@@ -227,13 +223,9 @@ async function fqcDashRender(){
           '<span class="track"><span class="fill ng" style="width:'+Math.round(n/maxI*100)+'%"></span></span>'+
           '<span class="num">'+n+' '+esc(tr("份"))+'　'+(a.n?pctS(n,a.n)+"%":"—")+'</span></div>'
       ).join("");
-  $("#fd-hard").innerHTML = !hardN
-    ? '<div class="frec-empty">'+esc(tr("没有数据。"))+'</div>'
-    : a.hard.map(x=>
-        '<div class="fd-dist-item"><span>'+esc(x.k)+'</span>'+
-          '<span class="track"><span class="fill" style="width:'+Math.round(x.n/hardN*100)+'%"></span></span>'+
-          '<span class="num">'+x.n+'　'+pctS(x.n,hardN)+'%</span></div>'
-      ).join("");
+  /* 软硬度分布：跟阻燃「燃烧时间分布」同一种环形图。占比的分母是**填了软硬度**的份数（没填的单独在下面报）；
+     各档全列，0 份的也留在图例里 */
+  qRingDraw($("#fd-hard"), a.hard.map(x=>[x.k,x.n]), tr("份"));
   const hn=[];
   if(a.hardNone) hn.push(a.hardNone+" "+tr("份未填软硬度"));
   if(a.hardOut)  hn.push(a.hardOut+" "+tr("份填写的数值不在 0~10 范围内，未计入"));

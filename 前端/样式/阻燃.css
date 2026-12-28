@@ -77,4 +77,13 @@
 #cfr1633 .ftan-item .fill{display:block;height:100%;background:var(--accent)}
 #cfr1633 .ftan-item.ok .fill{background:var(--ok)}
 #cfr1633 .ftan-item.over .fill{background:var(--no)}
+/* PHRR / THR 点图（2026-12-28），JS 见 ftDotsDraw */
+#cfr1633 .ft-dots{height:210px}
+#cfr1633 .ft-dots .ft-in{fill:var(--ok);fill-opacity:.5}
+#cfr1633 .ft-dots .ft-over{fill:var(--no);stroke:var(--card);stroke-width:1}
+#cfr1633 .ft-dots .ft-lim{stroke:var(--no);stroke-width:1.2;stroke-dasharray:5 4}
+#cfr1633 .ft-dots .ft-limt{fill:var(--no);font-weight:600}
+#cfr1633 .ft-dots .ft-hot{fill:none;stroke:var(--ink);stroke-width:1.5}
+#cfr1633 .ft-dots .qt-tip.ft-below{transform:translate(-50%,12px)}
+#cfr1633 .ft-leg{gap:6px;margin-top:10px}
 

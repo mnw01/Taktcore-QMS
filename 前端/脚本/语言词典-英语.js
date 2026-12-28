@@ -1240,6 +1240,8 @@ const I18N_EN={
   "峰值热释放率 PHRR 分布": "Peak heat release rate (PHRR) distribution",
   "总热释放量 THR 分布": "Total heat release (THR) distribution",
   "限值 ≤ 200 kW": "Limit ≤ 200 kW",
+  "限值内": "Within limit",
+  "超过限值": "Over limit",
   "限值 ≤ 15 MJ": "Limit ≤ 15 MJ",
   "燃烧时间分布": "Burn time distribution",
   "取自「燃烧时间」的分钟数": "Minutes read from \"Burn time\"",

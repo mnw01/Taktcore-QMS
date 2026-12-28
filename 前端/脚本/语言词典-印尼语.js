@@ -1289,6 +1289,8 @@ const I18N_ID={
   "峰值热释放率 PHRR 分布": "Sebaran Laju Pelepasan Panas Puncak PHRR",
   "总热释放量 THR 分布": "Sebaran Total Pelepasan Panas THR",
   "限值 ≤ 200 kW": "Batas ≤ 200 kW",
+  "限值内": "Dalam batas",
+  "超过限值": "Melebihi batas",
   "限值 ≤ 15 MJ": "Batas ≤ 15 MJ",
   "燃烧时间分布": "Sebaran Waktu Pembakaran",
   "取自「燃烧时间」的分钟数": "Menit yang dibaca dari kolom Waktu Pembakaran",

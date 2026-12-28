@@ -29,7 +29,7 @@ const SHARED = new Set([
   'qbar', 'qmark', 'q-bic', 'q-tic', 'qacts', 'qacts-sel', 'qlocknote',
   /* 数据分析共用：面板头、里面那层框、月度折线、指标块 */
   'qpanel', 'qph', 'qph-ic', 'qph-t', 'qbox', 'qtrend',
-  'qbox-bare', 'qgrid', 'qgrid-21', 'qgrid-2', 'qgrid-3', 'qtm', 'qmix', 'qmix-big', 'qmix-leg', 'qmix-d', 'qmix-ok', 'qmix-no', 'qmix-na', 'qmix-empty',
+  'qbox-bare', 'qgrid', 'qgrid-21', 'qgrid-2', 'qgrid-3', 'qtm', 'qmix', 'qmix-big', 'qmix-leg', 'qmix-d', 'qmix-ok', 'qmix-no', 'qmix-na', 'qmix-empty', 'qring', 'qringbox', 'qring-n', 'qring-u',
   /* 记录表里「人工改判」那个小角标 */
   'recmark',
   /* 记录表外壳：五个板块 + cfr1633 共用 frec-card / frec-table 那套样式 */
