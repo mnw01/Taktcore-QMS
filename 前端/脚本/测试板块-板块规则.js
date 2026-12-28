@@ -16,6 +16,8 @@ boardRules({
   keys:["roll"],
   open:()=>RL,
   box:"#roll",
+  badge:"#rlsync",
+  async reopen(rec){ if(!$("#roll").hidden) await rlLoad(rec.id); },
   slot:s=>rlPaintSlot(s),
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
   list:"#rlrec",

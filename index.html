@@ -5790,6 +5790,8 @@ boardRules({
   keys:["lab","std"],
   open:()=>LR,
   box:"#lab",
+  badge:"#lsync",
+  async reopen(rec){ if(!$("#lab").hidden) await labLoad(rec.id); },
   slot:s=>lphPaintSlot(s),
   screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
   async boot(metas){
@@ -5835,6 +5837,8 @@ boardRules({
   keys:["iqc","mat"],
   open:()=>IR,
   box:"#iqc",
+  badge:"#isync",
+  async reopen(rec){ if(!$("#iqc").hidden) await iqcLoad(rec.id); },
   slot:s=>iqPaintSlot(s),
   screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
   list:"#irec",
@@ -5881,6 +5885,8 @@ boardRules({
   keys:["oqc"],
   open:()=>OR,
   box:"#oqc",
+  badge:"#osync",
+  async reopen(rec){ if(!$("#oqc").hidden) await oqcLoad(rec.id); },
   slot:s=>oqcPaintSlot(s),
   photoList(rec){ if(oqcFitPn(rec)) oqcPaintPhotos(); },
   screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), land:()=>oqcShow("rec"), tabs:true } },
@@ -5931,6 +5937,8 @@ boardRules({
   keys:["ipqc","mat"],
   open:()=>PR,
   box:"#ipqc",
+  badge:"#psync",
+  async reopen(rec){ if(!$("#ipqc").hidden) await ipqcLoad(rec.id); },
   screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
   list:"#iprec",
   fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
@@ -5966,6 +5974,9 @@ boardRules({
   },
   open:()=>R,
   box:"#mod",
+  badge:"#sync",
+  reopen(rec){ R=rec; relabel(); paintAll(); },
+  synced(){ if(!$("#mod").hidden) relabel(); },
   slot:s=>paintSlot(s),
   screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, land:m=>{ fqcHead(m); frecShow(true); }, tabs:true } },
   list:"#frec",
@@ -6006,6 +6017,8 @@ boardRules({
   keys:["cfr1633","retain"],
   open:()=>FT,
   box:"#cfr1633",
+  badge:"#ftsync",
+  async reopen(rec){ if(!$("#cfr1633").hidden) await ftLoad(rec.id); },
   slot:s=>ftPaintSlot(s),
   screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), land:()=>ftShow("rec"), tabs:true } },
   list:"#ftrec",
@@ -6044,6 +6057,8 @@ boardRules({
   keys:["roll"],
   open:()=>RL,
   box:"#roll",
+  badge:"#rlsync",
+  async reopen(rec){ if(!$("#roll").hidden) await rlLoad(rec.id); },
   slot:s=>rlPaintSlot(s),
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
   list:"#rlrec",
@@ -6061,6 +6076,7 @@ boardRules({
   types:{ struct:{ notReport:true, openRec(){ location.hash="#/struct"; } }, structjob:{ notReport:true }, structagent:{ notReport:true } },
   keys:["structjob","structagent"],
   box:"#struct",
+  badge:"#stsync",
   screens:{ struct:{
     view:"#stview", alt:"#stjobv", cur:()=>ST, go:(h,back)=>enterStruct(back), keepCur:true,
     snap:()=>!$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
@@ -6092,6 +6108,7 @@ boardRules({
         m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
       },
       openRec(id){ ncOpen(id); },
+      viewer:true, 
       notReport:true, photos:true, 
       hollow:m=>!(m.nc && m.nc.st),
       async push(rec){
@@ -6166,6 +6183,16 @@ boardRules({
   keys:["ncr","ncrcfg"],
   open:()=>NC,
   box:"#ncr",
+  badge:"#ncsync",
+  clock:now=>ncSinceFix(now),
+  synced(pushed){ ncAfterSync(pushed).catch(e=>console.error("ncAfterSync", e)); },
+  lost:{
+    nctaken:"的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。",
+    ncno  :"的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。",
+    nceng :"的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。",
+    ncbad :"填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。",
+    ncfull:"的操作记录已满，不能再添加评论，刚才的操作未保存。"
+  },
   slot:s=>ncPaintSlot(s),
   screens:{ ncr:{ go:()=>enterNcr(), tabs:true, bar:()=>ncPaintBar() } }, 
   boot(){ ncLoadAll().then(sideSafeRender).catch(()=>{}); },
@@ -6494,8 +6521,9 @@ function recStamp(rec){
 let TAB_CH=null;
 try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); }; } }catch(e){}
 function tabTell(rec){ try{ if(TAB_CH) TAB_CH.postMessage({id:rec.id}); }catch(e){} }
+const reopenRecs = () => RULES.map(b=>b.reopen && b.open()).filter(Boolean);
 async function recCatchUp(id){
-  const o=[R,LR,IR,PR,OR,FT,RL].find(x=>x && x.id===id);
+  const o=reopenRecs().find(x=>x.id===id);
   if(!o || savePending(id)) return;
   const m=await tx(META,"readonly", t=>t.objectStore(META).get(id));
   if(m && (m.updatedAt||0)>(o.updatedAt||0)) await recReopen(id);
@@ -6504,17 +6532,11 @@ async function recReopen(id){
   if(savePending(id)) return;
   const rec=await dbGet(id);
   if(!rec || savePending(id)) return;
-  if(R && R.id===id){ R=rec; relabel(); paintAll(); }
-  if(!$("#lab").hidden  && LR && LR.id===id) await labLoad(id);
-  if(!$("#iqc").hidden  && IR && IR.id===id) await iqcLoad(id);
-  if(!$("#ipqc").hidden && PR && PR.id===id) await ipqcLoad(id);
-  if(!$("#oqc").hidden  && OR && OR.id===id) await oqcLoad(id);
-  if(!$("#cfr1633").hidden && FT && FT.id===id) await ftLoad(id);
-  if(!$("#roll").hidden && RL && RL.id===id) await rlLoad(id);
+  for(const b of RULES) if(b.reopen && (b.open()||{}).id===id) await b.reopen(rec);
 }
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden) saveFlush();
-  else [R,LR,IR,PR,OR,FT,RL].forEach(o=>{ if(o && o.id) recCatchUp(o.id).catch(()=>{}); });
+  else reopenRecs().forEach(o=>{ if(o.id) recCatchUp(o.id).catch(()=>{}); });
 });
 window.addEventListener("pagehide",()=>{ saveFlush(); });
 const META_VER = 14; 
@@ -17668,7 +17690,7 @@ function paintLangSw(){
 }
 $("#logout").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定退出登录？"),{ok:tr("退出登录")}))) return;
-  const left=()=>metaAll().then(rs=>rs.filter(m=>(!isViewer() || (WHO && m.type==="ncr")) && ((m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending)).length, ()=>0);
+  const left=()=>metaAll().then(rs=>rs.filter(m=>maySend(m) && unsent(m)).length, ()=>0);
   if(SYNC.enabled && await left()){
     toast(ncT("outSync"),4000);
     if(navigator.onLine) await Promise.race([syncNow().then(()=>left()).then(n=>n && syncNow()).catch(()=>{}), new Promise(r=>setTimeout(r,15000))]);
@@ -18035,10 +18057,9 @@ async function pullPushed(rows){
   try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }
   if(r && r.failed) scheduleSync(3000);
   await refreshPending();
-  if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
-  ncAfterSync().catch(e=>console.error("ncAfterSync", e));
+  syncedAll();
 }
 function hubEnsure(){
   if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;
@@ -19766,7 +19787,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e7e9ea8af0f740fe", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="6017071df2827714", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -19828,7 +19849,7 @@ async function fetchIndex(localEmpty){
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
   const since = full ? 0 : wm;
   const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-  ncSinceFix(idx.now);
+  RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
   return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){} 
@@ -20368,11 +20389,7 @@ function reportLost(){
     locked:"已提交锁定，刚才的修改未保存，需由管理员解除锁定。",
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
     revived:"已在其他设备上删除，因本设备有未上传的内容，已重新保存。",
-    nctaken:"的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。",
-    ncno  :"的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。",
-    nceng :"的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。",
-    ncbad :"填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。",
-    ncfull:"的操作记录已满，不能再添加评论，刚才的操作未保存。",
+    ...Object.assign({}, ...RULES.map(b=>b.lost)),
     race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
@@ -20433,15 +20450,15 @@ async function moveMaybe(){
   }finally{ moveBusy=false; }
 }
 
+const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
+const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
 async function runSync(){
   if(!navigator.onLine){ paintSync(); return; }
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
     const rows = await metaAll();
     let stuck=0;
-    const dirty = isViewer()
-      ? (WHO ? rows.filter(m=>m.type==="ncr" && ((m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending)) : [])
-      : rows.filter(m=>(m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending);
+    const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
     for(const m of dirty){
       if(!SAFE_ID.test(m.id)){ stuck++; continue; }
@@ -20474,11 +20491,11 @@ async function runSync(){
   reportLost();
   reportClockSkew(); 
   await refreshPending();
-  if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
-  ncAfterSync(true).catch(e=>console.error("ncAfterSync", e));
+  syncedAll(true);
 }
+function syncedAll(pushed){ RULES.forEach(b=>{ if(b.synced) b.synced(pushed); }); }
 
 async function refreshHomeIfVisible(){
   if(!$("#home") || $("#home").hidden) return;
@@ -20493,13 +20510,13 @@ async function refreshHomeIfVisible(){
 async function refreshPending(){
   try{
     const rows=await metaAll();
-    SYNC.pending = rows.filter(m=>(m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending).length;
+    SYNC.pending = rows.filter(unsent).length;
   }catch(e){  }
   paintSync();
 }
 
 function paintSync(){
-  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#rlsync"),$("#stsync"),$("#ncsync")].forEach(n=>n&&paintSyncInto(n));
+  RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) paintSyncInto(n); });
   paintHomeSync();
 }
 const syncLive = () => HUB.open;

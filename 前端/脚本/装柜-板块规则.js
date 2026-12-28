@@ -26,6 +26,8 @@ boardRules({
   keys:["oqc"],
   open:()=>OR,
   box:"#oqc",
+  badge:"#osync",
+  async reopen(rec){ if(!$("#oqc").hidden) await oqcLoad(rec.id); },
   slot:s=>oqcPaintSlot(s),
   /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
   photoList(rec){ if(oqcFitPn(rec)) oqcPaintPhotos(); },

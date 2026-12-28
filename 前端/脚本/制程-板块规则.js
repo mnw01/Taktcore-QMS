@@ -38,6 +38,8 @@ boardRules({
   keys:["ipqc","mat"],
   open:()=>PR,
   box:"#ipqc",
+  badge:"#psync",
+  async reopen(rec){ if(!$("#ipqc").hidden) await ipqcLoad(rec.id); },
   screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
   list:"#iprec",
   fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],

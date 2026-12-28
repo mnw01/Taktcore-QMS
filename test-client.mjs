@@ -195,6 +195,21 @@ console.log("\n— 板块规则 —");
   ok("记录表能点选的板块：表、提交按钮都在页面里", boxed.every((b) => ["#struct", "#ncr"].includes(b.box) ? !b.row : !!(b.row && has(b.row.table) && has(b.row.lock) && b.open && b.row.load && b.row.key)));
   ok("打开网站时要做一次的：实验室补编号、装柜补字段、不合格处理读角标", same(S.RULES.filter((b) => b.boot).map((b) => b.box), ["#lab", "#oqc", "#ncr"]));
   ok("不在清单里的板块，从问答里打开记录都另写了", keys.every((k) => mods.includes(k) !== !!X.typeRule(k).openRec));
+  /* 同步前后、多标签页（2026-12-28） */
+  const bx = (l) => l.map((b) => b.box);
+  ok("每个板块都登记了同步徽标，页面里都有", boxed.every((b) => /^#\w+$/.test(b.badge || "") && has(b.badge)) && new Set(boxed.map((b) => b.badge)).size === 9, boxed.map((b) => b.badge).join());
+  ok("别的标签页改了、服务端盖下来要重读：七个检验和测试板块；处理单、结构图不在内", same(bx(S.RULES.filter((b) => b.reopen)), ["#mod", "#lab", "#iqc", "#ipqc", "#oqc", "#cfr1633", "#roll"]) && boxed.every((b) => ["#struct", "#ncr"].includes(b.box) ? !b.reopen : !!(b.reopen && b.open)));
+  ok("同步完各板块自己要做的：成品、不合格处理；对钟只有不合格处理", same(bx(S.RULES.filter((b) => b.synced)), ["#mod", "#ncr"]) && same(bx(S.RULES.filter((b) => b.clock)), ["#ncr"]));
+  ok("观察者能传的只有不合格处理单（服务端 viewerNcrWrite 也只放这一种）", same(X.typesWith("viewer"), ["ncr"]));
+  {
+    const lost = Object.assign({}, ...S.RULES.map((b) => b.lost)), why = ["nctaken", "ncno", "nceng", "ncbad", "ncfull"];
+    ok("处理单没存上去的五种原因都有话说，印尼语和英语都有译文", same(Object.keys(lost), why) && Object.values(lost).every((t) => src.split('"' + t + '":').length === 3), "两份词典都要有这句的译文");
+    const i = src.indexOf("const unsent = "), j = src.indexOf("async function runSync(){", i), cx = vm.createContext({ typeRule: X.typeRule, V: false, WHO: null });
+    vm.runInContext("const isViewer=()=>V;" + src.slice(i, j) + "globalThis.f=[unsent,maySend];", cx);
+    const [un, may] = cx.f, m = (t) => ({ type: t }), as = (v, w) => { cx.V = v; cx.WHO = w; return ["fqc", undefined, "iqc", "ncr", "ncrcfg"].map((t) => +may(m(t))).join(""); };
+    ok("谁能传：检验员和管理员都能；个人观察者只能传处理单；共用观察者一条不传", as(false, null) === "11111" && as(false, { username: "a" }) === "11111" && as(true, { username: "a" }) === "00010" && as(true, null) === "00000");
+    ok("没传上去的：改动时间和上次传的对不上，或照片没传完", un({ updatedAt: 2, syncedAt: 1 }) && un({ updatedAt: 1 }) && !un({ updatedAt: 1, syncedAt: 1 }) && un({ updatedAt: 1, syncedAt: 1, photoPending: 1 }) && !un({}));
+  }
   const D = S.RULES.find((b) => b.box === "#ncr").drawn;
   ok("处理单的记录表要等表身，没画出来不算画好", vm.runInNewContext("(" + D + ")", { NC_VIEW: "list" })(null, true) === false && vm.runInNewContext("(" + D + ")", { NC_VIEW: "list" })({}, true) === true && vm.runInNewContext("(" + D + ")", { NC_VIEW: "det", $: () => ({ firstElementChild: {} }) })(null, true) === true);
   ok("认不出的类型拿到空规则", Object.keys(X.typeRule("没有这种")).length === 0 && Object.keys(X.typeRule("toString")).length === 0);
