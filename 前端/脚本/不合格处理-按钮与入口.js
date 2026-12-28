@@ -1,7 +1,6 @@
 /* ── 进出 ── */
 async function enterNcr(){
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#roll"].forEach(s=>{ $(s).hidden=true; });
-  $("#ncr").hidden=false;
+  showBox("#ncr");
   /* 切走再回来：开着的那张单照旧开着；数据分析、流程设置落回记录表，跟其他板块一样（见 LAST_VIEW）。
      设置里有没保存的改动就留在设置页 */
   if(NC_VIEW==="dash" || (NC_VIEW==="set" && !NC_CFG_ED)) NC_VIEW="list";

@@ -189,12 +189,10 @@ async function askOpenRec(id){
   const m=(await metaAll()).find(x=>x.id===id);
   if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
   const t=m.type||"fqc";
-  if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
-  if(t==="ncr"){ if(innerWidth<=720) askClose(); ncOpen(id); return; }
-  /* 测试三个板块不在 MODULES 里，走 enterRoll（跟留样清单里的链接同一条路） */
-  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); snapView(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
-  if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
+  const own=typeRule(t).openRec;
+  if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
+  if(own) return own(id,t);
   snapView();      /* 不走 route()，离开的那条要自己记，不然回去打开的是更早那条 */
   history.replaceState(null,"","#/"+t);
   await enterModule(t,id);

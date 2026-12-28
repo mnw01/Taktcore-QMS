@@ -5791,7 +5791,14 @@ boardRules({
   open:()=>LR,
   box:"#lab",
   slot:s=>lphPaintSlot(s),
-  screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), tabs:true } },
+  screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
+  async boot(metas){
+    const n=await migrateLabIds(metas);
+    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以同步了"));
+  },
+  list:"#lsheetv",
+  fit:["#lrec-wrap","#lstd .lstdwrap"],
+  row:{ table:"#lrec-table", lock:"#llockbtn", load:id=>labLoad(id), key:()=>"lab" },
   used(rec){
     const lv=(rec.lab||{}).v||{}, lf=(rec.lab||{}).fat||{};
     return Object.keys(lv).some(k=>(lv[k]||[]).some(x=>String(x==null?"":x).trim())) ||
@@ -5829,7 +5836,10 @@ boardRules({
   open:()=>IR,
   box:"#iqc",
   slot:s=>iqPaintSlot(s),
-  screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), tabs:true } },
+  screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
+  list:"#irec",
+  fit:["#irec .irec-wrap","#imat .irec-wrap"],
+  row:{ table:"#irec-table", lock:"#ilockbtn", load:id=>iqcLoad(id), key:()=>"iqc" },
   used(rec){
     const q=rec.iqc||{};
     if((q.override||"").trim()) return true;
@@ -5873,7 +5883,11 @@ boardRules({
   box:"#oqc",
   slot:s=>oqcPaintSlot(s),
   photoList(rec){ if(oqcFitPn(rec)) oqcPaintPhotos(); },
-  screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), tabs:true } },
+  screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), land:()=>oqcShow("rec"), tabs:true } },
+  boot:metas=>migrateOqcPodi(metas),
+  list:"#orec",
+  fit:["#orec .orec-wrap"],
+  row:{ table:"#orec-table", lock:"#olockbtn", load:id=>oqcLoad(id, true), key:()=>"oqc" },
   used(rec){
     const oo=rec.oqc||{};
     return !!((oo.override||"").trim() || 
@@ -5917,7 +5931,10 @@ boardRules({
   keys:["ipqc","mat"],
   open:()=>PR,
   box:"#ipqc",
-  screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), tabs:true } },
+  screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
+  list:"#iprec",
+  fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
+  row:{ table:"#iprec-table", lock:"#plockbtn", load:id=>ipqcLoad(id), key:()=>"ipqc" },
   used(rec){
     return !!String((rec.fields||{}).qty||"").trim() ||
       ((rec.ipqc||{}).defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||(lnum(d.n)||0)>0);
@@ -5950,7 +5967,10 @@ boardRules({
   open:()=>R,
   box:"#mod",
   slot:s=>paintSlot(s),
-  screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, tabs:true } },
+  screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, land:m=>{ fqcHead(m); frecShow(true); }, tabs:true } },
+  list:"#frec",
+  fit:["#frec .frec-wrap"],
+  row:{ table:"#frec-table", lock:"#lockbtn", load:id=>load(id, true), key:()=>"fqc" },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }
     if((rec.type||"fqc")==="fqc") mark.list=true;
@@ -5987,7 +6007,10 @@ boardRules({
   open:()=>FT,
   box:"#cfr1633",
   slot:s=>ftPaintSlot(s),
-  screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), tabs:true } },
+  screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), land:()=>ftShow("rec"), tabs:true } },
+  list:"#ftrec",
+  fit:["#ftrec .frec-wrap","#ftret .frec-wrap"],
+  row:{ table:"#ftrec-table", lock:"#ftlockbtn", load:id=>ftLoad(id, true), key:()=>"cfr1633" },
   used(rec){
     const p=(rec.cfr1633||{}).rpt||{};
     return Object.keys(p).some(k=>String(p[k]==null?"":p[k]).trim());
@@ -6011,7 +6034,8 @@ const ROLL_RULE={
   auto:["testDate","itemNo","po","purpose"], photos:true,
   day:"testDate", noStats:true,
   name:t=>ROLL_SPEC[t].zh, icon:(t,sw)=>rlSvg(t,sw),
-  title:m=>[m.sku, m.sampleNo]
+  title:m=>[m.sku, m.sampleNo],
+  openRec(id,t){ snapView(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
 };
 const rollScreen=k=>({ view:"#rlentryv", cur:()=>RL && RL.type===k ? RL : null, on:()=>RL_KIND===k, go:(h,back)=>enterRoll(h,back),
   tabs:true, noTab:()=>k!=="comprec" }); 
@@ -6022,6 +6046,9 @@ boardRules({
   box:"#roll",
   slot:s=>rlPaintSlot(s),
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
+  list:"#rlrec",
+  fit:["#rlrec .frec-wrap"],
+  row:{ table:"#rlrec-table", lock:"#rllockbtn", load:id=>rlLoad(id, true), key:()=>RL_KIND },
   used:rec=>rlHasData(rec), 
   async pulled(rec, on, mark){
     if($("#roll").hidden) return;
@@ -6031,7 +6058,7 @@ boardRules({
   async redraw(mark){ if(mark.list && !$("#roll").hidden && !$("#rlrec").hidden) await rlrecRender(); }
 });
 boardRules({
-  types:{ struct:{ notReport:true }, structjob:{ notReport:true }, structagent:{ notReport:true } },
+  types:{ struct:{ notReport:true, openRec(){ location.hash="#/struct"; } }, structjob:{ notReport:true }, structagent:{ notReport:true } },
   keys:["structjob","structagent"],
   box:"#struct",
   screens:{ struct:{
@@ -6040,6 +6067,8 @@ boardRules({
            : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null,
     resumed(){ stRender().catch(()=>{}); }
   } },
+  list:"#strec",
+  fit:["#strec .frec-wrap","#stjobs .frec-wrap"],
   pulled(rec, on, mark){
     if(rec.type!=="struct" && rec.type!=="structjob" && rec.type!=="structagent") return;
     mark.list=true;
@@ -6062,6 +6091,7 @@ boardRules({
         const t=r.ncr||{};
         m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
       },
+      openRec(id){ ncOpen(id); },
       notReport:true, photos:true, 
       hollow:m=>!(m.nc && m.nc.st),
       async push(rec){
@@ -6138,6 +6168,10 @@ boardRules({
   box:"#ncr",
   slot:s=>ncPaintSlot(s),
   screens:{ ncr:{ go:()=>enterNcr(), tabs:true, bar:()=>ncPaintBar() } }, 
+  boot(){ ncLoadAll().then(sideSafeRender).catch(()=>{}); },
+  list:".nc-lwrap",
+  drawn:(v,ok)=>NC_VIEW==="list" ? !!v && ok : !v && !!$("#ncbody").firstElementChild, 
+  fit:["#ncr .nc-lw"],
   used:rec=>!!rec.ncr 
 });
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,
@@ -6302,7 +6336,7 @@ function langReveal(opened){
   const at=window.QC_LANG_AT, t0=performance.now(); let open=false;
   Promise.resolve(opened).catch(()=>{}).then(()=>{ open=true; }); 
   const step=()=>{
-    const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden);
+    const root=BOXES.map(x=>$(x)).find(e=>e && !e.hidden);
     const ok=open && root && !root.classList.contains("sw-wait") && (root.id==="home" ? !$("#hheat").classList.contains("hh-wait") && !root.classList.contains("hd-wait") : swReady(root));
     if(!ok && performance.now()-t0<2500){ setTimeout(step,30); return; }
     if(H.classList.contains("lang-wait") || (location.hash===at.h && !scrollY && !$("#snbody").scrollTop)){ if(at.y) scrollTo(0,at.y); if(at.s) $("#snbody").scrollTop=at.s; }
@@ -7064,11 +7098,14 @@ async function refreshList(){
 }
 
 let MOD_SHOWN=false; 
+function fqcHead(m){
+  $("#modname").textContent = m.zh; 
+  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
+}
 async function enterFqc(reportId){
   const m=moduleById("fqc");
   CURRENT="fqc"; MOD_SHOWN=true;
-  $("#modname").textContent = m.zh; 
-  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
+  fqcHead(m);
   showBox("#mod");
   if(reportId) unghost(R);
   frecShow(!reportId);
@@ -7314,12 +7351,7 @@ function wireRowMark(sel, loadRec, lockSel, keyOf, curOf){
     if(btn) btn.click();
   });
 }
-wireRowMark("#frec-table",  id=>load(id, true),     "#lockbtn", ()=>"fqc", ()=>R);
-wireRowMark("#irec-table",  id=>iqcLoad(id),        "#ilockbtn", ()=>"iqc", ()=>IR);
-wireRowMark("#iprec-table", id=>ipqcLoad(id),       "#plockbtn", ()=>"ipqc", ()=>PR);
-wireRowMark("#orec-table",  id=>oqcLoad(id, true),  "#olockbtn", ()=>"oqc", ()=>OR);
-wireRowMark("#lrec-table",  id=>labLoad(id),        "#llockbtn", ()=>"lab", ()=>LR);
-wireRowMark("#ftrec-table", id=>ftLoad(id, true),   "#ftlockbtn", ()=>"cfr1633", ()=>FT);
+RULES.forEach(b=>{ const r=b.row; if(r) wireRowMark(r.table, r.load, r.lock, r.key, b.open); });
 
 function wireBatchHover(sel){
   const tbl=$(sel); if(!tbl) return;
@@ -8403,8 +8435,7 @@ $("#iqpick").addEventListener("change",e=>{
 });
 async function enterIqc(recordId){
   CURRENT="iqc";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#iqc").hidden=false;
+  showBox("#iqc");
   if(recordId) unghost(IR);
   irecShow(!recordId);
   document.title=tr("荣升家居 · 来料检验");
@@ -9038,8 +9069,7 @@ function spcSetSv(sel, v){
   if(b) g.querySelectorAll("button").forEach(x=>x.classList.toggle("cur",x===b));
 }
 const spcTipDate = d => d ? fmtD(d) : "";
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#stjobs .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
-                 "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap","#ncr .nc-lw"];
+const REC_WRAPS=RULES.flatMap(b=>b.fit||[]); 
 const REC_GAP=4; 
 function recFit(){
   const wide=innerWidth>760;
@@ -10610,8 +10640,7 @@ function ipqcNone(){
 }
 async function enterIpqc(recordId){
   CURRENT="ipqc";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=true; $("#ipqc").hidden=false;
+  showBox("#ipqc");
   if(recordId) unghost(PR);
   ipqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 制程检验");
@@ -11325,8 +11354,7 @@ function oqcShow(view){
 }
 async function enterOqc(recordId){
   CURRENT="oqc";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#oqc").hidden=false;
+  showBox("#oqc");
   if(recordId) unghost(OR);
   oqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 装柜检验");
@@ -12898,9 +12926,7 @@ function ftNone(){
 }
 async function enterCfr1633(recordId){
   CURRENT="cfr1633";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true;
-  $("#cfr1633").hidden=false;
+  showBox("#cfr1633");
   if(recordId) unghost(FT);
   ftShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 16 CFR 1633 阻燃检验");
@@ -13924,8 +13950,7 @@ async function enterRoll(kind, back){
   if(RL_KIND!==kind) $("#rlrec-table").innerHTML="";
   const again=RL_KIND!==kind && !$("#roll").hidden;
   CURRENT=kind; RL_KIND=kind;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#ncr"].forEach(s=>{ $(s).hidden=true; });
-  $("#roll").hidden=false;
+  showBox("#roll");
   sideSync(kind);
   rowReset(kind);
   rlPaintHead();
@@ -14023,7 +14048,6 @@ $("#rlrec-clear").addEventListener("click",()=>{
   $("#rlrec-range").value="month"; $("#rlrec-purpose").value=""; $("#rlrec-store").value=""; $("#rlrec-verdict").value=""; $("#rlrec-sku").value="";
   rangeToday("#rlrec-date", true); rlrecRender();
 });
-wireRowMark("#rlrec-table", id=>rlLoad(id, true), "#rllockbtn", ()=>RL_KIND, ()=>RL);
 
 function rlMeta(m, r){
   const f=r.fields||{};
@@ -15120,9 +15144,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
 
 async function enterStruct(back){
   setTimeout(hubEnsure, 0); 
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;
-  $("#struct").hidden=false;
+  showBox("#struct");
   document.title=tr("荣升家居 · 结构示意图");
   sideSync("struct");
   $("#stup").hidden=!isAdmin();
@@ -17138,8 +17160,7 @@ async function ncDlgNew(){
 }
 
 async function enterNcr(){
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#roll"].forEach(s=>{ $(s).hidden=true; });
-  $("#ncr").hidden=false;
+  showBox("#ncr");
   if(NC_VIEW==="dash" || (NC_VIEW==="set" && !NC_CFG_ED)) NC_VIEW="list";
   sideSync("ncr");
   document.title=tr("荣升家居")+" · "+ncT("ncr");
@@ -18056,7 +18077,7 @@ function hubOn(m){
     askLiveUpdate(); return;
   }
   if(m.kind==="photo"){
-    if([R,OR,FT,IR,LR,RL,NC].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    if(photoOpen(m.id).length){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
     return;
   }
   if(m.kind!=="changed") return;
@@ -18574,11 +18595,10 @@ async function askOpenRec(id){
   const m=(await metaAll()).find(x=>x.id===id);
   if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
   const t=m.type||"fqc";
-  if(t==="struct"){ if(innerWidth<=720) askClose(); location.hash="#/struct"; return; }
-  if(t==="ncr"){ if(innerWidth<=720) askClose(); ncOpen(id); return; }
-  if(ROLL_SPEC[t]){ if(innerWidth<=720) askClose(); snapView(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
-  if(!moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
+  const own=typeRule(t).openRec;
+  if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
+  if(own) return own(id,t);
   snapView(); 
   history.replaceState(null,"","#/"+t);
   await enterModule(t,id);
@@ -18780,7 +18800,7 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  for(const k in SCREENS) if(SCREENS[k].go) $(SCREENS[k].box).hidden=true; 
+  for(const k in SCREENS) if(SCREENS[k].go) $(SCREENS[k].box).hidden=true;
   sideSync(id);
   rowReset(id);
   return SCREENS[id].enter(reportId);
@@ -19291,7 +19311,7 @@ function sidePlay(a,b){
     o.btns.forEach((q,j)=>{ const t=n.btns[j]; if(t) go(q.b,{transform:"translate("+(q.x-t.x)+"px,"+(q.y-t.y)+"px)"},{transform:"none"}); }); });
 }
 function sideToggle(){
-  const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
+  const root=BOXES.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
   const swap=()=>{ const a=sideSnap(); SIDE_RUN.splice(0).forEach(x=>x.cancel()); sideRender(); return [a,sideSnap()]; }; 
   const late=()=>setTimeout(()=>{ try{ heatWidthChanged(); }catch(e){} }, 260);
   if(!H.animate || matchMedia("(prefers-reduced-motion:reduce)").matches){ sideRender(); late(); return; }
@@ -19306,22 +19326,21 @@ function sideToggle(){
 }
 if(window.ResizeObserver) new ResizeObserver(()=>sideMark()).observe($("#snbody"));
 
-const SW_ROOTS=["#home","#mod","#lab","#iqc","#ipqc","#oqc","#cfr1633","#roll","#struct","#ncr"], SW_MAX=600;
+const SW_MAX=600;
 let SW_TOK=0;
+const swRule=root=>RULES.find(b=>b.box==="#"+root.id)||{};
 function swList(root){
-  return root.id==="ncr" ? root.querySelector(".nc-lwrap")
-    : [...root.querySelectorAll("#frec,#irec,#iprec,#orec,#ftrec,#rlrec,#lsheetv,#strec")].find(e=>e.getClientRects().length) || null;
+  const s=swRule(root).list;
+  return s ? [...root.querySelectorAll(s)].find(e=>e.getClientRects().length) || null : null;
 }
 function swReady(root){
-  if(root.id==="home") return true;
-  if(root.id==="ncr" && NC_VIEW!=="list") return !!$("#ncbody").firstElementChild && !swList(root); 
-  const v=swList(root); if(!v) return root.id!=="ncr";
-  return !!v.querySelector("tbody:not(.ld)");
+  const b=swRule(root), v=swList(root), ok=!v || !!v.querySelector("tbody:not(.ld)");
+  return b.drawn ? b.drawn(v,ok) : ok;
 }
 function swFade(els){ els.forEach(e=>{ if(e.animate) e.animate([{opacity:0},{opacity:1}],{duration:200,easing:"ease-out"}); }); }
 function swWatch(root){
   const tok=++SW_TOK, t0=performance.now(); let late=false;
-  SW_ROOTS.forEach(s=>$(s).classList.remove("sw-wait"));
+  BOXES.forEach(s=>$(s).classList.remove("sw-wait"));
   if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   root.classList.add("sw-wait");
   const show=()=>{ root.classList.remove("sw-wait"); swFade([...root.children].filter(e=>!e.matches(".bar,.hd-top") && e.getClientRects().length)); };
@@ -19335,7 +19354,7 @@ function swWatch(root){
   tick();
 }
 { const obs=new MutationObserver(ms=>{ const r=ms.map(m=>m.target).filter(n=>!n.hidden && ms.some(m=>m.target===n && m.oldValue!==null)).pop(); if(r) swWatch(r); });
-  SW_ROOTS.forEach(s=>obs.observe($(s),{attributes:true,attributeFilter:["hidden"],attributeOldValue:true})); }
+  BOXES.forEach(s=>obs.observe($(s),{attributes:true,attributeFilter:["hidden"],attributeOldValue:true})); }
 SIDE_MQ.addEventListener("change",()=>{ sideOpen(false); sideRender(); setTimeout(()=>{ try{ heatWidthChanged(); }catch(err){} },60); });
 
 function segInit(){
@@ -19747,7 +19766,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="76993c1a357e8693", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e7e9ea8af0f740fe", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -24570,8 +24589,7 @@ function labNone(){
 }
 async function enterLab(recordId){
   CURRENT="lab";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#iqc").hidden=true;
-  $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#lab").hidden=false;
+  showBox("#lab");
   if(recordId) unghost(LR);
   labShow(recordId ? "entry" : "sheet");
   document.title=tr("荣升家居 · 实验室");
@@ -25626,42 +25644,13 @@ applyRole();
 (function preRoute(){
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
   const m=moduleById(h);
-  if(m && m.ready && m.id==="lab"){
-    CURRENT="lab";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#iqc").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#lab").hidden=false;
-    labShow("sheet");
-  }else if(m && m.ready && m.id==="iqc"){
-    CURRENT="iqc";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#iqc").hidden=false;
-    irecShow(true);
-  }else if(m && m.ready && m.id==="ipqc"){
-    CURRENT="ipqc";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#iqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=true; $("#ipqc").hidden=false;
-    ipqcShow("rec");
-  }else if(m && m.ready && m.id==="oqc"){
-    CURRENT="oqc";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#oqc").hidden=false;
-    oqcShow("rec");
-  }else if(m && m.ready && m.id==="cfr1633"){
-    CURRENT="cfr1633";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=false;
-    ftShow("rec");
-  }else if(m && m.ready){
+  if(m && m.ready){
     CURRENT=m.id;
-    $("#modname").textContent=m.zh;
-    const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
-    $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#mod").hidden=false;
-    frecShow(true);
+    showBox(SCREENS[m.id].box);
+    SCREENS[m.id].land(m);
   }else{
     renderCards([]); renderRecent([]); renderHeat([], {skel:true});
-    $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#home").hidden=false;
+    showBox("#home");
   }
 })();
 
@@ -25674,10 +25663,7 @@ applyRole();
   try{ await noticeLoad(); noticePaintBadge(); }catch(e){}
   let metaRows=null;
   try{ metaRows=await ensureMeta(); }catch(e){  }
-  const fixed=await migrateLabIds(metaRows);
-  if(fixed) toast(fixed+" "+tr("条历史记录已修复编号，现在可以同步了"));
-  await migrateOqcPodi(metaRows);
-  ncLoadAll().then(sideSafeRender).catch(()=>{});
+  for(const b of RULES) if(b.boot) await b.boot(metaRows);
   sideNgRefresh().catch(()=>{}); 
   langReveal(route(true));
   refreshPending();

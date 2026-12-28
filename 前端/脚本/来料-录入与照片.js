@@ -301,8 +301,7 @@ $("#iqpick").addEventListener("change",e=>{
 });
 async function enterIqc(recordId){
   CURRENT="iqc";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#iqc").hidden=false;
+  showBox("#iqc");
   /* 落在哪一屏必须在**第一个 await 之前**就定下来（见 enterModule 的注释）：
      先显示录入页、等数据读完再切到记录表，用户会看见录入页闪一下。 */
   if(recordId) unghost(IR);

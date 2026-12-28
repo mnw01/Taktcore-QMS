@@ -1,6 +1,6 @@
 /* 结构示意图：给同步、页面切换用的规则，格式见「公共-板块规则」。图纸、生成任务、画图服务状态，都不是检验报告 */
 boardRules({
-  types:{ struct:{ notReport:true }, structjob:{ notReport:true }, structagent:{ notReport:true } },
+  types:{ struct:{ notReport:true, openRec(){ location.hash="#/struct"; } }, structjob:{ notReport:true }, structagent:{ notReport:true } },
   keys:["structjob","structagent"],
   box:"#struct",
   screens:{ struct:{
@@ -9,6 +9,8 @@ boardRules({
            : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null,
     resumed(){ stRender().catch(()=>{}); }
   } },
+  list:"#strec",
+  fit:["#strec .frec-wrap","#stjobs .frec-wrap"],
   pulled(rec, on, mark){
     if(rec.type!=="struct" && rec.type!=="structjob" && rec.type!=="structagent") return;
     mark.list=true;

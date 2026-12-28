@@ -10,6 +10,7 @@ boardRules({
         const t=r.ncr||{};
         m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
       },
+      openRec(id){ ncOpen(id); },
       notReport:true, photos:true,      /* 照片：全部结案 / 作废（locked）以后才清 */
       hollow:m=>!(m.nc && m.nc.st),
       /* 只发自己做的操作，别人的（共用平板换了人登录）留在本机等他本人；他加的 / 删的文件这一轮也不碰。
@@ -98,5 +99,10 @@ boardRules({
   slot:s=>ncPaintSlot(s),
   /* 切走再回来停在哪由 enterNcr 自己管，不记 */
   screens:{ ncr:{ go:()=>enterNcr(), tabs:true, bar:()=>ncPaintBar() } },      /* bar：它的标签进过一次板块才画 */
+  /* 先从本机读一遍：记录表的处理情况、侧边栏角标不用等第一轮同步，离线打开也有 */
+  boot(){ ncLoadAll().then(sideSafeRender).catch(()=>{}); },
+  list:".nc-lwrap",
+  drawn:(v,ok)=>NC_VIEW==="list" ? !!v && ok : !v && !!$("#ncbody").firstElementChild,      /* 后一种：开着单子 / 设置 */
+  fit:["#ncr .nc-lw"],
   used:rec=>!!rec.ncr      /* 还没编号、又没有车间 / 供应商的处理单，别的判据都挡不住 */
 });

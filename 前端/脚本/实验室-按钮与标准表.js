@@ -7,8 +7,7 @@ function labNone(){
 }
 async function enterLab(recordId){
   CURRENT="lab";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#iqc").hidden=true;
-  $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#lab").hidden=false;
+  showBox("#lab");
   /* Land on the 记录表 rather than the newest batch's entry grid — same
      reasoning as enterModule()'s frecShow(), see there. Opening a specific
      batch (home screen's 最近的报告) still goes straight to the grid.

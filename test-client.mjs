@@ -187,6 +187,16 @@ console.log("\n— 板块规则 —");
   ok("滚压 / 压缩恢复测试不进检验统计", same(X.typesWith("noStats"), ["comprec", "rollus", "rolleu"]) && same(X.typesWith("ngOf"), ["lab"]) && same(X.typesWith("pieces"), ["ipqc"]));
   const ng = (t, m) => X.typeRule(t).ng(m);
   ok("制程不良率四舍五入到 0.1% 后超过 5% 才算不合格", !ng("ipqc", { qty: "1000", bad: 50 }) && !ng("ipqc", { qty: "10000", bad: 504 }) && ng("ipqc", { qty: "10000", bad: 505 }) && !ng("ipqc", { qty: "", bad: 3 }) && ng("cfr1633", { ftVerdict: "不合格" }) && !ng("cfr1633", { ftVerdict: "合格" }));
+  /* 启动、切换淡入、记录表的高度和点选、从问答里打开（2026-12-28） */
+  const el = (sel) => sel.split(" ")[0], has = (sel) => /^#[\w-]+$/.test(el(sel)) && src.includes('id="' + el(sel).slice(1) + '"'), boxed = S.RULES.filter((b) => b.box);
+  const cls = (sel) => (sel.match(/\.[\w-]+/g) || []).every((c) => new RegExp('class="[^"]*(?<![\\w-])' + c.slice(1) + '(?![\\w-])').test(src));
+  ok("清单里的板块都写了打开网站时先露出哪一屏", mods.every((k) => typeof S.SCREENS[k].land === "function") && keys.every((k) => mods.includes(k) || !S.SCREENS[k].land));
+  ok("每个板块都登记了记录表和要收住高度的表格框", boxed.length === 9 && boxed.every((b) => (b.list === ".nc-lwrap" || has(b.list)) && b.fit.length && b.fit.every((f) => has(f) && cls(f))) && S.RULES.flatMap((b) => b.fit || []).length === 14, boxed.map((b) => b.list).join());
+  ok("记录表能点选的板块：表、提交按钮都在页面里", boxed.every((b) => ["#struct", "#ncr"].includes(b.box) ? !b.row : !!(b.row && has(b.row.table) && has(b.row.lock) && b.open && b.row.load && b.row.key)));
+  ok("打开网站时要做一次的：实验室补编号、装柜补字段、不合格处理读角标", same(S.RULES.filter((b) => b.boot).map((b) => b.box), ["#lab", "#oqc", "#ncr"]));
+  ok("不在清单里的板块，从问答里打开记录都另写了", keys.every((k) => mods.includes(k) !== !!X.typeRule(k).openRec));
+  const D = S.RULES.find((b) => b.box === "#ncr").drawn;
+  ok("处理单的记录表要等表身，没画出来不算画好", vm.runInNewContext("(" + D + ")", { NC_VIEW: "list" })(null, true) === false && vm.runInNewContext("(" + D + ")", { NC_VIEW: "list" })({}, true) === true && vm.runInNewContext("(" + D + ")", { NC_VIEW: "det", $: () => ({ firstElementChild: {} }) })(null, true) === true);
   ok("认不出的类型拿到空规则", Object.keys(X.typeRule("没有这种")).length === 0 && Object.keys(X.typeRule("toString")).length === 0);
 }
 

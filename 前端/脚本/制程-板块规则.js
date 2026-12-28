@@ -38,7 +38,10 @@ boardRules({
   keys:["ipqc","mat"],
   open:()=>PR,
   box:"#ipqc",
-  screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), tabs:true } },
+  screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
+  list:"#iprec",
+  fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
+  row:{ table:"#iprec-table", lock:"#plockbtn", load:id=>ipqcLoad(id), key:()=>"ipqc" },
   /* 检查数量或任意一条不良明细，都说明这条记录真的被用过 */
   used(rec){
     return !!String((rec.fields||{}).qty||"").trim() ||

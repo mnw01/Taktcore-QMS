@@ -24,7 +24,10 @@ boardRules({
   open:()=>R,
   box:"#mod",
   slot:s=>paintSlot(s),
-  screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, tabs:true } },
+  screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, land:m=>{ fqcHead(m); frecShow(true); }, tabs:true } },
+  list:"#frec",
+  fit:["#frec .frec-wrap"],
+  row:{ table:"#frec-table", lock:"#lockbtn", load:id=>load(id, true), key:()=>"fqc" },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }
     /* 成品原来没有这个标记，记录表（=落地屏）在同步后不会重画 */

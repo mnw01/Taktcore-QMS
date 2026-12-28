@@ -201,11 +201,14 @@ async function refreshList(){
 }
 
 let MOD_SHOWN=false;      /* 这次打开网站以后进过成品检验没有 */
+function fqcHead(m){
+  $("#modname").textContent = m.zh;   /* 顶栏 = 侧边栏名字；reportZh 只给 A4 抬头和打印文件名 */
+  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
+}
 async function enterFqc(reportId){
   const m=moduleById("fqc");
   CURRENT="fqc"; MOD_SHOWN=true;
-  $("#modname").textContent = m.zh;   /* 顶栏 = 侧边栏名字；reportZh 只给 A4 抬头和打印文件名 */
-  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
+  fqcHead(m);
   showBox("#mod");
   /* Land on the 记录表, NOT on whatever report happens to be newest. Dropping
      straight into an editable form was how a finished report from days ago (or,
