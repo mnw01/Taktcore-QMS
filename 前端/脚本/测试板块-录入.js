@@ -410,8 +410,7 @@ async function enterRoll(kind, back){
   if(RL_KIND!==kind) $("#rlrec-table").innerHTML="";
   const again=RL_KIND!==kind && !$("#roll").hidden;
   CURRENT=kind; RL_KIND=kind;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#struct","#ncr"].forEach(s=>{ $(s).hidden=true; });
-  $("#roll").hidden=false;
+  showBox("#roll");
   sideSync(kind);
   rowReset(kind);
   rlPaintHead();

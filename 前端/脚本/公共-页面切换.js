@@ -34,7 +34,9 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  for(const k in SCREENS) if(SCREENS[k].go) $(SCREENS[k].box).hidden=true;   /* 各 enterXxx 只认得检验板块，其余的（结构图、滚压测试、不合格处理）在这里统一收起 */
+  /* 结构图、滚压测试、不合格处理先收起，再 sideSync：这一下全都藏着，页面回到顶部；
+     只靠后面的 showBox，从这几页的问答里打开记录会停在原来滚到的位置 */
+  for(const k in SCREENS) if(SCREENS[k].go) $(SCREENS[k].box).hidden=true;
   sideSync(id);
   rowReset(id);
   return SCREENS[id].enter(reportId);

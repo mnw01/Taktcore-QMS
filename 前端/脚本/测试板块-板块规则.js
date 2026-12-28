@@ -5,7 +5,8 @@ const ROLL_RULE={
   auto:["testDate","itemNo","po","purpose"], photos:true,
   day:"testDate", noStats:true,
   name:t=>ROLL_SPEC[t].zh, icon:(t,sw)=>rlSvg(t,sw),
-  title:m=>[m.sku, m.sampleNo]
+  title:m=>[m.sku, m.sampleNo],
+  openRec(id,t){ snapView(); history.replaceState(null,"","#/"+t); return enterRoll(t,{ view:"entry", id }); }
 };
 /* 三个板块共用一个页面，现在画的是哪个看 RL_KIND */
 const rollScreen=k=>({ view:"#rlentryv", cur:()=>RL && RL.type===k ? RL : null, on:()=>RL_KIND===k, go:(h,back)=>enterRoll(h,back),
@@ -17,6 +18,9 @@ boardRules({
   box:"#roll",
   slot:s=>rlPaintSlot(s),
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
+  list:"#rlrec",
+  fit:["#rlrec .frec-wrap"],
+  row:{ table:"#rlrec-table", lock:"#rllockbtn", load:id=>rlLoad(id, true), key:()=>RL_KIND },
   used:rec=>rlHasData(rec),      /* 测量值、条件都在 rec.roll 里 */
   async pulled(rec, on, mark){
     if($("#roll").hidden) return;

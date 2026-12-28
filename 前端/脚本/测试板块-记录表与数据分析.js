@@ -48,7 +48,6 @@ $("#rlrec-clear").addEventListener("click",()=>{
   $("#rlrec-range").value="month"; $("#rlrec-purpose").value=""; $("#rlrec-store").value=""; $("#rlrec-verdict").value=""; $("#rlrec-sku").value="";
   rangeToday("#rlrec-date", true); rlrecRender();
 });
-wireRowMark("#rlrec-table", id=>rlLoad(id, true), "#rllockbtn", ()=>RL_KIND, ()=>RL);
 
 /* 索引行要的几个数（记录表一行一个，不开记录本体） */
 function rlMeta(m, r){

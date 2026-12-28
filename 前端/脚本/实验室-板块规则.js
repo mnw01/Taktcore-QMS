@@ -20,7 +20,14 @@ boardRules({
   open:()=>LR,
   box:"#lab",
   slot:s=>lphPaintSlot(s),
-  screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), tabs:true } },
+  screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
+  async boot(metas){
+    const n=await migrateLabIds(metas);
+    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以同步了"));
+  },
+  list:"#lsheetv",
+  fit:["#lrec-wrap","#lstd .lstdwrap"],
+  row:{ table:"#lrec-table", lock:"#llockbtn", load:id=>labLoad(id), key:()=>"lab" },
   /* a lab batch keeps its numbers outside `fields`; any reading protects it */
   used(rec){
     const lv=(rec.lab||{}).v||{}, lf=(rec.lab||{}).fat||{};

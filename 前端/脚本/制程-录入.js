@@ -287,8 +287,7 @@ function ipqcNone(){
 }
 async function enterIpqc(recordId){
   CURRENT="ipqc";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=true; $("#ipqc").hidden=false;
+  showBox("#ipqc");
   if(recordId) unghost(PR);
   ipqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 制程检验");
