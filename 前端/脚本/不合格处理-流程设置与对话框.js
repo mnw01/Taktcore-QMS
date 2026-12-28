@@ -193,7 +193,7 @@ async function ncDlgNew(){
     '<label class="nc-fld"><span>'+esc(ncT("sev"))+'</span><select class="nc-in" name="sev"><option value="minor">'+esc(ncT("sev_minor"))+'</option><option value="major">'+esc(ncT("sev_major"))+'</option></select></label>'+
     fld("f_sup","sup",inp("sup","ncsup"),true)+
     fld("f_type","ty",'<select class="nc-in" name="ty"></select>'+inp("tyx"),true)+
-    fld("f_ws","ws",'<select class="nc-in" name="ws">'+NONE+IPQC_WS.map(w=>'<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join("")+extra.map(w=>'<option value="'+esc(w)+'">'+esc(tr(w))+'</option>').join("")+OTHER+'</select>'+inp("wsx"))+
+    fld("f_ws","ws",'<select class="nc-in" name="ws">'+NONE+IPQC_WS.filter(w=>!w.off).map(w=>'<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join("")+extra.map(w=>'<option value="'+esc(w)+'">'+esc(tr(w))+'</option>').join("")+OTHER+'</select>'+inp("wsx"))+
     fld("f_proc","pr",'<select class="nc-in" name="pr"></select>'+inp("prx"))+
     fld("f_mat","mat",inp("mat","ncmat"))+
     fld("f_model","model",inp("model","ncmodel"))+
@@ -229,7 +229,7 @@ async function ncDlgNew(){
   });
   const f=$("#ncrdlg form"), cell=n=>f.querySelector('[data-ncn="'+n+'"]');
   const procs=()=>{ const w=IPQC_WS.find(x=>x.zh===f.ws.value), old=f.pr.value;
-    f.pr.innerHTML=NONE+(w?w.procs.map(p=>'<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join(""):"")+(f.ws.value?OTHER:"");
+    f.pr.innerHTML=NONE+(w?w.procs.filter(p=>!p[3]).map(p=>'<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join(""):"")+(f.ws.value?OTHER:"");
     f.pr.value=[...f.pr.options].some(o=>o.value===old)?old:""; };
   const kinds=()=>{ const a=NC_KIND[f.src.value]; if(!a) return; const old=f.ty.value;
     f.ty.innerHTML=NONE+a.map(w=>'<option value="'+w+'">'+esc(tr(w))+'</option>').join("")+OTHER; f.ty.value=old==="__other"||a.includes(old)?old:""; };
