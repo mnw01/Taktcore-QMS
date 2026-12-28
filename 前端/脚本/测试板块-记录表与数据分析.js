@@ -1,10 +1,17 @@
 /* ── 记录表 ───────────────────────────────────────────────────────────── */
 function rlrecDefaultRange(){ const s=$("#rlrec-range"); if(!s.value) s.value="month"; rangeToday("#rlrec-date"); }
+/* 「存放条件」筛选的选项（记录表和数据分析共用） */
+function crStoreFill(s){
+  if(!s.options.length) s.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+CR_STORE.map(v=>'<option value="'+esc(v)+'">'+esc(tr(v))+'</option>').join("");
+  return s;
+}
 async function rlrecRender(){
   let rows=[];
   try{ rows=(await metaAll()).filter(m=>m.type===RL_KIND); }catch(e){}
   rows=rangeFilter("#rlrec-range","#rlrec-date",rows,r=>r.testDate);
   const pu=$("#rlrec-purpose").value; if(pu) rows=rows.filter(r=>(r.purpose||"")===pu);
+  const eu=RL_KIND==="rolleu", cr=RL_KIND==="comprec";
+  const st=cr ? $("#rlrec-store").value : ""; if(st) rows=rows.filter(r=>((r.cr||{}).store||"")===st);
   const vf=$("#rlrec-verdict").value; if(vf) rows=rows.filter(r=>(r.rlVerdict||"")===vf);
   const q=$("#rlrec-sku").value.trim().toLowerCase();
   if(q) rows=rows.filter(r=>String(r.sku||"").toLowerCase().includes(q));
@@ -12,10 +19,9 @@ async function rlrecRender(){
   const total=rows.length;
   rows=rangeCap(rows,"#rlrec-range");
   rangeNote("#rlrec-scope","#rlrec-range","#rlrec-date",rows.length,total);
-  const eu=RL_KIND==="rolleu", cr=RL_KIND==="comprec";
   const tbl=$("#rlrec-table");
   tbl.innerHTML='<thead><tr><th class="seq">'+esc(tr("序号"))+'</th><th>'+esc(tr("品号 / SKU"))+'</th><th>'+esc(tr("床垫类型"))+'</th><th>'+
-    esc(tr("规格（cm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th><th class="num">'+
+    esc(tr("规格（cm）"))+'</th><th>'+esc(tr("样品编号"))+'</th><th>'+esc(tr("测试目的"))+'</th><th>'+esc(tr("测试日期"))+'</th>'+(cr?'<th>'+esc(tr("存放条件"))+'</th>':'')+'<th class="num">'+
     esc(tr(cr?"72 小时恢复率 %":eu?"损失率 %":"高度变化率 %"))+'</th><th class="num">'+esc(tr(cr?"软硬度等级":eu?"硬度值变化率 %":"软硬度变化率 %"))+'</th><th>'+
     esc(tr("综合结论"))+'</th><th>'+esc(tr("状态"))+'</th></tr></thead>';
   const body=document.createElement("tbody");
@@ -27,7 +33,7 @@ async function rlrecRender(){
     const v=r.rlVerdict||"";
     const badge=v ? '<span class="frec-badge '+(v==="合格"?"ok":v==="不合格"?"no":"na")+'">'+esc(tr(v))+'</span>' : "—";
     row.innerHTML='<td class="seq">'+(i+1)+'</td><td>'+esc(r.sku||"")+'</td><td>'+esc(r.mtype?tr(r.mtype):"")+'</td><td>'+esc(r.size||"")+'</td><td>'+
-      esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td><td class="num">'+
+      esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td>'+(cr?'<td>'+esc((r.cr||{}).store?tr(r.cr.store):"")+'</td>':'')+'<td class="num">'+
       esc(r.hPct||"")+'</td><td class="num">'+esc(r.sPct||"")+'</td><td>'+badge+'</td>'+
       '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td>';
     $(".recst-b",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
@@ -35,11 +41,11 @@ async function rlrecRender(){
   });
   tbl.appendChild(body);
 }
-["rlrec-purpose","rlrec-verdict"].forEach(id=>$("#"+id).addEventListener("change",rlrecRender));
+["rlrec-purpose","rlrec-store","rlrec-verdict"].forEach(id=>$("#"+id).addEventListener("change",rlrecRender));
 rangeWire("#rlrec-range","#rlrec-date",rlrecRender);
 $("#rlrec-sku").addEventListener("input",rlrecRender);
 $("#rlrec-clear").addEventListener("click",()=>{
-  $("#rlrec-range").value="month"; $("#rlrec-purpose").value=""; $("#rlrec-verdict").value=""; $("#rlrec-sku").value="";
+  $("#rlrec-range").value="month"; $("#rlrec-purpose").value=""; $("#rlrec-store").value=""; $("#rlrec-verdict").value=""; $("#rlrec-sku").value="";
   rangeToday("#rlrec-date", true); rlrecRender();
 });
 wireRowMark("#rlrec-table", id=>rlLoad(id, true), "#rllockbtn", ()=>RL_KIND, ()=>RL);
@@ -90,8 +96,7 @@ const crOk=rows=>{ const p=rows.filter(m=>m.rlVerdict==="合格").length, f=rows
 const crLim=rows=>{ let b=null; rows.forEach(m=>{ const d=parseDMY(m.testDate); if(m.cr.lim!=null && d && (!b || d>=b.d)) b={d,v:m.cr.lim}; }); return b ? b.v : +CR_DEF_LIM; };
 async function rldashRender(){
   qWait("#rld-months"); rangeToday("#rld-date");
-  const ss=$("#rld-store");
-  if(!ss.options.length) ss.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+CR_STORE.map(v=>'<option value="'+esc(v)+'">'+esc(tr(v))+'</option>').join("");
+  crStoreFill($("#rld-store"));
   const host=$("#rld-kpis"), seq=(host._seq=(host._seq||0)+1);
   let metas=[]; try{ metas=await metaAll(); }catch(e){}
   if(seq!==host._seq) return;

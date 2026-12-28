@@ -401,6 +401,7 @@ function rlPaintHead(){
   $("#rlmark").innerHTML=rlSvg(RL_KIND,1.6).replace("<svg ",'<svg class="q-bic" ');
   $("#rlmark").parentNode.title=tr(sp.zh)+(sp.std?" · "+sp.std:"");
   $("#rldashbtn").hidden = RL_KIND!=="comprec";
+  crStoreFill($("#rlrec-store")).closest("label").hidden = RL_KIND!=="comprec";      /* 存放条件只有压缩恢复有 */
   const h=$("#rlrec-h2"); if(h && h.firstChild) h.firstChild.textContent=tr(sp.zh)+" ";
 }
 async function enterRoll(kind, back){
