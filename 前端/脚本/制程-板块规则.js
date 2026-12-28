@@ -35,7 +35,7 @@ boardRules({
     },
     ipqcmat:{ notReport:true },     /* 产品资料 */
     ipqccat:{      /* 工序设置：车间 / 工序 / 不良描述目录，见「制程-工序设置」 */
-      index(m,r){ m.cat=r.ipqccat?1:0; },      /* 内容在不在，给 hollow 用 */
+      index(m,r){ m.cat=ipqcCatFull(r)?1:0; },      /* 内容在不在，给 hollow 用 */
       notReport:true, hollow:m=>!m.cat
     }
   },

@@ -196,6 +196,7 @@ console.log("\n— 制程工序设置（2026-12-28）—");
   mine.ws[0].en = "我的"; mine.ws[0].procs[1].off = 1; mine.ws.push(nw("我加的")); theirs.ws[1].en = "别人的"; theirs.ws[0].procs[0].defs[0].off = 1; theirs.ws.push(nw("别人加的")); M(base, mine, theirs);
   ok("两个管理员都改了：合起来一样不少", theirs.ws[0].en === "我的" && theirs.ws[0].procs[1].off === 1 && theirs.ws[1].en === "别人的" && theirs.ws[0].procs[0].defs[0].off === 1 && theirs.ws.slice(-2).map((w) => w.zh).join() === "别人加的,我加的");
   const R = vm.runInNewContext(rulesSrc + ";typeRule('ipqccat')", {}); ok("设置只剩空壳时重新下载", R.hollow({}) && !R.hollow({ cat: 1 }));
+  const FU = vm.runInNewContext(cut("const ipqcCatFull=", "function ipqcCatUse(") + ";ipqcCatFull"); ok("内容跟版本号对不上的（旧页面同步过）不拿来用", FU({ updatedAt: 5, ipqccat: { at: 5 } }) && !FU({ updatedAt: 6, ipqccat: { at: 5 } }) && !FU({ updatedAt: 6 }) && !FU(null));
   const E = make("en"); E.ipqcCatApply(c2); ok("英语：新加的车间、工序、不良描述都有译文", ["枕头车间", "灌装", "克重不足"].map((k) => E.I18N.get(k)).join() === "Pillow,Filling,Underweight");
 }
 

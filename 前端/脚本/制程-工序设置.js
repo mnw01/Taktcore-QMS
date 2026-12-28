@@ -65,8 +65,11 @@ function ipqcCatApply(cat){
 }
 /* 现在用着哪一版（0 = 内置目录） */
 let IPQC_CAT_AT=0;
+/* 内容跟版本号对得上才算数。同一个浏览器开着旧页面时，它同步过这条但不认识内容：版本号换成最新的，内容却是空的、
+   或者还是上一版的。拿这样的底来改，一存就把别人刚存的盖掉，所以内容里另带一份版本号（at）来核对 */
+const ipqcCatFull=rec=>!!(rec && rec.ipqccat && (rec.ipqccat.at==null || rec.ipqccat.at===rec.updatedAt));
 function ipqcCatUse(rec){
-  if(!rec || !rec.ipqccat || !ipqcCatApply(rec.ipqccat)) return false;
+  if(!ipqcCatFull(rec) || !ipqcCatApply(rec.ipqccat)) return false;
   IPQC_CAT_AT=rec.updatedAt||0; return true;
 }
 /* 本机存着的那份读进来。没存过就什么都不动 */
@@ -91,27 +94,27 @@ function ipqcCatPaint(at){
   if(IPQC_LATE.ws && !(at && /^ip-(ws|proc)$/.test(at.id))){ IPQC_LATE.ws=false; ipqcFillWsProc(); }
   if(IPQC_LATE.df && !(at && $("#ip-defects").contains(at))){ IPQC_LATE.df=false; ipqcPaintDefects(); }
 }
-$("#ipqcv").addEventListener("focusout",e=>{ if((IPQC_LATE.ws||IPQC_LATE.df) && PR) setTimeout(()=>ipqcCatPaint(document.activeElement),0); });
+$("#ipqcv").addEventListener("focusout",e=>{ if((IPQC_LATE.ws||IPQC_LATE.df) && PR) setTimeout(()=>ipqcCatPaint(document.activeElement),300); });      /* 等这一下点击走完再换：iPhone 上按钮不拿焦点，马上重画会让正点着的那一下落空 */
 
 /* ── 工序设置页（只给管理员）── */
 /* 草稿：cat 正在改的内容，was 改之前的样子，at 从哪一版改起，w / p 选中的车间、工序，
    tried 上一次往服务器存的是哪一版（回包丢了，其实存进去了，靠它认出来） */
 const CATD={ cat:null, was:null, at:0, tried:0, dirty:false, w:0, p:0 };
-/* 本机这份能不能拿来改。旧页面同步过这条但不认识内容，留下的是空壳：版本号是最新的，内容却没有 ——
-   拿内置目录当底来改，一存就把别人存过的全盖掉。从没同步成功过的也不行 */
-const ipqcSetReady=rec=>rec ? !!rec.ipqccat : !SYNC.enabled || !!SYNC.at;
+/* 本机这份能不能拿来改：内容对得上版本（见 ipqcCatFull）；本机没有的，要同步成功过才知道服务器上真的没有 */
+const ipqcSetReady=rec=>rec ? ipqcCatFull(rec) : !SYNC.enabled || !!SYNC.at;
+/* 内容对不上版本的，增量同步不会再给一遍，直接去取 */
+async function ipqcSetFetch(){
+  const old=await dbGet(IPQC_CAT_ID);
+  if(!old || ipqcCatFull(old)) return;
+  const full=await (await api("/api/report/"+IPQC_CAT_ID)).json(); if((full.payload||{}).ipqccat) await dbPut(adoptServer(full,old,IPQC_CAT_ID));
+}
 async function ipqcSetReset(){
   const rec=await dbGet(IPQC_CAT_ID).catch(()=>null);
   if(!ipqcSetReady(rec)){
     CATD.cat=CATD.was=null; CATD.dirty=false; ipqcSetRender();
     if(ipqcSetReset.busy) return;
     ipqcSetReset.busy=true;
-    try{
-      await syncNow();
-      /* 还是空壳：同一个浏览器开着旧页面，它先同步过这条，增量同步不会再给一遍，直接去取 */
-      const old=await dbGet(IPQC_CAT_ID);
-      if(old && !old.ipqccat){ const full=await (await api("/api/report/"+IPQC_CAT_ID)).json(); if((full.payload||{}).ipqccat) await dbPut(adoptServer(full,old,IPQC_CAT_ID)); }
-    }catch(e){} finally{ ipqcSetReset.busy=false; }
+    try{ await syncNow(); await ipqcSetFetch(); }catch(e){} finally{ ipqcSetReset.busy=false; }
     if(!CATD.cat && ipqcSetReady(await dbGet(IPQC_CAT_ID).catch(()=>null))) await ipqcSetReset();
     return;
   }
@@ -200,25 +203,27 @@ async function ipqcSetSave1(){
   const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
   const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
   if(!(await synced())){ offline(); return; }
+  await ipqcSetFetch().catch(()=>{});
   const old=await dbGet(IPQC_CAT_ID).catch(()=>null);
   if(!ipqcSetReady(old)){ offline(); return; }
   const done=async()=>{ await ipqcSetReset(); ipqcFillFilters(); toast(tr("已保存")); };
   if(((old && old.updatedAt)||0)!==CATD.at){
     /* 上一次其实存进去了，只是没收到回音 */
-    if(old && old.updatedAt===CATD.tried && JSON.stringify(old.ipqccat.ws)===JSON.stringify(cat.ws)){ await done(); return; }
-    await ipqcSetTheirs(); return;
+    const mine=!!old && old.updatedAt===CATD.tried;
+    if(mine && JSON.stringify(old.ipqccat.ws)===JSON.stringify(cat.ws)){ await done(); return; }
+    await ipqcSetTheirs(mine && old.ipqccat); return;
   }
   cat.base=(old && old.syncedAt)||0;      /* 服务器按它核对：库里已经不是这一版就不收 */
   const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:recStamp(old||{}), fields:{}, ipqccat:cat, syncedAt:0,
               photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
+  cat.at=rec.updatedAt;
   if(SYNC.enabled){
     CATD.tried=rec.updatedAt;
     let res;
     try{ res=await (await api("/api/report/"+IPQC_CAT_ID,{ method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify({ type:rec.type, updatedAt:rec.updatedAt, payload:payloadOf(rec) }) })).json(); }
     catch(e){
-      if(roleLost(e)) return;
       if(!e || e.status!==403){ offline(); return; }
-      toast(e.info && e.info.need==="admin" ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
+      toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
         : L3("服务器没有收下这份设置，还没保存。请刷新页面后再改。","Server menolak pengaturan ini, belum disimpan. Muat ulang halaman lalu ubah lagi.","The server did not accept these settings, so they are not saved. Reload the page and try again."),6000);
       return;
     }
@@ -231,10 +236,11 @@ async function ipqcSetSave1(){
   await done(); tabTell(rec);
 }
 /* 别的管理员先存了：换成最新那份，把我这次的改动合上去，让人看过再存 */
-async function ipqcSetTheirs(){
-  const mine=CATD.cat, was=CATD.was;
+async function ipqcSetTheirs(sent){      /* sent：其实是我上一次存进去的那份（回包丢了），之后又改了 */
+  const mine=CATD.cat, was=sent||CATD.was;
   await ipqcSetReset(); if(!CATD.cat) return;
   ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
+  if(sent){ await uiAlert(L3("上一次点「保存」其实已经存进去了，只是没有收到回音。之后的改动还没有保存，请核对后再点一次「保存」。","Penyimpanan sebelumnya sebenarnya sudah masuk, hanya jawabannya tidak diterima. Perubahan setelah itu belum disimpan. Periksa lalu klik Simpan lagi.","Your last save did reach the server, but its reply was lost. Your later changes are not saved yet. Check them, then click Save again."),{ok:L3("知道了","Mengerti","OK")}); return; }
   await uiAlert(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，排列顺序以最新内容为准。还没有保存，请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan; urutannya mengikuti isi terbaru. Belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");

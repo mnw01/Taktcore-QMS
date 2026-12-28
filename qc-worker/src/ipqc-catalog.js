@@ -57,7 +57,7 @@ export function addsLookalike(old, cat) {
 
 /* 还没刷新的旧页面不认识新加的工序：打开这样的制程记录改任意一格，它会把工序清空再传上来，车间名还在。
    库里这条同一个车间、原来有工序，而且那道工序就在存过的设置里的，返回原来的工序，由 reports.js 补回去。
-   新页面不会这样传：工序选过以后没有「空」可选，换车间时车间名也跟着变。
+   新页面上工序选过以后没有「空」可选；换到别的车间又换回来、还没重选工序的那一会儿也会走到这里，补回的是原来的工序，重选后照存。
    没存过工序设置就查不到第二张表那一行，什么都不做。 */
 export async function lostProc(env, id, ws) {
   const row = await env.DB.prepare("SELECT r.payload AS rec, c.payload AS cat FROM reports r JOIN reports c ON c.id=? AND c.deleted=0 WHERE r.id=? AND r.deleted=0")

@@ -5971,7 +5971,7 @@ boardRules({
     },
     ipqcmat:{ notReport:true }, 
     ipqccat:{ 
-      index(m,r){ m.cat=r.ipqccat?1:0; }, 
+      index(m,r){ m.cat=ipqcCatFull(r)?1:0; }, 
       notReport:true, hollow:m=>!m.cat
     }
   },
@@ -11183,8 +11183,9 @@ function ipqcCatApply(cat){
   return true;
 }
 let IPQC_CAT_AT=0;
+const ipqcCatFull=rec=>!!(rec && rec.ipqccat && (rec.ipqccat.at==null || rec.ipqccat.at===rec.updatedAt));
 function ipqcCatUse(rec){
-  if(!rec || !rec.ipqccat || !ipqcCatApply(rec.ipqccat)) return false;
+  if(!ipqcCatFull(rec) || !ipqcCatApply(rec.ipqccat)) return false;
   IPQC_CAT_AT=rec.updatedAt||0; return true;
 }
 async function ipqcCatLoad(){ ipqcCatUse(await dbGet(IPQC_CAT_ID).catch(()=>null)); }
@@ -11206,21 +11207,22 @@ function ipqcCatPaint(at){
   if(IPQC_LATE.ws && !(at && /^ip-(ws|proc)$/.test(at.id))){ IPQC_LATE.ws=false; ipqcFillWsProc(); }
   if(IPQC_LATE.df && !(at && $("#ip-defects").contains(at))){ IPQC_LATE.df=false; ipqcPaintDefects(); }
 }
-$("#ipqcv").addEventListener("focusout",e=>{ if((IPQC_LATE.ws||IPQC_LATE.df) && PR) setTimeout(()=>ipqcCatPaint(document.activeElement),0); });
+$("#ipqcv").addEventListener("focusout",e=>{ if((IPQC_LATE.ws||IPQC_LATE.df) && PR) setTimeout(()=>ipqcCatPaint(document.activeElement),300); }); 
 
 const CATD={ cat:null, was:null, at:0, tried:0, dirty:false, w:0, p:0 };
-const ipqcSetReady=rec=>rec ? !!rec.ipqccat : !SYNC.enabled || !!SYNC.at;
+const ipqcSetReady=rec=>rec ? ipqcCatFull(rec) : !SYNC.enabled || !!SYNC.at;
+async function ipqcSetFetch(){
+  const old=await dbGet(IPQC_CAT_ID);
+  if(!old || ipqcCatFull(old)) return;
+  const full=await (await api("/api/report/"+IPQC_CAT_ID)).json(); if((full.payload||{}).ipqccat) await dbPut(adoptServer(full,old,IPQC_CAT_ID));
+}
 async function ipqcSetReset(){
   const rec=await dbGet(IPQC_CAT_ID).catch(()=>null);
   if(!ipqcSetReady(rec)){
     CATD.cat=CATD.was=null; CATD.dirty=false; ipqcSetRender();
     if(ipqcSetReset.busy) return;
     ipqcSetReset.busy=true;
-    try{
-      await syncNow();
-      const old=await dbGet(IPQC_CAT_ID);
-      if(old && !old.ipqccat){ const full=await (await api("/api/report/"+IPQC_CAT_ID)).json(); if((full.payload||{}).ipqccat) await dbPut(adoptServer(full,old,IPQC_CAT_ID)); }
-    }catch(e){} finally{ ipqcSetReset.busy=false; }
+    try{ await syncNow(); await ipqcSetFetch(); }catch(e){} finally{ ipqcSetReset.busy=false; }
     if(!CATD.cat && ipqcSetReady(await dbGet(IPQC_CAT_ID).catch(()=>null))) await ipqcSetReset();
     return;
   }
@@ -11301,24 +11303,26 @@ async function ipqcSetSave1(){
   const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
   const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
   if(!(await synced())){ offline(); return; }
+  await ipqcSetFetch().catch(()=>{});
   const old=await dbGet(IPQC_CAT_ID).catch(()=>null);
   if(!ipqcSetReady(old)){ offline(); return; }
   const done=async()=>{ await ipqcSetReset(); ipqcFillFilters(); toast(tr("已保存")); };
   if(((old && old.updatedAt)||0)!==CATD.at){
-    if(old && old.updatedAt===CATD.tried && JSON.stringify(old.ipqccat.ws)===JSON.stringify(cat.ws)){ await done(); return; }
-    await ipqcSetTheirs(); return;
+    const mine=!!old && old.updatedAt===CATD.tried;
+    if(mine && JSON.stringify(old.ipqccat.ws)===JSON.stringify(cat.ws)){ await done(); return; }
+    await ipqcSetTheirs(mine && old.ipqccat); return;
   }
   cat.base=(old && old.syncedAt)||0; 
   const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:recStamp(old||{}), fields:{}, ipqccat:cat, syncedAt:0,
               photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
+  cat.at=rec.updatedAt;
   if(SYNC.enabled){
     CATD.tried=rec.updatedAt;
     let res;
     try{ res=await (await api("/api/report/"+IPQC_CAT_ID,{ method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify({ type:rec.type, updatedAt:rec.updatedAt, payload:payloadOf(rec) }) })).json(); }
     catch(e){
-      if(roleLost(e)) return;
       if(!e || e.status!==403){ offline(); return; }
-      toast(e.info && e.info.need==="admin" ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
+      toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
         : L3("服务器没有收下这份设置，还没保存。请刷新页面后再改。","Server menolak pengaturan ini, belum disimpan. Muat ulang halaman lalu ubah lagi.","The server did not accept these settings, so they are not saved. Reload the page and try again."),6000);
       return;
     }
@@ -11330,10 +11334,11 @@ async function ipqcSetSave1(){
   catch(e){ if(!SYNC.enabled){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); return; } }
   await done(); tabTell(rec);
 }
-async function ipqcSetTheirs(){
-  const mine=CATD.cat, was=CATD.was;
+async function ipqcSetTheirs(sent){ 
+  const mine=CATD.cat, was=sent||CATD.was;
   await ipqcSetReset(); if(!CATD.cat) return;
   ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
+  if(sent){ await uiAlert(L3("上一次点「保存」其实已经存进去了，只是没有收到回音。之后的改动还没有保存，请核对后再点一次「保存」。","Penyimpanan sebelumnya sebenarnya sudah masuk, hanya jawabannya tidak diterima. Perubahan setelah itu belum disimpan. Periksa lalu klik Simpan lagi.","Your last save did reach the server, but its reply was lost. Your later changes are not saved yet. Check them, then click Save again."),{ok:L3("知道了","Mengerti","OK")}); return; }
   await uiAlert(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，排列顺序以最新内容为准。还没有保存，请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan; urutannya mengikuti isi terbaru. Belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
@@ -20091,7 +20096,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="9db42ab845a6df66", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="12fe50e184f6ddc3", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
