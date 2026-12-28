@@ -48,6 +48,7 @@ boardRules({
   list:"#iprec",
   fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
   row:{ table:"#iprec-table", lock:"#plockbtn", load:id=>ipqcLoad(id), key:()=>"ipqc" },
+  synced(){ ipqcSetWake().catch(()=>{}); },
   /* 检查数量或任意一条不良明细，都说明这条记录真的被用过 */
   used(rec){
     return !!String((rec.fields||{}).qty||"").trim() ||

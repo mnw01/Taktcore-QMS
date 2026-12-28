@@ -16,8 +16,8 @@ function ipqcCatNow(){
 }
 /* 内置目录里每一条的印尼语：管理员改过的译文才需要盖掉词典里那份 */
 const IPQC_CAT_ID0=(()=>{ const m=new Map(); ipqcCatNow().ws.forEach(w=>{ m.set(w.zh,w.id); w.procs.forEach(p=>p.defs.forEach(d=>m.set(w.zh+"|"+p.zh+"|"+d.zh,d.id))); }); return m; })();
-/* 内置目录里有哪些中文名；目录往词典里写过哪些。新名字跟界面上别的词重名时不动词典，免得把别处的字也改了 */
-const IPQC_CAT_ZH0=new Set(ipqcCatNow().ws.flatMap(w=>[w.zh,...w.procs.flatMap(p=>[p.zh,...p.defs.map(d=>d.zh)])])), IPQC_CAT_PUT=new Set();
+/* 内置目录里有哪些中文名；目录往词典里写过哪些（中文 → 原来的译文，原来没有是 undefined） */
+const IPQC_CAT_ZH0=new Set(ipqcCatNow().ws.flatMap(w=>[w.zh,...w.procs.flatMap(p=>[p.zh,...p.defs.map(d=>d.zh)])])), IPQC_CAT_PUT=new Map();
 /* 能不能用：能用回 ""，不能用回原因。服务端按同样的规则再查一遍（qc-worker/src/ipqc-catalog.js） */
 function ipqcCatCheck(cat){
   const lv=[L3("车间","Bengkel","Workshop"),L3("工序","Proses","Process"),L3("不良描述","Deskripsi NG","Defect")];
@@ -47,34 +47,56 @@ function ipqcCatApply(cat){
   Object.keys(IPQC_DEFECTS).forEach(k=>{ delete IPQC_DEFECTS[k]; });
   cat.ws.forEach(w=>w.procs.forEach(p=>{ IPQC_DEFECTS[w.zh+"|"+p.zh]=p.defs.map(d=>[d.zh,d.id||"",d.en||"",!!d.off]); }));
   IPQC_ALL_PROCS.splice(0,IPQC_ALL_PROCS.length,...new Set(IPQC_WS.flatMap(w=>w.procs.map(p=>p[0]))));
-  /* 词典：新加的、改过译文的补进去。没改过的不动，词典里本来就有 */
-  const put=(x,key)=>{
-    const free=!I18N.has(x.zh) || IPQC_CAT_PUT.has(x.zh);
-    if(LANG==="en" ? x.en && (free || IPQC_CAT_ZH0.has(x.zh)) : LANG==="id" && x.id && (free || IPQC_CAT_ID0.has(key) && IPQC_CAT_ID0.get(key)!==x.id)){
-      if(free) IPQC_CAT_PUT.add(x.zh);
-      I18N.set(x.zh, LANG==="en" ? x.en : x.id);
-    }
+  /* 词典（首页、搜索、不良排行这些不分车间的地方要查）：先还原上一次写进去的，再把新加的、改过译文的补进去。
+     词典一个中文名只有一个译文：几处同名的译文不一样，就留着原来那条，不能让一个车间的译文串到别的车间。
+     跟界面上别的词重名的不动，免得把别处的字也改了 */
+  IPQC_CAT_PUT.forEach((v,k)=>{ if(v===undefined) I18N.delete(k); else I18N.set(k,v); }); IPQC_CAT_PUT.clear();
+  if(LANG!=="en" && LANG!=="id") return true;
+  const words=new Map(), add=(x,key)=>{
+    const had=I18N.has(x.zh); if(had && !IPQC_CAT_ZH0.has(x.zh)) return;
+    const v=(LANG==="en" ? x.en : x.id)||"", o=words.get(x.zh)||{ had, vals:new Set(), changed:!had }; words.set(x.zh,o);
+    if(v || had) o.vals.add(v || I18N.get(x.zh));
+    if(v && (LANG==="en" || IPQC_CAT_ID0.get(key)!==v)) o.changed=true;
   };
-  cat.ws.forEach(w=>{ put(w,w.zh); w.procs.forEach(p=>{ if(LANG==="en") put(p);      /* 工序的印尼语跟车间有关，不进词典，见 tProc */
-    p.defs.forEach(d=>put(d,w.zh+"|"+p.zh+"|"+d.zh)); }); });
+  cat.ws.forEach(w=>{ add(w,w.zh); w.procs.forEach(p=>{ if(LANG==="en") add(p);      /* 工序的印尼语跟车间有关，不进词典，见 tProc */
+    p.defs.forEach(d=>add(d,w.zh+"|"+p.zh+"|"+d.zh)); }); });
+  words.forEach((o,zh)=>{ if(o.changed && o.vals.size && (o.vals.size===1 || !o.had)){ IPQC_CAT_PUT.set(zh,I18N.get(zh)); I18N.set(zh,[...o.vals][0]); } });
   return true;
 }
-/* 本机存着的那份读进来。没存过就什么都不动 */
-async function ipqcCatLoad(){
-  let rec=null; try{ rec=await dbGet(IPQC_CAT_ID); }catch(e){}
-  if(rec && rec.ipqccat) ipqcCatApply(rec.ipqccat);
+/* 现在用着哪一版（0 = 内置目录） */
+let IPQC_CAT_AT=0;
+function ipqcCatUse(rec){
+  if(!rec || !rec.ipqccat || !ipqcCatApply(rec.ipqccat)) return false;
+  IPQC_CAT_AT=rec.updatedAt||0; return true;
 }
-/* 同步拉回来新的一份：选项当场换掉；正在录入的那一格不打断，手上没存的改动留着 */
+/* 本机存着的那份读进来。没存过就什么都不动 */
+async function ipqcCatLoad(){ ipqcCatUse(await dbGet(IPQC_CAT_ID).catch(()=>null)); }
+/* 同一个浏览器的另一个标签页存了、或先拉到了新的一份：本机库是共用的，这边跟着换 */
+async function ipqcCatCatch(){
+  const rec=await dbGet(IPQC_CAT_ID).catch(()=>null);
+  if(rec && (rec.updatedAt||0)!==IPQC_CAT_AT) ipqcCatPulled(rec);
+}
+/* 同步拉回来新的一份：选项当场换掉。正点着的那一格不打断，离开以后再换；设置页手上没存的改动留着 */
+const IPQC_LATE={ ws:false, df:false };
 function ipqcCatPulled(rec){
-  if(!rec.ipqccat || !ipqcCatApply(rec.ipqccat) || $("#ipqc").hidden) return;
+  if(!ipqcCatUse(rec)) return;
+  tabTell(rec);
+  if($("#ipqc").hidden) return;
   ipqcFillFilters();
-  if(PR && !$("#ipqcv").contains(document.activeElement)){ ipqcFillWsProc(); ipqcPaintDefects(); }
+  if(!$("#iprec").hidden) iprecRender();
+  if(PR){ IPQC_LATE.ws=IPQC_LATE.df=true; ipqcCatPaint(document.activeElement); }
   if(!$("#ipset").hidden && !CATD.dirty) ipqcSetReset().catch(()=>{});
 }
+function ipqcCatPaint(at){
+  if(IPQC_LATE.ws && !(at && /^ip-(ws|proc)$/.test(at.id))){ IPQC_LATE.ws=false; ipqcFillWsProc(); }
+  if(IPQC_LATE.df && !(at && $("#ip-defects").contains(at))){ IPQC_LATE.df=false; ipqcPaintDefects(); }
+}
+$("#ipqcv").addEventListener("focusout",e=>{ if((IPQC_LATE.ws||IPQC_LATE.df) && PR) setTimeout(()=>ipqcCatPaint(document.activeElement),0); });
 
 /* ── 工序设置页（只给管理员）── */
-/* 草稿：cat 正在改的内容，was 改之前的样子，at 从哪一版改起，w / p 选中的车间、工序 */
-const CATD={ cat:null, was:null, at:0, dirty:false, w:0, p:0 };
+/* 草稿：cat 正在改的内容，was 改之前的样子，at 从哪一版改起，w / p 选中的车间、工序，
+   tried 上一次往服务器存的是哪一版（回包丢了，其实存进去了，靠它认出来） */
+const CATD={ cat:null, was:null, at:0, tried:0, dirty:false, w:0, p:0 };
 /* 本机这份能不能拿来改。旧页面同步过这条但不认识内容，留下的是空壳：版本号是最新的，内容却没有 ——
    拿内置目录当底来改，一存就把别人存过的全盖掉。从没同步成功过的也不行 */
 const ipqcSetReady=rec=>rec ? !!rec.ipqccat : !SYNC.enabled || !!SYNC.at;
@@ -84,15 +106,36 @@ async function ipqcSetReset(){
     CATD.cat=CATD.was=null; CATD.dirty=false; ipqcSetRender();
     if(ipqcSetReset.busy) return;
     ipqcSetReset.busy=true;
-    try{ await syncNow(); }catch(e){} finally{ ipqcSetReset.busy=false; }
+    try{
+      await syncNow();
+      /* 还是空壳：同一个浏览器开着旧页面，它先同步过这条，增量同步不会再给一遍，直接去取 */
+      const old=await dbGet(IPQC_CAT_ID);
+      if(old && !old.ipqccat){ const full=await (await api("/api/report/"+IPQC_CAT_ID)).json(); if((full.payload||{}).ipqccat) await dbPut(adoptServer(full,old,IPQC_CAT_ID)); }
+    }catch(e){} finally{ ipqcSetReset.busy=false; }
     if(!CATD.cat && ipqcSetReady(await dbGet(IPQC_CAT_ID).catch(()=>null))) await ipqcSetReset();
     return;
   }
-  if(rec) ipqcCatApply(rec.ipqccat);
+  ipqcCatUse(rec);
   CATD.cat=ipqcCatNow(); CATD.was=ipqcCatNow(); CATD.at=(rec && rec.updatedAt)||0; CATD.dirty=false;
   CATD.cat.ws.forEach(w=>{ w._k=1; w.procs.forEach(p=>{ p._k=1; p.defs.forEach(d=>{ d._k=1; }); }); });      /* _k：存过的，中文名锁住 */
   CATD.w=Math.min(CATD.w,CATD.cat.ws.length-1); CATD.p=Math.min(CATD.p,Math.max(0,CATD.cat.ws[CATD.w].procs.length-1));
   ipqcSetRender();
+}
+/* 设置页停在「正在读取」，后来同步上了：接着打开 */
+async function ipqcSetWake(){
+  if($("#ipqc").hidden || $("#ipset").hidden || CATD.cat || ipqcSetReset.busy) return;
+  if(ipqcSetReady(await dbGet(IPQC_CAT_ID).catch(()=>null))) await ipqcSetReset();
+}
+/* 新加的名字跟别的只差空格、全角半角、大小写：存进去就改不了也删不掉，记录会拆成两份，所以先拦下来。
+   服务端按同样的规则再查一遍（ipqc-catalog.js 的 sameName） */
+const ipqcSame=s=>String(s||"").normalize("NFKC").replace(/[\s\u200b-\u200d\u2060\ufeff]/g,"").toLowerCase();
+function ipqcSetLike(list,kids){
+  for(const x of list){
+    const y=!x._k && list.find(v=>v!==x && ipqcSame(v.zh)===ipqcSame(x.zh));
+    if(y) return L3("「"+x.zh+"」跟「"+y.zh+"」只差空格、全角半角或大小写，请换个名字，或用已有的那个。","\""+x.zh+"\" hampir sama dengan \""+y.zh+"\" (hanya beda spasi, lebar huruf, atau huruf besar/kecil). Ganti namanya atau pakai yang sudah ada.","\""+x.zh+"\" differs from \""+y.zh+"\" only by spaces, character width or capitals. Use another name or the existing one.");
+    const s=kids.length ? ipqcSetLike(x[kids[0]],kids.slice(1)) : ""; if(s) return s;
+  }
+  return "";
 }
 /* 我改的时候别人先存了：在最新那份上，把我新加的、改过的补上去（两边改了同一格的，用我的）。顺序跟最新那份走 */
 function ipqcSetMerge(was,mine,now){
@@ -108,7 +151,7 @@ function ipqcSetMerge(was,mine,now){
 const ipqcSetList=k=>{ const w=CATD.cat.ws[CATD.w]; return k==="ws" ? CATD.cat.ws : k==="pr" ? (w?w.procs:[]) : ((w && w.procs[CATD.p])||{defs:[]}).defs; };
 function ipqcSetTable(k,title,add){
   const list=ipqcSetList(k), cur=k==="ws"?CATD.w:k==="pr"?CATD.p:-1;
-  const inp=(i,f,v,ro,ph)=>'<input data-ipset="'+k+'.'+i+'.'+f+'" value="'+esc(v||"")+'"'+(ro?' readonly tabindex="-1"':'')+(ph?' placeholder="'+esc(ph)+'"':'')+' maxlength="160" autocomplete="off" aria-label="'+esc(f==="zh"?L3("中文","Mandarin","Chinese"):f==="id"?L3("印尼语","Indonesia","Indonesian"):L3("英语","Inggris","English"))+'">';
+  const inp=(i,f,v,ro,ph)=>'<input data-ipset="'+k+'.'+i+'.'+f+'" value="'+esc(v||"")+'" title="'+esc(v||"")+'"'+(ro?' readonly tabindex="-1"':'')+(ph?' placeholder="'+esc(ph)+'"':'')+' maxlength="160" autocomplete="off" aria-label="'+esc(f==="zh"?L3("中文","Mandarin","Chinese"):f==="id"?L3("印尼语","Indonesia","Indonesian"):L3("英语","Inggris","English"))+'">';
   const btn=(i,a,t,tip,dis)=>'<button type="button" class="ipset-b" data-ipset-act="'+a+'" data-k="'+k+'" data-i="'+i+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(dis?' disabled':'')+'>'+t+'</button>';
   return '<div class="ipset-h"><h3>'+esc(title)+'</h3><button type="button" class="recbtn" data-ipset-act="add" data-k="'+k+'">＋ '+esc(add)+'</button></div>'+
     '<div class="ipset-w"><table class="iprec-table ipset-t"><thead><tr><th class="seq">'+esc(L3("序号","No.","No."))+'</th><th>'+esc(L3("中文","Mandarin","Chinese"))+'</th><th>'+esc(L3("印尼语","Indonesia","Indonesian"))+'</th><th>'+esc(L3("英语","Inggris","English"))+'</th><th>'+esc(L3("状态","Status","Status"))+'</th><th></th></tr></thead><tbody>'+
@@ -118,15 +161,22 @@ function ipqcSetTable(k,title,add){
       '<td class="ipset-mv">'+btn(i,"up","↑",L3("上移","Naik","Move up"),!i)+btn(i,"dn","↓",L3("下移","Turun","Move down"),i===list.length-1)+'</td></tr>').join("")
       : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
 }
+/* 重画以后，还是同一张表的停在原来滚到的地方 */
 function ipqcSetRender(){
+  const boxes=()=>["#ipset-ws","#ipset-pr","#ipset-df"].map(x=>$(x).querySelector(".ipset-w")), top=boxes().map(b=>b?b.scrollTop:0), was=ipqcSetRender.at||{};
+  ipqcSetDraw();
+  const w=CATD.cat && CATD.cat.ws[CATD.w], p=w && w.procs[CATD.p]; ipqcSetRender.at={w,p};
+  const same=[true, w===was.w, w===was.w && p===was.p]; boxes().forEach((b,i)=>{ if(b && same[i]) b.scrollTop=top[i]; });
+}
+function ipqcSetDraw(){
   if(!CATD.cat){
     $("#ipset-ws").innerHTML='<div class="iprec-empty">'+esc(L3("正在从服务器读取现在的设置，请保持联网。","Memuat pengaturan dari server, pastikan terhubung internet.","Loading the current settings from the server. Stay online."))+'</div>';
     $("#ipset-pr").innerHTML=$("#ipset-df").innerHTML=""; ipqcSetState(); return;
   }
   const w=CATD.cat.ws[CATD.w], p=w && w.procs[CATD.p];
   $("#ipset-ws").innerHTML=ipqcSetTable("ws",L3("车间","Bengkel","Workshops"),L3("新增车间","Tambah bengkel","Add workshop"));
-  $("#ipset-pr").innerHTML=w ? ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(tPair(w.zh,w.id)||"—"),L3("新增工序","Tambah proses","Add process")) : "";
-  $("#ipset-df").innerHTML=p ? ipqcSetTable("df",L3("不良描述","Deskripsi NG","Defects")+P_COLON+(tPair(p.zh,p.id)||"—"),L3("新增不良描述","Tambah deskripsi NG","Add defect")) : "";
+  $("#ipset-pr").innerHTML=w ? ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(ipPair([w.zh,w.id,w.en])||"—"),L3("新增工序","Tambah proses","Add process")) : "";
+  $("#ipset-df").innerHTML=p ? ipqcSetTable("df",L3("不良描述","Deskripsi NG","Defects")+P_COLON+(ipPair([p.zh,p.id,p.en])||"—"),L3("新增不良描述","Tambah deskripsi NG","Add defect")) : "";
   ipqcSetState();
 }
 function ipqcSetState(){
@@ -134,8 +184,9 @@ function ipqcSetState(){
   $("#ipset-save").disabled=$("#ipset-undo").disabled=!CATD.dirty;
 }
 const ipqcSetDirty=()=>{ CATD.dirty=true; ipqcSetState(); };
-/* 保存要联网：先跟服务器对一次，再存、再传，传到了才说「已保存」。断网存下来的话，等联网时别人可能已经改过，
-   只能二选一，丢哪份都不对。保存这一会儿整页锁住，免得接着打的字没存进去。 */
+/* 保存要联网：先跟服务器对一次，再直接存到服务器，收下了才写进本机。不走平常「先存本机、慢慢上传」那条路：
+   没传成的留在本机，别人可能先改过，或者换了检验员登录，这份就再也传不上去，还说不清丢了什么（2026-12-28 审查）。
+   没存成的，改动都还在页面上。保存这一会儿整页锁住，免得接着打的字没存进去。 */
 async function ipqcSetSave(){
   if(!isAdmin() || !CATD.dirty || !CATD.cat) return;
   const box=$("#ipset");
@@ -145,34 +196,46 @@ async function ipqcSetSave(){
 async function ipqcSetSave1(){
   const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
   const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
-  const why=ipqcCatCheck(cat); if(why){ toast(why); return; }
+  const why=ipqcCatCheck(cat)||ipqcSetLike(CATD.cat.ws,["procs","defs"]); if(why){ toast(why); return; }
   const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
   const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
   if(!(await synced())){ offline(); return; }
   const old=await dbGet(IPQC_CAT_ID).catch(()=>null);
   if(!ipqcSetReady(old)){ offline(); return; }
-  if(((old && old.updatedAt)||0)!==CATD.at){ await ipqcSetTheirs(); return; }
-  cat.base=(old && old.syncedAt)||0;      /* 服务器按它核对：库里已经不是这一版就不收 */
-  const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:Date.now(), fields:{}, ipqccat:cat, syncedAt:0,
-              photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
-  if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); }
-  try{ await dbPut(rec); }catch(e){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); return; }
-  let sent, now;
-  for(let i=0;i<2;i++){      /* 赶上别处已经开跑的一轮同步，那一轮不含刚存的这份，再来一次 */
-    sent=await synced(); now=await dbGet(IPQC_CAT_ID).catch(()=>null);
-    if(!sent || !now || now.syncedAt===now.updatedAt) break;
+  const done=async()=>{ await ipqcSetReset(); ipqcFillFilters(); toast(tr("已保存")); };
+  if(((old && old.updatedAt)||0)!==CATD.at){
+    /* 上一次其实存进去了，只是没收到回音 */
+    if(old && old.updatedAt===CATD.tried && JSON.stringify(old.ipqccat.ws)===JSON.stringify(cat.ws)){ await done(); return; }
+    await ipqcSetTheirs(); return;
   }
-  if(now && now.updatedAt!==rec.updatedAt){ await ipqcSetTheirs(); return; }      /* 就差这一会儿，别人先存进去了 */
-  await ipqcSetReset(); ipqcFillFilters();
-  if(sent && (!SYNC.enabled || now && now.syncedAt===now.updatedAt)) toast(tr("已保存"));
-  else{ scheduleSync(300); toast(L3("已存在这台设备上，还没传到服务器，联网后会自动上传。","Tersimpan di perangkat ini, belum terkirim ke server; akan dikirim otomatis saat terhubung.","Saved on this device but not uploaded yet. It will upload when you are online."),6000); }
+  cat.base=(old && old.syncedAt)||0;      /* 服务器按它核对：库里已经不是这一版就不收 */
+  const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:recStamp(old||{}), fields:{}, ipqccat:cat, syncedAt:0,
+              photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
+  if(SYNC.enabled){
+    CATD.tried=rec.updatedAt;
+    let res;
+    try{ res=await (await api("/api/report/"+IPQC_CAT_ID,{ method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify({ type:rec.type, updatedAt:rec.updatedAt, payload:payloadOf(rec) }) })).json(); }
+    catch(e){
+      if(roleLost(e)) return;
+      if(!e || e.status!==403){ offline(); return; }
+      toast(e.info && e.info.need==="admin" ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
+        : L3("服务器没有收下这份设置，还没保存。请刷新页面后再改。","Server menolak pengaturan ini, belum disimpan. Muat ulang halaman lalu ubah lagi.","The server did not accept these settings, so they are not saved. Reload the page and try again."),6000);
+      return;
+    }
+    if(res.status==="clock_skew"){ toast(L3("这台设备的时间比服务器快，设置还没保存。请校准时间后再点「保存」。","Jam perangkat ini lebih cepat dari server, pengaturan belum disimpan. Sesuaikan jam lalu klik Simpan lagi.","This device's clock is ahead of the server, so the settings are not saved. Correct the clock and click Save again."),6000); return; }
+    if(res.status!=="saved"){ await synced(); await ipqcSetTheirs(); return; }      /* 就差这一会儿，别人先存进去了 */
+    rec.syncedAt=rec.updatedAt;
+  }
+  try{ const now=await dbGet(IPQC_CAT_ID); if(!now || (now.updatedAt||0)<rec.updatedAt) await dbPut(rec); }
+  catch(e){ if(!SYNC.enabled){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); return; } }
+  await done(); tabTell(rec);
 }
 /* 别的管理员先存了：换成最新那份，把我这次的改动合上去，让人看过再存 */
 async function ipqcSetTheirs(){
   const mine=CATD.cat, was=CATD.was;
   await ipqcSetReset(); if(!CATD.cat) return;
   ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
-  await uiConfirm(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，还没有保存。请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan, tetapi belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, but nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
+  await uiAlert(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，排列顺序以最新内容为准。还没有保存，请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan; urutannya mengikuti isi terbaru. Belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
@@ -193,9 +256,9 @@ function ipqcSetPick(row){
   const [k,i]=row.dataset.ipsetRow.split("."); if(k==="df" || (k==="ws"?CATD.w:CATD.p)===+i) return;
   if(k==="ws"){ CATD.w=+i; CATD.p=0; } else CATD.p=+i;
   row.parentNode.querySelectorAll("tr.cur").forEach(t=>t.classList.remove("cur")); row.classList.add("cur");
-  const w=CATD.cat.ws[CATD.w], p=w.procs[CATD.p];
-  if(k==="ws") $("#ipset-pr").innerHTML=ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(tPair(w.zh,w.id)||"—"),L3("新增工序","Tambah proses","Add process"));
-  $("#ipset-df").innerHTML=p ? ipqcSetTable("df",L3("不良描述","Deskripsi NG","Defects")+P_COLON+(tPair(p.zh,p.id)||"—"),L3("新增不良描述","Tambah deskripsi NG","Add defect")) : "";
+  const w=CATD.cat.ws[CATD.w], p=w.procs[CATD.p]; ipqcSetRender.at={w,p};
+  if(k==="ws") $("#ipset-pr").innerHTML=ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(ipPair([w.zh,w.id,w.en])||"—"),L3("新增工序","Tambah proses","Add process"));
+  $("#ipset-df").innerHTML=p ? ipqcSetTable("df",L3("不良描述","Deskripsi NG","Defects")+P_COLON+(ipPair([p.zh,p.id,p.en])||"—"),L3("新增不良描述","Tambah deskripsi NG","Add defect")) : "";
 }
 $("#ipset").addEventListener("input",e=>{
   const at=e.target.dataset.ipset; if(!at) return;
@@ -211,7 +274,14 @@ $("#ipset").addEventListener("click",e=>{
   if(act==="off") list[i].off=list[i].off?0:1;
   if(act==="del"){ list.splice(i,1); sel(Math.max(0,Math.min(i,list.length-1))); }
   if(act==="up" || act==="dn"){ const j=i+(act==="up"?-1:1); if(!list[j]) return; [list[i],list[j]]=[list[j],list[i]]; const c=k==="ws"?CATD.w:CATD.p; if(k!=="df" && (c===i||c===j)){ const p0=CATD.p; sel(c===i?j:i); if(k==="ws") CATD.p=p0; } }
+  const y=b.getBoundingClientRect().top;
   ipqcSetDirty(); ipqcSetRender();
+  /* 按钮留在手指 / 鼠标底下，可以接着点；到头了就换到反方向那个 */
+  if(act==="off" || act==="up" || act==="dn"){
+    const n=i+(act==="up"?-1:act==="dn"?1:0), at=a=>$('[data-ipset-act="'+a+'"][data-k="'+k+'"][data-i="'+n+'"]');
+    let q=at(act); if(q && q.disabled) q=at(act==="up"?"dn":"up");
+    if(q){ const box=q.closest(".ipset-w"); box.scrollTop+=q.getBoundingClientRect().top-y; q.focus({preventScroll:true}); }
+  }
   if(act==="add"){ const n=$('[data-ipset="'+k+'.'+(list.length-1)+'.zh"]'); if(n){ n.focus(); n.scrollIntoView({block:"nearest"}); } }
 });
 /* 没存就关页面、刷新、切语言：浏览器问一声 */

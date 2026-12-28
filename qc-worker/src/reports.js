@@ -6,7 +6,7 @@ import { SYNC_TYPES, ASK_TYPE, askVisible, isConfigRecord, NCR_TYPE } from "./re
 import { apiPutNcr } from "./ncr.js";
 import { PHOTO_GONE } from "./photos.js";
 import { hubNotify } from "./hub.js";
-import { CATALOG_ID, CATALOG_TYPE, catalogBase, catalogGate } from "./ipqc-catalog.js";
+import { CATALOG_ID, CATALOG_TYPE, catalogBase, catalogGate, lostProc } from "./ipqc-catalog.js";
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
    走的都是这条路。传了但一个合法值都没有时也回退到全量：宁可多读，
@@ -131,7 +131,7 @@ export async function apiGetReports(env, raw, role, who) {
 export async function apiPutReport(request, env, id, role, who, ctx) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
-  const updatedAt = Number(body.updatedAt) || Date.now();
+  let updatedAt = Number(body.updatedAt) || Date.now();
   const type = String(body.type || "fqc");
   const payload = body.payload && typeof body.payload === "object" ? body.payload : {};
   const f = payload.fields || {};
@@ -191,6 +191,12 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
 
   if (cur && Number(cur.updated_at) > updatedAt) {
     return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
+  }
+
+  /* 旧页面把新加的工序清空了：补回去，版本加 1 毫秒，那台设备下一轮同步就会把补好的拉回去 */
+  if (type === "ipqc" && cur && f.ws && !f.proc) {
+    const proc = await lostProc(env, id, f.ws);
+    if (proc) { f.proc = f.po = proc; updatedAt += 1; }
   }
 
   const isCat = type === CATALOG_TYPE;      /* 工序设置：写入时再对一次版本，两个管理员同时存只收先到的 */

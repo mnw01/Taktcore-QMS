@@ -52,6 +52,9 @@ const ipqcBad = rec => ((rec.ipqc||{}).defects||[]).reduce((s,d)=>s+(lnum(d.n)||
 function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || (wsName ? { zh:wsName, id:"", en:"", procs:[] } : IPQC_WS[0]); }
 /* [[中文, 印尼语], …] */
 const ipqcProcsOf = wsName => ipqcWsOf(wsName).procs;
+/* 目录里的一项 [中文, 印尼语, 英语] 在下拉里显示成什么：英语用它自己那条的译文，没填才查词典。
+   同名的工序、不良在别的车间可以有别的译文，不能都去查同一张词典（2026-12-28 审查） */
+const ipPair = r => LANG==="en" ? (r[2]||tr(r[0])) : tPair(r[0],r[1]);
 /* 工序的印尼语跟车间有关（缝纫在弹簧叫 Sewing Spring、在海绵叫 Sewing Foam），
    所以不能丢进那张扁平词典，得带着车间一起查。查不到就原样显示中文。 */
 function tProc(wsName,proc){
@@ -68,11 +71,10 @@ const IPQC_ALL_PROCS=(()=>{
   return out;
 })();
 function tProcAny(proc){
-  if(LANG==="en") return tr(proc);
-  if(LANG!=="id") return proc;
-  const ids=[];
-  IPQC_WS.forEach(w=>w.procs.forEach(p=>{ if(p[0]===proc && p[1] && ids.indexOf(p[1])<0) ids.push(p[1]); }));
-  return ids.length ? ids.join(" / ") : proc;
+  if(LANG!=="id" && LANG!=="en") return proc;
+  const out=[];
+  IPQC_WS.forEach(w=>w.procs.forEach(p=>{ const t=p[0]===proc && (LANG==="en" ? p[2]||tr(proc) : p[1]); if(t && out.indexOf(t)<0) out.push(t); }));
+  return out.length ? out.join(" / ") : LANG==="en" ? tr(proc) : proc;
 }
 /* 不良描述目录：key 是 车间|工序 —— 缝纫和包装两个车间根本不是一套清单 */
 const ipqcDefectsOf = (ws,proc) => IPQC_DEFECTS[ws+"|"+proc] || [];
@@ -113,7 +115,7 @@ function ipqcFillWsProc(){
   if(curWs && !wss.some(w=>w.zh===curWs)) wss.push({zh:curWs,id:"",procs:[]});
   ws.innerHTML=(curWs?"":'<option value="">—</option>')+
     wss.map(w=>
-      '<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join('');
+      '<option value="'+esc(w.zh)+'">'+esc(ipPair([w.zh,w.id,w.en]))+'</option>').join('');
   ws.value=curWs;
   /* 车间还没选，工序就无从谈起 —— 只给一个空选项，等选了车间再级联出来 */
   const cur=PR.fields.proc||"";
@@ -121,7 +123,7 @@ function ipqcFillWsProc(){
   if(curWs && cur && !procs.some(p=>p[0]===cur)) procs.push([cur,""]);
   $("#ip-proc").innerHTML=(cur&&procs.some(p=>p[0]===cur)?"":'<option value="">—</option>')+
     procs.map(p=>
-      '<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join('');
+      '<option value="'+esc(p[0])+'">'+esc(ipPair(p))+'</option>').join('');
   $("#ip-proc").value=procs.some(p=>p[0]===cur)?cur:"";
   PR.fields.proc=$("#ip-proc").value;
   ipqcPaintSip();
@@ -214,7 +216,7 @@ function ipqcDescOptions(ws,proc,cur){
   if(cur && !list.some(d=>d[0]===cur)) list.unshift([cur,""]);
   return '<option value=""></option>'+
     list.map(d=>'<option value="'+esc(d[0])+'"'+(d[0]===cur?' selected':'')+'>'+
-      esc(tPair(d[0],d[1]))+'</option>').join('')+
+      esc(ipPair(d))+'</option>').join('')+
     '<option value="__other">'+esc(tr("其它…（手动输入）"))+'</option>';
 }
 function ipqcDefectHtml(i,d,ws,proc){
@@ -443,7 +445,7 @@ function ipqcFillFilters(){
   ["#iprec-ws","#ipd-ws"].forEach(id=>{
     const s=$(id); if(!s) return; const cur=s.value;
     s.innerHTML='<option value="">'+esc(tr("全部"))+'</option>'+IPQC_WS.map(w=>
-      '<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join('');
+      '<option value="'+esc(w.zh)+'">'+esc(ipPair([w.zh,w.id,w.en]))+'</option>').join('');
     s.value=cur;
   });
   ["#iprec-proc","#ipd-proc"].forEach(id=>{

@@ -86,7 +86,7 @@ boardRules({
           day:t && t.at ? new Date(t.at) : null,      /* 开单日，不是最后修改日 */
           extra:t ? [t.model,t.where?tr(t.where):""].filter(Boolean).join(" · ") : "",
           vals:t && t.model ? [t.model] : [],
-          more:t ? [t.def,t.where,t.proc,t.lot,ncDefTx(t),tr(t.where||""),tr(t.proc||""),st] : [] };      /* 跟处理单列表的搜索同一个口径 */
+          more:t ? [t.def,t.where,t.proc,t.lot,ncDefTx(t),tr(t.where||""),tr(t.proc||""),ncProcTx(t),st] : [] };      /* 跟处理单列表的搜索同一个口径 */
       }
     },
     ncrcfg:{      /* 流程设置 */

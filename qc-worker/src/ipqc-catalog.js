@@ -43,6 +43,32 @@ export function keepsNames(old, cat) {
   return has(old && old.ws, cat.ws, ["procs", "defs"]);
 }
 
+/* 新加的名字跟同一组里别的只差空格、全角半角、大小写：不收，存进去就改不了了。以前存过的不追究。
+   页面按同样的规则先拦（制程-工序设置.js 的 ipqcSame / ipqcSetLike），改一边要改另一边 */
+export const sameName = (s) => String(s || "").normalize("NFKC").replace(/[\s\u200b-\u200d\u2060\ufeff]/g, "").toLowerCase();
+export function addsLookalike(old, cat) {
+  const go = (a, b, kids) => (b || []).some((x) => {
+    const was = (a || []).find((v) => v.zh === x.zh);
+    if (!was && b.some((v) => v !== x && sameName(v.zh) === sameName(x.zh))) return true;
+    return kids.length > 0 && go(was && was[kids[0]], x[kids[0]], kids.slice(1));
+  });
+  return go(old && old.ws, cat.ws, ["procs", "defs"]);
+}
+
+/* 还没刷新的旧页面不认识新加的工序：打开这样的制程记录改任意一格，它会把工序清空再传上来，车间名还在。
+   库里这条同一个车间、原来有工序，而且那道工序就在存过的设置里的，返回原来的工序，由 reports.js 补回去。
+   新页面不会这样传：工序选过以后没有「空」可选，换车间时车间名也跟着变。
+   没存过工序设置就查不到第二张表那一行，什么都不做。 */
+export async function lostProc(env, id, ws) {
+  const row = await env.DB.prepare("SELECT r.payload AS rec, c.payload AS cat FROM reports r JOIN reports c ON c.id=? AND c.deleted=0 WHERE r.id=? AND r.deleted=0")
+    .bind(CATALOG_ID, id).first();
+  if (!row) return "";
+  try {
+    const f = JSON.parse(row.rec).fields || {}, w = JSON.parse(row.cat).ipqccat.ws.find((x) => x.zh === ws);
+    return f.ws === ws && f.proc && w && w.procs.some((p) => p.zh === f.proc) ? f.proc : "";
+  } catch (_) { return ""; }
+}
+
 /* 收下之前的检查（编号或类型有一个是它就要过）。不能收就回要直接返回的响应；能收回 null。
    版本不对回 stale（页面原有的处理：换成服务器那份，提示已被别人修改）。
    这里查完到真正写入之间隔着一次数据库往返，写入那一句另带同样的版本条件（reports.js）。 */
@@ -54,6 +80,7 @@ export async function catalogGate(env, id, type, cat, updatedAt) {
   const at = Number(cur.updated_at);
   if (at !== updatedAt && at !== catalogBase(cat)) return json({ status: "stale", serverUpdatedAt: at });
   let old = null; try { old = JSON.parse(cur.payload).ipqccat; } catch (_) {}
-  return keepsNames(old, cat) ? null : no("ipqccat_names");
+  if (!keepsNames(old, cat)) return no("ipqccat_names");
+  return old && addsLookalike(old, cat) ? no("ipqccat_like") : null;
 }
 export const catalogBase = (cat) => Number(cat && cat.base) || 0;

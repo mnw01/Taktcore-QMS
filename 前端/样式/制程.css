@@ -142,4 +142,4 @@
 #ipqc #ipset .ipset-mv{white-space:nowrap}
 #ipqc #ipset .ipset-mv .ipset-b + .ipset-b{margin-left:4px}
 #ipqc #ipset :is(.recnew,.recbtn):disabled{opacity:.45;cursor:default}
-@media(max-width:900px){ #ipqc #ipset .ipset-g{grid-template-columns:minmax(0,1fr)} }
+@media(max-width:1440px){ #ipqc #ipset .ipset-g{grid-template-columns:minmax(0,1fr)} }

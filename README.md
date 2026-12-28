@@ -41,7 +41,7 @@
 
 ### 环境要求
 
-- Node.js 22.5 或更高版本。测试依赖内置模块 `node:sqlite`。
+- Node.js 22.13 或更高版本。测试依赖内置模块 `node:sqlite`。
 - 构建与测试仅使用 Node.js 内置模块，无需执行 `npm install`。
 - Wrangler 仅用于打包测试、部署和数据库迁移，由相关命令通过 `npx` 调用。
 
