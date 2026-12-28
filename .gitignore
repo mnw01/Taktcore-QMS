@@ -31,6 +31,8 @@ qc-worker/.bundle/
 # ── 工具链 ────────────────────────────────────────────────────────────
 node_modules/
 .wrangler/
+# 本机开发用的密钥（样例是 .dev.vars.example）
+.dev.vars
 *.log
 .DS_Store
 Thumbs.db

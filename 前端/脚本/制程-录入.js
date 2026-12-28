@@ -48,13 +48,14 @@ function ipqcNorm(rec){
 }
 const ipn = n => Number.isInteger(n) ? n.toLocaleString("zh-CN") : nfmt(n);
 const ipqcBad = rec => ((rec.ipqc||{}).defects||[]).reduce((s,d)=>s+(lnum(d.n)||0),0);
-function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || IPQC_WS[0]; }
+/* 没给车间时按第一个算；给了但目录里没有（设置还没同步到这台）就是一个没有工序的车间，不能拿别的车间的工序顶上 */
+function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || (wsName ? { zh:wsName, id:"", en:"", procs:[] } : IPQC_WS[0]); }
 /* [[中文, 印尼语], …] */
 const ipqcProcsOf = wsName => ipqcWsOf(wsName).procs;
 /* 工序的印尼语跟车间有关（缝纫在弹簧叫 Sewing Spring、在海绵叫 Sewing Foam），
    所以不能丢进那张扁平词典，得带着车间一起查。查不到就原样显示中文。 */
 function tProc(wsName,proc){
-  if(LANG==="en") return proc ? tr(proc) : "";
+  if(LANG==="en"){ const e=proc && wsName && ipqcWsOf(wsName).procs.find(p=>p[0]===proc); return (e && e[2]) || (proc ? tr(proc) : ""); }
   if(LANG!=="id") return proc||"";
   const hit=ipqcWsOf(wsName).procs.find(p=>p[0]===proc);
   return (hit && hit[1]) || proc || "";
@@ -106,13 +107,18 @@ function ipqcFillWsProc(){
      记录里其实是空的，看着像已经填了。空选项只在当前值为空时出现。
      **而且原来还会把那个落点写回 PR.fields.proc** —— 等于替人做了选择。 */
   const ws=$("#ip-ws"), curWs=PR.fields.ws||"";
+  /* 停用的不给选，这条记录已经用着的照样列出来。目录里找不到的（别的设备用了新加的工序，设置还没同步到这台）
+     也补一项：不补的话下面会把它清空，再一存就丢了 */
+  const wss=IPQC_WS.filter(w=>!w.off && w.procs.some(p=>!p[3]) || w.zh===curWs);      /* 工序全停用的车间选了也没工序可选，不列 */
+  if(curWs && !wss.some(w=>w.zh===curWs)) wss.push({zh:curWs,id:"",procs:[]});
   ws.innerHTML=(curWs?"":'<option value="">—</option>')+
-    IPQC_WS.map(w=>
+    wss.map(w=>
       '<option value="'+esc(w.zh)+'">'+esc(tPair(w.zh,w.id))+'</option>').join('');
   ws.value=curWs;
   /* 车间还没选，工序就无从谈起 —— 只给一个空选项，等选了车间再级联出来 */
-  const procs=curWs?ipqcProcsOf(curWs):[];
   const cur=PR.fields.proc||"";
+  const procs=curWs?ipqcProcsOf(curWs).filter(p=>!p[3]||p[0]===cur):[];
+  if(curWs && cur && !procs.some(p=>p[0]===cur)) procs.push([cur,""]);
   $("#ip-proc").innerHTML=(cur&&procs.some(p=>p[0]===cur)?"":'<option value="">—</option>')+
     procs.map(p=>
       '<option value="'+esc(p[0])+'">'+esc(tPair(p[0],p[1]))+'</option>').join('');
@@ -202,7 +208,7 @@ function ipqcPaintHead(){
 /* 不良描述下拉按当前工序过滤；末尾留一个「其它…」走自由输入，
    已经填过但不在目录里的词也会被补进选项，不然打开旧记录会被下拉清空。 */
 function ipqcDescOptions(ws,proc,cur){
-  const list=ipqcDefectsOf(ws,proc).slice();
+  const list=ipqcDefectsOf(ws,proc).filter(d=>!d[3]||d[0]===cur);      /* 停用的不给选，已经填着的留着 */
   /* 已经填过、但目录里没有的词（手动输入的、或者换了工序之后留下的）补进选项，
      不然打开旧记录会被下拉悄悄清空 */
   if(cur && !list.some(d=>d[0]===cur)) list.unshift([cur,""]);
@@ -268,6 +274,8 @@ function ipqcShow(view){
   $("#iprec").hidden = view!=="rec";
   $("#ipdash").hidden = view!=="dash";
   $("#ipmat").hidden = view!=="mat";
+  $("#ipset").hidden = view!=="set";
+  $("#psettab").classList.toggle("cur", view==="set");
   $("#pmattab").classList.toggle("cur", view==="mat");
   pmatCount();
   $("#precbtn").classList.toggle("cur", view==="rec"||view==="entry");
@@ -279,6 +287,7 @@ function ipqcShow(view){
   if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
   if(view==="mat") pmatRender();
+  if(view==="set"){ if(CATD.dirty) ipqcSetRender(); else ipqcSetReset().catch(()=>{}); }      /* 没存的改动切走再回来还在 */
 }
 /* 本机一条制程记录都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
 function ipqcNone(){
@@ -291,6 +300,7 @@ async function enterIpqc(recordId){
   if(recordId) unghost(PR);
   ipqcShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 制程检验");
+  await ipqcCatLoad();
   ipqcFillFilters();
   await pmLoad();
   try{
@@ -350,6 +360,7 @@ $("#ip-shift").addEventListener("change",e=>{
 $("#ip-ws").addEventListener("change",e=>{
   PR.fields.ws=e.target.value;
   /* 换车间要重挑工序（两个车间工序不一样），不良描述目录也跟着工序变 */
+  if(!ipqcProcsOf(PR.fields.ws).some(p=>p[0]===PR.fields.proc && !p[3])) PR.fields.proc="";
   ipqcFillWsProc(); ipqcPaintDefects(); ipqcSave();
 });
 $("#ip-proc").addEventListener("change",e=>{

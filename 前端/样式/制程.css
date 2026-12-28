@@ -119,3 +119,27 @@
 #ipqc .ipan-items{gap:10px}
 #ipqc .ipan-item{grid-template-columns:minmax(90px,140px) 1fr 150px}
 
+
+/* ── 工序设置（管理员）── 上面两张表并排：车间、工序；下面一张：不良描述 */
+#ipqc #ipset h2 b{font:inherit}
+#ipqc #ipset .ipset-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+#ipqc #ipset .ipset-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}
+#ipqc #ipset .ipset-h h3{margin:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+#ipqc #ipset .ipset-w{overflow:auto;max-height:min(60vh,560px)}
+#ipqc #ipset table.ipset-t{min-width:520px;width:100%}
+#ipqc #ipset table.ipset-t td{padding:3px 6px;cursor:pointer}
+#ipqc #ipset table.ipset-t input{font:inherit;width:100%;min-width:90px;box-sizing:border-box;padding:4px 6px;
+  border:1px solid transparent;border-radius:3px;background:transparent;color:inherit}
+#ipqc #ipset table.ipset-t input:not([readonly]):hover{border-color:var(--field-line)}
+#ipqc #ipset table.ipset-t input:not([readonly]):focus{outline:0;border-color:var(--accent);background:var(--field)}
+#ipqc #ipset table.ipset-t input[readonly]{cursor:pointer}
+#ipqc #ipset table.ipset-t input::placeholder{color:var(--ink-3)}
+#ipqc #ipset table.ipset-t tr.off input{color:var(--ink-3);text-decoration:line-through}
+#ipqc #ipset .ipset-b{font:inherit;font-size:12px;white-space:nowrap;padding:3px 8px;border:1px solid var(--field-line);
+  border-radius:4px;background:transparent;color:var(--ink-2);cursor:pointer}
+#ipqc #ipset .ipset-b:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+#ipqc #ipset .ipset-b:disabled{opacity:.35;cursor:default}
+#ipqc #ipset .ipset-mv{white-space:nowrap}
+#ipqc #ipset .ipset-mv .ipset-b + .ipset-b{margin-left:4px}
+#ipqc #ipset :is(.recnew,.recbtn):disabled{opacity:.45;cursor:default}
+@media(max-width:900px){ #ipqc #ipset .ipset-g{grid-template-columns:minmax(0,1fr)} }

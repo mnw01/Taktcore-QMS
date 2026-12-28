@@ -169,6 +169,7 @@ async function recReopen(id){
   if(savePending(id)) return;
   const rec=await dbGet(id);
   if(!rec || savePending(id)) return;
+  if(id===IPQC_CAT_ID) return ipqcCatPulled(rec);      /* 工序设置没有「正开着的那条」，换的是全站的选项 */
   for(const b of RULES) if(b.reopen && (b.open()||{}).id===id) await b.reopen(rec);
 }
 /* 切到后台 / 关页面：等不到计时器了，马上写 */
