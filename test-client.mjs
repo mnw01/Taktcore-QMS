@@ -182,6 +182,7 @@ console.log("\n— 制程工序设置（2026-12-28）—");
   ok("残缺的目录：服务端不收，页面也不用、继续用手上那份", wrong.length === 0, wrong.join());
   const I = make("id", [["跳线", "Benang Lompat"], ["线头", "旧"]]), c3 = I.ipqcCatNow(); c3.ws[0].procs[0].defs.find((d) => d.zh === "跳线").id = "Benang Loncat"; c3.ws[0].procs[0].defs.push({ zh: "新不良", id: "NG Baru", en: "", off: 0 }); I.ipqcCatApply(c3);
   ok("印尼语：改过的译文盖掉词典，没改的不动，新加的补进去", I.I18N.get("跳线") === "Benang Loncat" && I.I18N.get("线头") === "旧" && I.I18N.get("新不良") === "NG Baru");
+  const R = vm.runInNewContext(rulesSrc + ";typeRule('ipqccat')", {}); ok("设置只剩空壳时重新下载", R.hollow({}) && !R.hollow({ cat: 1 }));
   const E = make("en"); E.ipqcCatApply(c2); ok("英语：新加的车间、工序、不良描述都有译文", ["枕头车间", "灌装", "克重不足"].map((k) => E.I18N.get(k)).join() === "Pillow,Filling,Underweight");
 }
 
@@ -198,7 +199,7 @@ console.log("\n— 板块规则 —");
   const w = readFileSync(new URL("./qc-worker/src/record-types.js", import.meta.url), "utf8"), i = w.indexOf("const SYNC_TYPES = new Set(["), types = [...w.slice(i, w.indexOf("]", i + 30)).matchAll(/"(\w+)"/g)].map((m) => m[1]);
   ok("每个类型服务端都登记了（SYNC_TYPES）", types.length > 9 && all.every((t) => types.includes(t)), all.filter((t) => !types.includes(t)).join());
   const h = (t, m) => X.typeRule(t).hollow(m);
-  ok("处理单 / 流程设置只剩空壳时重新下载", h("ncr", {}) && h("ncr", { nc: { st: "" } }) && !h("ncr", { nc: { st: "open" } }) && h("ncrcfg", { cfg: 0 }) && !h("ncrcfg", { cfg: 1 }) && h("ipqccat", {}) && !h("ipqccat", { cat: 1 }) && !X.typeRule("fqc").hollow);
+  ok("处理单 / 流程设置只剩空壳时重新下载", h("ncr", {}) && h("ncr", { nc: { st: "" } }) && !h("ncr", { nc: { st: "open" } }) && h("ncrcfg", { cfg: 0 }) && !h("ncrcfg", { cfg: 1 }) && !X.typeRule("fqc").hollow);
   ok("认不出的类型拿到空规则", Object.keys(X.typeRule("没有这种")).length === 0 && Object.keys(X.typeRule("toString")).length === 0);
 }
 
