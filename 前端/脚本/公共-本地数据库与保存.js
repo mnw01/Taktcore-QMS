@@ -167,6 +167,7 @@ async function recReopen(id){
   if(savePending(id)) return;
   const rec=await dbGet(id);
   if(!rec || savePending(id)) return;
+  if(id===IPQC_CAT_ID) return ipqcCatPulled(rec);      /* 工序设置没有「正开着的那条」，换的是全站的选项 */
   if(R && R.id===id){ R=rec; relabel(); paintAll(); }
   if(!$("#lab").hidden  && LR && LR.id===id) await labLoad(id);
   if(!$("#iqc").hidden  && IR && IR.id===id) await iqcLoad(id);

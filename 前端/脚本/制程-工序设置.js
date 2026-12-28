@@ -16,6 +16,8 @@ function ipqcCatNow(){
 }
 /* 内置目录里每一条的印尼语：管理员改过的译文才需要盖掉词典里那份 */
 const IPQC_CAT_ID0=(()=>{ const m=new Map(); ipqcCatNow().ws.forEach(w=>{ m.set(w.zh,w.id); w.procs.forEach(p=>p.defs.forEach(d=>m.set(w.zh+"|"+p.zh+"|"+d.zh,d.id))); }); return m; })();
+/* 内置目录里有哪些中文名；目录往词典里写过哪些。新名字跟界面上别的词重名时不动词典，免得把别处的字也改了 */
+const IPQC_CAT_ZH0=new Set(ipqcCatNow().ws.flatMap(w=>[w.zh,...w.procs.flatMap(p=>[p.zh,...p.defs.map(d=>d.zh)])])), IPQC_CAT_PUT=new Set();
 /* 能不能用：能用回 ""，不能用回原因。服务端按同样的规则再查一遍（qc-worker/src/ipqc-catalog.js） */
 function ipqcCatCheck(cat){
   const lv=[L3("车间","Bengkel","Workshop"),L3("工序","Proses","Process"),L3("不良描述","Deskripsi NG","Defect")];
@@ -47,8 +49,11 @@ function ipqcCatApply(cat){
   IPQC_ALL_PROCS.splice(0,IPQC_ALL_PROCS.length,...new Set(IPQC_WS.flatMap(w=>w.procs.map(p=>p[0]))));
   /* 词典：新加的、改过译文的补进去。没改过的不动，词典里本来就有 */
   const put=(x,key)=>{
-    if(LANG==="en"){ if(x.en) I18N.set(x.zh,x.en); }
-    else if(LANG==="id" && x.id && (!I18N.has(x.zh) || IPQC_CAT_ID0.has(key) && IPQC_CAT_ID0.get(key)!==x.id)) I18N.set(x.zh,x.id);
+    const free=!I18N.has(x.zh) || IPQC_CAT_PUT.has(x.zh);
+    if(LANG==="en" ? x.en && (free || IPQC_CAT_ZH0.has(x.zh)) : LANG==="id" && x.id && (free || IPQC_CAT_ID0.has(key) && IPQC_CAT_ID0.get(key)!==x.id)){
+      if(free) IPQC_CAT_PUT.add(x.zh);
+      I18N.set(x.zh, LANG==="en" ? x.en : x.id);
+    }
   };
   cat.ws.forEach(w=>{ put(w,w.zh); w.procs.forEach(p=>{ if(LANG==="en") put(p);      /* 工序的印尼语跟车间有关，不进词典，见 tProc */
     p.defs.forEach(d=>put(d,w.zh+"|"+p.zh+"|"+d.zh)); }); });
@@ -63,20 +68,42 @@ async function ipqcCatLoad(){
 function ipqcCatPulled(rec){
   if(!rec.ipqccat || !ipqcCatApply(rec.ipqccat) || $("#ipqc").hidden) return;
   ipqcFillFilters();
-  if(PR && !$("#ipqcv").contains(document.activeElement)) ipqcFillWsProc();
+  if(PR && !$("#ipqcv").contains(document.activeElement)){ ipqcFillWsProc(); ipqcPaintDefects(); }
   if(!$("#ipset").hidden && !CATD.dirty) ipqcSetReset().catch(()=>{});
 }
 
 /* ── 工序设置页（只给管理员）── */
-/* 草稿：cat 正在改的内容，at 从哪一版改起，w / p 选中的车间、工序 */
-const CATD={ cat:null, at:0, dirty:false, w:0, p:0 };
+/* 草稿：cat 正在改的内容，was 改之前的样子，at 从哪一版改起，w / p 选中的车间、工序 */
+const CATD={ cat:null, was:null, at:0, dirty:false, w:0, p:0 };
+/* 本机这份能不能拿来改。旧页面同步过这条但不认识内容，留下的是空壳：版本号是最新的，内容却没有 ——
+   拿内置目录当底来改，一存就把别人存过的全盖掉。从没同步成功过的也不行 */
+const ipqcSetReady=rec=>rec ? !!rec.ipqccat : !SYNC.enabled || !!SYNC.at;
 async function ipqcSetReset(){
-  await ipqcCatLoad();
   const rec=await dbGet(IPQC_CAT_ID).catch(()=>null);
-  CATD.cat=ipqcCatNow(); CATD.at=(rec && rec.updatedAt)||0; CATD.dirty=false;
+  if(!ipqcSetReady(rec)){
+    CATD.cat=CATD.was=null; CATD.dirty=false; ipqcSetRender();
+    if(ipqcSetReset.busy) return;
+    ipqcSetReset.busy=true;
+    try{ await syncNow(); }catch(e){} finally{ ipqcSetReset.busy=false; }
+    if(!CATD.cat && ipqcSetReady(await dbGet(IPQC_CAT_ID).catch(()=>null))) await ipqcSetReset();
+    return;
+  }
+  if(rec) ipqcCatApply(rec.ipqccat);
+  CATD.cat=ipqcCatNow(); CATD.was=ipqcCatNow(); CATD.at=(rec && rec.updatedAt)||0; CATD.dirty=false;
   CATD.cat.ws.forEach(w=>{ w._k=1; w.procs.forEach(p=>{ p._k=1; p.defs.forEach(d=>{ d._k=1; }); }); });      /* _k：存过的，中文名锁住 */
   CATD.w=Math.min(CATD.w,CATD.cat.ws.length-1); CATD.p=Math.min(CATD.p,Math.max(0,CATD.cat.ws[CATD.w].procs.length-1));
   ipqcSetRender();
+}
+/* 我改的时候别人先存了：在最新那份上，把我新加的、改过的补上去（两边改了同一格的，用我的）。顺序跟最新那份走 */
+function ipqcSetMerge(was,mine,now){
+  const next={ws:"procs",procs:"defs"};
+  const go=(k,a,m,l)=>m.forEach(x=>{
+    const o=a.find(y=>y.zh===x.zh), t=x.zh.trim() && l.find(y=>y.zh===x.zh.trim());
+    if(!t){ l.push(x); return; }
+    ["id","en","off"].forEach(f=>{ if(o ? x[f]!==o[f] : x[f]) t[f]=x[f]; });
+    if(next[k]) go(next[k],o?o[next[k]]:[],x[next[k]],t[next[k]]);
+  });
+  go("ws",was.ws,mine.ws,now.ws);
 }
 const ipqcSetList=k=>{ const w=CATD.cat.ws[CATD.w]; return k==="ws" ? CATD.cat.ws : k==="pr" ? (w?w.procs:[]) : ((w && w.procs[CATD.p])||{defs:[]}).defs; };
 function ipqcSetTable(k,title,add){
@@ -92,7 +119,10 @@ function ipqcSetTable(k,title,add){
       : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
 }
 function ipqcSetRender(){
-  if(!CATD.cat) return;
+  if(!CATD.cat){
+    $("#ipset-ws").innerHTML='<div class="iprec-empty">'+esc(L3("正在从服务器读取现在的设置，请保持联网。","Memuat pengaturan dari server, pastikan terhubung internet.","Loading the current settings from the server. Stay online."))+'</div>';
+    $("#ipset-pr").innerHTML=$("#ipset-df").innerHTML=""; ipqcSetState(); return;
+  }
   const w=CATD.cat.ws[CATD.w], p=w && w.procs[CATD.p];
   $("#ipset-ws").innerHTML=ipqcSetTable("ws",L3("车间","Bengkel","Workshops"),L3("新增车间","Tambah bengkel","Add workshop"));
   $("#ipset-pr").innerHTML=w ? ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(tPair(w.zh,w.id)||"—"),L3("新增工序","Tambah proses","Add process")) : "";
@@ -104,34 +134,53 @@ function ipqcSetState(){
   $("#ipset-save").disabled=$("#ipset-undo").disabled=!CATD.dirty;
 }
 const ipqcSetDirty=()=>{ CATD.dirty=true; ipqcSetState(); };
+/* 保存要联网：先跟服务器对一次，再存、再传，传到了才说「已保存」。断网存下来的话，等联网时别人可能已经改过，
+   只能二选一，丢哪份都不对。保存这一会儿整页锁住，免得接着打的字没存进去。 */
 async function ipqcSetSave(){
-  if(!isAdmin() || !CATD.dirty) return;
+  if(!isAdmin() || !CATD.dirty || !CATD.cat) return;
+  const box=$("#ipset");
+  box.inert=true; $("#ipset-save").disabled=true;
+  try{ await ipqcSetSave1(); }finally{ box.inert=false; ipqcSetState(); }
+}
+async function ipqcSetSave1(){
   const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
   const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
   const why=ipqcCatCheck(cat); if(why){ toast(why); return; }
-  $("#ipset-save").disabled=true;
-  /* 先跟服务器对一次：别的管理员刚改过的话，整份存下去会把他的盖掉 */
-  if(SYNC.enabled) await syncNow().catch(()=>{});
+  const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
+  const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
+  if(!(await synced())){ offline(); return; }
   const old=await dbGet(IPQC_CAT_ID).catch(()=>null);
-  if(!old && SYNC.enabled && !SYNC.at){ toast(L3("还没从服务器取到现在的设置，请先同步再保存","Pengaturan dari server belum diterima, sinkronkan dulu lalu simpan","Current settings have not arrived from the server. Sync first, then save")); ipqcSetState(); return; }
-  if(((old && old.updatedAt)||0)!==CATD.at){
-    await uiConfirm(L3("别的管理员刚刚改过工序设置，已换成最新内容。你这次的改动没有保存，请重新修改。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat, perubahan Anda belum disimpan, silakan ubah lagi.","Another administrator has just changed these settings. The latest version is loaded and your changes were not saved. Please make them again."),{ok:L3("知道了","Mengerti","OK")});
-    await ipqcSetReset(); return;
-  }
+  if(!ipqcSetReady(old)){ offline(); return; }
+  if(((old && old.updatedAt)||0)!==CATD.at){ await ipqcSetTheirs(); return; }
+  cat.base=(old && old.syncedAt)||0;      /* 服务器按它核对：库里已经不是这一版就不收 */
   const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:Date.now(), fields:{}, ipqccat:cat, syncedAt:0,
               photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
   if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); }
-  try{ await dbPut(rec); }catch(e){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); ipqcSetState(); return; }
-  await ipqcSetReset(); ipqcFillFilters(); scheduleSync(300);
-  toast(tr("已保存"));
+  try{ await dbPut(rec); }catch(e){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); return; }
+  let sent, now;
+  for(let i=0;i<2;i++){      /* 赶上别处已经开跑的一轮同步，那一轮不含刚存的这份，再来一次 */
+    sent=await synced(); now=await dbGet(IPQC_CAT_ID).catch(()=>null);
+    if(!sent || !now || now.syncedAt===now.updatedAt) break;
+  }
+  if(now && now.updatedAt!==rec.updatedAt){ await ipqcSetTheirs(); return; }      /* 就差这一会儿，别人先存进去了 */
+  await ipqcSetReset(); ipqcFillFilters();
+  if(sent && (!SYNC.enabled || now && now.syncedAt===now.updatedAt)) toast(tr("已保存"));
+  else{ scheduleSync(300); toast(L3("已存在这台设备上，还没传到服务器，联网后会自动上传。","Tersimpan di perangkat ini, belum terkirim ke server; akan dikirim otomatis saat terhubung.","Saved on this device but not uploaded yet. It will upload when you are online."),6000); }
+}
+/* 别的管理员先存了：换成最新那份，把我这次的改动合上去，让人看过再存 */
+async function ipqcSetTheirs(){
+  const mine=CATD.cat, was=CATD.was;
+  await ipqcSetReset(); if(!CATD.cat) return;
+  ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
+  await uiConfirm(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，还没有保存。请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan, tetapi belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, but nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-save").textContent=L3("保存","Simpan","Save");
 $("#ipset-undo").textContent=L3("放弃改动","Batalkan perubahan","Discard changes");
-$("#ipset-note").textContent=L3("改完点「保存」，所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
-  "Klik Simpan setelah selesai, berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
-  "Click Save when done. It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
+$("#ipset-note").textContent=L3("改完点「保存」（要联网），所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
+  "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
+  "Click Save when done (you must be online). It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
 $("#psettab").addEventListener("click",()=>ipqcShow("set"));
 $("#ipset-save").addEventListener("click",()=>{ ipqcSetSave().catch(e=>{ console.error("ipqcSetSave",e); ipqcSetState(); }); });
 $("#ipset-undo").addEventListener("click",async()=>{
@@ -165,5 +214,7 @@ $("#ipset").addEventListener("click",e=>{
   ipqcSetDirty(); ipqcSetRender();
   if(act==="add"){ const n=$('[data-ipset="'+k+'.'+(list.length-1)+'.zh"]'); if(n){ n.focus(); n.scrollIntoView({block:"nearest"}); } }
 });
+/* 没存就关页面、刷新、切语言：浏览器问一声 */
+window.addEventListener("beforeunload",e=>{ if(CATD.dirty){ e.preventDefault(); e.returnValue=""; } });
 /* 一打开页面就读：首页、不合格处理、搜索也要用到新目录里的车间和译文 */
 ipqcCatLoad();

@@ -6389,6 +6389,7 @@ async function recReopen(id){
   if(savePending(id)) return;
   const rec=await dbGet(id);
   if(!rec || savePending(id)) return;
+  if(id===IPQC_CAT_ID) return ipqcCatPulled(rec); 
   if(R && R.id===id){ R=rec; relabel(); paintAll(); }
   if(!$("#lab").hidden  && LR && LR.id===id) await labLoad(id);
   if(!$("#iqc").hidden  && IR && IR.id===id) await iqcLoad(id);
@@ -10317,10 +10318,10 @@ function ipqcNorm(rec){
 }
 const ipn = n => Number.isInteger(n) ? n.toLocaleString("zh-CN") : nfmt(n);
 const ipqcBad = rec => ((rec.ipqc||{}).defects||[]).reduce((s,d)=>s+(lnum(d.n)||0),0);
-function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || IPQC_WS[0]; }
+function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || (wsName ? { zh:wsName, id:"", en:"", procs:[] } : IPQC_WS[0]); }
 const ipqcProcsOf = wsName => ipqcWsOf(wsName).procs;
 function tProc(wsName,proc){
-  if(LANG==="en") return proc ? tr(proc) : "";
+  if(LANG==="en"){ const e=proc && wsName && ipqcWsOf(wsName).procs.find(p=>p[0]===proc); return (e && e[2]) || (proc ? tr(proc) : ""); }
   if(LANG!=="id") return proc||"";
   const hit=ipqcWsOf(wsName).procs.find(p=>p[0]===proc);
   return (hit && hit[1]) || proc || "";
@@ -10360,7 +10361,7 @@ function ipqcRelabel(){
 
 function ipqcFillWsProc(){
   const ws=$("#ip-ws"), curWs=PR.fields.ws||"";
-  const wss=IPQC_WS.filter(w=>!w.off||w.zh===curWs);
+  const wss=IPQC_WS.filter(w=>!w.off && w.procs.some(p=>!p[3]) || w.zh===curWs); 
   if(curWs && !wss.some(w=>w.zh===curWs)) wss.push({zh:curWs,id:"",procs:[]});
   ws.innerHTML=(curWs?"":'<option value="">—</option>')+
     wss.map(w=>
@@ -10956,6 +10957,7 @@ function ipqcCatNow(){
       defs:(IPQC_DEFECTS[w.zh+"|"+p[0]]||[]).map(d=>ipqcCatRow(d[0],d[1],d[2],d[3])) })) })) };
 }
 const IPQC_CAT_ID0=(()=>{ const m=new Map(); ipqcCatNow().ws.forEach(w=>{ m.set(w.zh,w.id); w.procs.forEach(p=>p.defs.forEach(d=>m.set(w.zh+"|"+p.zh+"|"+d.zh,d.id))); }); return m; })();
+const IPQC_CAT_ZH0=new Set(ipqcCatNow().ws.flatMap(w=>[w.zh,...w.procs.flatMap(p=>[p.zh,...p.defs.map(d=>d.zh)])])), IPQC_CAT_PUT=new Set();
 function ipqcCatCheck(cat){
   const lv=[L3("车间","Bengkel","Workshop"),L3("工序","Proses","Process"),L3("不良描述","Deskripsi NG","Defect")];
   const list=(a,k,max,at)=>{
@@ -10985,8 +10987,11 @@ function ipqcCatApply(cat){
   cat.ws.forEach(w=>w.procs.forEach(p=>{ IPQC_DEFECTS[w.zh+"|"+p.zh]=p.defs.map(d=>[d.zh,d.id||"",d.en||"",!!d.off]); }));
   IPQC_ALL_PROCS.splice(0,IPQC_ALL_PROCS.length,...new Set(IPQC_WS.flatMap(w=>w.procs.map(p=>p[0]))));
   const put=(x,key)=>{
-    if(LANG==="en"){ if(x.en) I18N.set(x.zh,x.en); }
-    else if(LANG==="id" && x.id && (!I18N.has(x.zh) || IPQC_CAT_ID0.has(key) && IPQC_CAT_ID0.get(key)!==x.id)) I18N.set(x.zh,x.id);
+    const free=!I18N.has(x.zh) || IPQC_CAT_PUT.has(x.zh);
+    if(LANG==="en" ? x.en && (free || IPQC_CAT_ZH0.has(x.zh)) : LANG==="id" && x.id && (free || IPQC_CAT_ID0.has(key) && IPQC_CAT_ID0.get(key)!==x.id)){
+      if(free) IPQC_CAT_PUT.add(x.zh);
+      I18N.set(x.zh, LANG==="en" ? x.en : x.id);
+    }
   };
   cat.ws.forEach(w=>{ put(w,w.zh); w.procs.forEach(p=>{ if(LANG==="en") put(p); 
     p.defs.forEach(d=>put(d,w.zh+"|"+p.zh+"|"+d.zh)); }); });
@@ -10999,18 +11004,37 @@ async function ipqcCatLoad(){
 function ipqcCatPulled(rec){
   if(!rec.ipqccat || !ipqcCatApply(rec.ipqccat) || $("#ipqc").hidden) return;
   ipqcFillFilters();
-  if(PR && !$("#ipqcv").contains(document.activeElement)) ipqcFillWsProc();
+  if(PR && !$("#ipqcv").contains(document.activeElement)){ ipqcFillWsProc(); ipqcPaintDefects(); }
   if(!$("#ipset").hidden && !CATD.dirty) ipqcSetReset().catch(()=>{});
 }
 
-const CATD={ cat:null, at:0, dirty:false, w:0, p:0 };
+const CATD={ cat:null, was:null, at:0, dirty:false, w:0, p:0 };
+const ipqcSetReady=rec=>rec ? !!rec.ipqccat : !SYNC.enabled || !!SYNC.at;
 async function ipqcSetReset(){
-  await ipqcCatLoad();
   const rec=await dbGet(IPQC_CAT_ID).catch(()=>null);
-  CATD.cat=ipqcCatNow(); CATD.at=(rec && rec.updatedAt)||0; CATD.dirty=false;
+  if(!ipqcSetReady(rec)){
+    CATD.cat=CATD.was=null; CATD.dirty=false; ipqcSetRender();
+    if(ipqcSetReset.busy) return;
+    ipqcSetReset.busy=true;
+    try{ await syncNow(); }catch(e){} finally{ ipqcSetReset.busy=false; }
+    if(!CATD.cat && ipqcSetReady(await dbGet(IPQC_CAT_ID).catch(()=>null))) await ipqcSetReset();
+    return;
+  }
+  if(rec) ipqcCatApply(rec.ipqccat);
+  CATD.cat=ipqcCatNow(); CATD.was=ipqcCatNow(); CATD.at=(rec && rec.updatedAt)||0; CATD.dirty=false;
   CATD.cat.ws.forEach(w=>{ w._k=1; w.procs.forEach(p=>{ p._k=1; p.defs.forEach(d=>{ d._k=1; }); }); }); 
   CATD.w=Math.min(CATD.w,CATD.cat.ws.length-1); CATD.p=Math.min(CATD.p,Math.max(0,CATD.cat.ws[CATD.w].procs.length-1));
   ipqcSetRender();
+}
+function ipqcSetMerge(was,mine,now){
+  const next={ws:"procs",procs:"defs"};
+  const go=(k,a,m,l)=>m.forEach(x=>{
+    const o=a.find(y=>y.zh===x.zh), t=x.zh.trim() && l.find(y=>y.zh===x.zh.trim());
+    if(!t){ l.push(x); return; }
+    ["id","en","off"].forEach(f=>{ if(o ? x[f]!==o[f] : x[f]) t[f]=x[f]; });
+    if(next[k]) go(next[k],o?o[next[k]]:[],x[next[k]],t[next[k]]);
+  });
+  go("ws",was.ws,mine.ws,now.ws);
 }
 const ipqcSetList=k=>{ const w=CATD.cat.ws[CATD.w]; return k==="ws" ? CATD.cat.ws : k==="pr" ? (w?w.procs:[]) : ((w && w.procs[CATD.p])||{defs:[]}).defs; };
 function ipqcSetTable(k,title,add){
@@ -11026,7 +11050,10 @@ function ipqcSetTable(k,title,add){
       : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
 }
 function ipqcSetRender(){
-  if(!CATD.cat) return;
+  if(!CATD.cat){
+    $("#ipset-ws").innerHTML='<div class="iprec-empty">'+esc(L3("正在从服务器读取现在的设置，请保持联网。","Memuat pengaturan dari server, pastikan terhubung internet.","Loading the current settings from the server. Stay online."))+'</div>';
+    $("#ipset-pr").innerHTML=$("#ipset-df").innerHTML=""; ipqcSetState(); return;
+  }
   const w=CATD.cat.ws[CATD.w], p=w && w.procs[CATD.p];
   $("#ipset-ws").innerHTML=ipqcSetTable("ws",L3("车间","Bengkel","Workshops"),L3("新增车间","Tambah bengkel","Add workshop"));
   $("#ipset-pr").innerHTML=w ? ipqcSetTable("pr",L3("工序","Proses","Processes")+P_COLON+(tPair(w.zh,w.id)||"—"),L3("新增工序","Tambah proses","Add process")) : "";
@@ -11039,32 +11066,49 @@ function ipqcSetState(){
 }
 const ipqcSetDirty=()=>{ CATD.dirty=true; ipqcSetState(); };
 async function ipqcSetSave(){
-  if(!isAdmin() || !CATD.dirty) return;
+  if(!isAdmin() || !CATD.dirty || !CATD.cat) return;
+  const box=$("#ipset");
+  box.inert=true; $("#ipset-save").disabled=true;
+  try{ await ipqcSetSave1(); }finally{ box.inert=false; ipqcSetState(); }
+}
+async function ipqcSetSave1(){
   const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
   const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
   const why=ipqcCatCheck(cat); if(why){ toast(why); return; }
-  $("#ipset-save").disabled=true;
-  if(SYNC.enabled) await syncNow().catch(()=>{});
+  const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
+  const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
+  if(!(await synced())){ offline(); return; }
   const old=await dbGet(IPQC_CAT_ID).catch(()=>null);
-  if(!old && SYNC.enabled && !SYNC.at){ toast(L3("还没从服务器取到现在的设置，请先同步再保存","Pengaturan dari server belum diterima, sinkronkan dulu lalu simpan","Current settings have not arrived from the server. Sync first, then save")); ipqcSetState(); return; }
-  if(((old && old.updatedAt)||0)!==CATD.at){
-    await uiConfirm(L3("别的管理员刚刚改过工序设置，已换成最新内容。你这次的改动没有保存，请重新修改。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat, perubahan Anda belum disimpan, silakan ubah lagi.","Another administrator has just changed these settings. The latest version is loaded and your changes were not saved. Please make them again."),{ok:L3("知道了","Mengerti","OK")});
-    await ipqcSetReset(); return;
-  }
+  if(!ipqcSetReady(old)){ offline(); return; }
+  if(((old && old.updatedAt)||0)!==CATD.at){ await ipqcSetTheirs(); return; }
+  cat.base=(old && old.syncedAt)||0; 
   const rec={ id:IPQC_CAT_ID, type:"ipqccat", updatedAt:Date.now(), fields:{}, ipqccat:cat, syncedAt:0,
               photoOps:{}, serverPhotos:{}, caps:{}, flags:{}, fits:{}, photos:{} };
   if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); }
-  try{ await dbPut(rec); }catch(e){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); ipqcSetState(); return; }
-  await ipqcSetReset(); ipqcFillFilters(); scheduleSync(300);
-  toast(tr("已保存"));
+  try{ await dbPut(rec); }catch(e){ toast(L3("工序设置保存失败","Gagal menyimpan pengaturan proses","Could not save the process settings")); return; }
+  let sent, now;
+  for(let i=0;i<2;i++){ 
+    sent=await synced(); now=await dbGet(IPQC_CAT_ID).catch(()=>null);
+    if(!sent || !now || now.syncedAt===now.updatedAt) break;
+  }
+  if(now && now.updatedAt!==rec.updatedAt){ await ipqcSetTheirs(); return; } 
+  await ipqcSetReset(); ipqcFillFilters();
+  if(sent && (!SYNC.enabled || now && now.syncedAt===now.updatedAt)) toast(tr("已保存"));
+  else{ scheduleSync(300); toast(L3("已存在这台设备上，还没传到服务器，联网后会自动上传。","Tersimpan di perangkat ini, belum terkirim ke server; akan dikirim otomatis saat terhubung.","Saved on this device but not uploaded yet. It will upload when you are online."),6000); }
+}
+async function ipqcSetTheirs(){
+  const mine=CATD.cat, was=CATD.was;
+  await ipqcSetReset(); if(!CATD.cat) return;
+  ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
+  await uiConfirm(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，还没有保存。请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan, tetapi belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, but nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-save").textContent=L3("保存","Simpan","Save");
 $("#ipset-undo").textContent=L3("放弃改动","Batalkan perubahan","Discard changes");
-$("#ipset-note").textContent=L3("改完点「保存」，所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
-  "Klik Simpan setelah selesai, berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
-  "Click Save when done. It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
+$("#ipset-note").textContent=L3("改完点「保存」（要联网），所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
+  "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
+  "Click Save when done (you must be online). It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
 $("#psettab").addEventListener("click",()=>ipqcShow("set"));
 $("#ipset-save").addEventListener("click",()=>{ ipqcSetSave().catch(e=>{ console.error("ipqcSetSave",e); ipqcSetState(); }); });
 $("#ipset-undo").addEventListener("click",async()=>{
@@ -11097,6 +11141,7 @@ $("#ipset").addEventListener("click",e=>{
   ipqcSetDirty(); ipqcSetRender();
   if(act==="add"){ const n=$('[data-ipset="'+k+'.'+(list.length-1)+'.zh"]'); if(n){ n.focus(); n.scrollIntoView({block:"nearest"}); } }
 });
+window.addEventListener("beforeunload",e=>{ if(CATD.dirty){ e.preventDefault(); e.returnValue=""; } });
 ipqcCatLoad();
 const OQC_CHECKS=[
   ["c1","对货柜进行喷淋测试，检查是否漏水。"],
@@ -16541,13 +16586,13 @@ function ncListHtml(){
   const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
     (rows.length ? rows.map((r,i)=>{ const t=r.ncr;
       return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+(NC_MARK===r.id?' nc-cur':'')+'" data-row="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(ncNo(t))+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
-        '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
+        '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tProc(t.where,t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
         '<td class="nc-def">'+esc(ncDefTx(t)||"—")+' '+ncSevTag(t)+ncOkTag(t)+(t.status==="open"&&ncTEsc(t)?' <span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+'</td>'+
         '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td></tr>'; }).join("")
       : '<tr><td colspan="9" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
   const cards='<div class="nc-cards">'+(rows.length ? rows.map((r,i)=>{ const t=r.ncr;
     return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-seq">'+(i+1)+'</span><span class="nc-id">'+esc(ncNo(t))+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
-      '<span class="nc-mdf">'+esc(ncDefTx(t)||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+ncOkTag(t)+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
+      '<span class="nc-mdf">'+esc(ncDefTx(t)||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+ncOkTag(t)+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tProc(t.where,t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
     : '<div class="nc-card nc-empty">'+esc(ncT("empty"))+'</div>')+'</div>';
   const canNew=isAdmin()||ROLE==="qc";
   return '<div class="nc-wrap nc-lwrap">'+
@@ -16813,7 +16858,7 @@ function ncDetHtml(){
   const src=t.srcId ? '<button type="button" class="nc-link" data-ncsrc-open="'+esc(t.srcId)+'"><span class="nc-lic">'+ncSvg("link",1.6)+'</span><span><b>'+esc(ncT("linked"))+'</b><small>'+esc(tr((moduleById(t.srcType)||{}).zh||t.srcType||""))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>' : '';
   const nx=ncNextOf(NC.id), go=(id,no,k)=>'<div class="nc-gap"></div><button type="button" class="nc-link" data-ncopen="'+esc(id)+'"><span class="nc-lic">'+ncSvg("ncr",1.6)+'</span><span><b>'+esc(no)+'</b><small>'+esc(ncT(k))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>';
   const rel=(t.prev?go(t.prev,ncNoOf(t.prev,t.prevNo),"prevT"):"")+(nx?go(nx.id,ncNo(nx.ncr),"nextT"):"");
-  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],[NC_KIND[t.src]?"f_type":"f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
+  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],[NC_KIND[t.src]?"f_type":"f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tProc(t.where,t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
             ["f_qty",(t.qty||"—")+""],NC_LOT[t.lot]?["f_chk",ncT(NC_LOT[t.lot])]:["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
       const v=t.disp[k]||0, w=t.qty?Math.round(v/t.qty*100):0;
@@ -16821,7 +16866,7 @@ function ncDetHtml(){
       (t.claim?'<div class="nc-br nc-brw"><span class="nc-bk">'+esc(ncT("claim"))+'</span><span class="nc-bv">'+esc(ncUsd(t.claim))+'</span></div>':'')+'</div></section>' : '';
   return '<div class="nc-wrap">'+
     '<div class="nc-det"><div class="nc-col">'+
-      '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(ncNo(t))+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
+      '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(ncNo(t))+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tProc(t.where,t.proc):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
         '<span class="nc-pills">'+ncSrcTag(t)+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?'<span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+pill+'</span></div>'+
         (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+(ncOkSrc(t)?'<p class="nc-banner">'+esc(ncT("srcOk"))+'</p>':'')+
         ncStepper(t)+'</section>'+
@@ -19862,7 +19907,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="281bab05c0a5b75a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b9d7a3c46a88488e", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -19880,6 +19925,7 @@ function updSafe(){
   if(document.hidden || $("#home").hidden || PHOTO_BUSY) return false;
   if(document.querySelector("#ntcwrap:not([hidden]),#askwrap:not([hidden]),#acctwrap:not([hidden]),#picksheet:not([hidden]),"+
      "#snshade:not([hidden]),#sidenav .sn-langmenu:not([hidden]),#lightbox:not([hidden]),dialog[open]")) return false;
+  if(CATD.dirty) return false; 
   if(ASK.busy || ASK.uploading.length || ASK.imgs.length || ASK.files.length) return false;
   const q=$("#akin"); if(q && q.value.trim()) return false;
   const a=document.activeElement;

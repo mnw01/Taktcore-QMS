@@ -71,6 +71,7 @@ function updSafe(){
   if(document.hidden || $("#home").hidden || PHOTO_BUSY) return false;
   if(document.querySelector("#ntcwrap:not([hidden]),#askwrap:not([hidden]),#acctwrap:not([hidden]),#picksheet:not([hidden]),"+
      "#snshade:not([hidden]),#sidenav .sn-langmenu:not([hidden]),#lightbox:not([hidden]),dialog[open]")) return false;
+  if(CATD.dirty) return false;      /* 工序设置改了还没存 */
   if(ASK.busy || ASK.uploading.length || ASK.imgs.length || ASK.files.length) return false;
   const q=$("#akin"); if(q && q.value.trim()) return false;
   const a=document.activeElement;

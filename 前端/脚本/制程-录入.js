@@ -48,13 +48,14 @@ function ipqcNorm(rec){
 }
 const ipn = n => Number.isInteger(n) ? n.toLocaleString("zh-CN") : nfmt(n);
 const ipqcBad = rec => ((rec.ipqc||{}).defects||[]).reduce((s,d)=>s+(lnum(d.n)||0),0);
-function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || IPQC_WS[0]; }
+/* 没给车间时按第一个算；给了但目录里没有（设置还没同步到这台）就是一个没有工序的车间，不能拿别的车间的工序顶上 */
+function ipqcWsOf(wsName){ return IPQC_WS.find(x=>x.zh===wsName) || (wsName ? { zh:wsName, id:"", en:"", procs:[] } : IPQC_WS[0]); }
 /* [[中文, 印尼语], …] */
 const ipqcProcsOf = wsName => ipqcWsOf(wsName).procs;
 /* 工序的印尼语跟车间有关（缝纫在弹簧叫 Sewing Spring、在海绵叫 Sewing Foam），
    所以不能丢进那张扁平词典，得带着车间一起查。查不到就原样显示中文。 */
 function tProc(wsName,proc){
-  if(LANG==="en") return proc ? tr(proc) : "";
+  if(LANG==="en"){ const e=proc && wsName && ipqcWsOf(wsName).procs.find(p=>p[0]===proc); return (e && e[2]) || (proc ? tr(proc) : ""); }
   if(LANG!=="id") return proc||"";
   const hit=ipqcWsOf(wsName).procs.find(p=>p[0]===proc);
   return (hit && hit[1]) || proc || "";
@@ -108,7 +109,7 @@ function ipqcFillWsProc(){
   const ws=$("#ip-ws"), curWs=PR.fields.ws||"";
   /* 停用的不给选，这条记录已经用着的照样列出来。目录里找不到的（别的设备用了新加的工序，设置还没同步到这台）
      也补一项：不补的话下面会把它清空，再一存就丢了 */
-  const wss=IPQC_WS.filter(w=>!w.off||w.zh===curWs);
+  const wss=IPQC_WS.filter(w=>!w.off && w.procs.some(p=>!p[3]) || w.zh===curWs);      /* 工序全停用的车间选了也没工序可选，不列 */
   if(curWs && !wss.some(w=>w.zh===curWs)) wss.push({zh:curWs,id:"",procs:[]});
   ws.innerHTML=(curWs?"":'<option value="">—</option>')+
     wss.map(w=>
