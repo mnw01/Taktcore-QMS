@@ -61,11 +61,11 @@
 #ncr table.nc-t td{padding:7px 8px;border-bottom:1px solid var(--hairline);vertical-align:middle}
 #ncr table.nc-t tbody tr:last-child td{border-bottom:0}
 #ncr table.nc-t tr.nc-row{cursor:pointer}
-#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #ncr table.nc-t tr.nc-rlate td:first-child{box-shadow:inset 3px 0 0 var(--no)}
-#ncr table.nc-t tr.nc-cur td{background:color-mix(in srgb,var(--accent) 20%,transparent)}
-#ncr table.nc-t tr.nc-cur:hover td{background:color-mix(in srgb,var(--accent) 24%,transparent)}
-#ncr table.nc-t tr.nc-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+#ncr table.nc-t tr.nc-cur td{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#ncr table.nc-t tr.nc-cur:hover td{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+#ncr table.nc-t tr.nc-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent-fill);font-weight:700}
 #ncr .nc-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--nv4);color:#18181b;font-size:11.5px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}   /* 待我处理的数量：跟单号旁边的点同一种黄色（用户 2026-12-22） */
 #ncr .nc-seq{color:var(--ink-3);font-variant-numeric:tabular-nums} #ncr table.nc-t .nc-seq{width:1%;white-space:nowrap}   /* 序号：当前显示顺序的 1..N，跟其他板块的记录表一样 */
 #ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}

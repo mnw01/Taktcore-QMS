@@ -26,7 +26,7 @@
   box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #iqc .iqsugg-row{padding:6px 9px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--hairline)}
 #iqc .iqsugg-row:last-child{border-bottom:0}
-#iqc .iqsugg-row:hover,#iqc .iqsugg-row.sel{background:var(--accent-soft)}
+#iqc .iqsugg-row:hover,#iqc .iqsugg-row.sel{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #iqc .iqsugg-row b{font-variant-numeric:tabular-nums}
 #iqc .iqsugg-row small{display:block;color:var(--ink-3);font-size:11px}
 #iqc .iqsugg-empty{padding:8px 9px;font-size:12px;color:var(--ink-3)}

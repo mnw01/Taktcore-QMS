@@ -448,8 +448,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-radius:9px}
 #askwrap .ak-hopen b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #askwrap .ak-hopen small{font-size:12px;color:var(--ink-3)}
-#askwrap .ak-hrow.cur{background:var(--accent-soft)}
-#askwrap .ak-hrow.cur .ak-hopen b{color:var(--accent)}
+#askwrap .ak-hrow.cur{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#askwrap .ak-hrow.cur .ak-hopen b{font-weight:600}
 #askwrap .ak-hrow .ak-ib{width:30px;height:30px;opacity:0}
 #askwrap .ak-hrow:hover .ak-ib,#askwrap .ak-hrow .ak-ib:focus-visible{opacity:1}
 @media (hover:none){#askwrap .ak-hrow .ak-ib{opacity:1}}
@@ -678,7 +678,7 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   border-radius:5px;padding:8px 10px;margin:3px 0 2px;cursor:pointer;
   font:inherit;font-weight:700;font-size:12.5px;color:var(--ink);
 }
-.plday:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.plday:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .plarrow{flex:0 0 auto;width:10px;color:var(--ink-3);font-size:10px}
 .pldate{flex:1 1 auto}
 .pln{flex:0 0 auto;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
@@ -687,8 +687,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   border:0;background:transparent;border-radius:5px;padding:7px 10px 7px 26px;
   cursor:pointer;font:inherit;font-size:13px;color:var(--ink);
 }
-.plrow:hover{background:var(--accent-soft)}
-.plrow.cur{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:700}
+.plrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.plrow.cur{background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:700}
 .plnm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pltime{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .plempty{padding:16px 10px;font-size:13px;color:var(--ink-3);text-align:center}
@@ -1078,7 +1078,7 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
   box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;color:var(--ink)}
 .pmsugg-row{padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--hairline);line-height:1.3}
 .pmsugg-row:last-child{border-bottom:0}
-.pmsugg-row:hover,.pmsugg-row.on{background:var(--accent-soft)}
+.pmsugg-row:hover,.pmsugg-row.on{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .pmsugg-row b{color:var(--ink)}
 .pmsugg-row small{display:block;color:var(--ink-3);font-size:11px;margin-top:1px}
 .pmsugg-empty{padding:9px 10px;font-size:12px;color:var(--ink-3)}
@@ -1218,16 +1218,16 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
 }
 table.frec-table tbody tr.cur,#iqc table.irec-table tbody tr.cur,
 #ipqc table.iprec-table tbody tr.cur,#oqc table.orec-table tbody tr.cur{
-  background:color-mix(in srgb,var(--accent) 20%,transparent);
+  background:color-mix(in srgb,var(--ink) 9%,transparent);
 }
 table.frec-table tbody tr.cur>td:first-child,#iqc table.irec-table tbody tr.cur>td:first-child,
 #ipqc table.iprec-table tbody tr.cur>td:first-child,#oqc table.orec-table tbody tr.cur>td:first-child,
 #lab table.lrec tbody tr.cur>td:first-child{
-  box-shadow:inset 3px 0 0 var(--accent);font-weight:700;
+  box-shadow:inset 3px 0 0 var(--accent-fill);font-weight:700;
 }
-table.frec-table tbody tr.cur:hover td,#iqc table.irec-table tbody tr.cur:hover td,
-#ipqc table.iprec-table tbody tr.cur:hover td,#oqc table.orec-table tbody tr.cur:hover td{
-  background:color-mix(in srgb,var(--accent) 24%,transparent);
+table.frec-table tbody tr.cur:hover,#iqc table.irec-table tbody tr.cur:hover,
+#ipqc table.iprec-table tbody tr.cur:hover,#oqc table.orec-table tbody tr.cur:hover{
+  background:color-mix(in srgb,var(--ink) 12%,transparent);
 }
 #idash .iqcard > h2.dtitle,
 #ipdash .ipcard > h2.dtitle,
@@ -1345,8 +1345,8 @@ table.frec-table th,table.frec-table td,#iqc table.irec-table th,#iqc table.irec
   border-bottom:1px solid var(--hairline);padding:7px 8px;text-align:left;white-space:nowrap}
 table.frec-table th,#iqc table.irec-table th,#ipqc table.iprec-table th,#oqc table.orec-table th{
   font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;border-bottom:0}
-table.frec-table tr:hover td,#iqc table.irec-table tr:hover td,#ipqc table.iprec-table tr:hover td,
-#oqc table.orec-table tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+table.frec-table tbody tr:hover,#iqc table.irec-table tbody tr:hover,#ipqc table.iprec-table tbody tr:hover,
+#oqc table.orec-table tbody tr:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 table.frec-table th.num,table.frec-table td.num,#ipqc table.iprec-table th.num,
 #ipqc table.iprec-table td.num,#oqc table.orec-table th.num,#oqc table.orec-table td.num{
   text-align:right;font-variant-numeric:tabular-nums}
@@ -1504,7 +1504,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #iqc .iqsugg-row{padding:6px 9px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--hairline)}
 #iqc .iqsugg-row:last-child{border-bottom:0}
-#iqc .iqsugg-row:hover,#iqc .iqsugg-row.sel{background:var(--accent-soft)}
+#iqc .iqsugg-row:hover,#iqc .iqsugg-row.sel{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #iqc .iqsugg-row b{font-variant-numeric:tabular-nums}
 #iqc .iqsugg-row small{display:block;color:var(--ink-3);font-size:11px}
 #iqc .iqsugg-empty{padding:8px 9px;font-size:12px;color:var(--ink-3)}
@@ -1739,10 +1739,11 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #cfr1633 #ftret td.rtsku,#cfr1633 #ftret td.rtdue{white-space:nowrap}
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
 #cfr1633 #ftret tr.rtburn>td:not(.rtnc):not(.rtact){text-decoration:line-through;color:var(--ink-3)}
+#cfr1633 #ftret tr.rtmore:hover{background:none}
 #cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
 #cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
-#cfr1633 #ftret tr.rtmore button:hover{background:var(--accent-soft)}
+#cfr1633 #ftret tr.rtmore button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #cfr1633 #ftret tr.rtmore button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #cfr1633 #ftret .rtnote{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 #cfr1633 #ftret .rtlink{font:inherit;font-size:12px;line-height:1.4;padding:2px 9px;border:1px solid var(--hairline);
@@ -2013,8 +2014,8 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   padding:9px 4px;border-top:1px solid var(--hairline);background:none;border-left:0;border-right:0;
   border-bottom:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;width:100%}
 #lab .lbrow:first-child{border-top:0}
-#lab .lbrow:hover{background:var(--accent-soft)}
-#lab .lbrow.on{background:var(--accent-soft)}
+#lab .lbrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#lab .lbrow.on{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 #lab .lbrow .bn{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lab .lbrow .bn small{font-weight:400;color:var(--ink-3);margin-left:8px}
 #lab .lbrow .bv{font-size:12px;font-weight:600}
@@ -2074,18 +2075,13 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   color:var(--ink-2);vertical-align:middle}
 #lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
   border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
-#lab table.lrec tbody tr.cur>td{
-  background-image:linear-gradient(color-mix(in srgb,var(--accent) 20%,transparent),
-                                   color-mix(in srgb,var(--accent) 20%,transparent));
-}
-#lab table.lrec tbody tr.cur.hov>td{
-  background-image:linear-gradient(color-mix(in srgb,var(--accent) 24%,transparent),
-                                   color-mix(in srgb,var(--accent) 24%,transparent));
-}
-#lab table.lrec tbody tr.hov:not(.cur)>td{
-  background-image:linear-gradient(color-mix(in srgb,var(--accent) 15%,transparent),
-                                   color-mix(in srgb,var(--accent) 15%,transparent));
-}
+#lab table.lrec tbody tr:is(.cur,.hov)>td{background-image:linear-gradient(var(--rowhl),var(--rowhl))}
+#lab table.lrec tbody tr.hov>td{--rowhl:color-mix(in srgb,var(--ink) 6%,transparent)}
+#lab table.lrec tbody tr.cur>td{--rowhl:color-mix(in srgb,var(--ink) 9%,transparent)}
+#lab table.lrec tbody tr.cur.hov>td{--rowhl:color-mix(in srgb,var(--ink) 12%,transparent)}
+#lab table.lrec tbody tr.draft.hov>td:not(:has(.recst-b.s0)){--rowhl:color-mix(in srgb,var(--ink) 10%,transparent)}
+#lab table.lrec tbody tr.draft.cur>td:not(:has(.recst-b.s0)){--rowhl:color-mix(in srgb,var(--ink) 15%,transparent)}
+#lab table.lrec tbody tr.draft.cur.hov>td:not(:has(.recst-b.s0)){--rowhl:color-mix(in srgb,var(--ink) 20%,transparent)}
 #lab .lrecmark{font-size:10.5px;color:var(--ink-3);display:block;margin-top:3px}
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) #lab table.lrec td.over{background:#2a1a19}
@@ -2115,7 +2111,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #lab table.lmodel th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;text-align:center;font-weight:600;
   border-bottom:1px solid var(--rule-2)}
 #lab table.lmodel th:first-child,#lab table.lmodel td:first-child{text-align:left;font-weight:600}
-#lab table.lmodel tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)} 
+#lab table.lmodel tr:hover td{background:color-mix(in srgb,var(--ink) 6%,transparent)} 
 #lab table.lmodel td.warn{color:var(--no);font-weight:600}
 #lab .lrate{display:inline-block;width:46px;text-align:right;margin-right:7px}
 #lab .ldoff{position:relative;height:15px;width:96px;background:var(--rule-2);border-radius:2px;
@@ -2401,10 +2397,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   #oqc table.orec-table,#lab table.lrec{color:var(--ink)}
   table.frec-table td,#iqc table.irec-table td,#ipqc table.iprec-table td,
   #oqc table.orec-table td,#lab table.lrec td{color:var(--ink)}
-  table.frec-table tr:hover td,#iqc table.irec-table tr:hover td,
-  #ipqc table.iprec-table tr:hover td,#oqc table.orec-table tr:hover td{
-    background:color-mix(in srgb,var(--accent) 15%,transparent);
-  }
   #lab .lrecbtn:hover{
     background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
   }
@@ -2648,11 +2640,11 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #ncr table.nc-t td{padding:7px 8px;border-bottom:1px solid var(--hairline);vertical-align:middle}
 #ncr table.nc-t tbody tr:last-child td{border-bottom:0}
 #ncr table.nc-t tr.nc-row{cursor:pointer}
-#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+#ncr table.nc-t tr.nc-row:hover td{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #ncr table.nc-t tr.nc-rlate td:first-child{box-shadow:inset 3px 0 0 var(--no)}
-#ncr table.nc-t tr.nc-cur td{background:color-mix(in srgb,var(--accent) 20%,transparent)}
-#ncr table.nc-t tr.nc-cur:hover td{background:color-mix(in srgb,var(--accent) 24%,transparent)}
-#ncr table.nc-t tr.nc-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+#ncr table.nc-t tr.nc-cur td{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#ncr table.nc-t tr.nc-cur:hover td{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+#ncr table.nc-t tr.nc-cur td:first-child{box-shadow:inset 3px 0 0 var(--accent-fill);font-weight:700}
 #ncr .nc-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--nv4);color:#18181b;font-size:11.5px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums} 
 #ncr .nc-seq{color:var(--ink-3);font-variant-numeric:tabular-nums} #ncr table.nc-t .nc-seq{width:1%;white-space:nowrap} 
 #ncr .nc-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -3019,10 +3011,11 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #struct .ststage .stmsg{padding:48px 16px;color:var(--ink-3);text-align:center;align-self:center}
 #struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
 #struct .ststage button.stmsg:hover{color:var(--accent)}
+#struct .stjob-more:hover{background:none}
 #struct .stjob-more td{text-align:center;padding:8px 6px;background:transparent}
 #struct .stjob-more button{border:0;background:transparent;font:inherit;font-size:12.5px;
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
-#struct .stjob-more button:hover{background:var(--accent-soft)}
+#struct .stjob-more button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #struct .stjob-more button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #struct .sthint{line-height:1.5;margin:10px 2px 0}
 #struct .frec-wrap{min-height:0}
@@ -19597,7 +19590,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="dfcb1982ce66ddc5", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="ed93d52686d86d2f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

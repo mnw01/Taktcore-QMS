@@ -52,8 +52,8 @@ table.frec-table th,table.frec-table td,#iqc table.irec-table th,#iqc table.irec
   border-bottom:1px solid var(--hairline);padding:7px 8px;text-align:left;white-space:nowrap}
 table.frec-table th,#iqc table.irec-table th,#ipqc table.iprec-table th,#oqc table.orec-table th{
   font-size:11px;color:var(--ink-3);letter-spacing:.03em;font-weight:600;border-bottom:0}
-table.frec-table tr:hover td,#iqc table.irec-table tr:hover td,#ipqc table.iprec-table tr:hover td,
-#oqc table.orec-table tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+table.frec-table tbody tr:hover,#iqc table.irec-table tbody tr:hover,#ipqc table.iprec-table tbody tr:hover,
+#oqc table.orec-table tbody tr:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 /* 数字列右对齐 + 等宽数字（数据分析里的排行表也用它）。 */
 table.frec-table th.num,table.frec-table td.num,#ipqc table.iprec-table th.num,
 #ipqc table.iprec-table td.num,#oqc table.orec-table th.num,#oqc table.orec-table td.num{

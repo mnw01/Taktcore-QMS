@@ -137,8 +137,8 @@
   padding:9px 4px;border-top:1px solid var(--hairline);background:none;border-left:0;border-right:0;
   border-bottom:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;width:100%}
 #lab .lbrow:first-child{border-top:0}
-#lab .lbrow:hover{background:var(--accent-soft)}
-#lab .lbrow.on{background:var(--accent-soft)}
+#lab .lbrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#lab .lbrow.on{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 #lab .lbrow .bn{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lab .lbrow .bn small{font-weight:400;color:var(--ink-3);margin-left:8px}
 #lab .lbrow .bv{font-size:12px;font-weight:600}
@@ -249,29 +249,18 @@
    反过来把高亮用 background 短写画到 td 上，又会把超差红底整个抹掉 —— 那是拿
    "看不出哪一格超差"换"高亮连起来"，更亏。
    background-image 是**叠在** background-color 上面的，两个都留得住：高亮浮在
-   红底之上，红底透过 20% / 15% 的半透明层仍然看得见。跟固定表头那条
+   红底之上，红底透过这层半透明仍然看得见。跟固定表头那条
    linear-gradient(--accent-soft,--accent-soft),var(--card) 是同一个手法。
-   注意别写成 background 短写 —— 那会把 td.over 的 background-color 一起清掉。
-
-   写 :not(.cur) 是为了别把"当前这批"那道更明显的标记冲淡 —— 这样跟两条规则
-   谁写在前面无关。 */
-#lab table.lrec tbody tr.cur>td{
-  background-image:linear-gradient(color-mix(in srgb,var(--accent) 20%,transparent),
-                                   color-mix(in srgb,var(--accent) 20%,transparent));
-}
-/* 固定住的那一批**又被划过**：24%，跟另外四张表的 tr.cur:hover 那一档对齐。
-   当初以为实验室不用管 —— 因为下面那条 hover 写了 :not(.cur)，不会去冲淡固定行。
-   但那只保证了"不会变浅"，**结果是划过固定行毫无反应**，停在 20%，而另外四张
-   会加深到 24%。三档梯度（15 < 20 < 24）少了最后一档，看着就像固定和悬停一个色。
-   写在 :not(.cur) 那条之前也行 —— 两者互斥，跟顺序无关。 */
-#lab table.lrec tbody tr.cur.hov>td{
-  background-image:linear-gradient(color-mix(in srgb,var(--accent) 24%,transparent),
-                                   color-mix(in srgb,var(--accent) 24%,transparent));
-}
-#lab table.lrec tbody tr.hov:not(.cur)>td{
-  background-image:linear-gradient(color-mix(in srgb,var(--accent) 15%,transparent),
-                                   color-mix(in srgb,var(--accent) 15%,transparent));
-}
+   注意别写成 background 短写 —— 那会把 td.over 的 background-color 一起清掉。 */
+#lab table.lrec tbody tr:is(.cur,.hov)>td{background-image:linear-gradient(var(--rowhl),var(--rowhl))}
+/* 三档跟另外几张表一样：悬停 6、固定 9、固定的又被划过 12。
+   未提交的行 td 压到 .6、「状态」那格不压：压暗的格子把浓度除以 .6（10 / 15 / 20），叠出来跟状态格、跟已提交的行同一个深浅 */
+#lab table.lrec tbody tr.hov>td{--rowhl:color-mix(in srgb,var(--ink) 6%,transparent)}
+#lab table.lrec tbody tr.cur>td{--rowhl:color-mix(in srgb,var(--ink) 9%,transparent)}
+#lab table.lrec tbody tr.cur.hov>td{--rowhl:color-mix(in srgb,var(--ink) 12%,transparent)}
+#lab table.lrec tbody tr.draft.hov>td:not(:has(.recst-b.s0)){--rowhl:color-mix(in srgb,var(--ink) 10%,transparent)}
+#lab table.lrec tbody tr.draft.cur>td:not(:has(.recst-b.s0)){--rowhl:color-mix(in srgb,var(--ink) 15%,transparent)}
+#lab table.lrec tbody tr.draft.cur.hov>td:not(:has(.recst-b.s0)){--rowhl:color-mix(in srgb,var(--ink) 20%,transparent)}
 #lab .lrecmark{font-size:10.5px;color:var(--ink-3);display:block;margin-top:3px}
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) #lab table.lrec td.over{background:#2a1a19}
@@ -314,7 +303,7 @@
 #lab table.lmodel th{font-size:11px;color:var(--ink-3);letter-spacing:.03em;text-align:center;font-weight:600;
   border-bottom:1px solid var(--rule-2)}
 #lab table.lmodel th:first-child,#lab table.lmodel td:first-child{text-align:left;font-weight:600}
-#lab table.lmodel tr:hover td{background:color-mix(in srgb,var(--accent) 15%,transparent)}   /* 跟记录表悬停同一档；--accent-soft 深色下是深海军蓝 */
+#lab table.lmodel tr:hover td{background:color-mix(in srgb,var(--ink) 6%,transparent)}   /* 跟记录表悬停同一档 */
 #lab table.lmodel td.warn{color:var(--no);font-weight:600}
 /* 2016-08-03: fourth pass, this time centred (not right-aligned) on both the
    header <th> and the data <td> — same rule, same text-align:center, so the

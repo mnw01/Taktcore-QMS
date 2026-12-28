@@ -118,8 +118,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;border-radius:9px}
 #askwrap .ak-hopen b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #askwrap .ak-hopen small{font-size:12px;color:var(--ink-3)}
-#askwrap .ak-hrow.cur{background:var(--accent-soft)}
-#askwrap .ak-hrow.cur .ak-hopen b{color:var(--accent)}
+#askwrap .ak-hrow.cur{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#askwrap .ak-hrow.cur .ak-hopen b{font-weight:600}
 #askwrap .ak-hrow .ak-ib{width:30px;height:30px;opacity:0}
 #askwrap .ak-hrow:hover .ak-ib,#askwrap .ak-hrow .ak-ib:focus-visible{opacity:1}
 @media (hover:none){#askwrap .ak-hrow .ak-ib{opacity:1}}

@@ -36,10 +36,11 @@
 #cfr1633 #ftret td.rtdue.warn{color:var(--no);font-weight:600}
 /* 阻燃选满两次 = 实物两面都烧了，或管理员手动划掉：整行划掉，只留「测试」那格看得清是哪条记录 / 什么备注 */
 #cfr1633 #ftret tr.rtburn>td:not(.rtnc):not(.rtact){text-decoration:line-through;color:var(--ink-3)}
+#cfr1633 #ftret tr.rtmore:hover{background:none}
 #cfr1633 #ftret tr.rtmore td{text-align:center;padding:8px 6px;background:transparent}
 #cfr1633 #ftret tr.rtmore button{border:0;background:transparent;font:inherit;font-size:12.5px;
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
-#cfr1633 #ftret tr.rtmore button:hover{background:var(--accent-soft)}
+#cfr1633 #ftret tr.rtmore button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #cfr1633 #ftret tr.rtmore button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #cfr1633 #ftret .rtnote{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 #cfr1633 #ftret .rtlink{font:inherit;font-size:12px;line-height:1.4;padding:2px 9px;border:1px solid var(--hairline);

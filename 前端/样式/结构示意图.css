@@ -35,10 +35,11 @@
 #struct .ststage button.stmsg{border:0;background:transparent;font:inherit;cursor:pointer}
 #struct .ststage button.stmsg:hover{color:var(--accent)}
 /* 生成任务列表底下「N 条已完成任务，点击显示」 */
+#struct .stjob-more:hover{background:none}
 #struct .stjob-more td{text-align:center;padding:8px 6px;background:transparent}
 #struct .stjob-more button{border:0;background:transparent;font:inherit;font-size:12.5px;
   color:var(--accent);cursor:pointer;padding:4px 8px;border-radius:4px}
-#struct .stjob-more button:hover{background:var(--accent-soft)}
+#struct .stjob-more button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #struct .stjob-more button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #struct .sthint{line-height:1.5;margin:10px 2px 0}
 /* 型号就几十个，共用记录表那 300px 的最小高度在这里只剩一大片空白 */

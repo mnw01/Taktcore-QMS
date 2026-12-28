@@ -106,29 +106,23 @@ table.frec-table tbody tr.draft>td,#iqc table.irec-table tbody tr.draft>td,
   color:var(--ink-2);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);
 }
 /* 刚看过的那一行高亮 —— 从记录退回记录表时一眼能找到自己看到哪了。
-   左边一道竖杠 + 底色。三档底色是**一套梯度**，不能各调各的：
-   hover 15% < 点选固定 20% < 固定那条又被划过 24%，越交互越深。
-   用 color-mix(var(--accent)) 而不是 --accent-soft：--accent-soft 只声明在
-   :root 那套"纸"的配色里，深色下仍是**深**蓝，铺在深色卡片上等于把行压得更暗
-   —— 原来五张记录表的 hover 就是这个毛病，深色下越划越暗。--accent 是跟着
-   主题翻的（深色下是浅蓝 #7ea6e8），拿它调和方向才对。 */
+   左边一道竖杠 + 底色。颜色跟系统的素色走（用户 2026-12-28，原来是蓝色）：正文色 --ink 调和，深浅主题各自跟着变；
+   三档是**一套梯度**：hover 6% < 点选固定 9% < 固定那条又被划过 12%。
+   底色画在 tr 上，不画在 td 上：未提交的行 td 压到 .6、「状态」那格不压，画在 td 上那一格就会比旁边深。 */
 table.frec-table tbody tr.cur,#iqc table.irec-table tbody tr.cur,
 #ipqc table.iprec-table tbody tr.cur,#oqc table.orec-table tbody tr.cur{
-  background:color-mix(in srgb,var(--accent) 20%,transparent);
+  background:color-mix(in srgb,var(--ink) 9%,transparent);
 }
 /* 实验室那张不在上面这条里 —— 它的单元格自己带底色，高亮画在 tr 上会被 td 盖住。
    见 #lab table.lrec 那一段里的 tr.cur>td / tr.hov>td。 */
 table.frec-table tbody tr.cur>td:first-child,#iqc table.irec-table tbody tr.cur>td:first-child,
 #ipqc table.iprec-table tbody tr.cur>td:first-child,#oqc table.orec-table tbody tr.cur>td:first-child,
 #lab table.lrec tbody tr.cur>td:first-child{
-  box-shadow:inset 3px 0 0 var(--accent);font-weight:700;
+  box-shadow:inset 3px 0 0 var(--accent-fill);font-weight:700;
 }
-/* 固定住的那一行被鼠标划过：hover 画在 td 上、cur 画在 tr 上，td 会盖住 tr，
-   不单独给一档就是"划过反而变浅"。实验室不用管——它那条 hover 写了
-   :not(.cur)，本来就不碰 cur 行。 */
-table.frec-table tbody tr.cur:hover td,#iqc table.irec-table tbody tr.cur:hover td,
-#ipqc table.iprec-table tbody tr.cur:hover td,#oqc table.orec-table tbody tr.cur:hover td{
-  background:color-mix(in srgb,var(--accent) 24%,transparent);
+table.frec-table tbody tr.cur:hover,#iqc table.irec-table tbody tr.cur:hover,
+#ipqc table.iprec-table tbody tr.cur:hover,#oqc table.orec-table tbody tr.cur:hover{
+  background:color-mix(in srgb,var(--ink) 12%,transparent);
 }
 /* ── 屏标题（「数据分析」/「海绵物性测试表」）：全站统一 15px ──────────
    基准是成品：它的记录表和数据分析都走 .frec-head h2 = 15px，另外三个模块的

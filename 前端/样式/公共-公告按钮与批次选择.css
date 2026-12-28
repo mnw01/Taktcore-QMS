@@ -47,7 +47,7 @@
   border-radius:5px;padding:8px 10px;margin:3px 0 2px;cursor:pointer;
   font:inherit;font-weight:700;font-size:12.5px;color:var(--ink);
 }
-.plday:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.plday:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .plarrow{flex:0 0 auto;width:10px;color:var(--ink-3);font-size:10px}
 .pldate{flex:1 1 auto}
 .pln{flex:0 0 auto;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
@@ -56,8 +56,8 @@
   border:0;background:transparent;border-radius:5px;padding:7px 10px 7px 26px;
   cursor:pointer;font:inherit;font-size:13px;color:var(--ink);
 }
-.plrow:hover{background:var(--accent-soft)}
-.plrow.cur{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:700}
+.plrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.plrow.cur{background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:700}
 .plnm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pltime{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .plempty{padding:16px 10px;font-size:13px;color:var(--ink-3);text-align:center}
