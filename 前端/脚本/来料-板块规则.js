@@ -1,4 +1,4 @@
-/* 来料检验：给建索引、判断空记录、同步用的规则，格式见「公共-板块规则」 */
+/* 来料检验：给共用代码（索引、空记录、同步、照片、页面切换、首页、搜索）用的规则，格式见「公共-板块规则」 */
 boardRules({
   types:{
     iqc:{
@@ -21,6 +21,9 @@ boardRules({
   },
   keys:["iqc","mat"],
   open:()=>IR,
+  box:"#iqc",
+  slot:s=>iqPaintSlot(s),
+  screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), tabs:true } },
   used(rec){
     const q=rec.iqc||{};
     /* 人工改判本身就是"人动过这条记录"，不能被空记录清理端走 */

@@ -79,22 +79,21 @@ let HEAT_LAST_ROWS=null;
 const LAB_NG_CACHE=new Map();   /* id -> {u:updatedAt, bad:boolean} */
 let HEAT_SEQ=0;
 let HEAT_DREW=false;   /* 进首页时日历流式出现一次；showHome 清掉，见 .hh-anim */
-const reportDate=m=>parseDMY(m.type==="fqc" ? m.inspDate : (m.type==="lab" || m.type==="cfr1633" || ROLL_SPEC[m.type]) ? m.testDate : m.date);      /* 表上填的日期，没填是 null */
+const reportDate=m=>parseDMY(m[typeRule(m.type).day||"date"]);      /* 表上填的日期，没填是 null */
 function reportDayOf(m){
   const d = reportDate(m) || (m.updatedAt ? new Date(m.updatedAt) : null);
   return d && !isNaN(d) ? d : null;
 }
-/* 除实验室以外，索引行自己就能判 */
-const IPQC_NG_PCT=5;
-function metaIsNg(m){
-  if(m.type==="ipqc"){
-    const b=+m.bad||0, q=parseFloat(String(m.qty||"").replace(",","."))||0;
-    /* 跟制程记录表「不良率」那一格变红用同一个数：先四舍五入到 0.1%（pct 的口径）
-       再比 > 5，显示 5.0% 的不算、5.1% 的算，两边不会在边界上对不上 */
-    return q>0 && Math.round(b/q*1000)/10 > IPQC_NG_PCT;
-  }
-  if(m.type==="cfr1633") return m.ftVerdict==="不合格";
-  return m.verdict==="reject";
+/* 进不进首页的检验统计：配置记录、滚压 / 压缩恢复测试不进 */
+const inStats=m=>{ const r=typeRule(m.type); return !r.notReport && !r.noStats; };
+/* 看索引行判合不合格；实验室要读记录才判得出，走 ngIdsOf */
+function metaIsNg(m){ const ng=typeRule(m.type).ng; return ng ? ng(m) : m.verdict==="reject"; }
+/* 这些记录里不合格的 id。各板块怎么判见各自的规则 */
+async function ngIdsOf(metas){
+  const out=new Set();
+  for(const t of typesWith("ngOf")) (await typeRule(t).ngOf(metas.filter(m=>m.type===t))).forEach(id=>out.add(id));
+  metas.forEach(m=>{ if(!typeRule(m.type).ngOf && metaIsNg(m)) out.add(m.id); });
+  return out;
 }
 /* 实验室判定缓存存到本机（2026-10-07）。原来只在内存里，刷新一次就空了：首页的
    日历、近一年合格率得把窗口里上千条实验室记录逐条从本机数据库读出来重判，
@@ -186,7 +185,7 @@ async function sideNgRefresh(rows){
      现在 8 号一打开就是 7 号，7 号的报告交一份算一份；周日连草稿都没有，照样跳到周六。 */
   const byDay=new Map(), worked=new Set();
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0) return;   /* 滚压测试不进检验统计 */
+    if(!inStats(m)) return;
     const d=reportDayOf(m); if(!d || d>=today) return;
     const k=key(d); worked.add(k);
     if(!m.locked) return;
@@ -196,12 +195,12 @@ async function sideNgRefresh(rows){
   for(let b=1;b<=7;b++){ const d=new Date(today); d.setDate(today.getDate()-b); if(worked.has(key(d))){ day=d; break; } }
   if(!day){ day=new Date(today); day.setDate(today.getDate()-1); }
   const list=byDay.get(key(day))||[];
-  const labNg=await labNgOf(list.filter(m=>m.type==="lab"));
+  const ngs=await ngIdsOf(list);
   if(seq!==SIDE_NG_SEQ) return;
   const by={}; let n=0;
   list.forEach(m=>{
     const t=m.type||"fqc";
-    if(t==="lab" ? labNg.has(m.id) : metaIsNg(m)){ by[t]=(by[t]||0)+1; n++; }
+    if(ngs.has(m.id)){ by[t]=(by[t]||0)+1; n++; }
   });
   sideSetNg(n, key(day), by);
 }
@@ -231,11 +230,11 @@ async function renderHeat(rows, opt){
   /* 窗口内、已锁的报告，各带上落格日期 */
   const inWin=[];
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
+    if(!inStats(m) || !m.locked) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     inWin.push({m,d});
   });
-  const labNg=await labNgOf(inWin.filter(x=>x.m.type==="lab").map(x=>x.m));
+  const ngs=await ngIdsOf(inWin.map(x=>x.m));
   if(seq!==HEAT_SEQ || !$("#hheat")) return;
 
   const day=new Map();                 /* 日 -> {n, by:{type:n}} */
@@ -246,8 +245,7 @@ async function renderHeat(rows, opt){
   inWin.forEach(({m,d})=>{
     const t=m.type||"fqc", ym=ymOf(d), dk=key(d);
     bump(mAll,ym,t); bump(mAll,dk,t);
-    const ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m);
-    if(!ng) return;
+    if(!ngs.has(m.id)) return;
     bump(mNg,ym,t); bump(mNg,dk,t);
     const k=key(d), e=day.get(k)||{n:0,by:{}};
     e.n++; e.by[t]=(e.by[t]||0)+1; day.set(k,e);
@@ -374,16 +372,15 @@ function renderRecent(rows){
   if(!list.length){ host.innerHTML='<div class="rempty">暂无报告，请选择板块开始。</div>'; return; }
   const p=n=>String(n).padStart(2,"0");
   list.forEach(r=>{
-    const m=moduleById(r.type||"fqc")||ROLL_SPEC[r.type]||{zh:"?"};
     const d=new Date(r.updatedAt||Date.now());
     const b=el("button","rrow"); b.type="button";
-    b.innerHTML='<span class="tag">'+(ROLL_SPEC[r.type] ? rlSvg(r.type,1.6) : micon(r.type||"fqc"))+esc(m.zh)+'</span>'+
+    b.innerHTML='<span class="tag">'+typeIcon(r.type||"fqc",1.6)+esc(typeName(r.type||"fqc")||"?")+'</span>'+
       '<span class="nm">'+esc(pickLabel(r))+'</span>'+
       '<span class="dt">'+(LATIN ? d.getDate()+"/"+(d.getMonth()+1) : (d.getMonth()+1)+"/"+d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+'</span>';
     b.addEventListener("click",async()=>{
       const t=r.type||"fqc";
       history.replaceState(null,"","#/"+t);
-      if(ROLL_SPEC[t]) return enterRoll(t,{ view:"entry", id:r.id });
+      if(SCREENS[t] && SCREENS[t].go) return SCREENS[t].go(t,{ view:"entry", id:r.id });
       await enterModule(t,r.id);
     });
     host.appendChild(b);

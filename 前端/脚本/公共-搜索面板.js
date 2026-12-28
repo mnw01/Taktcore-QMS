@@ -10,18 +10,17 @@ function ckPages(){
   document.querySelectorAll("#snbody .sn-item[data-sn]").forEach(b=>{
     const k=b.dataset.sn; if(k==="find" || k==="lang") return;
     const name=b.querySelector(".sn-tx").textContent, ic=b.querySelector(".sn-ic").innerHTML.replace(/rbw\d+/g,"rbwck");
-    const root=k==="fqc" ? "#mod" : ROLL_SPEC[k] ? "#roll" : "#"+k, tabs=/^(lab|iqc|ipqc|fqc|oqc|cfr1633|rollus|rolleu|comprec|ncr)$/.test(k);
+    const scr=SCREENS[k]||{}, root=scr.box, tabs=scr.tabs;
     out.push({ ic, t:name, s:"", go:()=>{
       /* 已经在这个板块里（数据分析、开着记录）：地址没变，点菜单不会动，改点它的第一个标签 */
       if(tabs && SIDE_CUR===k && !$(root).hidden){ $(root+" > .bar .segnav button").click(); window.scrollTo(0,0); return; }
       (b.isConnected ? b : $('#snbody [data-sn="'+k+'"]')).click();
     } });
     if(!tabs) return;
-    if(k==="ncr") ncPaintBar();      /* 它的标签进过一次板块才画 */
+    if(scr.bar) scr.bar();
     document.querySelectorAll(root+" > .bar .segnav button").forEach((x,i)=>{
       if(!i) return;      /* 第一个标签就是记录表，跟板块本身是同一页 */
-      /* 三个测试板块共用一条顶栏，「数据分析」只有压缩恢复有；hidden 是上次进的那个板块留下的，不能照它判断 */
-      if(ROLL_SPEC[k] ? k!=="comprec" : x.hidden) return;
+      if(scr.noTab ? scr.noTab(x) : x.hidden) return;
       const lb=(x.childNodes.length ? [...x.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join("") : x.textContent).trim();
       if(lb && !out.some(p=>p.t===name && p.s===lb)) out.push({ ic, t:name, s:lb, go:()=>ckTab(k, root, x) });
     });
@@ -36,33 +35,26 @@ function ckTab(k, root, btn){
   location.hash="#/"+k;
 }
 async function ckRecs(){
-  const ncs={}; NC_ALL.forEach(r=>{ ncs[r.id]=r; });
-  return (await metaAll()).filter(m=>m.type==="ncr" || !CFG_TYPES.includes(m.type)).map(m=>{
-    const mod=moduleById(m.type), roll=ROLL_SPEC[m.type], nc=m.type==="ncr" ? ncs[m.id] : null;
-    const zh=m.type==="ncr" ? ncT("ncr") : roll ? tr(roll.zh) : mod ? tr(mod.zh) : ""; if(!zh) return null;
-    const nt=nc && nc.ncr;
-    /* 处理单看开单日，其余看表上填的日期；没填就不显示，不拿最后修改日充数 */
-    const d=m.type==="ncr" ? (nt && nt.at ? new Date(nt.at) : null) : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
-    const t=m.type==="ncr" ? ((m.nc||{}).no || (nt ? ncNo(nt) : "NCR")) : roll ? [m.sku,m.sampleNo].filter(Boolean).join(" · ")||tr("未命名")
-          : m.type==="cfr1633" ? m.sku||tr("未命名") : m.type==="oqc" ? [m.container,m.podi].filter(Boolean).join(" · ")||tr("未命名")
-          : m.type==="lab" ? [m.model||m.itemNo,m.po||m.ymd].filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
-    const ex=m.type==="ncr" ? (nt ? [nt.model,nt.where?tr(nt.where):""].filter(Boolean).join(" · ") : "") : m.name||m.desc||m.videoNo||m.seal||"";
-    const st=nt && nt.status && nt.status!=="open" ? ncT("st_"+nt.status) : "";      /* 作废 / 关闭的标出来，跟列表的「状态」筛选同一个词 */
+  return (await metaAll()).filter(m=>typeRule(m.type).find || !CFG_TYPES.includes(m.type)).map(m=>{
+    const r=typeRule(m.type), f=r.find ? r.find(m) : null, nm=f ? "" : typeName(m.type), zh=f ? f.name : nm && tr(nm); if(!zh) return null;
+    /* 表上填的日期；没填就不显示，不拿最后修改日充数 */
+    const d=f ? f.day : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+    const t=f ? f.title : r.title ? r.title(m).filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+    const ex=f ? f.extra : m.name||m.desc||m.videoNo||m.seal||"", st=f ? f.st : "";
     /* vals：整个字段正好等于输入的排最前（扫码 N-100 不能先开 N-1001） */
-    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t), nt && nt.model ? ckNorm(nt.model).trim() : []);
-    const more=nt ? [nt.def,nt.where,nt.proc,nt.lot,ncDefTx(nt),tr(nt.where||""),tr(nt.proc||""),st].filter(Boolean).map(ckNorm) : [];      /* 跟处理单列表的搜索同一个口径 */
+    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t), f ? f.vals.map(v=>ckNorm(v).trim()) : []);
+    const more=f ? f.more.filter(Boolean).map(ckNorm) : [];
     const hay=vals.concat(more,ckNorm(ex),ckNorm(zh),day).join(" \u0001 ");
     return { id:m.id, type:m.type, t, s:[zh,st,day,ex].filter(Boolean).join(" · "), hay, vals, tl:ckNorm(t), at:m.updatedAt||0 };
   }).filter(Boolean);
 }
-const ckIcon=type=>type==="ncr" ? sideSvg("ncr") : ROLL_SPEC[type] ? rlSvg(type) : micon(type);
 function ckRender(slow, keep){
   clearTimeout(CK.timer); CK.timer=0;
   const q=ckNorm($("#ck-q").value.trim()), parts=q.split(/\s+/).filter(Boolean).map(p=>[p,ckDay(p)]), hit=h=>parts.every(([p,d])=>h.includes(p) || (d && h.includes(d)));
   const pages=q ? CK.pages.filter(p=>hit(ckNorm(p.t+" "+p.s))) : [];      /* 没输入就只有输入框：菜单侧边栏里都有，不再列一遍（用户 2026-12-27） */
   let recs=[], more=false;
   if(q && CK.recs){ const all=CK.recs.filter(r=>hit(r.hay)); more=all.length>30; recs=all.sort((a,b)=>(b.vals.includes(q)-a.vals.includes(q)) || (b.tl.startsWith(q)-a.tl.startsWith(q)) || (b.at-a.at)).slice(0,30)
-    .map(r=>({ ic:ckIcon(r.type), t:r.t, s:r.s, go:()=>askOpenRec(r.id).then(()=>window.scrollTo(0,0)) })); }
+    .map(r=>({ ic:typeIcon(r.type), t:r.t, s:r.s, go:()=>askOpenRec(r.id).then(()=>window.scrollTo(0,0)) })); }
   const at0=keep ? CK.at : 0;      /* 只是记录读完了、字没变：上下键选到哪一行就留在哪一行 */
   CK.rows=pages.concat(recs); CK.wait=!!q && !CK.recs;
   const list=$("#ck-list"), h0=list.offsetHeight;

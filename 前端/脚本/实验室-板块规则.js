@@ -1,4 +1,4 @@
-/* 实验室：给建索引、判断空记录、同步用的规则，格式见「公共-板块规则」 */
+/* 实验室：给共用代码（索引、空记录、同步、照片、页面切换、首页、搜索）用的规则，格式见「公共-板块规则」 */
 boardRules({
   types:{
     lab:{
@@ -9,12 +9,18 @@ boardRules({
         m.model=(r.lab||{}).model||"";
       },
       /* itemNo = 品号、po = 批号（labSave）。批号的 ymd/line/seq 是从上一批带过来的，证明不了人用过 */
-      auto:["testDate","itemNo","po"], copyNo:true, photos:true
+      auto:["testDate","itemNo","po"], copyNo:true, photos:true,
+      day:"testDate",
+      ngOf:metas=>labNgOf(metas),      /* 判定要拿标准表算，索引行里没有 */
+      title:m=>[m.model||m.itemNo, m.po||m.ymd]
     },
     labstd:{ notReport:true }      /* 品号标准表 */
   },
   keys:["lab","std"],
   open:()=>LR,
+  box:"#lab",
+  slot:s=>lphPaintSlot(s),
+  screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), tabs:true } },
   /* a lab batch keeps its numbers outside `fields`; any reading protects it */
   used(rec){
     const lv=(rec.lab||{}).v||{}, lf=(rec.lab||{}).fat||{};

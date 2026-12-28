@@ -176,6 +176,17 @@ console.log("\n— 板块规则 —");
   ok("每个类型服务端都登记了（SYNC_TYPES）", types.length > 9 && all.every((t) => types.includes(t)), all.filter((t) => !types.includes(t)).join());
   const h = (t, m) => X.typeRule(t).hollow(m);
   ok("处理单 / 流程设置只剩空壳时重新下载", h("ncr", {}) && h("ncr", { nc: { st: "" } }) && !h("ncr", { nc: { st: "open" } }) && h("ncrcfg", { cfg: 0 }) && !h("ncrcfg", { cfg: 1 }) && !X.typeRule("fqc").hollow);
+  /* 上传照片、页面切换、首页、搜索（2026-12-28） */
+  const S = vm.runInNewContext(rulesSrc + ";({ RULES, SCREENS })", {}), keys = Object.keys(S.SCREENS);
+  ok("每个板块的页面都登记了", same(keys, ["lab", "iqc", "oqc", "ipqc", "fqc", "cfr1633", "comprec", "rollus", "rolleu", "struct", "ncr"]) && keys.every((k) => /^#\w+$/.test(S.SCREENS[k].box) && src.includes('id="' + S.SCREENS[k].box.slice(1) + '"')), keys.join());
+  const mods = [...src.slice(src.indexOf("const MODULES=["), src.indexOf("\n];", src.indexOf("const MODULES=["))).matchAll(/\bid:"(\w+)"/g)].map((m) => m[1]);
+  ok("板块清单里的都有 enter，其余的都有 go", mods.length === 6 && keys.every((k) => !!S.SCREENS[k][mods.includes(k) ? "enter" : "go"] && !S.SCREENS[k][mods.includes(k) ? "go" : "enter"]), mods.join());
+  const pb = S.RULES.filter((b) => Object.values(b.types).some((t) => t.photos));
+  ok("有照片的板块都登记了页面、开着的那条、重画照片格", pb.length === 7 && pb.every((b) => b.box && b.open && b.slot) && S.RULES.filter((b) => b.slot).length === 7);
+  ok("检验日期是哪个字段", rep.every((t) => (X.typeRule(t).day || "date") === ({ fqc: "inspDate", iqc: "date", ipqc: "date", oqc: "date" }[t] || "testDate")));
+  ok("滚压 / 压缩恢复测试不进检验统计", same(X.typesWith("noStats"), ["comprec", "rollus", "rolleu"]) && same(X.typesWith("ngOf"), ["lab"]) && same(X.typesWith("pieces"), ["ipqc"]));
+  const ng = (t, m) => X.typeRule(t).ng(m);
+  ok("制程不良率四舍五入到 0.1% 后超过 5% 才算不合格", !ng("ipqc", { qty: "1000", bad: 50 }) && !ng("ipqc", { qty: "10000", bad: 504 }) && ng("ipqc", { qty: "10000", bad: 505 }) && !ng("ipqc", { qty: "", bad: 3 }) && ng("cfr1633", { ftVerdict: "不合格" }) && !ng("cfr1633", { ftVerdict: "合格" }));
   ok("认不出的类型拿到空规则", Object.keys(X.typeRule("没有这种")).length === 0 && Object.keys(X.typeRule("toString")).length === 0);
 }
 
@@ -775,7 +786,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
       dbGet: async (id) => db.has(id) ? structuredClone(db.get(id)) : undefined, dbGetMany: async (ids) => ids.map((i) => db.get(i) && structuredClone(db.get(i))), dbPut: async (r) => { db.set(r.id, structuredClone(r)); },
       recQueue: (id, fn) => fn(), structuredClone,
       api: async (p, q) => { const rid = decodeURIComponent(p.split("/").pop()); ctx.calls.push([p, q]); if (o.api) return { json: async () => o.api(p, q, ctx) }; if (gone.has(rid)) { const e = new Error("x"); e.status = 404; throw e; } throw new Error("net"); }, calls: [] });
-    vm.runInContext("const isViewer=()=>role==='viewer', isAdmin=()=>role==='admin'; Object.defineProperty(globalThis,'WHO',{get:()=>who}); const uid=()=>'u'+(++uidN);"
+    vm.runInContext(rulesSrc + "const isViewer=()=>role==='viewer', isAdmin=()=>role==='admin'; Object.defineProperty(globalThis,'WHO',{get:()=>who}); const uid=()=>'u'+(++uidN);"
       + "const metaIsNg=m=>m.verdict==='reject'; const metaAll=async()=>[...db.values()].map(r=>({id:r.id,type:r.type,updatedAt:r.updatedAt,syncedAt:r.syncedAt,locked:r.locked?1:0,verdict:r.v,date:(r.fields||{}).date,po:(r.fields||{}).supplier,itemNo:(r.fields||{}).code,name:(r.fields||{}).name}));"
       + grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/") + grab("const ncCfgNorm=", "/* ── 人 ── */") + "const ncName=u=>u;"
       + grab("const NC_H=", "\n") + "\n" + grab("const NC_SRC_TYPES=", "\n") + "\n" + grab("const ncUsd=", "\n") + "\n" + grab("const ncNum=", "const ncDefTx=") + "const ME=()=>who?who.username:'';" + grab("const ncIsIqc=", "\n") + "\n"
@@ -933,7 +944,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     ok("  填全名只筛这一家，填一部分按包含，不填是全部", M("CY") === "CY/cy " && M("cyx") === "CYX Foam" && M("c") === "CY/CYX Foam/cy " && M("maju pt") === "PT Maju Jaya" && M(" ") === R.map((r) => r.po).join("/"), M("CY")); }
   { /* 整张换成服务端那份时，别人没上传的操作和文件留着 */
     const cx = vm.createContext({ Object, Date, Math, blank: () => ({}), photosOf: (x) => x || {}, payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: ["ncr"], ncOpMine: (o) => o.u === "ani", CFG_TYPES: ["pmat"], isViewer: () => false, sched: 0, scheduleSync() { cx.sched++; } });
-    vm.runInContext(grab("const photosGone = ", "/* 服务端那份 → 本地记录") + grab("/* 补传（2026-12-23）", "function recReviveOpen(") + grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);
+    vm.runInContext(rulesSrc + grab("const photosGone = ", "/* 服务端那份 → 本地记录") + grab("/* 补传（2026-12-23）", "function recReviveOpen(") + grab("function adoptServer(full, base, id){", "async function pullAll(") + "globalThis.f=adoptServer;", cx);
     { const g = cx.f({ type: "oqc", updatedAt: 20, payload: {}, photos: [{ slot: "a", deleted: 1, size: -1 }, { slot: "b", deleted: 1, size: -2 }] }, { id: "o", type: "oqc", photos: { a: 1, b: 1 }, photoOps: {}, photoAt: { a: 5, b: 5 } }, "o");
       ok("拉到被恢复过的记录：跟着记录删掉的照片重传，单独删的跟着删", !g.photos.a && g.photos.b && g.photoOps.b === "put" && cx.sched === 1, JSON.stringify(g)); }
     const b = { id: "n", type: "ncr", updatedAt: 9, syncedAt: 5, photos: { ps2_1: 1, ps2_2: 1 }, photoOps: { ps2_1: "put", ps2_2: "put" }, ncOps: [{ k: "file", slot: "ps2_1", u: "budi" }, { k: "file", slot: "ps2_2", u: "ani" }] };
@@ -1168,7 +1179,7 @@ console.log("\n— 留样清单：手动划掉 / 恢复，不冲掉别人的改�
 console.log("\n— 搜索（Ctrl+K）：每种记录的标题、日期、能不能搜到（2026-12-27）—");
 {
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
-  const code = cut("const reportDate=", "function reportDayOf(m){") + cut("function parseDMY(s){", "\n}\n") + "\n}\n" + cut("function pickLabel(r){", "\n}\n") + "\n}\n" +
+  const code = rulesSrc + cut("const reportDate=", "function reportDayOf(m){") + cut("function parseDMY(s){", "\n}\n") + "\n}\n" + cut("function pickLabel(r){", "\n}\n") + "\n}\n" +
     cut("const ckNorm=", "\n") + "\n" + cut("const ckDay=", "\n") + "\n" + cut("async function ckRecs(){", "\n}\n") + "\n}\n" + cut("const ncDefOne=", "const ncDefTx=") + cut("const ncDefTx=", "\n") + ";globalThis.run=ckRecs;globalThis.day=ckDay;";
   const DAY = new Date(2026, 11, 27).getTime(), n = (id, type, o) => ({ id, type, updatedAt: DAY, itemNo: "", po: "", testDate: "", ...o });
   const metas = [

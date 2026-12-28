@@ -1,4 +1,4 @@
-/* 成品检验：给建索引、判断空记录、同步用的规则，格式见「公共-板块规则」 */
+/* 成品检验：给共用代码（索引、空记录、同步、照片、页面切换、首页、搜索）用的规则，格式见「公共-板块规则」 */
 boardRules({
   types:{
     fqc:{
@@ -17,10 +17,14 @@ boardRules({
         /* 判了拒收的检查项（pk1…fa9）：数据分析的「不合格项分析」要它 */
         m.ngItems=FQC_ITEM_KEYS.filter(k=>(r.checks||{})[k]==="reject");
       },
-      auto:["inspDate"], photos:true
+      auto:["inspDate"], photos:true,
+      day:"inspDate"
     }
   },
   open:()=>R,
+  box:"#mod",
+  slot:s=>paintSlot(s),
+  screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, tabs:true } },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }
     /* 成品原来没有这个标记，记录表（=落地屏）在同步后不会重画 */

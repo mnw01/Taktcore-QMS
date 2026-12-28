@@ -5762,11 +5762,17 @@ function rowUnpick(id){
   ROW_ACTS.forEach(f=>f());
 }
 
-const RULES=[], TYPE_RULE=Object.create(null);
-function boardRules(b){ RULES.push(b); Object.assign(TYPE_RULE, b.types); }
+const RULES=[], TYPE_RULE=Object.create(null), SCREENS=Object.create(null);
+function boardRules(b){
+  RULES.push(b); Object.assign(TYPE_RULE, b.types);
+  for(const k in b.screens||{}) SCREENS[k]=Object.assign({ box:b.box, cur:b.open }, b.screens[k]);
+}
 const typeRule  = type => TYPE_RULE[type] || {};
 const typesWith = key  => Object.keys(TYPE_RULE).filter(t=>TYPE_RULE[t][key]);
 const openRecs  = ()   => RULES.map(b=>b.open && b.open()).filter(Boolean);
+const photoOpen = id   => RULES.filter(b=>b.slot).map(b=>[b,b.open()]).filter(([,o])=>o && o.id===id);
+const typeName  = t    => { const n=typeRule(t).name; return n ? n(t) : (moduleById(t)||{}).zh||""; };
+const typeIcon  = (t,sw) => { const i=typeRule(t).icon; return i ? i(t,sw) : micon(t,sw); };
 boardRules({
   types:{
     lab:{
@@ -5774,12 +5780,18 @@ boardRules({
         m.ymd=String((r.lab||{}).ymd||"");
         m.model=(r.lab||{}).model||"";
       },
-      auto:["testDate","itemNo","po"], copyNo:true, photos:true
+      auto:["testDate","itemNo","po"], copyNo:true, photos:true,
+      day:"testDate",
+      ngOf:metas=>labNgOf(metas), 
+      title:m=>[m.model||m.itemNo, m.po||m.ymd]
     },
     labstd:{ notReport:true } 
   },
   keys:["lab","std"],
   open:()=>LR,
+  box:"#lab",
+  slot:s=>lphPaintSlot(s),
+  screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), tabs:true } },
   used(rec){
     const lv=(rec.lab||{}).v||{}, lf=(rec.lab||{}).fat||{};
     return Object.keys(lv).some(k=>(lv[k]||[]).some(x=>String(x==null?"":x).trim())) ||
@@ -5815,6 +5827,9 @@ boardRules({
   },
   keys:["iqc","mat"],
   open:()=>IR,
+  box:"#iqc",
+  slot:s=>iqPaintSlot(s),
+  screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), tabs:true } },
   used(rec){
     const q=rec.iqc||{};
     if((q.override||"").trim()) return true;
@@ -5849,11 +5864,16 @@ boardRules({
       },
       auto:["date"],
       copyNo:true, 
-      photos:true
+      photos:true,
+      title:m=>[m.container, m.podi]
     }
   },
   keys:["oqc"],
   open:()=>OR,
+  box:"#oqc",
+  slot:s=>oqcPaintSlot(s),
+  photoList(rec){ if(oqcFitPn(rec)) oqcPaintPhotos(); },
+  screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), tabs:true } },
   used(rec){
     const oo=rec.oqc||{};
     return !!((oo.override||"").trim() || 
@@ -5868,6 +5888,7 @@ boardRules({
   },
   async redraw(mark){ if(mark.list && !$("#orec").hidden) await orecRender(); }
 });
+const IPQC_NG_PCT=5; 
 boardRules({
   types:{
     ipqc:{
@@ -5880,12 +5901,23 @@ boardRules({
         m.bad=ipqcBad(r);
         m.inspector=(f.inspector||"").trim();
       },
-      auto:["date","itemNo","po"], copyNo:true
+      auto:["date","itemNo","po"], copyNo:true,
+      ng(m){
+        const b=+m.bad||0, q=parseFloat(String(m.qty||"").replace(",","."))||0;
+        return q>0 && Math.round(b/q*1000)/10 > IPQC_NG_PCT;
+      },
+      pieces:m=>({ qty:parseFloat(String(m.qty||"").replace(",","."))||0, bad:+m.bad||0 }),
+      label(f){
+        const ws=(f.ws||f.itemNo||"").trim(), pc=(f.proc||f.po||"").trim();
+        return (ws?tr(ws):tr("未命名"))+(pc?" · "+tProc(ws,pc):"");
+      }
     },
     ipqcmat:{ notReport:true } 
   },
   keys:["ipqc","mat"],
   open:()=>PR,
+  box:"#ipqc",
+  screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), tabs:true } },
   used(rec){
     return !!String((rec.fields||{}).qty||"").trim() ||
       ((rec.ipqc||{}).defects||[]).some(d=>String(d.model||"").trim()||String(d.desc||"").trim()||(lnum(d.n)||0)>0);
@@ -5911,10 +5943,14 @@ boardRules({
         m.nw=(f.nw||"").trim(); 
         m.ngItems=FQC_ITEM_KEYS.filter(k=>(r.checks||{})[k]==="reject");
       },
-      auto:["inspDate"], photos:true
+      auto:["inspDate"], photos:true,
+      day:"inspDate"
     }
   },
   open:()=>R,
+  box:"#mod",
+  slot:s=>paintSlot(s),
+  screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, tabs:true } },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }
     if((rec.type||"fqc")==="fqc") mark.list=true;
@@ -5940,12 +5976,18 @@ boardRules({
         m.ftKind=ftKindOf(r);
         m.retainId=(f.retainId||"").trim(); 
       },
-      auto:["testDate","itemNo","po"], photos:true
+      auto:["testDate","itemNo","po"], photos:true,
+      day:"testDate",
+      ng:m=>m.ftVerdict==="不合格",
+      title:m=>[m.sku]
     },
     retain:{ notReport:true } 
   },
   keys:["cfr1633","retain"],
   open:()=>FT,
+  box:"#cfr1633",
+  slot:s=>ftPaintSlot(s),
+  screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), tabs:true } },
   used(rec){
     const p=(rec.cfr1633||{}).rpt||{};
     return Object.keys(p).some(k=>String(p[k]==null?"":p[k]).trim());
@@ -5966,12 +6008,20 @@ boardRules({
 });
 const ROLL_RULE={
   index(m,r){ rlMeta(m, r); }, 
-  auto:["testDate","itemNo","po","purpose"], photos:true
+  auto:["testDate","itemNo","po","purpose"], photos:true,
+  day:"testDate", noStats:true,
+  name:t=>ROLL_SPEC[t].zh, icon:(t,sw)=>rlSvg(t,sw),
+  title:m=>[m.sku, m.sampleNo]
 };
+const rollScreen=k=>({ view:"#rlentryv", cur:()=>RL && RL.type===k ? RL : null, on:()=>RL_KIND===k, go:(h,back)=>enterRoll(h,back),
+  tabs:true, noTab:()=>k!=="comprec" }); 
 boardRules({
   types:{ comprec:ROLL_RULE, rollus:ROLL_RULE, rolleu:ROLL_RULE },
   keys:["roll"],
   open:()=>RL,
+  box:"#roll",
+  slot:s=>rlPaintSlot(s),
+  screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
   used:rec=>rlHasData(rec), 
   async pulled(rec, on, mark){
     if($("#roll").hidden) return;
@@ -5983,6 +6033,13 @@ boardRules({
 boardRules({
   types:{ struct:{ notReport:true }, structjob:{ notReport:true }, structagent:{ notReport:true } },
   keys:["structjob","structagent"],
+  box:"#struct",
+  screens:{ struct:{
+    view:"#stview", alt:"#stjobv", cur:()=>ST, go:(h,back)=>enterStruct(back), keepCur:true,
+    snap:()=>!$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
+           : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null,
+    resumed(){ stRender().catch(()=>{}); }
+  } },
   pulled(rec, on, mark){
     if(rec.type!=="struct" && rec.type!=="structjob" && rec.type!=="structagent") return;
     mark.list=true;
@@ -6006,7 +6063,70 @@ boardRules({
         m.nc={ no:t.no||"", src:t.src||"", srcId:t.srcId||"", st:t.status||"", cur:t.cur||0 };
       },
       notReport:true, photos:true, 
-      hollow:m=>!(m.nc && m.nc.st)
+      hollow:m=>!(m.nc && m.nc.st),
+      async push(rec){
+        const ops=rec.ncOps||[], t0=Date.now(), hold=new Set();
+        ops.filter(o=>!ncOpMine(o)).forEach(o=>{ NC_HELD.add(o.n||ncName(o.u)); if(o.slot) hold.add(o.slot); });
+        if(!ncMayPush(rec)){
+          if(rec.ncBy!=null){ NC_HELD.add(((rec.ncr||{}).log||[{}])[0].by||""); return null; }
+          let full=null; try{ full=await (await api("/api/report/"+encodeURIComponent(rec.id))).json(); }catch(e){ if(!e || e.status!==404) throw e; }
+          const p=full && !full.deleted && full.payload;
+          if(p && p.ncr){ if(!NCCFG) await ncCfgLoad(); await patchRec(rec.id, cur=>{ ncTakeServer(cur,{ ncr:p.ncr, locked:p.locked||0, updatedAt:full.updatedAt },new Set()); }); }
+          return null;
+        }
+        const send=ops.filter(ncOpMine).slice(0,400), sent=new Set(send.map(o=>o.id));
+        rec.updatedAt=Math.max(Math.min(rec.updatedAt||0,t0),(rec.syncedAt||0)+((rec.updatedAt||0)!==(rec.syncedAt||0)?1:0));
+        let res=null; 
+        return {
+          waits(slot){
+            if(hold.has(slot)) return true;
+            const f=(((res||rec).ncr||{}).files||{})[slot];
+            if(f && f.by && f.by!==ME() && !NCF.may((res||rec).ncr, f.key, ncMe())){ NC_HELD.add(ncName(f.by)); return true; }
+            return false;
+          },
+          body(pay){
+            if(pay.ncr && pay.ncr.at>t0) pay.ncr=Object.assign({},pay.ncr,{ at:t0 }); 
+            return { ops:send.map(({u,ro,...o})=>Object.assign(o,{ at:Math.min(+o.at||0,t0) })) };
+          },
+          async saved(r){
+            if(!r.ncr) return false;
+            res=r; rec.syncedAt=r.updatedAt;
+            if(!NCCFG) await ncCfgLoad();
+            const h0=ops.findIndex(o=>!ncOpMine(o));
+            if(h0>=0){
+              const dep=new Map(ops.slice(h0).filter(o=>ncOpMine(o)&&o.k!=="lots").map(o=>[o.id,o]));
+              r.rejected=(r.rejected||[]).filter(x=>{ const o=dep.get(x.id); if(!o || !/^(no|taken|bad|eng)$/.test(x.why)) return true; sent.delete(o.id); if(o.slot) hold.add(o.slot); return false; });
+            }
+            const no=new Set((r.rejected||[]).map(x=>x.id));
+            ops.forEach(o=>{ if(no.has(o.id) && (o.k==="file"||o.k==="delf")) delete rec.photoOps[o.slot]; });
+            return true;
+          },
+          get done(){ return !!res; },
+          apply(cur){ ncTakeServer(cur, res, sent); },
+          edited:send.length>0,
+          refused(){
+            const no=res ? (res.rejected||[]).filter(x=>(ops.find(o=>o.id===x.id)||{}).k!=="lots") : [];
+            return no.length ? ({no:"ncno",locked:"locked",eng:"nceng",bad:"ncbad",full:"ncfull"})[["no","locked","eng","bad","full"].find(k=>no.some(x=>x.why===k))] || "nctaken" : "";
+          }
+        };
+      },
+      adopt(rec, base){
+        const keep=(base.ncOps||[]).filter(o=>!ncOpMine(o)), ks=new Set(keep.map(o=>o.slot).filter(Boolean));
+        const at=rec.updatedAt||0; 
+        rec.ncOps=keep; if(keep.length) rec.updatedAt=Math.max(Date.now(),at+1);
+        const fl=(rec.ncr||{}).files||{};
+        Object.keys(rec.photoOps).forEach(sl=>{ if(!ks.has(sl) && ((rec.photoOps[sl]==="del")===!!fl[sl])) delete rec.photoOps[sl]; });
+      },
+      icon:()=>sideSvg("ncr"),
+      find(m){
+        const r=NC_ALL.find(x=>x.id===m.id), t=r && r.ncr;
+        const st=t && t.status && t.status!=="open" ? ncT("st_"+t.status) : ""; 
+        return { name:ncT("ncr"), title:(m.nc||{}).no || (t ? ncNo(t) : "NCR"), st,
+          day:t && t.at ? new Date(t.at) : null, 
+          extra:t ? [t.model,t.where?tr(t.where):""].filter(Boolean).join(" · ") : "",
+          vals:t && t.model ? [t.model] : [],
+          more:t ? [t.def,t.where,t.proc,t.lot,ncDefTx(t),tr(t.where||""),tr(t.proc||""),st] : [] }; 
+      }
     },
     ncrcfg:{ 
       index(m,r){ m.cfg=r.ncrcfg?1:0; }, 
@@ -6015,6 +6135,9 @@ boardRules({
   },
   keys:["ncr","ncrcfg"],
   open:()=>NC,
+  box:"#ncr",
+  slot:s=>ncPaintSlot(s),
+  screens:{ ncr:{ go:()=>enterNcr(), tabs:true, bar:()=>ncPaintBar() } }, 
   used:rec=>!!rec.ncr 
 });
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,
@@ -6517,18 +6640,10 @@ function paintPhotoWait(box, rec, slot){
 }
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
-  const rec = box.closest("#mod") ? R : box.closest("#oqc") ? OR : box.closest("#cfr1633") ? FT : box.closest("#iqc") ? IR : box.closest("#lab") ? LR : box.closest("#roll") ? RL : null;
+  const b=RULES.find(x=>x.slot && box.closest(x.box)), rec=b && b.open();
   if(rec && rec.id) hydratePhotos(rec.id);
 });
-function photoRepaint(id, slot){
-  if(R  && R.id===id)  paintSlot(slot);
-  if(OR && OR.id===id) oqcPaintSlot(slot);
-  if(FT && FT.id===id) ftPaintSlot(slot);
-  if(IR && IR.id===id) iqPaintSlot(slot);
-  if(LR && LR.id===id) lphPaintSlot(slot);
-  if(RL && RL.id===id) rlPaintSlot(slot);
-  if(NC && NC.id===id) ncPaintSlot(slot);
-}
+function photoRepaint(id, slot){ photoOpen(id).forEach(([b])=>b.slot(slot)); }
 
 function paintSlot(key){
   const s=document.querySelector('.slot[data-slot="'+key+'"]'); if(!s) return;
@@ -6938,10 +7053,7 @@ const ofModule = (rows,id) => rows.filter(r=>(r.type||"fqc")===id)
                                   .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 function pickLabel(r){
   const f=r.fields||r;
-  if(r.type==="ipqc" || f.ws){
-    const ws=(f.ws||f.itemNo||"").trim(), pc=(f.proc||f.po||"").trim();
-    return (ws?tr(ws):tr("未命名"))+(pc?" · "+tProc(ws,pc):"");
-  }
+  const label=typeRule(r.type).label; if(label) return label(f);
   const a=(f.itemNo||"").trim()||tr("未命名");
   const b=(f.po||"").trim();
   return a+(b?" · "+b:"");
@@ -6949,6 +7061,25 @@ function pickLabel(r){
 
 async function refreshList(){
   relabel();
+}
+
+let MOD_SHOWN=false; 
+async function enterFqc(reportId){
+  const m=moduleById("fqc");
+  CURRENT="fqc"; MOD_SHOWN=true;
+  $("#modname").textContent = m.zh; 
+  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
+  showBox("#mod");
+  if(reportId) unghost(R);
+  frecShow(!reportId);
+  await pmLoad(); 
+  try{
+    if(reportId){ await load(reportId); scheduleSync(300); return; } 
+    const mine=ofModule(await metaAll(),"fqc");
+    if(mine.length){ await load(rowNext("fqc",mine)); }
+    else fqcNone();
+    scheduleSync(300);
+  }catch(e){ fqcNone(); }
 }
 
 async function load(id, skipPhotos){
@@ -11990,7 +12121,7 @@ function photoUnfill(rec, sp){
   });
 }
 function photoReput(rec, slots){
-  if(isViewer() || rec.type==="ncr" || CFG_TYPES.indexOf(rec.type)>=0) return [];
+  if(isViewer() || CFG_TYPES.indexOf(rec.type)>=0) return [];
   return (slots||[]).filter(s=>{
     if(!(rec.photos||{})[s] || (rec.photoOps||{})[s]) return false;
     rec.photoOps=rec.photoOps||{}; photoFillSet(rec,s); if(rec.photoAt) delete rec.photoAt[s];
@@ -17260,19 +17391,18 @@ let HEAT_LAST_ROWS=null;
 const LAB_NG_CACHE=new Map(); 
 let HEAT_SEQ=0;
 let HEAT_DREW=false; 
-const reportDate=m=>parseDMY(m.type==="fqc" ? m.inspDate : (m.type==="lab" || m.type==="cfr1633" || ROLL_SPEC[m.type]) ? m.testDate : m.date); 
+const reportDate=m=>parseDMY(m[typeRule(m.type).day||"date"]); 
 function reportDayOf(m){
   const d = reportDate(m) || (m.updatedAt ? new Date(m.updatedAt) : null);
   return d && !isNaN(d) ? d : null;
 }
-const IPQC_NG_PCT=5;
-function metaIsNg(m){
-  if(m.type==="ipqc"){
-    const b=+m.bad||0, q=parseFloat(String(m.qty||"").replace(",","."))||0;
-    return q>0 && Math.round(b/q*1000)/10 > IPQC_NG_PCT;
-  }
-  if(m.type==="cfr1633") return m.ftVerdict==="不合格";
-  return m.verdict==="reject";
+const inStats=m=>{ const r=typeRule(m.type); return !r.notReport && !r.noStats; };
+function metaIsNg(m){ const ng=typeRule(m.type).ng; return ng ? ng(m) : m.verdict==="reject"; }
+async function ngIdsOf(metas){
+  const out=new Set();
+  for(const t of typesWith("ngOf")) (await typeRule(t).ngOf(metas.filter(m=>m.type===t))).forEach(id=>out.add(id));
+  metas.forEach(m=>{ if(!typeRule(m.type).ngOf && metaIsNg(m)) out.add(m.id); });
+  return out;
 }
 const LAB_NG_KEY="qc-lab-ng";
 let LAB_NG_SIG=null, LAB_NG_SAVE=0;
@@ -17336,7 +17466,7 @@ async function sideNgRefresh(rows){
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const byDay=new Map(), worked=new Set();
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0) return; 
+    if(!inStats(m)) return;
     const d=reportDayOf(m); if(!d || d>=today) return;
     const k=key(d); worked.add(k);
     if(!m.locked) return;
@@ -17346,12 +17476,12 @@ async function sideNgRefresh(rows){
   for(let b=1;b<=7;b++){ const d=new Date(today); d.setDate(today.getDate()-b); if(worked.has(key(d))){ day=d; break; } }
   if(!day){ day=new Date(today); day.setDate(today.getDate()-1); }
   const list=byDay.get(key(day))||[];
-  const labNg=await labNgOf(list.filter(m=>m.type==="lab"));
+  const ngs=await ngIdsOf(list);
   if(seq!==SIDE_NG_SEQ) return;
   const by={}; let n=0;
   list.forEach(m=>{
     const t=m.type||"fqc";
-    if(t==="lab" ? labNg.has(m.id) : metaIsNg(m)){ by[t]=(by[t]||0)+1; n++; }
+    if(ngs.has(m.id)){ by[t]=(by[t]||0)+1; n++; }
   });
   sideSetNg(n, key(day), by);
 }
@@ -17376,11 +17506,11 @@ async function renderHeat(rows, opt){
 
   const inWin=[];
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
+    if(!inStats(m) || !m.locked) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     inWin.push({m,d});
   });
-  const labNg=await labNgOf(inWin.filter(x=>x.m.type==="lab").map(x=>x.m));
+  const ngs=await ngIdsOf(inWin.map(x=>x.m));
   if(seq!==HEAT_SEQ || !$("#hheat")) return;
 
   const day=new Map(); 
@@ -17389,8 +17519,7 @@ async function renderHeat(rows, opt){
   inWin.forEach(({m,d})=>{
     const t=m.type||"fqc", ym=ymOf(d), dk=key(d);
     bump(mAll,ym,t); bump(mAll,dk,t);
-    const ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m);
-    if(!ng) return;
+    if(!ngs.has(m.id)) return;
     bump(mNg,ym,t); bump(mNg,dk,t);
     const k=key(d), e=day.get(k)||{n:0,by:{}};
     e.n++; e.by[t]=(e.by[t]||0)+1; day.set(k,e);
@@ -17492,16 +17621,15 @@ function renderRecent(rows){
   if(!list.length){ host.innerHTML='<div class="rempty">暂无报告，请选择板块开始。</div>'; return; }
   const p=n=>String(n).padStart(2,"0");
   list.forEach(r=>{
-    const m=moduleById(r.type||"fqc")||ROLL_SPEC[r.type]||{zh:"?"};
     const d=new Date(r.updatedAt||Date.now());
     const b=el("button","rrow"); b.type="button";
-    b.innerHTML='<span class="tag">'+(ROLL_SPEC[r.type] ? rlSvg(r.type,1.6) : micon(r.type||"fqc"))+esc(m.zh)+'</span>'+
+    b.innerHTML='<span class="tag">'+typeIcon(r.type||"fqc",1.6)+esc(typeName(r.type||"fqc")||"?")+'</span>'+
       '<span class="nm">'+esc(pickLabel(r))+'</span>'+
       '<span class="dt">'+(LATIN ? d.getDate()+"/"+(d.getMonth()+1) : (d.getMonth()+1)+"/"+d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())+'</span>';
     b.addEventListener("click",async()=>{
       const t=r.type||"fqc";
       history.replaceState(null,"","#/"+t);
-      if(ROLL_SPEC[t]) return enterRoll(t,{ view:"entry", id:r.id });
+      if(SCREENS[t] && SCREENS[t].go) return SCREENS[t].go(t,{ view:"entry", id:r.id });
       await enterModule(t,r.id);
     });
     host.appendChild(b);
@@ -18623,13 +18751,13 @@ $("#ntclist").addEventListener("click",async e=>{
   await noticeSave(NOTICES.filter(n=>n.id!==b.dataset.ntcdel));
   noticeRender(); noticePaintBadge();
 });
+const BOXES=["#home",...new Set(RULES.map(b=>b.box).filter(Boolean))];
+function showBox(box){ BOXES.forEach(s=>{ $(s).hidden = s!==box; }); }
 async function showHome(){
   DASH_DREW=false; 
   { const hh=$("#hheat"); if(hh){ hh.classList.remove("hh-anim"); hh.classList.add("hh-wait"); } }
   $("#home").classList.add("hd-wait");
-  $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
-  $("#struct").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;
-  $("#home").hidden=false;
+  showBox("#home");
   if(UPD_NEW) setTimeout(updOffer, 0); 
   paintLangSw();
   document.title=tr("荣升家居 · 品质管理系统");
@@ -18652,76 +18780,42 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  $("#struct").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true; 
+  for(const k in SCREENS) if(SCREENS[k].go) $(SCREENS[k].box).hidden=true; 
   sideSync(id);
   rowReset(id);
-  if(id==="lab") return enterLab(reportId);
-  if(id==="iqc") return enterIqc(reportId);
-  if(id==="oqc") return enterOqc(reportId);
-  if(id==="ipqc") return enterIpqc(reportId);
-  if(id==="cfr1633") return enterCfr1633(reportId);
-  CURRENT=id; MOD_SHOWN=id;
-  $("#modname").textContent = m.zh; 
-  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
-  $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
-  $("#mod").hidden=false;
-  if(reportId) unghost(R);
-  frecShow(!reportId);
-  await pmLoad(); 
-  try{
-    if(reportId){ await load(reportId); scheduleSync(300); return; } 
-    const mine=ofModule(await metaAll(),id);
-    if(mine.length){ await load(rowNext("fqc",mine)); }
-    else fqcNone();
-    scheduleSync(300);
-  }catch(e){ fqcNone(); }
+  return SCREENS[id].enter(reportId);
 }
 const LAST_VIEW={};
 function snapView(){
   const y=window.scrollY||0, title=document.title;
-  const put=(k,v)=>{ if(v) LAST_VIEW[k]=Object.assign({ y, title }, v); else delete LAST_VIEW[k]; };
-  if(!$("#struct").hidden)
-    put("struct", !$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
-                : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null);
-  else if(!$("#lab").hidden)     put("lab",     LAB_VIEW==="entry" && LR ? { view:"entry", id:LR.id } : null);
-  else if(!$("#iqc").hidden)     put("iqc",     !$("#iqcv").hidden && IR ? { view:"entry", id:IR.id } : null);
-  else if(!$("#ipqc").hidden)    put("ipqc",    !$("#ipqcv").hidden && PR ? { view:"entry", id:PR.id } : null);
-  else if(!$("#oqc").hidden)     put("oqc",     !$("#oqcv").hidden && OR ? { view:"entry", id:OR.id } : null);
-  else if(!$("#cfr1633").hidden) put("cfr1633", !$("#ftentryv").hidden && FT ? { view:"entry", id:FT.id } : null);
-  else if(!$("#roll").hidden)    put(RL_KIND,   !$("#rlentryv").hidden && RL ? { view:"entry", id:RL.id } : null);
-  else if(!$("#mod").hidden && CURRENT) put(CURRENT, !$(".wrap").hidden && R ? { view:"entry", id:R.id } : null);
+  for(const k in SCREENS){
+    const s=SCREENS[k];
+    if($(s.box).hidden || (s.on && !s.on()) || !(s.snap || s.view)) continue;
+    const r=s.cur(), v=s.snap ? s.snap() : !$(s.view).hidden && r ? { view:"entry", id:r.id } : null;
+    if(v) LAST_VIEW[k]=Object.assign({ y, title }, v); else delete LAST_VIEW[k];
+    return;
+  }
 }
 function viewRestoreScroll(back){
   if(!back || !back.y) return;
   requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0, back.y)));
 }
-const VIEW_BOX={
-  struct:  { box:"#struct",  view:"#stview",    cur:()=>ST },
-  lab:     { box:"#lab",     view:"#lab .lwrap", cur:()=>LR },
-  iqc:     { box:"#iqc",     view:"#iqcv",      cur:()=>IR },
-  ipqc:    { box:"#ipqc",    view:"#ipqcv",     cur:()=>PR },
-  oqc:     { box:"#oqc",     view:"#oqcv",      cur:()=>OR },
-  cfr1633: { box:"#cfr1633", view:"#ftentryv",  cur:()=>FT },
-  rollus:  { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="rollus" ? RL : null },
-  rolleu:  { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="rolleu" ? RL : null },
-  comprec: { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="comprec" ? RL : null },
-};
-let MOD_SHOWN=null; 
 function viewResume(key, back, row){
-  const v=VIEW_BOX[key] || { box:"#mod", view:".wrap", cur:()=>R, mod:true };
-  if(v.mod && MOD_SHOWN!==key) return false;
+  const v=SCREENS[key];
+  if(!v || (v.ready && !v.ready())) return false;
   if(back.id){
     const c=v.cur();
     if(!c || c.id!==back.id || !row || (row.updatedAt||0)!==(c.updatedAt||0)) return false;
   }
-  if($(back.id ? v.view : "#stjobv").hidden) return false;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct","#ncr"].forEach(s=>{ $(s).hidden = s!==v.box; });
-  if(key!=="struct") CURRENT=key;
+  const at=back.id ? v.view : v.alt;
+  if(!at || $(at).hidden) return false;
+  showBox(v.box);
+  if(!v.keepCur) CURRENT=key;
   sideSync(key);
   if(back.title) document.title=back.title;
   window.scrollTo(0, back.y||0);
   paintSync(); scheduleSync(300);
-  if(key==="struct") stRender().catch(()=>{});
+  if(v.resumed) v.resumed();
   return true;
 }
 async function route(first){
@@ -18739,9 +18833,8 @@ async function route(first){
     else if(viewResume(h, back, r)) return;
   }
   if(!first) window.scrollTo(0,0); 
-  if(h==="struct") return enterStruct(back); 
-  if(ROLL_SPEC[h]) return enterRoll(h, back); 
-  if(h==="ncr") return enterNcr(); 
+  const s=SCREENS[h];
+  if(s && s.go) return s.go(h, back); 
   const m=moduleById(h);
   if(!(m && m.ready)) return showHome();
   const rid = back && back.view==="entry" ? back.id : null;
@@ -19276,16 +19369,16 @@ function ckPages(){
   document.querySelectorAll("#snbody .sn-item[data-sn]").forEach(b=>{
     const k=b.dataset.sn; if(k==="find" || k==="lang") return;
     const name=b.querySelector(".sn-tx").textContent, ic=b.querySelector(".sn-ic").innerHTML.replace(/rbw\d+/g,"rbwck");
-    const root=k==="fqc" ? "#mod" : ROLL_SPEC[k] ? "#roll" : "#"+k, tabs=/^(lab|iqc|ipqc|fqc|oqc|cfr1633|rollus|rolleu|comprec|ncr)$/.test(k);
+    const scr=SCREENS[k]||{}, root=scr.box, tabs=scr.tabs;
     out.push({ ic, t:name, s:"", go:()=>{
       if(tabs && SIDE_CUR===k && !$(root).hidden){ $(root+" > .bar .segnav button").click(); window.scrollTo(0,0); return; }
       (b.isConnected ? b : $('#snbody [data-sn="'+k+'"]')).click();
     } });
     if(!tabs) return;
-    if(k==="ncr") ncPaintBar(); 
+    if(scr.bar) scr.bar();
     document.querySelectorAll(root+" > .bar .segnav button").forEach((x,i)=>{
       if(!i) return; 
-      if(ROLL_SPEC[k] ? k!=="comprec" : x.hidden) return;
+      if(scr.noTab ? scr.noTab(x) : x.hidden) return;
       const lb=(x.childNodes.length ? [...x.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join("") : x.textContent).trim();
       if(lb && !out.some(p=>p.t===name && p.s===lb)) out.push({ ic, t:name, s:lb, go:()=>ckTab(k, root, x) });
     });
@@ -19299,31 +19392,24 @@ function ckTab(k, root, btn){
   location.hash="#/"+k;
 }
 async function ckRecs(){
-  const ncs={}; NC_ALL.forEach(r=>{ ncs[r.id]=r; });
-  return (await metaAll()).filter(m=>m.type==="ncr" || !CFG_TYPES.includes(m.type)).map(m=>{
-    const mod=moduleById(m.type), roll=ROLL_SPEC[m.type], nc=m.type==="ncr" ? ncs[m.id] : null;
-    const zh=m.type==="ncr" ? ncT("ncr") : roll ? tr(roll.zh) : mod ? tr(mod.zh) : ""; if(!zh) return null;
-    const nt=nc && nc.ncr;
-    const d=m.type==="ncr" ? (nt && nt.at ? new Date(nt.at) : null) : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
-    const t=m.type==="ncr" ? ((m.nc||{}).no || (nt ? ncNo(nt) : "NCR")) : roll ? [m.sku,m.sampleNo].filter(Boolean).join(" · ")||tr("未命名")
-          : m.type==="cfr1633" ? m.sku||tr("未命名") : m.type==="oqc" ? [m.container,m.podi].filter(Boolean).join(" · ")||tr("未命名")
-          : m.type==="lab" ? [m.model||m.itemNo,m.po||m.ymd].filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
-    const ex=m.type==="ncr" ? (nt ? [nt.model,nt.where?tr(nt.where):""].filter(Boolean).join(" · ") : "") : m.name||m.desc||m.videoNo||m.seal||"";
-    const st=nt && nt.status && nt.status!=="open" ? ncT("st_"+nt.status) : ""; 
-    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t), nt && nt.model ? ckNorm(nt.model).trim() : []);
-    const more=nt ? [nt.def,nt.where,nt.proc,nt.lot,ncDefTx(nt),tr(nt.where||""),tr(nt.proc||""),st].filter(Boolean).map(ckNorm) : []; 
+  return (await metaAll()).filter(m=>typeRule(m.type).find || !CFG_TYPES.includes(m.type)).map(m=>{
+    const r=typeRule(m.type), f=r.find ? r.find(m) : null, nm=f ? "" : typeName(m.type), zh=f ? f.name : nm && tr(nm); if(!zh) return null;
+    const d=f ? f.day : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+    const t=f ? f.title : r.title ? r.title(m).filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+    const ex=f ? f.extra : m.name||m.desc||m.videoNo||m.seal||"", st=f ? f.st : "";
+    const vals=Object.keys(m).filter(k=>typeof m[k]==="string" && m[k] && k!=="id" && k!=="type" && k!=="verdict").map(k=>ckNorm(m[k]).trim()).concat(ckNorm(t), f ? f.vals.map(v=>ckNorm(v).trim()) : []);
+    const more=f ? f.more.filter(Boolean).map(ckNorm) : [];
     const hay=vals.concat(more,ckNorm(ex),ckNorm(zh),day).join(" \u0001 ");
     return { id:m.id, type:m.type, t, s:[zh,st,day,ex].filter(Boolean).join(" · "), hay, vals, tl:ckNorm(t), at:m.updatedAt||0 };
   }).filter(Boolean);
 }
-const ckIcon=type=>type==="ncr" ? sideSvg("ncr") : ROLL_SPEC[type] ? rlSvg(type) : micon(type);
 function ckRender(slow, keep){
   clearTimeout(CK.timer); CK.timer=0;
   const q=ckNorm($("#ck-q").value.trim()), parts=q.split(/\s+/).filter(Boolean).map(p=>[p,ckDay(p)]), hit=h=>parts.every(([p,d])=>h.includes(p) || (d && h.includes(d)));
   const pages=q ? CK.pages.filter(p=>hit(ckNorm(p.t+" "+p.s))) : []; 
   let recs=[], more=false;
   if(q && CK.recs){ const all=CK.recs.filter(r=>hit(r.hay)); more=all.length>30; recs=all.sort((a,b)=>(b.vals.includes(q)-a.vals.includes(q)) || (b.tl.startsWith(q)-a.tl.startsWith(q)) || (b.at-a.at)).slice(0,30)
-    .map(r=>({ ic:ckIcon(r.type), t:r.t, s:r.s, go:()=>askOpenRec(r.id).then(()=>window.scrollTo(0,0)) })); }
+    .map(r=>({ ic:typeIcon(r.type), t:r.t, s:r.s, go:()=>askOpenRec(r.id).then(()=>window.scrollTo(0,0)) })); }
   const at0=keep ? CK.at : 0; 
   CK.rows=pages.concat(recs); CK.wait=!!q && !CK.recs;
   const list=$("#ck-list"), h0=list.offsetHeight;
@@ -19409,11 +19495,11 @@ async function renderDash(rows){
   if(modh) modh.textContent = isNow ? tr("各板块本月") : LANG==="en" ? "By module · "+monName(selD) : LANG==="id" ? "Per modul "+monName(selD) : "各板块"+(selD.getMonth()+1)+"月";
   const pick=[];
   rows.forEach(m=>{
-    if(CFG_TYPES.indexOf(m.type)>=0 || ROLL_TYPES.indexOf(m.type)>=0 || !m.locked) return;
+    if(!inStats(m) || !m.locked) return;
     const d=reportDayOf(m); if(!d || d<start || d>today) return;
     pick.push({m,d});
   });
-  const labNg=await labNgOf(pick.filter(x=>x.m.type==="lab").map(x=>x.m));
+  const ngs=await ngIdsOf(pick.map(x=>x.m));
   if(seq!==DASH_SEQ) return;
   const anim = !DASH_DREW;
   DASH_DREW=true;
@@ -19422,11 +19508,10 @@ async function renderDash(rows){
   const dom=today.getDate(), upto = isNow ? dom-1 : selDays, pCut = isNow ? upto : 31;
   const prevTD={n:0,ng:0}, curTD={n:0,ng:0};
   const daily={};
-  const ipQ=m=>parseFloat(String(m.qty||"").replace(",","."))||0;
   pick.forEach(({m,d})=>{
-    const t=m.type||"fqc", ng = t==="lab" ? labNg.has(m.id) : metaIsNg(m), ym=ymOf(d);
-    const q = t==="ipqc" ? ipQ(m) : 0, bd = t==="ipqc" ? (+m.bad||0) : 0;
-    const iq=x=>{ if(t!=="ipqc") return; const y=x.iq||(x.iq={n:0,ng:0,qty:0,bad:0}); y.n++; if(ng) y.ng++; y.qty+=q; y.bad+=bd; };
+    const t=m.type||"fqc", ng=ngs.has(m.id), ym=ymOf(d);
+    const pc=typeRule(t).pieces, p=pc ? pc(m) : null, q=p ? p.qty : 0, bd=p ? p.bad : 0;
+    const iq=x=>{ if(!p) return; const y=x.iq||(x.iq={n:0,ng:0,qty:0,bad:0}); y.n++; if(ng) y.ng++; y.qty+=q; y.bad+=bd; };
     if(ym===prevYm && d.getDate()<=pCut){ prevTD.n++; if(ng) prevTD.ng++; iq(prevTD); }
     if(ym===curYm && d.getDate()<=upto){ curTD.n++; if(ng) curTD.ng++; iq(curTD); }
     if(ym===curYm){ const dd=(daily[t]||(daily[t]={}))[d.getDate()]||(daily[t][d.getDate()]={n:0,ng:0,qty:0,bad:0}); dd.n++; if(ng) dd.ng++; dd.qty+=q; dd.bad+=bd; }
@@ -19442,7 +19527,7 @@ async function renderDash(rows){
     const ipNg = q.qty ? q.n*q.bad/q.qty : q.ng;
     return (x.n-(x.ng-q.ng+ipNg))/x.n*100;
   };
-  const modRate=(t,x)=> t==="ipqc" ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : aRate(x);
+  const modRate=(t,x)=> typeRule(t).pieces ? (x&&x.qty ? (x.qty-x.bad)/x.qty*100 : null) : aRate(x);
   const monLab=d=> LATIN ? monAbbr(d.getMonth()) : (d.getMonth()+1)+"月";
   const f1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
 
@@ -19479,7 +19564,7 @@ async function renderDash(rows){
     for(let d=1; d<=daysIn; d++){ const a=dd[d]; if(!a||!a.n) continue;
       const y=modRate(t,a); if(y==null) continue;
       pts.push([4+(d-1)*(132/Math.max(1,daysIn-1)), 34-Math.max(0,Math.min(100,y))/100*28, d, a.n, a.ng, Math.round(y*10)/10,
-                ...(t==="ipqc" ? [a.qty, a.bad] : [])]); }
+                ...(typeRule(t).pieces ? [a.qty, a.bad] : [])]); }
     const last=pts[pts.length-1];
     return '<svg class="spark" viewBox="0 0 140 38" aria-hidden="true" data-sp="'+esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),...p.slice(2)])))+'">'+
       '<line x1="4" x2="136" y1="34" y2="34" stroke="var(--card-line)" stroke-width="1"/>'+
@@ -19504,7 +19589,7 @@ async function renderDash(rows){
   const allDaily={};
   Object.entries(daily).forEach(([t,dd])=>Object.entries(dd).forEach(([d,a])=>{
     const x=allDaily[d]||(allDaily[d]={n:0,ng:0}); x.n+=a.n; x.ng+=a.ng;
-    if(t==="ipqc") x.iq={n:a.n,ng:a.ng,qty:a.qty,bad:a.bad}; }));
+    if(typeRule(t).pieces) x.iq={n:a.n,ng:a.ng,qty:a.qty,bad:a.bad}; }));
   const cardsSig=kHtml+"|"+modsHtml()+"|"+sparkOf(allDaily);
   if(anim || cardsSig!==DASH_CARDS_SIG){
     spAn=anim;
@@ -19662,7 +19747,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e0395e0a194a712c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="76993c1a357e8693", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -19807,21 +19892,8 @@ async function pushOne(rec){
   const snapOps = Object.assign({}, rec.photoOps);
   const lf = rec.fields||{}, lostName=(lf.itemNo||lf.po||lf.container||"").trim();
   let adopted=null, lostWhy="race", adoptApplied=false;
-  let ncRes=null; 
-  let ncSend=[], ncSent=new Set(); const ncHold=new Set(), ncT0=Date.now();
-  if(rec.type==="ncr"){
-    const ops=rec.ncOps||[], other=ops.filter(o=>!ncOpMine(o));
-    other.forEach(o=>{ NC_HELD.add(o.n||ncName(o.u)); if(o.slot) ncHold.add(o.slot); });
-    if(!ncMayPush(rec)){
-      if(rec.ncBy!=null){ NC_HELD.add(((rec.ncr||{}).log||[{}])[0].by||""); return; }
-      let full=null; try{ full=await (await api("/api/report/"+encodeURIComponent(rec.id))).json(); }catch(e){ if(!e || e.status!==404) throw e; }
-      const p=full && !full.deleted && full.payload;
-      if(p && p.ncr){ if(!NCCFG) await ncCfgLoad(); await patchRec(rec.id, cur=>{ ncTakeServer(cur,{ ncr:p.ncr, locked:p.locked||0, updatedAt:full.updatedAt },new Set()); }); }
-      return;
-    }
-    ncSend=ops.filter(ncOpMine).slice(0,400); ncSent=new Set(ncSend.map(o=>o.id));
-    rec.updatedAt=Math.max(Math.min(rec.updatedAt||0,ncT0),(rec.syncedAt||0)+((rec.updatedAt||0)!==(rec.syncedAt||0)?1:0));
-  }
+  const rule=typeRule(rec.type), own=rule.push ? await rule.push(rec) : null;
+  if(rule.push && !own) return;
   let photoFail=false, photoLocked=false, delRefused=false, photoStale=false, fillKept=false;
   const dropped=new Set(); 
   const newAt={}, pushedSize={};
@@ -19830,11 +19902,7 @@ async function pushOne(rec){
   const pushSlot=async slot=>{
     if(goneAt) return;
     const op=rec.photoOps[slot];
-    if(rec.type==="ncr"){
-      const f=(((ncRes||rec).ncr||{}).files||{})[slot];
-      if(ncHold.has(slot)) return;
-      if(f && f.by && f.by!==ME() && !NCF.may((ncRes||rec).ncr, f.key, ncMe())){ NC_HELD.add(ncName(f.by)); return; }
-    }
+    if(own && own.waits(slot)) return;
     try{
       if(op==="put"){
         const blob=rec.photos[slot];
@@ -19889,12 +19957,12 @@ async function pushOne(rec){
     });
     if(delRefused || photoStale || fillKept) o.photosChecked=false;
   };
-  const OPEN=()=>[R,OR,FT,IR,LR,RL,PR,NC].filter(o=>o && o.id===rec.id);
+  const OPEN=()=>openRecs().filter(o=>o.id===rec.id);
   const first=new Set();
   const dirty=(rec.updatedAt||0)!==(rec.syncedAt||0);
   try{
   const ops0=Object.keys(rec.photoOps||{});
-  if(dirty && rec.locked && rec.type!=="ncr" && ops0.length){
+  if(dirty && rec.locked && !own && ops0.length){
     let have={}, off=false;
     try{ const f=await (await api("/api/report/"+encodeURIComponent(rec.id))).json(); off=!!f.deleted; if(!off) have=photosOf(f.photos); }
     catch(e){ if(!e || e.status!==404) throw e; }
@@ -19906,28 +19974,17 @@ async function pushOne(rec){
     }
   }
   if(dirty && ![...first].some(s=>later.has(s))){
-    let res; const pay=payloadOf(rec);
-    if(rec.type==="ncr" && pay.ncr && pay.ncr.at>ncT0) pay.ncr=Object.assign({},pay.ncr,{ at:ncT0 }); 
+    let res; const pay=payloadOf(rec), more=own ? own.body(pay) : null;
     try{
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
-        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
-                              ...(rec.type==="ncr" ? { ops:ncSend.map(({u,ro,...o})=>Object.assign(o,{ at:Math.min(+o.at||0,ncT0) })) } : {}) })
+        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay, ...more })
       })).json();
     }catch(err){
       if(!err || err.status!==403 || roleLost(err)) throw err;
       res = { status:"stale" }; lostWhy="locked";
     }
-    if(res.status==="saved" && res.ncr){
-      ncRes=res; rec.syncedAt=res.updatedAt;
-      if(!NCCFG) await ncCfgLoad();
-      const L0=rec.ncOps||[], h0=L0.findIndex(o=>!ncOpMine(o));
-      if(h0>=0){
-        const dep=new Map(L0.slice(h0).filter(o=>ncOpMine(o)&&o.k!=="lots").map(o=>[o.id,o]));
-        res.rejected=(res.rejected||[]).filter(x=>{ const o=dep.get(x.id); if(!o || !/^(no|taken|bad|eng)$/.test(x.why)) return true; ncSent.delete(o.id); if(o.slot) ncHold.add(o.slot); return false; });
-      }
-      const no=new Set((res.rejected||[]).map(x=>x.id));
-      (rec.ncOps||[]).forEach(o=>{ if(no.has(o.id) && (o.k==="file"||o.k==="delf")) delete rec.photoOps[o.slot]; });
+    if(res.status==="saved" && own && await own.saved(res)){
     }else if(res.status==="saved"){
       rec.syncedAt=rec.updatedAt;
       unDeleted=!!res.revived;
@@ -19955,12 +20012,12 @@ async function pushOne(rec){
   const cleared = Object.keys(snapOps).some(s=>!(s in rec.photoOps));
   if(adopted) await saveFlush(rec.id);
   let revived=false, dropLocal=false;
-  const fresh = (!adopted && !ncRes && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
+  const fresh = (!adopted && !(own && own.done) && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
     ? null
     : await patchRec(rec.id, cur=>{
         cur.syncedAt = rec.syncedAt;
         settle(cur);
-        if(ncRes) ncTakeServer(cur, ncRes, ncSent);
+        if(own && own.done) own.apply(cur);
         if(adopted && adopted.deleted && CFG_TYPES.indexOf(cur.type)<0){
           if(lostWhy==="locked" || isBlankReport(cur)) dropLocal=true;
           else{ recRevive(cur, adopted.updatedAt); revived=true; }
@@ -19976,23 +20033,23 @@ async function pushOne(rec){
     if(lostWhy==="locked") LOST.push({ id:rec.id, why:"locked", name:lostName });
     return;
   }
-  if(!fresh && !adopted && !ncRes && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
+  if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
     await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(rec.updatedAt||0)}}).catch(()=>{});
     return;
   }
   if(fresh) OPEN().forEach(o=>{
     if(o===fresh) return;
-    if(!adopted && !ncRes && (rec.syncedAt||0)>(o.syncedAt||0)) o.syncedAt=rec.syncedAt;
+    if(!adopted && !(own && own.done) && (rec.syncedAt||0)>(o.syncedAt||0)) o.syncedAt=rec.syncedAt;
     settle(o);
   });
   if(reput && fresh) scheduleSync(800);
   if(unDeleted && fresh){ LOST.push({ id:rec.id, why:"revived", name:lostName }); }
-  const ncNo = ncRes ? (ncRes.rejected||[]).filter(x=>((rec.ncOps||[]).find(o=>o.id===x.id)||{}).k!=="lots") : [];
-  if(ncNo.length) LOST.push({ id:rec.id, why:({no:"ncno",locked:"locked",eng:"nceng",bad:"ncbad",full:"ncfull"})[["no","locked","eng","bad","full"].find(k=>ncNo.some(x=>x.why===k))] || "nctaken", name:lostName });
-  if(adoptApplied && (rec.type!=="ncr" || ncSend.length)) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
+  const bad = own ? own.refused() : "";
+  if(bad) LOST.push({ id:rec.id, why:bad, name:lostName });
+  if(adoptApplied && (!own || own.edited)) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
-  if((photoStale || fillKept) && fresh && [R,OR,FT,IR,LR,RL,NC].some(x=>x && x.id===rec.id)){
+  if((photoStale || fillKept) && fresh && photoOpen(rec.id).length){
     PHOTO_LIST_AT.delete(rec.id); hydratePhotos(rec.id).catch(()=>{});
   }
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
@@ -20016,12 +20073,7 @@ function adoptServer(full, base, id){
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
-  if(rec.type==="ncr"){
-    const keep=(base.ncOps||[]).filter(o=>!ncOpMine(o)), ks=new Set(keep.map(o=>o.slot).filter(Boolean));
-    rec.ncOps=keep; if(keep.length) rec.updatedAt=Math.max(Date.now(),(full.updatedAt||0)+1);
-    const fl=(rec.ncr||{}).files||{};
-    Object.keys(rec.photoOps).forEach(sl=>{ if(!ks.has(sl) && ((rec.photoOps[sl]==="del")===!!fl[sl])) delete rec.photoOps[sl]; });
-  }
+  const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
   const lost = full.deleted ? [] : photosGone(full.photos,-2);
   if(photoReput(rec, lost).length) scheduleSync(800);
   photoUnfill(rec, rec.serverPhotos);
@@ -20143,10 +20195,10 @@ async function hydratePhotos(id){
       rec.serverPhotos = sp;
       rec.photosChecked = true;
       if(!same || gone.length || lost.length || over) await patchRec(id, cur=>{ cur.serverPhotos=Object.assign({},sp); cur.photosChecked=true; drop(cur); put(cur); });
-      [R,OR,FT,IR,LR,RL,NC].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=Object.assign({},sp); x.photosChecked=true; put(x); drop(x).forEach(s=>photoRepaint(id,s)); } });
+      photoOpen(id).forEach(([,x])=>{ x.serverPhotos=Object.assign({},sp); x.photosChecked=true; put(x); drop(x).forEach(s=>photoRepaint(id,s)); });
       drop(rec); put(rec);
       if(reput) scheduleSync(800);
-      if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
+      photoOpen(id).forEach(([b,x])=>{ if(b.photoList) b.photoList(x); });
     }catch(e){  }
   }
   const svAt = s => ((rec.serverPhotos[s]||{}).updatedAt)||0;
@@ -20170,13 +20222,7 @@ async function hydratePhotos(id){
     try{
       const r = await api(photoUrl(id, slot, svAt(slot)), {bigReply:true});
       got[slot] = await r.blob();
-      if(R && R.id===id && canPut(R,slot)){ (R.photoAt=R.photoAt||{})[slot]=svAt(slot);  R.photos[slot]=got[slot];  paintSlot(slot); }
-      if(OR && OR.id===id && canPut(OR,slot)){ (OR.photoAt=OR.photoAt||{})[slot]=svAt(slot); OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
-      if(FT && FT.id===id && canPut(FT,slot)){ (FT.photoAt=FT.photoAt||{})[slot]=svAt(slot); FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
-      if(IR && IR.id===id && canPut(IR,slot)){ (IR.photoAt=IR.photoAt||{})[slot]=svAt(slot); IR.photos[slot]=got[slot]; iqPaintSlot(slot); }
-      if(LR && LR.id===id && canPut(LR,slot)){ (LR.photoAt=LR.photoAt||{})[slot]=svAt(slot); LR.photos[slot]=got[slot]; lphPaintSlot(slot); }
-      if(RL && RL.id===id && canPut(RL,slot)){ (RL.photoAt=RL.photoAt||{})[slot]=svAt(slot); RL.photos[slot]=got[slot]; rlPaintSlot(slot); }
-      if(NC && NC.id===id && canPut(NC,slot)){ (NC.photoAt=NC.photoAt||{})[slot]=svAt(slot); NC.photos[slot]=got[slot]; ncPaintSlot(slot); }
+      photoOpen(id).forEach(([b,x])=>{ if(canPut(x,slot)){ (x.photoAt=x.photoAt||{})[slot]=svAt(slot); x.photos[slot]=got[slot]; b.slot(slot); } });
     }catch(e){ PHOTO_FAILED.add(id+"|"+slot);  }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }
