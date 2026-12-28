@@ -31,7 +31,7 @@
   :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
-    --card:#ffffff; --card-line:rgba(10,10,10,.1);
+    --card:#ffffff; --card-line:rgba(10,10,10,.1); --th-line:#e3e3e3;
     --field:#ffffff; --field-line:rgba(10,10,10,.14);
     --deck:#fbfbfb; --bar-bg:#fbfbfb; --seg-bg:#f2f2f2; --seg-on:#ffffff; --sunk:#f3f3f3;
     --r-card:8px; --r-ctl:8px; --r-seg:8px;
@@ -49,7 +49,7 @@
     :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
-      --card:#30302e; --card-line:#3e3d39;
+      --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
       --field:#262624; --field-line:#4a4844;
       --deck:#262624; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
       --sh-1:none;
@@ -58,7 +58,7 @@
   :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
-    --card:#30302e; --card-line:#3e3d39;
+    --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
     --field:#262624; --field-line:#4a4844;
     --deck:#262624; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
     --sh-1:none;
@@ -181,6 +181,20 @@
   .qph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
   .qph-t p:empty{display:none}
   .qbox{min-width:0;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
+  /* 表头下面第一行的左上、右上角是圆角，像一张白卡片叠在灰表头上（用户 2026-12-28 给的截图）。
+     圆角画在表头左右两头的格子底下，不画在第一行上：表头是粘住的，往下滚时圆角跟着表头一直在。
+     --th-line 是 --card-line 叠在表头底色上的实色：半透明的线跟表头自己那条底线重叠会深一截。
+     实验室记录表的表头有两行，左右两头的格子都是竖跨两行的，取第一行的头尾 */
+  :is(table.frec-table,table.irec-table,table.iprec-table,table.orec-table,table.lrec,table.lstdt,table.lmodel,table.nc-t) thead tr:first-child th:is(:first-child,:last-child)::after,
+  #askwrap .ak-tw thead tr:first-child th:is(:first-child,:last-child)::after{
+    content:"";position:absolute;top:calc(100% - 1px);left:0;width:var(--r-ctl);height:var(--r-ctl);pointer-events:none;
+    background:radial-gradient(circle at 100% 100%,transparent calc(var(--r-ctl) - 1.4px),var(--th-line) calc(var(--r-ctl) - .9px),var(--th-line) calc(var(--r-ctl) - .4px),var(--bar-bg) calc(var(--r-ctl) + .1px))}
+  :is(table.frec-table,table.irec-table,table.iprec-table,table.orec-table,table.lrec,table.lstdt,table.lmodel,table.nc-t) thead tr:first-child th:last-child::after,
+  #askwrap .ak-tw thead tr:first-child th:last-child::after{left:auto;right:0;transform:scaleX(-1)}
+  /* 实验室每批上面有一条粗线分批，第一批紧贴表头用不着，留着会从圆角外面露出来 */
+  #lab table.lrec tbody tr.top:first-child td{border-top:0}
+  /* 这两张的表头不粘住，要自己定位，圆角才有得挂 */
+  #lab table.lmodel thead th,#askwrap .ak-tw thead th{position:relative;z-index:1}
   /* 里面是表格的：表格自己就有框，不再套一层（用户 2026-11-29） */
   .qbox.qbox-bare{border:0;padding:0;background:none;border-radius:0}
   /* 半宽 / 三分之一宽卡片里的表格不要固定最小宽度，不然底下总挂着横向滚动条 */

@@ -3132,7 +3132,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
-    --card:#ffffff; --card-line:rgba(10,10,10,.1);
+    --card:#ffffff; --card-line:rgba(10,10,10,.1); --th-line:#e3e3e3;
     --field:#ffffff; --field-line:rgba(10,10,10,.14);
     --deck:#fbfbfb; --bar-bg:#fbfbfb; --seg-bg:#f2f2f2; --seg-on:#ffffff; --sunk:#f3f3f3;
     --r-card:8px; --r-ctl:8px; --r-seg:8px;
@@ -3142,7 +3142,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
-      --card:#30302e; --card-line:#3e3d39;
+      --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
       --field:#262624; --field-line:#4a4844;
       --deck:#262624; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
       --sh-1:none;
@@ -3151,7 +3151,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
-    --card:#30302e; --card-line:#3e3d39;
+    --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
     --field:#262624; --field-line:#4a4844;
     --deck:#262624; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
     --sh-1:none;
@@ -3230,6 +3230,14 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qph-t p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
   .qph-t p:empty{display:none}
   .qbox{min-width:0;border:1px solid var(--card-line);border-radius:10px;padding:10px 12px;background:var(--card)}
+  :is(table.frec-table,table.irec-table,table.iprec-table,table.orec-table,table.lrec,table.lstdt,table.lmodel,table.nc-t) thead tr:first-child th:is(:first-child,:last-child)::after,
+  #askwrap .ak-tw thead tr:first-child th:is(:first-child,:last-child)::after{
+    content:"";position:absolute;top:calc(100% - 1px);left:0;width:var(--r-ctl);height:var(--r-ctl);pointer-events:none;
+    background:radial-gradient(circle at 100% 100%,transparent calc(var(--r-ctl) - 1.4px),var(--th-line) calc(var(--r-ctl) - .9px),var(--th-line) calc(var(--r-ctl) - .4px),var(--bar-bg) calc(var(--r-ctl) + .1px))}
+  :is(table.frec-table,table.irec-table,table.iprec-table,table.orec-table,table.lrec,table.lstdt,table.lmodel,table.nc-t) thead tr:first-child th:last-child::after,
+  #askwrap .ak-tw thead tr:first-child th:last-child::after{left:auto;right:0;transform:scaleX(-1)}
+  #lab table.lrec tbody tr.top:first-child td{border-top:0}
+  #lab table.lmodel thead th,#askwrap .ak-tw thead th{position:relative;z-index:1}
   .qbox.qbox-bare{border:0;padding:0;background:none;border-radius:0}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox-bare table{min-width:0}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox-bare > div{min-height:0;max-height:none}
@@ -19654,7 +19662,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="0dc36a098e979d57", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e0395e0a194a712c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
