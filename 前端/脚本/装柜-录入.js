@@ -364,8 +364,7 @@ function oqcShow(view){
 }
 async function enterOqc(recordId){
   CURRENT="oqc";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#oqc").hidden=false;
+  showBox("#oqc");
   /* 落地屏在第一个 await 之前定，不然录入页会闪一下（见 enterModule 的注释） */
   if(recordId) unghost(OR);
   oqcShow(recordId?"entry":"rec");

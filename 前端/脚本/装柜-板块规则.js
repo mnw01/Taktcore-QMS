@@ -29,7 +29,11 @@ boardRules({
   slot:s=>oqcPaintSlot(s),
   /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
   photoList(rec){ if(oqcFitPn(rec)) oqcPaintPhotos(); },
-  screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), tabs:true } },
+  screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), land:()=>oqcShow("rec"), tabs:true } },
+  boot:metas=>migrateOqcPodi(metas),
+  list:"#orec",
+  fit:["#orec .orec-wrap"],
+  row:{ table:"#orec-table", lock:"#olockbtn", load:id=>oqcLoad(id, true), key:()=>"oqc" },
   /* an oqc container: the goods list comes from the imported plan (not typed),
      so it proves nothing on its own — what counts is a check ticked, a photo,
      or anything typed into the actual/order/remark columns the inspector owns */

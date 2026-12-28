@@ -23,7 +23,10 @@ boardRules({
   open:()=>IR,
   box:"#iqc",
   slot:s=>iqPaintSlot(s),
-  screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), tabs:true } },
+  screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
+  list:"#irec",
+  fit:["#irec .irec-wrap","#imat .irec-wrap"],
+  row:{ table:"#irec-table", lock:"#ilockbtn", load:id=>iqcLoad(id), key:()=>"iqc" },
   used(rec){
     const q=rec.iqc||{};
     /* 人工改判本身就是"人动过这条记录"，不能被空记录清理端走 */
