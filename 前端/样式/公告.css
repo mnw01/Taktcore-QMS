@@ -1,7 +1,7 @@
 /* ── 公告浮层 ────────────────────────────────────────────────────────
-   跟 .plbox 一样属于「有意复用的公共外壳」，写在板块 CSS 段之外，类名进
+   属于「有意复用的公共外壳」，写在板块 CSS 段之外，类名进
    check-isolation.js 的 SHARED。铺满屏是功能不是装饰：没有捕捉层的话
-   点背景关不掉（.plbox 上面那段注释记的就是这个坑）。 */
+   点背景关不掉。 */
 #ntcwrap{position:fixed;inset:0;z-index:96;background:rgba(12,16,22,.44);
   display:flex;align-items:center;justify-content:center;padding:16px}
 /* 尺寸跟着屏幕走（用户 2026-10-09：原来 520×620 太小，长公告要一直滚）：

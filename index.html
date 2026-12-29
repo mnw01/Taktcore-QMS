@@ -652,52 +652,8 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   border-radius:8px;background:var(--fail);color:#fff;
   font-size:9.5px;font-weight:700;line-height:16px;text-align:center;
   font-variant-numeric:tabular-nums;letter-spacing:0}
-
-.plbox{
-  position:absolute;
-  background:var(--paper);color:var(--ink);border:1px solid var(--hairline);
-  border-radius:8px;width:min(340px,calc(100vw - 20px));
-  max-height:min(60vh,460px);display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 14px 36px -12px rgba(20,26,36,.45);
-}
-@media screen and (max-width:520px){
-  .plbox{left:8px!important;right:8px!important;width:auto;max-height:70vh}
-}
-.plhead{
-  display:flex;align-items:center;gap:8px;padding:11px 12px;flex:0 0 auto;
-  border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;
-  text-transform:uppercase;color:var(--ink-3);
-}
-.plhead .plt{flex:1 1 auto}
 .plx{border:0;background:transparent;color:var(--ink-3);font-size:15px;cursor:pointer;padding:2px 6px;border-radius:4px}
 .plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.plbody{flex:1 1 auto;min-height:0;overflow:auto;padding:6px}
-.plday{
-  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
-  border:0;background:color-mix(in srgb,var(--ink) 5%,transparent);
-  border-radius:5px;padding:8px 10px;margin:3px 0 2px;cursor:pointer;
-  font:inherit;font-weight:700;font-size:12.5px;color:var(--ink);
-}
-.plday:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.plarrow{flex:0 0 auto;width:10px;color:var(--ink-3);font-size:10px}
-.pldate{flex:1 1 auto}
-.pln{flex:0 0 auto;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.plrow{
-  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
-  border:0;background:transparent;border-radius:5px;padding:7px 10px 7px 26px;
-  cursor:pointer;font:inherit;font-size:13px;color:var(--ink);
-}
-.plrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
-.plrow.cur{background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:700}
-.plnm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pltime{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.plempty{padding:16px 10px;font-size:13px;color:var(--ink-3);text-align:center}
-@media (prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) .plbox{background:#30302e;color:#e3e1d9}
-  :where(:root:not([data-theme="light"])) .plday{color:#e3e1d9} :where(:root:not([data-theme="light"])) .plrow{color:#e3e1d9}
-}
-:where(:root[data-theme="dark"]) .plbox{background:#30302e;color:#e3e1d9}
-:where(:root[data-theme="dark"]) .plday,:where(:root[data-theme="dark"]) .plrow{color:#e3e1d9}
 
 .bar .sync{
   font-size:11.5px;white-space:nowrap;border:1px solid transparent;border-radius:3px;
@@ -1090,7 +1046,7 @@ svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-alig
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar,.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
+  .bar,.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#frec,#ipqc,#fdash,#pmpop{display:none!important}
   .val > input[type="date"]{display:none!important}
   .val > .dpr{display:block;padding:1.4mm 1.8mm;font-size:9.6pt;
     font-variant-numeric:tabular-nums;min-height:8.2mm;background:var(--accent-soft)}
@@ -1258,9 +1214,6 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 #oqc .orec-bar > .recbtn,
 #lab .lrecbar > .recbtn{height:32px}
 #lab .lcard > h2 > .recbtn{height:32px;font-weight:400}
-#lab .lrecbtn:hover{
-  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-}
 .recst-b{display:inline-flex;align-items:center;height:26px;padding:0 4px 0 0;white-space:nowrap;vertical-align:middle;border:0;background:none;
   font:inherit;font-size:12.5px;font-weight:400;color:var(--ink-2);cursor:pointer}
 .recst-a{margin-left:5px;color:var(--ink-3)}
@@ -1410,7 +1363,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #ipqc .ipfield select:focus,#cfr1633 .ftfield input:focus,#cfr1633 .ftfield select:focus,
 #oqc .oqfield input:focus,#oqc .oqfield select:focus,#lab .lfield input:focus,#lab .lfield select:focus{
   outline:2px solid var(--accent);outline-offset:-1px}
-#iqc .iqempty,#ipqc .ipempty,#cfr1633 .ftempty,#oqc .oqempty{
+#ipqc .ipempty,#cfr1633 .ftempty{
   padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 #iqc .iqadd:hover,#ipqc .ipadd:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}
 
@@ -1482,14 +1435,14 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #roll .rlan-kpi.bad .n{color:var(--no)}
 #iqc .iqan-kpi.good .n,#ipqc .ipan-kpi.good .n,#cfr1633 .ftan-kpi.good .n,#oqc .oqan-kpi.good .n,
 #roll .rlan-kpi.good .n{color:var(--ok)}
-#iqc .iqan-items,#ipqc .ipan-items,#cfr1633 .ftan-items,#oqc .oqan-items{
+#ipqc .ipan-items,#oqc .oqan-items{
   display:flex;flex-direction:column;margin-top:4px}
-#iqc .iqan-item,#ipqc .ipan-item,#cfr1633 .ftan-item,#oqc .oqan-item{
+#ipqc .ipan-item,#oqc .oqan-item{
   display:grid;gap:10px;align-items:center;font-size:12.5px}
-#iqc .iqan-item .track,#ipqc .ipan-item .track,#cfr1633 .ftan-item .track,#oqc .oqan-item .track{
+#ipqc .ipan-item .track,#oqc .oqan-item .track{
   height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-#iqc .iqan-item .fill,#ipqc .ipan-item .fill,#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
-#iqc .iqan-item .num,#ipqc .ipan-item .num,#cfr1633 .ftan-item .num,#oqc .oqan-item .num{
+#ipqc .ipan-item .fill,#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
+#ipqc .ipan-item .num,#oqc .oqan-item .num{
   text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 #iqc .iqpsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hairline)}
 #iqc .iqpsec-t{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 10px}
@@ -1603,10 +1556,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #iqc .iqan-kpis{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 #iqc .iqan-kpi{container-type:inline-size;min-width:0}
 #iqc .iqan-kpi .n.long{white-space:nowrap;font-size:min(27px,calc(178cqi / var(--len)));line-height:calc(27px * 1.15)} 
-#iqc .iqan-items{gap:12px}
-#iqc .iqan-item{grid-template-columns:80px 1fr 150px}
 #iqc .iqan-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
-#iqc .iqan-tblwrap{overflow-x:auto}
 #iqc #id-cats,#iqc #id-suppliers{table-layout:fixed}
 #iqc #id-cats th:first-child,#iqc #id-suppliers th:first-child,
 #iqc #id-cats td:first-child,#iqc #id-suppliers td:first-child{width:40%}
@@ -2101,8 +2051,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #lab table.lrec td.act{vertical-align:middle;background:var(--accent-soft)}
 #lab table.lrec td.note{text-align:left;white-space:normal;min-width:60px;max-width:170px;
   color:var(--ink-2);vertical-align:middle}
-#lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
-  border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
 #lab table.lrec tbody tr:is(.cur,.hov)>td{background-image:linear-gradient(var(--rowhl),var(--rowhl))}
 #lab table.lrec tbody tr.hov>td{--rowhl:color-mix(in srgb,var(--ink) 6%,transparent)}
 #lab table.lrec tbody tr.cur>td{--rowhl:color-mix(in srgb,var(--ink) 9%,transparent)}
@@ -2113,11 +2061,8 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #lab .lrecmark{font-size:10.5px;color:var(--ink-3);display:block;margin-top:3px}
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) #lab table.lrec td.over{background:#2a1a19}
-  :where(:root:not([data-theme="light"])) #lab .lrecbtn{background:#262624}
 }
-:where(:root[data-theme="dark"]) #lab .lrecbtn{background:#262624}
 
-#lab .ldrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 #lab .lkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:4px}
 #lab .lkpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
 #lab .lkpi .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
@@ -2411,7 +2356,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   }
 
   .frec-wrap,#iqc .irec-wrap,#ipqc .iprec-wrap,#oqc .orec-wrap,#lab .lrecwrap,
-  #fdash .anwrap,#iqc .iqan-tblwrap,#lab .lmt,#lab .lstdwrap{
+  #fdash .anwrap,#lab .lmt,#lab .lstdwrap{
     border:1px solid var(--card-line);border-radius:var(--r-ctl);
   }
   table.frec-table thead th,#iqc table.irec-table thead th,
@@ -2425,15 +2370,9 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   #oqc table.orec-table,#lab table.lrec{color:var(--ink)}
   table.frec-table td,#iqc table.irec-table td,#ipqc table.iprec-table td,
   #oqc table.orec-table td,#lab table.lrec td{color:var(--ink)}
-  #lab .lrecbtn:hover{
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-  }
 
   #lab table.lrec td.act{background:transparent} 
   #lab table.lstdt th{background:var(--bar-bg)} 
-
-  .plbox{border-radius:var(--r-card);border-color:var(--card-line);box-shadow:var(--sh-1)}
-  .plrow,.plday{border-radius:calc(var(--r-ctl) - 2px)}
 
   #home{padding-top:44px}
   .hhead{border-bottom:1px solid var(--rule-2);padding-bottom:26px}
@@ -2482,7 +2421,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #roll .rlhead.rlfixrow{margin-top:12px}
 #roll .rlfield.rlenv{flex:0 1 340px}
 #roll .rlfixrow > .rlfield{flex:1 1 140px} 
-#roll .rlfield.w2{flex:2 1 340px}
 #roll .rlfield > span:first-child{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 #roll .rlfield input,#roll .rlfield select,#roll .rltbl input,#roll .rltbl select{font:inherit;font-size:13.5px;padding:8px 11px;
   border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);min-width:0;width:100%;box-sizing:border-box}
@@ -2530,8 +2468,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #roll .rlverd b.ng{color:var(--no)}
 #roll .rlverd b.na{color:var(--ink-3);font-weight:500}
 #roll .rlverd select{width:auto}
-#roll h3.rlsub{font-size:13px;font-weight:600;color:var(--ink-2);margin:16px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-#roll h3.rlsub .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
 #roll .rlnote{font-size:12.5px;line-height:1.55;color:var(--ink-3);margin:10px 0 0}
 #roll .rlnote b{color:var(--ink-2);font-weight:600}
 #roll .rlpgrp{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr);gap:8px 14px;align-items:start;
@@ -2553,7 +2489,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 @media (max-width:560px){
   #roll .rlpgrp{grid-template-columns:1fr}
   #roll .rlpbox{width:104px;height:80px}
-  #roll .rlfield.w2{flex-basis:100%}
 }
 #roll .rlan-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:4px}
 #roll .rlan-kpi .n{font-variant-numeric:tabular-nums}
@@ -2626,8 +2561,6 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #ncr .nc-kt{font-size:12px;font-weight:500;color:var(--ink-3);margin-top:5px}
 #ncr .nc-kn{font-size:27px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #ncr .nc-kn small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:3px}
-#ncr .nc-kpi.nc-bad .nc-kn{color:var(--no)}
-#ncr .nc-kpi.nc-good .nc-kn{color:var(--ok)}
 #ncr .nc-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px}
 #ncr .nc-head h2{margin:0 auto 0 0;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
 #ncr .nc-lhead h2{margin-right:0}
@@ -2926,9 +2859,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-pair{display:grid;grid-template-columns:minmax(120px,1fr);gap:6px}
 #ncr .nc-pair select{height:32px;font-size:12.5px}
 #ncr table.nc-cfg{min-width:760px}
-#ncr .nc-addp{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-#ncr .nc-addp select{flex:1 1 200px;width:auto}
-#ncr .nc-addp select + select{flex:0 0 150px}
 #ncr .nc-card > .nc-radios{margin-top:10px}
 #ncr .nc-card > .nc-radios + .nc-note{margin-top:10px}
 @media (max-width:1279.98px){ #ncr .nc-wrap{padding:12px 14px 40px} }
@@ -2941,7 +2871,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #ncr .nc-stph,#ncr .nc-stpr{grid-template-columns:72px minmax(0,1fr) 92px 34px;gap:8px;font-size:12px}
   #ncr .nc-kn{font-size:22px}
   #ncr .nc-tw{display:none}
-  #ncr .nc-cfg-wrap .nc-tw,#ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
+  #ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
   #ncr .nc-cards{display:flex}
   #ncr .nc-grid2{grid-template-columns:minmax(0,1fr)}
   #ncr .nc-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3049,8 +2979,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #struct #strec-table .recst-b:not(:hover){color:var(--ink)}
 #struct #strec-table .recst-a{font-size:12.5px}
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
-#struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
-  padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
 #struct .stagent{font-size:12px;font-weight:500;color:var(--ink-3);margin-left:6px;white-space:nowrap}
 #struct .stagent::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
@@ -3111,10 +3039,10 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 
 @media (max-width:560px){
   .qc-bar{grid-template-columns:auto 1fr auto}
-  #iqc .iqan-item,#ipqc .ipan-item,#oqc .oqan-item,#cfr1633 .ftan-item,#lab .litem,#fdash .fd-dist-item{grid-template-columns:1fr auto;gap:5px 10px}
-  #iqc .iqan-item > span:first-child,#ipqc .ipan-item > span:first-child,#oqc .oqan-item > span:first-child,#cfr1633 .ftan-item > span:first-child,#lab .litem > span:first-child,#fdash .fd-dist-item > span:first-child{grid-area:1 / 1}
-  #iqc .iqan-item .track,#ipqc .ipan-item .track,#oqc .oqan-item .track,#cfr1633 .ftan-item .track,#lab .litem .track,#fdash .fd-dist-item .track{grid-area:2 / 1 / 3 / -1}
-  #iqc .iqan-item .num,#ipqc .ipan-item .num,#oqc .oqan-item .num,#cfr1633 .ftan-item .num,#lab .litem .num,#fdash .fd-dist-item .num{grid-area:1 / 2}
+  #ipqc .ipan-item,#oqc .oqan-item,#lab .litem,#fdash .fd-dist-item{grid-template-columns:1fr auto;gap:5px 10px}
+  #ipqc .ipan-item > span:first-child,#oqc .oqan-item > span:first-child,#lab .litem > span:first-child,#fdash .fd-dist-item > span:first-child{grid-area:1 / 1}
+  #ipqc .ipan-item .track,#oqc .oqan-item .track,#lab .litem .track,#fdash .fd-dist-item .track{grid-area:2 / 1 / 3 / -1}
+  #ipqc .ipan-item .num,#oqc .oqan-item .num,#lab .litem .num,#fdash .fd-dist-item .num{grid-area:1 / 2}
 }
 @media screen{
   #home .hhcard{
@@ -3196,20 +3124,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     background:var(--seg-on);box-shadow:0 0 0 1px var(--card-line),0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);
     transition:transform .2s cubic-bezier(.4,0,.2,1),width .2s cubic-bezier(.4,0,.2,1);pointer-events:none}
   .segnav .seg-ind.still{transition:none}
-  .bar .tabrow .segnav{background:transparent;padding:0;gap:4px;border-radius:0}
-  .bar .tabrow .segnav button{padding:0 12px;border-radius:0}
-  .bar .tabrow .segnav button.cur,.bar .tabrow .segnav button.cur:hover{background:transparent;box-shadow:inset 0 -2px 0 var(--accent)}
-  .bar .tabrow .segnav.has-ind button.cur,.bar .tabrow .segnav.has-ind button.cur:hover{box-shadow:none}
-  .bar .tabrow .segnav .seg-ind{top:auto;bottom:0;height:2px;border-radius:0;background:transparent;box-shadow:none}
-  .bar .tabrow .segnav .seg-ind::after{content:"";position:absolute;left:12px;right:12px;top:0;bottom:0;border-radius:2px;background:var(--accent)}
-  .bar.has-tabs{padding-bottom:0;row-gap:2px}
-  .bar .tabrow{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-width:0}
-  .bar .tabrow .segnav{align-self:stretch;height:44px;gap:6px;margin-left:-14px}
-  .bar .tabrow .segnav button{height:44px;min-height:44px;padding:0 14px;font-size:15px}
-  .bar .tabrow .segnav .seg-ind{bottom:-1px}
-  .bar .tabrow .segnav .seg-ind::after{left:14px;right:14px}
-  .bar .tabrow .tabacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
-  .bar .tabrow .tabacts[hidden]{display:none}
   .bar.qbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;min-height:48px;padding-top:4px;padding-bottom:4px}
   .bar.qbar > .grp{align-items:center}
   .bar.qbar > .grp:last-child,.bar.qbar .sync{margin-left:auto}
@@ -3352,13 +3266,13 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #fdash > .qpanel{margin-top:14px}
   .qph > .qtm{flex:none;height:30px}
   .qph > .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bars,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litems{display:flex;flex-direction:column;gap:14px;margin:0}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem > :first-child{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track{grid-area:2/1/3/3;height:6px;border-radius:3px;justify-self:stretch}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bars,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litems{display:flex;flex-direction:column;gap:14px;margin:0}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem > :first-child{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track{grid-area:2/1/3/3;height:6px;border-radius:3px;justify-self:stretch}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track{justify-self:start}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .num{grid-area:1/2;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i){border-radius:3px}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .num{grid-area:1/2;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i){border-radius:3px}
   .qmix-big{font-size:13px;color:var(--ink-3)}
   .qmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
   .qmix-ok{background:var(--ok)} .qmix-no{background:var(--no)} .qmix-na{background:var(--ink-3)}
@@ -3790,8 +3704,6 @@ body.sn-on #home .hhead{display:none}
 #home .hd-th .up{color:var(--ok);font-size:13px}
 #home .hd-th .dn{color:var(--no);font-size:13px}
 #home .hd-th .vs{color:var(--ink-3);font-size:12.5px;font-weight:500}
-#home .hd-ts{margin-top:3px;font-size:12.5px;color:var(--ink-3)}
-#home .hd-tf{margin-top:2px;font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);opacity:.8}
 #home .hd-trend .gd{stroke:var(--card-line);stroke-width:1;stroke-dasharray:2 4}
 #home .hd-trend .ax{fill:var(--ink-3);font-size:10.5px;font-weight:500;font-variant-numeric:tabular-nums}
 #home .hd-trend .ln{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -8691,8 +8603,6 @@ async function irecRender(){
           '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
-const IQ_LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const IQ_GO_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const IMAT_CAP=500;
 function imatCount(){ const n=$("#imatn"); if(n) n.textContent=IQC_MAT.length?IQC_MAT.length.toLocaleString("en-US"):""; }
 function imatRender(){
@@ -8923,7 +8833,6 @@ function qRingDraw(host, items, unit){
   box.onpointerleave=ev=>{ if(ev.pointerType==="mouse") mark(-1); };
 }
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
-const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
 addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>{ if(h._q && h.offsetWidth) qTrendDraw(h,h._q.ms,h._q.mode,h._q.unit,true); }); });
 const SPC_MIN=20, SPC_FILL=25, SPC_FLOOR=8;
 const SPC_RULES={1:"超出控制限",2:"连续 9 点在中心线同一侧",3:"连续 6 点持续上升或下降"};
@@ -9158,13 +9067,6 @@ if(window.ResizeObserver){
 }
 let IQ_TREND=null;
 function iqcDashDefaultRange(){ rollMonthRange("#id-from","#id-to"); }
-const iqcRankTable=list=>!list.length
-  ? '<tbody><tr><td class="irec-empty" colspan="4">没有数据。</td></tr></tbody>'
-  : '<tbody>'+list.map(x=>{
-      const rate=pct(x.bad,x.n);
-      return '<tr><td>'+esc(x.k)+'</td><td>'+x.n+'</td>'+
-        '<td'+(rate>20?' class="warn"':'')+'>'+rate.toFixed(1)+'%</td><td>'+x.bad+'</td></tr>';
-    }).join('')+'</tbody>';
 const nfmt=n=>(Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const iqcKpi=(n,t,c)=>'<div class="iqan-kpi'+(c?" "+c:"")+'"><div class="n'+(String(n).length>6?' long" style="--len:'+String(n).length:'')+'">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
 const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><span class="iqrow-n">'+esc(name)+'</span><span class="iqrow-v">'+right+'</span></div>'+
@@ -13909,7 +13811,6 @@ const rlF  =(lbl,ctl,cls)=>'<label class="rlfield'+(cls?" "+cls:"")+'"><span>'+r
 const rlFix=(lbl,txt,cls)=>'<div class="rlfield'+(cls?" "+cls:"")+'"><span>'+rlE(tr(lbl))+'</span><div class="rlstd">'+rlE(tr(txt))+'</div></div>';
 const rlUnit=(...a)=>'<div class="rlunit">'+a.join("")+'</div>';
 const rlI=t=>'<i>'+rlE(tr(t))+'</i>';
-const rlB=t=>'<b>'+rlE(t)+'</b>';
 const rlCard=(h,body,extra)=>'<section class="rlcard"><h2>'+rlE(tr(h))+(extra||"")+'</h2>'+body+'</section>';
 
 function rlCardSample(){
@@ -15664,7 +15565,6 @@ const NC_CFG_ID="__ncrcfg";
 const NC_FILE_MAX=30*1024*1024; 
 const NC_IMG_MAX=8*1024*1024; 
 const NC_H=3600e3;
-const NC_JOBS=["sup","eng","sqe","pur","fin","wh","mgr"];
 const NC_LANE_A=["a1","a2","a3","a4"], NC_LANE_B=["b1","b2","b3","b4"];
 const NC_LANE_JOB={a1:"sqe",a2:"sqe",a3:"sup",a4:"",b1:"wh",b2:"pur",b3:"fin",b4:"fin",e1:"eng"};
 const NC_SRC_TYPES=["iqc","ipqc","fqc","lab","oqc","cfr1633"]; 
@@ -16511,7 +16411,6 @@ function ncFilesHtml(t,key){
   const items=slots.map(s=>{
     const f=t.files[s], has=!!(NC.photos||{})[s], wait=photoWait(NC,s);
     const del=ncCanDelFile(t,s) ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
-    const meta='<small>'+esc(ncName(f.by)||"")+' · '+ncFmtT(f.at)+'</small>';
     if(ncIsImgSlot(s)){
       return '<span class="nc-fi nc-fimg'+(wait?" nc-fwait":"")+'" data-ncslot="'+esc(s)+'">'+
         '<button type="button" class="nc-fthumb" data-ncfopen="'+esc(s)+'" title="'+esc(f.n||"")+'">'+(has?'<img src="'+ncUrl(s)+'" alt="">':'<span class="nc-fph">'+ncSvg("cam",1.5)+(wait?'<i>'+esc(wait==="loading"?tr("加载中…"):tr("加载失败，请重试"))+'</i>':'')+'</span>')+'</button>'+del+'</span>';
@@ -20096,7 +19995,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="12fe50e184f6ddc3", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="af211ea456b6cfc2", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -25445,7 +25344,6 @@ function labRenderDash(){
   const range=$("#ld-range").value, model=$("#ld-model").value;
   const want=labRangeOf(range).months;
   const a=labAgg(recs,range,model);
-  const judged=a.pass+a.fail;
   const bJudged=a.bPass+a.bFail;
 
   $("#ld-kpis").innerHTML=
@@ -25804,7 +25702,6 @@ $("#histpick").addEventListener("change",async e=>{
 
 function labReportDefaults(){
   const p=LR.lab.rpt||{};
-  const s=labStdOf(LR.lab.model);
   const auto=labVerdict(LR);
   return {
     no:      p.no      || (LR.lab.ymd||ymdToday())+(LR.lab.seq||"01"),

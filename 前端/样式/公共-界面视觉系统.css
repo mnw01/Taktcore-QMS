@@ -9,7 +9,7 @@
    都在 @media print 内、而且实验室和装柜的打印容器还各自写死了 #fff/#000。
    这样"改屏幕不碰纸"是物理保证，不是靠我记得避开哪些选择器。
 
-   选择器都带板块前缀（或是 SHARED 白名单里的 .bar/.plbox 这类公共外壳），
+   选择器都带板块前缀（或是 SHARED 白名单里的 .bar 这类公共外壳），
    所以 check-isolation 的两个方向都过得去。 */
 @media screen{
 
@@ -274,12 +274,12 @@
   .frec-wrap,#iqc .irec-wrap,#ipqc .iprec-wrap,#oqc .orec-wrap,#lab .lrecwrap,
   /* ── 数据分析里的表 + 实验室标准表 ──────────────────────────────
      记录表的滚动框一开始就在上面这行里，看板里那几张分析表却漏了：
-     成品是个内联 style 的裸 div（补了 class="anwrap"）、来料是 .iqan-tblwrap、
-     实验室看板是 .lmt、标准表是 .lstdwrap —— 四处都是**既无边框也无圆角**，
+     成品是个内联 style 的裸 div（补了 class="anwrap"）、
+     实验室看板是 .lmt、标准表是 .lstdwrap —— 三处都是**既无边框也无圆角**，
      跟旁边已经是圆角的记录表放一起很突兀。统一到同一条规则上。
      这些外层都写了 overflow-x:auto；按规范另一轴的 visible 会跟着变成 auto，
      所以圆角能把表头背景裁住，不会在四角戳出方角。 */
-  #fdash .anwrap,#iqc .iqan-tblwrap,#lab .lmt,#lab .lstdwrap{
+  #fdash .anwrap,#lab .lmt,#lab .lstdwrap{
     border:1px solid var(--card-line);border-radius:var(--r-ctl);
   }
   table.frec-table thead th,#iqc table.irec-table thead th,
@@ -314,9 +314,6 @@
   #oqc table.orec-table,#lab table.lrec{color:var(--ink)}
   table.frec-table td,#iqc table.irec-table td,#ipqc table.iprec-table td,
   #oqc table.orec-table td,#lab table.lrec td{color:var(--ink)}
-  #lab .lrecbtn:hover{
-    background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-  }
 
   /* ── 收拾 --accent-soft 变实色之后的副作用 ──────────────────────────
      它原来是 rgba(23,69,140,.055)，5.5% 的一层、基本看不出来，所以早年有几处
@@ -329,10 +326,6 @@
   /* 不良明细卡片和空照片位保留 --accent-soft 的蓝调 —— 试过换成中性的
      --seg-bg，评审下来不如蓝的好看。它们是"卡片里的内容块"，带一点色反而
      跟外层白卡片分得开。真正要去掉的只有上面那一整列的底。 */
-
-  /* ── 批次选择器弹层（公共外壳）───────────────────────────────────── */
-  .plbox{border-radius:var(--r-card);border-color:var(--card-line);box-shadow:var(--sh-1)}
-  .plrow,.plday{border-radius:calc(var(--r-ctl) - 2px)}
 
   /* ── 首页 ───────────────────────────────────────────────────────── */
   #home{padding-top:44px}

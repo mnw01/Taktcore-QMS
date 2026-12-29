@@ -35,7 +35,6 @@ const NC_CFG_ID="__ncrcfg";
 const NC_FILE_MAX=30*1024*1024;      /* 跟 worker.js MAX_SRC_BYTES（bigSlot：nf 开头的槽位）同一个数 */
 const NC_IMG_MAX=8*1024*1024;        /* 照片：跟 MAX_UPLOAD / worker.js MAX_PHOTO_BYTES 同一个数 */
 const NC_H=3600e3;
-const NC_JOBS=["sup","eng","sqe","pur","fin","wh","mgr"];
 const NC_LANE_A=["a1","a2","a3","a4"], NC_LANE_B=["b1","b2","b3","b4"];
 const NC_LANE_JOB={a1:"sqe",a2:"sqe",a3:"sup",a4:"",b1:"wh",b2:"pur",b3:"fin",b4:"fin",e1:"eng"};
 const NC_SRC_TYPES=["iqc","ipqc","fqc","lab","oqc","cfr1633"];   /* 自动开单认的来源 */

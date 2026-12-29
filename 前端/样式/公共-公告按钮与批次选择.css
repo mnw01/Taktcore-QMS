@@ -20,51 +20,6 @@
   border-radius:8px;background:var(--fail);color:#fff;
   font-size:9.5px;font-weight:700;line-height:16px;text-align:center;
   font-variant-numeric:tabular-nums;letter-spacing:0}
-
-.plbox{
-  position:absolute;
-  background:var(--paper);color:var(--ink);border:1px solid var(--hairline);
-  border-radius:8px;width:min(340px,calc(100vw - 20px));
-  max-height:min(60vh,460px);display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 14px 36px -12px rgba(20,26,36,.45);
-}
-@media screen and (max-width:520px){
-  /* no room to anchor on a phone — sit just under the toolbar, full width */
-  .plbox{left:8px!important;right:8px!important;width:auto;max-height:70vh}
-}
-.plhead{
-  display:flex;align-items:center;gap:8px;padding:11px 12px;flex:0 0 auto;
-  border-bottom:1px solid var(--hairline);font-size:11.5px;letter-spacing:.13em;
-  text-transform:uppercase;color:var(--ink-3);
-}
-.plhead .plt{flex:1 1 auto}
 .plx{border:0;background:transparent;color:var(--ink-3);font-size:15px;cursor:pointer;padding:2px 6px;border-radius:4px}
 .plx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-.plbody{flex:1 1 auto;min-height:0;overflow:auto;padding:6px}
-.plday{
-  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
-  border:0;background:color-mix(in srgb,var(--ink) 5%,transparent);
-  border-radius:5px;padding:8px 10px;margin:3px 0 2px;cursor:pointer;
-  font:inherit;font-weight:700;font-size:12.5px;color:var(--ink);
-}
-.plday:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.plarrow{flex:0 0 auto;width:10px;color:var(--ink-3);font-size:10px}
-.pldate{flex:1 1 auto}
-.pln{flex:0 0 auto;font-weight:400;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.plrow{
-  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
-  border:0;background:transparent;border-radius:5px;padding:7px 10px 7px 26px;
-  cursor:pointer;font:inherit;font-size:13px;color:var(--ink);
-}
-.plrow:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
-.plrow.cur{background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:700}
-.plnm{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pltime{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.plempty{padding:16px 10px;font-size:13px;color:var(--ink-3);text-align:center}
-@media (prefers-color-scheme:dark){
-  :where(:root:not([data-theme="light"])) .plbox{background:#30302e;color:#e3e1d9}
-  :where(:root:not([data-theme="light"])) .plday{color:#e3e1d9} :where(:root:not([data-theme="light"])) .plrow{color:#e3e1d9}
-}
-:where(:root[data-theme="dark"]) .plbox{background:#30302e;color:#e3e1d9}
-:where(:root[data-theme="dark"]) .plday,:where(:root[data-theme="dark"]) .plrow{color:#e3e1d9}
 

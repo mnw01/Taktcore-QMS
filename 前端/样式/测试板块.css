@@ -18,7 +18,6 @@
 #roll .rlhead.rlfixrow{margin-top:12px}
 #roll .rlfield.rlenv{flex:0 1 340px}
 #roll .rlfixrow > .rlfield{flex:1 1 140px}   /* 定死的一行：美标 6 格在 1180 宽也排得下，不让压盘单独掉一行拉满 */
-#roll .rlfield.w2{flex:2 1 340px}
 #roll .rlfield > span:first-child{font-size:12.5px;font-weight:500;color:var(--ink-2)}
 #roll .rlfield input,#roll .rlfield select,#roll .rltbl input,#roll .rltbl select{font:inherit;font-size:13.5px;padding:8px 11px;
   border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink);min-width:0;width:100%;box-sizing:border-box}
@@ -72,8 +71,6 @@
 #roll .rlverd b.ng{color:var(--no)}
 #roll .rlverd b.na{color:var(--ink-3);font-weight:500}
 #roll .rlverd select{width:auto}
-#roll h3.rlsub{font-size:13px;font-weight:600;color:var(--ink-2);margin:16px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-#roll h3.rlsub .rlhint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
 #roll .rlnote{font-size:12.5px;line-height:1.55;color:var(--ink-3);margin:10px 0 0}
 #roll .rlnote b{color:var(--ink-2);font-weight:600}
 /* 照片：每个阶段一行，有图的格子 + 末尾一个空格子（点它加照片） */
@@ -98,7 +95,6 @@
 @media (max-width:560px){
   #roll .rlpgrp{grid-template-columns:1fr}
   #roll .rlpbox{width:104px;height:80px}
-  #roll .rlfield.w2{flex-basis:100%}
 }
 /* 压缩恢复的数据分析（2026-12-26）：指标块照各板块那套（字号、底色在「界面视觉系统」的共用列表里），
    恢复曲线两条线：海绵 = 主题色、弹簧 = 深灰虚线，靠线型也分得开；允许值线跟控制图的标准线同一个画法 */

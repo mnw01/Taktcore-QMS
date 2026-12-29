@@ -16,7 +16,6 @@ const rlF  =(lbl,ctl,cls)=>'<label class="rlfield'+(cls?" "+cls:"")+'"><span>'+r
 const rlFix=(lbl,txt,cls)=>'<div class="rlfield'+(cls?" "+cls:"")+'"><span>'+rlE(tr(lbl))+'</span><div class="rlstd">'+rlE(tr(txt))+'</div></div>';
 const rlUnit=(...a)=>'<div class="rlunit">'+a.join("")+'</div>';
 const rlI=t=>'<i>'+rlE(tr(t))+'</i>';
-const rlB=t=>'<b>'+rlE(t)+'</b>';
 const rlCard=(h,body,extra)=>'<section class="rlcard"><h2>'+rlE(tr(h))+(extra||"")+'</h2>'+body+'</section>';
 
 function rlCardSample(){

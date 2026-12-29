@@ -156,10 +156,7 @@
 /* 不合格项分析——跟实验室看板的 .litem 同一个样子 */
 /* 月度合格率：同上。来料的窗口是自选起止日期，不是预设档位 —— 但月度图只关心
    窗口里有哪些记录，跟窗口怎么选出来的无关，选 3 天就 1 根条，选一年最多 12 根。 */
-#iqc .iqan-items{gap:12px}
-#iqc .iqan-item{grid-template-columns:80px 1fr 150px}
 #iqc .iqan-empty{color:var(--ink-3);padding:14px 4px;text-align:center}
-#iqc .iqan-tblwrap{overflow-x:auto}
 /* 「按类别」「按供应商」是两张独立的 <table>，各自按自己的内容宽度分配列宽——
    两边第一列的文字长短不一样（"喷绵类(Pading)" vs "海川"），列边界就对不上，
    两张表堆在一起看着错位。table-layout:fixed 配上写死的百分比宽度，让两张表

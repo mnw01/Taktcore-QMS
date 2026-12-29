@@ -196,8 +196,6 @@ body.sn-on #home .hhead{display:none}
 #home .hd-th .up{color:var(--ok);font-size:13px}
 #home .hd-th .dn{color:var(--no);font-size:13px}
 #home .hd-th .vs{color:var(--ink-3);font-size:12.5px;font-weight:500}
-#home .hd-ts{margin-top:3px;font-size:12.5px;color:var(--ink-3)}
-#home .hd-tf{margin-top:2px;font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);opacity:.8}
 /* 上层：虚线导轨 + 折线 + 点；关键点大一号、标数 */
 #home .hd-trend .gd{stroke:var(--card-line);stroke-width:1;stroke-dasharray:2 4}
 #home .hd-trend .ax{fill:var(--ink-3);font-size:10.5px;font-weight:500;font-variant-numeric:tabular-nums}

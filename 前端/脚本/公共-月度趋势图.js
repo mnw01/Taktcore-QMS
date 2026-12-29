@@ -120,7 +120,5 @@ function qRingDraw(host, items, unit){
   box.onpointerleave=ev=>{ if(ev.pointerType==="mouse") mark(-1); };
 }
 function iqcTrendDraw(host,ms){ qTrendDraw(host,ms,IQ_TMODE,tr("批")); }
-/* 某月的 1 号 + 判过的数 + 不合格数；ym 是「YYYY-MM」 */
-const qM = (ym,judged,bad) => ({ d:new Date(+String(ym).slice(0,4), +String(ym).slice(5,7)-1, 1), judged:judged||0, bad:bad||0 });
 /* 窗口宽度变了：所有显示着的折线按新宽度重画 */
 addEventListener("resize",()=>{ document.querySelectorAll(".qtrend").forEach(h=>{ if(h._q && h.offsetWidth) qTrendDraw(h,h._q.ms,h._q.mode,h._q.unit,true); }); });

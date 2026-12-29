@@ -90,26 +90,6 @@
     background:var(--seg-on);box-shadow:0 0 0 1px var(--card-line),0 1px 3px rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);
     transition:transform .2s cubic-bezier(.4,0,.2,1),width .2s cubic-bezier(.4,0,.2,1);pointer-events:none}
   .segnav .seg-ind.still{transition:none}
-  /* 各板块顶栏的「记录表 / 数据分析 …」改成下划线标签（用户 2026-11-29 给的参考图）：
-     没有底板，灰字；当前那项黑字 + 底下一条蓝色短线（跟文字等宽）。短线仍是 .seg-ind 那一层，
-     点哪项就滑过去。只管顶栏（.bar）里的 —— 结构图页的语言 / 格式两组是选项开关，仍是分段控件。
-     脚本没跑到（没有 .seg-ind）时，当前那项用整格宽的内阴影线兜底。 */
-  .bar .tabrow .segnav{background:transparent;padding:0;gap:4px;border-radius:0}
-  .bar .tabrow .segnav button{padding:0 12px;border-radius:0}
-  .bar .tabrow .segnav button.cur,.bar .tabrow .segnav button.cur:hover{background:transparent;box-shadow:inset 0 -2px 0 var(--accent)}
-  .bar .tabrow .segnav.has-ind button.cur,.bar .tabrow .segnav.has-ind button.cur:hover{box-shadow:none}
-  .bar .tabrow .segnav .seg-ind{top:auto;bottom:0;height:2px;border-radius:0;background:transparent;box-shadow:none}
-  .bar .tabrow .segnav .seg-ind::after{content:"";position:absolute;left:12px;right:12px;top:0;bottom:0;border-radius:2px;background:var(--accent)}
-  /* 顶栏第二行 .tabrow：页面标签单独一排（参考图），蓝线压在顶栏底边那条细线上。
-     右端 .tabacts 是「当前这一批」的操作（切换 / 删除 / 提交并锁定），只在录入页出现。 */
-  .bar.has-tabs{padding-bottom:0;row-gap:2px}
-  .bar .tabrow{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;min-width:0}
-  .bar .tabrow .segnav{align-self:stretch;height:44px;gap:6px;margin-left:-14px}
-  .bar .tabrow .segnav button{height:44px;min-height:44px;padding:0 14px;font-size:15px}
-  .bar .tabrow .segnav .seg-ind{bottom:-1px}
-  .bar .tabrow .segnav .seg-ind::after{left:14px;right:14px}
-  .bar .tabrow .tabacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
-  .bar .tabrow .tabacts[hidden]{display:none}
   /* ══ 来料检验新界面（2026-11-29，本机预览中；标签恢复原来的分段样式，不用下划线）══════════════════════════════
      用户定的范围（第四版）：
      - 顶栏：板块名不要字、只留图标，「记录表 / 数据分析 / 物料资料」标签放进顶栏，选中项下面一条
@@ -304,13 +284,13 @@
   .qph > .qtm{flex:none;height:30px}
   .qph > .qtm button{font:inherit;font-size:12.5px;height:26px;min-height:26px;padding:0 10px;cursor:pointer}
   /* 列表（各板块原来的绿红条 / 横条）在框里统一成：上面名称 + 数，下面一根细条 */
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bars,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litems{display:flex;flex-direction:column;gap:14px;margin:0}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem > :first-child{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track{grid-area:2/1/3/3;height:6px;border-radius:3px;justify-self:stretch}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bars,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-items,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litems{display:flex;flex-direction:column;gap:14px;margin:0}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item > :first-child,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem > :first-child{grid-area:1/1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track{grid-area:2/1/3/3;height:6px;border-radius:3px;justify-self:stretch}
   :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .track{justify-self:start}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .num{grid-area:1/2;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ftan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i){border-radius:3px}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .qc-bar .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .num,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .num{grid-area:1/2;text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  :is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .fd-dist-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .ipan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .oqan-item .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i),:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) .qbox .litem .track :is(.fill,:is(#fdash,#ipdash,#oqdash,#ftdash,#rldash,#ldash) i){border-radius:3px}
   /* 判定分布 */
   .qmix-big{font-size:13px;color:var(--ink-3)}
   .qmix-big b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
