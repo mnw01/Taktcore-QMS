@@ -1461,11 +1461,12 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
 
   /* 搜索：服务器粗挑的一定不能比页面自己的规则少 */
   { const { apiFind } = await import("./qc-worker/src/direct-read.js"), f0 = src.indexOf("async function liveFind("), f1 = src.indexOf("\n}\n", f0) + 2, h0 = src.indexOf("const ckNorm="), h1 = src.indexOf("function ckPages(", h0), q0 = src.indexOf("const ckParts="), q1 = src.indexOf("\n", q0);
-    const oldApi = cx.api; Object.assign(cx, { CFG_TYPES: [], typeName: (t) => ({ iqc: "来料检验", fqc: "成品检验" })[t] || t, tr: (z) => z, LIVE_HOME: () => ["fqc", "iqc"], adoptServer: (f) => ({ id: f.id, type: f.type, ...f.payload.fields }), metaOf: (r) => r, api: async (u) => apiFind(env, new URL("http://x" + u)) });
+    const oldApi = cx.api; Object.assign(cx, { CFG_TYPES: [], typeName: (t) => ({ iqc: "来料检验", fqc: "成品检验" })[t] || t, tr: (z) => z, delSkip: (id) => cx.gone === id, LIVE_HOME: () => ["fqc", "iqc"], adoptServer: (f) => ({ id: f.id, type: f.type, ...f.payload.fields }), metaOf: (r) => r, api: async (u) => apiFind(env, new URL("http://x" + u)) });
     vm.runInContext(src.slice(f0, f1) + src.slice(h0, h1) + src.slice(q0, q1), cx);
     put("s1", "iqc", now + 2000, { date: "03/12/2026", supplier: 'A"厂\\', po: "N-100" }); put("s2", "fqc", now + 2001, { inspDate: "03/12/2026", itemNo: "N-1001" }); put("s3", "iqc", now + 2002, { date: "04/12/2026", po: "n-100" }, { del: 1 });
     const F = async (q) => { cx.q = q; return ((await vm.runInContext("liveFind(ckParts(ckNorm(q)))", cx)).rows || []).map((x) => x.id).filter((x) => /^s\d/.test(x)).sort().join(); };
     ok("服务器搜索：大小写、日期写法、板块名、引号反斜杠都认，删掉的不出来", await F("n-100") === "s1,s2" && await F("N-100 来料") === "s1" && await F("2026-12-03 n-1001") === "s2" && await F('a"厂\\') === "s1", [await F("n-100"), await F("N-100 来料"), await F("2026-12-03 n-1001"), await F('a"厂\\')].join(" / "));
+    cx.gone = "s1"; ok("  本机删了、等服务器确认的，搜索里不再出来", await F("n-100") === "s2"); cx.gone = "";
     cx.navigator.onLine = false; const off = await vm.runInContext("liveFind([['x','']])", cx); cx.navigator.onLine = true; ok("  没网：说得出原因，不发请求", off.why === "offline"); cx.api = oldApi; }
 
   const span = (g, dt) => { cx.dom = { "#r": { value: g }, "#d": { value: dt } }; return vm.runInContext("rangeSpan('#r','#d')", cx).join("~"); };

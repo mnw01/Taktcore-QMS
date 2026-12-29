@@ -164,7 +164,7 @@ function liveNote(view){
   if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */
 }
 /* ── 搜索：本机的马上出，同时去服务器把全部记录翻一遍（搜索面板用）────────────
-   关键字拆成几段交给 /api/find 粗挑，挑回来的由面板按原来的规则再筛，所以两边对「搜得到」的认法是同一套。
+   关键字拆成几段交给 /api/find 粗挑，挑回来的由面板按原来的规则再筛（本机删了、等服务器确认的去掉），所以两边对「搜得到」的认法是同一套。
    回 { rows:[索引行…], more }；没网、出错回 { why }。 */
 async function liveFind(parts){
   if(!LIVE_ON.find || !liveReady()) return { why:"off" };
@@ -174,7 +174,7 @@ async function liveFind(parts){
   const q=parts.map(([w,d])=>({ w, d:d||"", t:types.filter(t=>ckNorm(typeName(t)+" "+tr(typeName(t))).includes(w)) }));
   try{
     const r=await (await api("/api/find?types="+types.join(",")+"&q="+encodeURIComponent(JSON.stringify(q)),{bigReply:true})).json();
-    return { more:!!r.more, rows:r.rows.map(x=>metaOf(adoptServer({ id:x.id, type:x.type, updatedAt:x.updatedAt, payload:x.payload }, {}, x.id))) };
+    return { more:!!r.more, rows:r.rows.filter(x=>!delSkip(x.id,x.updatedAt)).map(x=>metaOf(adoptServer({ id:x.id, type:x.type, updatedAt:x.updatedAt, payload:x.payload }, {}, x.id))) };
   }catch(e){ console.error("liveFind", e); return { why:liveWhy(e) }; }
 }
 /* 「范围 + 日期」两个框选的是哪一段：[从, 到]，都是空的 = 全部。算法跟 rangeFilter 一样 */
