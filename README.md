@@ -10,7 +10,7 @@
 | 数据存储 | Cloudflare D1（记录与账号）、Cloudflare R2（照片与附件）、浏览器 IndexedDB（本机离线副本） |
 | 发布方式 | `main` 分支更新后，由 Cloudflare Workers Builds 自动构建、测试并部署 |
 | 界面语言 | 中文、印尼语、英语 |
-| 许可 | 专有软件，保留所有权利，见[许可证](#许可证) |
+| 许可 | PolyForm Noncommercial 1.0.0：允许非商业使用，商业使用须另行取得授权，见[许可证](#许可证) |
 
 ## 目录
 
@@ -181,8 +181,20 @@ docs/                   项目文档
 
 ## 许可证
 
-版权所有 © 2026 马年伟（Jordan Ma）。保留所有权利。
+Copyright © 2026 Jordan Ma
 
-本项目为专有软件。未经版权人书面许可，不得复制、修改、分发或使用本项目的全部或部分内容，完整声明见 [LICENSE](LICENSE)。
+本项目采用 [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) 许可，全文见 [LICENSE](LICENSE)。主要条件如下：
 
-第三方组件适用其各自的许可证，见[第三方组件](docs/第三方组件.md)。
+- 允许出于非商业目的使用、复制、修改和分发本项目，包括个人学习、研究、试验和业余项目。
+- 慈善机构、教育机构、公共研究机构、公共安全或卫生机构、环境保护组织和政府机构的使用，均属许可范围。
+- 分发时，须随附许可证全文或其网址，以及 LICENSE 中以 `Required Notice:` 开头的声明。
+- 商业使用不在许可范围内，须事先取得版权人的书面授权。
+- 本项目按现状提供，不附带任何担保。
+
+本节为摘要，与 LICENSE 不一致时，以 LICENSE 英文原文为准。
+
+**公司使用授权：** 版权人授权 PT. Prestova Home Living Indonesia 在其自身业务中免费使用和修改本项目，不得转售。该授权独立于上述许可证。
+
+> The copyright holder grants PT. Prestova Home Living Indonesia permission to use and modify this project free of charge in its own business. Resale is not permitted. This permission is separate from the license above.
+
+第三方组件、公司名称、标志和产品图片不适用上述许可证，见[第三方组件](docs/第三方组件.md)。
