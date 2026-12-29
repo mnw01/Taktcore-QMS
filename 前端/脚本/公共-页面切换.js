@@ -22,6 +22,7 @@ async function showHome(){
   renderCards(rows); renderRecent(rows); renderDash(rows).catch(e=>console.error("renderDash", e));
   if(SIDE_TO_CAL && SIDE_NG_DAY) HEAT_SEL=SIDE_NG_DAY;
   renderHeat(rows).then(()=>{ if(SIDE_TO_CAL){ SIDE_TO_CAL=false; $("#hheat").scrollIntoView({block:"center"}); } });
+  liveOpen("#home"); liveSee("#home");
   noticePaintIcon();
   await noticeLoad(); noticePaintBadge();
   /* pick up what other devices wrote, then redraw with the fresh counts */

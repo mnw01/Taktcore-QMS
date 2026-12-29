@@ -33,7 +33,7 @@ document.addEventListener("click",e=>{
 },true);
 /* 打开来源检验记录：跟「切回来停在原来那一屏」同一条路（LAST_VIEW → route → enterModule(id, reportId)） */
 async function ncOpenSrc(id){
-  const r=await dbGet(id).catch(()=>null); if(!r){ toast(ncT("srcGone"),5000); return; }
+  const r=await recGet(id); if(!r){ toast(ncT("srcGone"),5000); return; }
   const ty=r.type||"fqc";
   /* 标题用那个板块自己的（存 PDF 的文件名也是它），不能用现在这一页的「不合格处理」 */
   LAST_VIEW[ty]={ view:"entry", id, y:0, title:(LAST_VIEW[ty]||{}).title || tr("荣升家居")+" · "+tr((moduleById(ty)||{}).zh||"") };
