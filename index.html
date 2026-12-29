@@ -7204,12 +7204,12 @@ $("#new").addEventListener("click",async()=>{
 });
 $("#del").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(R);
+  const del=await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(rowNext("fqc",mine)); }
   else { fqcNone(); await refreshList(); } 
   if(!$("#frec").hidden) await frecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#back").addEventListener("click",()=>{
   if($("#frec").hidden) fqcShow("rec"); 
@@ -8573,13 +8573,13 @@ $("#inew").addEventListener("click",async()=>{
 $("#idel").addEventListener("click",async()=>{
   if(!IR) return;
   if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(IR);
+  const del=await deleteEverywhere(IR);
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await iqcLoad(rowNext("iqc",mine));
   else iqcNone(); 
   if(!$("#irec").hidden) await irecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 function iqcPickLabel(m){
   const f=m.fields||m;
@@ -10806,13 +10806,13 @@ $("#pnew").addEventListener("click",async()=>{
 $("#pdel").addEventListener("click",async()=>{
   if(!PR) return;
   if(!(await uiConfirm(tr("确定删除该制程检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(PR);
+  const del=await deleteEverywhere(PR);
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ipqcLoad(rowNext("ipqc",mine));
   else ipqcNone(); 
   if(!$("#iprec").hidden) await iprecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#ip-date").addEventListener("change",e=>{ PR.fields.date=fromDateInput(e.target.value); ipqcSave(); });
 $("#ip-shift").addEventListener("change",e=>{
@@ -11811,13 +11811,13 @@ $("#onew").addEventListener("click",async()=>{
 $("#odel").addEventListener("click",async()=>{
   if(!OR) return;
   if(!(await uiConfirm(tr("确定删除该柜记录？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(OR);
+  const del=await deleteEverywhere(OR);
   const mine=(await metaAll()).filter(m=>m.type==="oqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await oqcLoad(rowNext("oqc",mine));
   else oqcNone(); 
   if(!$("#orec").hidden) await orecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#oq-date").addEventListener("change",e=>{ OR.fields.date=fromDateInput(e.target.value); oqcSave(); });
 [["oq-container","container"],["oq-seal","seal"],["oq-carrier","carrier"],
@@ -12501,25 +12501,6 @@ function isBlankReport(rec){
   }
   if(RULES.some(b=>b.used && b.used(rec))) return false;
   return true;
-}
-
-const REC_GONE=new Set(); 
-async function deleteEverywhere(rec){
-  saveDrop(rec.id);
-  const cur=await dbGet(rec.id).catch(()=>null) || {};
-  const synced=Math.max(rec.syncedAt||0, cur.syncedAt||0), at=Math.max(rec.updatedAt||0, cur.updatedAt||0);
-  REC_GONE.add(rec.id);
-  if(synced>0 && SYNC.enabled && navigator.onLine){
-    try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
-           headers:{"x-updated-at":String(at)}}); }
-    catch(e){
-      if(e && e.status===409) toast(tr("该记录刚被其他人修改，未删除，稍后将重新显示"));
-    }
-  }
-  await dbDelete(rec.id);
-  if(!(synced>0) && UP_GOT.has(rec.id) && SYNC.enabled && navigator.onLine)
-    await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(Math.max(at,UP_GOT.get(rec.id)))}}).catch(()=>{});
-  rowUnpick(rec.id);
 }
 
 async function cleanupBlanks(){
@@ -13399,13 +13380,13 @@ $("#ftnew").addEventListener("click",async()=>{
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;
   if(!(await uiConfirm(tr("确定删除该阻燃检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(FT);
+  const del=await deleteEverywhere(FT);
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ftLoad(rowNext("cfr1633",mine));
   else ftNone(); 
   if(!$("#ftrec").hidden) await ftrecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
   const rec=FT;
@@ -14432,11 +14413,11 @@ $("#rlnew").addEventListener("click",async()=>{
 $("#rldel").addEventListener("click",async()=>{
   if(!RL) return;
   if(!(await uiConfirm(tr(RL_KIND==="comprec" ? "确定删除该压缩恢复测试记录？此操作不可撤销。" : "确定删除该滚压测试记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(RL);
+  const del=await deleteEverywhere(RL);
   const mine=(await metaAll()).filter(m=>m.type===RL_KIND).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await rlLoad(rowNext(RL_KIND,mine), true); else rlNone();
   if(!$("#rlrec").hidden) await rlrecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#rllockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(RL, "", ()=>RL))) return;
@@ -15583,9 +15564,9 @@ $("#st-src").addEventListener("click",async()=>{
 $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   if(!(await uiConfirm(tr("确定删除该生成任务？已发布的结构图不受影响。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(ST);
+  const del=await deleteEverywhere(ST);
   ST=null; stShow("jobs"); await stRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 
 async function enterStruct(back){
@@ -15707,19 +15688,10 @@ $("#st-del").addEventListener("click",async()=>{
   const revert=back && !busy;
   if(!(await uiConfirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
                         : "确定删除该型号的全部结构示意图？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(gone);
-  let reverted=false;
-  if(revert){
-    const cur=await dbGet(back.id);
-    if(cur && stJobOf(cur).status==="published" && stJobOf(cur).publishedTo===gone.id){
-      cur.structjob=Object.assign({}, stJobOf(cur), { status:"review", unpublishedAt:Date.now() });
-      cur.updatedAt=recStamp(cur);
-      await dbPut(cur); reverted=true;
-    }
-  }
+  const del=await deleteEverywhere(gone, { job:revert ? back.id : "" });
   scheduleSync(300);
   ST=null; stShow("rec"); await stRender();
-  toast(tr(reverted ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
+  delTell(del, ()=>tr(DEL_JOB.has(gone.id) ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
 });
 
 $("#stup").addEventListener("click",()=>{ if(!isAdmin()) return; $("#stpick").value=""; $("#stpick").click(); });
@@ -15949,6 +15921,7 @@ const NCT={
   noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
   heldOps:["本设备有 {n} 未上传的操作，请由其本人登录后上传","Di perangkat ini ada tindakan {n} yang belum diunggah; minta yang bersangkutan masuk agar terunggah","This device holds unsent actions by {n}; ask them to sign in so they upload"],
+  outDel:["还有 {n} 条删除未经服务器确认，须由您本人在本设备重新登录后完成。","{n} penghapusan belum dikonfirmasi server. Anda sendiri harus masuk kembali di perangkat ini untuk menyelesaikannya.","{n} deletion(s) are not confirmed by the server yet. You need to sign in again on this device to finish them."],
   outSync:["正在上传剩余内容…","Mengunggah data yang tersisa…","Uploading remaining data…"], outLeft:["还有 {n} 条未上传，将保留在本设备，下次在本设备登录时上传，检验记录的记录人仍为您本人。不合格处理单的操作须由您本人重新登录后上传。","{n} data belum diunggah. Data tetap tersimpan di perangkat ini dan akan diunggah saat ada pengguna yang masuk lagi di perangkat ini; pencatatnya tetap Anda. Tindakan pada lembar NG hanya diunggah setelah Anda sendiri masuk kembali.","{n} items have not been uploaded. They will remain on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases will upload only after you sign in again yourself."],
   outOff:["当前网络不可用，未能退出登录。请联网后重试。","Jaringan tidak tersedia, Anda belum keluar. Coba lagi saat online.","No network connection. You are still signed in. Try again once online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
@@ -18131,12 +18104,12 @@ function paintLangSw(){
 }
 $("#logout").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定退出登录？"),{ok:tr("退出登录")}))) return;
-  const left=()=>metaAll().then(rs=>rs.filter(m=>maySend(m) && unsent(m)).length, ()=>0);
-  if(SYNC.enabled && await left()){
+  const left=()=>metaAll().then(rs=>rs.filter(m=>maySend(m) && unsent(m)).length, ()=>0), dels=()=>delRows().filter(m=>m.who===delMe()).length;
+  if(SYNC.enabled && (await left() || dels())){
     toast(ncT("outSync"),4000);
-    if(navigator.onLine) await Promise.race([syncNow().then(()=>left()).then(n=>n && syncNow()).catch(()=>{}), new Promise(r=>setTimeout(r,15000))]);
-    const n=await left();
-    if(n && !(await uiConfirm(ncT("outLeft",{n}),{ok:ncT("outGo"),danger:true}))) return;
+    if(navigator.onLine) await Promise.race([syncNow().then(()=>left()).then(n=>(n || dels()) && syncNow()).catch(()=>{}), new Promise(r=>setTimeout(r,15000))]);
+    const n=await left(), k=dels();
+    if((n || k) && !(await uiConfirm([n && ncT("outLeft",{n}), k && ncT("outDel",{n:k})].filter(Boolean).join("\n"),{ok:ncT("outGo"),danger:true}))) return;
   }
   let out=false;
   try{ out=(await fetch("/api/logout",{method:"POST",credentials:"same-origin"})).ok; }catch(e){}
@@ -20272,7 +20245,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="fc63adeb6e3290fa", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="c7cfdb20e3846b61", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20361,7 +20334,7 @@ async function api(path, opts={}){
   if(r.status===401){ SYNC.err="auth"; throw new Error("unauthorized"); }
   if(!r.ok){
     const err = new Error("http "+r.status); err.status = r.status;
-    if(r.status===403) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
+    if(r.status===403 || r.status===409) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
     throw err;
   }
   const guard = fn => async () => {
@@ -20433,7 +20406,7 @@ async function pushOne(rec){
   let goneAt=0, unDeleted=false, reput=false; 
   const later=new Set(); 
   const pushSlot=async slot=>{
-    if(goneAt) return;
+    if(goneAt || delHas(rec.id)) return; 
     const op=rec.photoOps[slot];
     if(own && own.waits(slot)) return;
     try{
@@ -20578,7 +20551,7 @@ async function pushOne(rec){
     const t=Date.now(); await patchRec(rec.id, o=>recRestamp(o,t)); OPEN().forEach(o=>recRestamp(o,t)); scheduleSync(800);
   }
   if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
-    await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(rec.updatedAt||0)}}).catch(()=>{});
+    delLate(rec);
     return;
   }
   if(fresh) OPEN().forEach(o=>{
@@ -20642,6 +20615,7 @@ async function pullAll(override, live){
   for(const row of (idx.reports||[])){
     const mine=local[row.id];
     if(row.deleted){
+      if(delHas(row.id)) delDrop(row.id); 
       if(mine){
         await recPeerDeleted(row); goneTypes.add(mine.type||"fqc"); goneN++;
         if(RULES.some(b=>b.open && (b.open()||{}).id===row.id && inEntry(b)) && !(await dbGet(row.id).catch(()=>null)))
@@ -20649,6 +20623,7 @@ async function pullAll(override, live){
       }
       continue;
     }
+    if(delSkip(row.id,row.updated_at)) continue; 
     const rule = typeRule(row.type), hollow = !!mine && !!rule.hollow && rule.hollow(mine);
     const stale = !mine || (mine.updatedAt===mine.syncedAt && (row.updated_at > mine.updatedAt || hollow));
     if(stale) toFetch.push(row);
@@ -20666,7 +20641,7 @@ async function pullAll(override, live){
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
     const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
-      if(base && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0))) return null; 
+      if(base && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0)) || delSkip(row.id,full.updatedAt)) return null;
       return adoptServer(full, base||{}, row.id);
     }));
     if(rec && R && R.id===rec.id) relabel();
@@ -20692,7 +20667,7 @@ async function pullAll(override, live){
     await tx([STORE,META],"readwrite", t=>{
       const st=t.objectStore(STORE), mt=t.objectStore(META);
       body.reports.forEach(full=>{
-        if(!full || !full.id) return;
+        if(!full || !full.id || delSkip(full.id,full.updatedAt)) return;
         const g=st.get(full.id);
         g.onsuccess=()=>{
           const base=g.result||{};
@@ -20914,6 +20889,7 @@ function reportLost(){
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
     revived:"已在其他设备上删除，因本设备有未上传的内容，已重新保存。",
     ...Object.assign({}, ...RULES.map(b=>b.lost)),
+    ...Object.fromEntries(Object.entries(DEL_SAY).map(([k,f])=>[k,f()])),
     race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
@@ -20982,11 +20958,12 @@ async function runSync(){
   if(whoSwapped()) return; 
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
+    UP_NEXT.clear();
+    await delFlush(); 
     const rows = await metaAll();
     let stuck=0;
     const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
-    UP_NEXT.clear();
     rows.forEach(m=>{ if(unsent(m) && !maySend(m)) UP_NEXT.set(m.id,"role"); });
     for(const m of dirty){
       if(!SAFE_ID.test(m.id)){ stuck++; UP_NEXT.set(m.id,"id"); continue; }
@@ -20995,8 +20972,8 @@ async function runSync(){
     const pushed = await withPool(toPush, SYNC_CONCURRENCY, async id=>{
       if(SYNC.err==="auth") return; 
       const rec = await dbGet(id);
-      if(!rec) return;
-      await pushOne(rec);
+      if(!rec || (REC_GONE.has(id) && !(await dbGet(id)))) return; 
+      await upPush(rec);
     });
     pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) UP_NEXT.set(toPush[i], r.error && r.error.status ? "srv" : "net"); } });
     UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
@@ -21091,28 +21068,31 @@ const UP_WHY={
   clock:{ stay:1, t:()=>clockMsg(true) },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
-  role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") }
+  role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") },
+  who:  { stay:1, t:()=>L3("该记录由其他账号删除，需使用该账号登录后完成。","Catatan ini dihapus oleh akun lain. Masuk dengan akun itu untuk menyelesaikannya.","This record was deleted by another account. Sign in with that account to finish.") }
 };
 const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
-const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
+const upTotal=()=>UP_DIRTY.size+delRows().length;
+const upRetry=()=>[...UP_DIRTY, ...Object.keys(delAll())].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
 function upMark(id, m){
-  const n=UP_DIRTY.size, on=!!m && unsent(m);
+  const n=upTotal(), on=!!m && unsent(m);
   if(on && !UP_DIRTY.has(id)) scheduleSync(400);
-  if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); UP_FAIL.delete(id); }
+  if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); if(!delHas(id)) UP_FAIL.delete(id); }
   if(m && m.lockWait) UP_HELD.add(id); else UP_HELD.delete(id);
-  if(UP_DIRTY.size!==n){ SYNC.pending=UP_DIRTY.size; paintSync(); }
+  if(upTotal()!==n || SYNC.pending!==n){ SYNC.pending=upTotal(); paintSync(); }
 }
 function upCount(rows){
   UP_DIRTY.clear(); UP_HELD.clear();
   rows.forEach(m=>{ if(unsent(m)) UP_DIRTY.add(m.id); if(m.lockWait) UP_HELD.add(m.id); });
-  [...UP_FAIL.keys()].forEach(id=>{ if(!UP_DIRTY.has(id)) UP_FAIL.delete(id); });
-  SYNC.pending=UP_DIRTY.size;
+  [...UP_FAIL.keys()].forEach(id=>{ if(!UP_DIRTY.has(id) && !delHas(id)) UP_FAIL.delete(id); });
+  SYNC.pending=upTotal();
 }
 function upState(){
-  const n=SYNC.pending, bad=upFails(), at=()=>{ const d=new Date(SYNC.at||Date.now()), p=x=>String(x).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
-  const wait=x=>L3(x+" 条待上传", x+" belum diunggah", x+" to upload"), more=L3("点击查看并立即上传","Klik untuk melihat dan mengunggah sekarang","Click to view and upload now");
-  if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
-  if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
+  const n=SYNC.pending, del=Math.min(n,delRows().length), badUp=upFails(), badDel=delFails(), bad=badUp+badDel, at=()=>{ const d=new Date(SYNC.at||Date.now()), p=x=>String(x).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
+  const wait=x=>!del ? L3(x+" 条待上传", x+" belum diunggah", x+" to upload") : del===x ? L3(x+" 条待删除", x+" belum dihapus", x+" to delete") : L3(x+" 条待处理", x+" belum diproses", x+" pending");
+  const more=!del ? L3("点击查看并立即上传","Klik untuk melihat dan mengunggah sekarang","Click to view and upload now") : L3("点击查看并立即重试","Klik untuk melihat dan mencoba lagi sekarang","Click to view and retry now");
+  if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? (del ? L3("联网后自动处理，点击查看","Diproses otomatis saat online, klik untuk melihat","Processed automatically when online. Click to view") : L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view")) : t]; }
+  if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
   if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
@@ -21148,21 +21128,27 @@ function upRow(m){
   return { id:m.id, cfg, ic:cfg ? UI_ICO.doc : typeIcon(m.type), t, s:[cfg ? "" : nm, day].filter(Boolean).join(" · "), why:UP_FAIL.get(m.id)||"", at:m.updatedAt||0,
            n:n ? (text ? L3("内容和 "+n+" 张照片","Isi dan "+n+" foto","Content and "+n+(n===1?" photo":" photos")) : ph(n)) : L3("内容","Isi","Content") };
 }
+const delRow=m=>({ id:m.id, del:1, cfg:1, ic:typeIcon(m.ty), t:m.t||tr("未命名"), s:m.s||"", why:UP_FAIL.get(m.id)||"", at:m.at||0, n:L3("删除待确认","Menunggu konfirmasi hapus","Deletion pending") });
 let UP_SIG="", UP_DRAW=0;
 const UP_MAX=100;
 async function upRender(){
   const d=$("#uplist"); if(!d.open) return;
   const ids=[...UP_DIRTY], ms=(await tx(META,"readonly", t=>{ const st=t.objectStore(META), out=[]; ids.slice(0,UP_MAX).forEach(id=>{ st.get(id).onsuccess=e=>{ if(e.target.result) out.push(e.target.result); }; }); return out; }).catch(()=>[])).filter(m=>UP_DIRTY.has(m.id));
   if(!d.open) return;
-  const rows=ms.map(upRow).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at)), on=navigator.onLine;
-  $("#up-t").textContent=rows.length ? L3("待上传","Belum diunggah","Waiting to upload")+" · "+ids.length : L3("全部已上传","Semua sudah diunggah","All uploaded");
+  const del=delRows().map(delRow), nd=del.length, all=ids.length+nd, on=navigator.onLine;
+  const rows=ms.map(upRow).concat(del).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at));
+  $("#up-t").textContent=rows.length ? (!nd ? L3("待上传","Belum diunggah","Waiting to upload") : nd===all ? L3("待删除","Belum dihapus","Waiting to delete") : L3("待处理","Belum diproses","Pending"))+" · "+all : L3("全部已上传","Semua sudah diunggah","All uploaded");
   $("#up-m").textContent=!rows.length ? L3("本设备的记录已全部上传至服务器。","Semua catatan di perangkat ini sudah diunggah ke server.","All records on this device have been uploaded to the server.")
+    : nd===all ? (on ? L3("本设备已删除，等待服务器确认，系统将自动重试。确认前请勿清除浏览器数据。","Sudah dihapus di perangkat ini, menunggu konfirmasi server. Sistem mencoba lagi secara otomatis. Jangan hapus data browser sebelum dikonfirmasi.","Deleted on this device, waiting for the server to confirm. The system retries automatically. Do not clear browser data until it is confirmed.")
+      : L3("当前网络不可用，联网后将自动删除服务器上的记录。确认前请勿清除浏览器数据。","Jaringan tidak tersedia. Catatan di server akan dihapus otomatis saat online. Jangan hapus data browser sebelum dikonfirmasi.","No network connection. The records on the server will be deleted automatically once online. Do not clear browser data until it is confirmed."))
+    : nd ? (on ? L3("联网时将自动上传和删除，无需停留在此页面。完成前请勿清除浏览器数据。","Unggahan dan penghapusan berjalan otomatis saat online, Anda tidak perlu tetap di halaman ini. Jangan hapus data browser sebelum selesai.","Uploads and deletions run automatically while online; you do not need to stay on this page. Do not clear browser data until they are complete.")
+      : L3("当前网络不可用，联网后将自动上传和删除。内容和照片已保存在本设备。","Jaringan tidak tersedia. Unggahan dan penghapusan akan berjalan otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","No network connection. Uploads and deletions will run automatically once online. Content and photos are saved on this device."))
     : on ? L3("联网时将自动上传，无需停留在此页面。上传完成前请勿清除浏览器数据。","Data diunggah otomatis saat online, Anda tidak perlu tetap di halaman ini. Jangan hapus data browser sebelum unggahan selesai.","Records upload automatically while online; you do not need to stay on this page. Do not clear browser data until the upload is complete.")
     : L3("当前网络不可用，联网后将自动上传。内容和照片已保存在本设备。","Jaringan tidak tersedia. Data akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","No network connection. Records will upload automatically once online. Content and photos are saved on this device.");
-  const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
+  const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=nd ? (on && SYNC.busy ? L3("正在处理…","Sedang diproses…","Working…") : L3("立即重试","Coba lagi sekarang","Retry now")) : on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
   $("#up-x").setAttribute("aria-label",tr("关闭"));
   const html=rows.map(r=>{
-    const w=UP_WHY[r.why], in_='<span class="ck-ic">'+r.ic+'</span><span class="up-tx"><b>'+esc(r.t)+'</b>'+(r.s?'<small>'+esc(r.s)+'</small>':'')+(w?'<em'+(r.why==="role"?' class="soft"':'')+'>'+esc(w.t())+'</em>':'')+'</span><span class="up-n">'+esc(r.n)+'</span>';
+    const w=UP_WHY[r.why], in_='<span class="ck-ic">'+r.ic+'</span><span class="up-tx"><b>'+esc(r.t)+'</b>'+(r.s?'<small>'+esc(r.s)+'</small>':'')+(w?'<em'+(r.why==="role"||r.why==="who"?' class="soft"':'')+'>'+esc(w.t())+'</em>':'')+'</span><span class="up-n">'+esc(r.n)+'</span>';
     return r.cfg ? '<div class="up-row">'+in_+'</div>' : '<button type="button" class="up-row" data-up="'+esc(r.id)+'" title="'+esc(tr("查看"))+'">'+in_+'</button>';
   }).join("")+(ids.length>UP_MAX ? '<div class="up-more">'+esc(L3("另有 "+(ids.length-UP_MAX)+" 条未列出","dan "+(ids.length-UP_MAX)+" lainnya","and "+(ids.length-UP_MAX)+" more"))+'</div>' : "");
   if(html!==UP_SIG){ UP_SIG=html; $("#up-list").innerHTML=html; }
@@ -21370,7 +21356,7 @@ async function liveFind(parts){
   const q=parts.map(([w,d])=>({ w, d:d||"", t:types.filter(t=>ckNorm(typeName(t)+" "+tr(typeName(t))).includes(w)) }));
   try{
     const r=await (await api("/api/find?types="+types.join(",")+"&q="+encodeURIComponent(JSON.stringify(q)),{bigReply:true})).json();
-    return { more:!!r.more, rows:r.rows.map(x=>metaOf(adoptServer({ id:x.id, type:x.type, updatedAt:x.updatedAt, payload:x.payload }, {}, x.id))) };
+    return { more:!!r.more, rows:r.rows.filter(x=>!delSkip(x.id,x.updatedAt)).map(x=>metaOf(adoptServer({ id:x.id, type:x.type, updatedAt:x.updatedAt, payload:x.payload }, {}, x.id))) };
   }catch(e){ console.error("liveFind", e); return { why:liveWhy(e) }; }
 }
 function rangeSpan(rangeSel, dateSel){
@@ -21381,6 +21367,160 @@ function rangeSpan(rangeSel, dateSel){
   const w=labRangeOf(range,d);
   return [w.from?toIso(w.from):"", w.to?toIso(new Date(w.to.getFullYear(),w.to.getMonth(),w.to.getDate()-1)):""];
 }
+const DEL_KEY="qc-del-wait";
+let DEL_RAW=null, DEL_MAP={};
+function delAll(){
+  let raw=null; try{ raw=localStorage.getItem(DEL_KEY); }catch(e){}
+  if(raw!==DEL_RAW){ DEL_RAW=raw; try{ DEL_MAP=JSON.parse(raw||"{}")||{}; }catch(e){ DEL_MAP={}; } }
+  return DEL_MAP;
+}
+function delEdit(fn){
+  const all=Object.assign({}, delAll()); fn(all);
+  try{ if(Object.keys(all).length) localStorage.setItem(DEL_KEY, JSON.stringify(all)); else localStorage.removeItem(DEL_KEY); return true; }catch(e){ return false; }
+}
+const delHas=id=>!!delAll()[id];
+const delMe=()=>WHO ? WHO.username : "";
+const delRows=()=>Object.entries(delAll()).filter(([id,m])=>!m.quiet).map(([id,m])=>({id,...m}));
+const delFails=()=>delRows().filter(m=>/^(net|srv)$/.test(UP_FAIL.get(m.id)||"")).length;
+const delDrop=id=>{ delEdit(a=>{ delete a[id]; }); UP_FAIL.delete(id); UP_NEXT.delete(id); };
+const DEL_DONE=new Map();
+const delSkip=(id, at)=>{ const m=delAll()[id]; return m ? !m.back : (at||0)<=(DEL_DONE.get(id)||0); };
+
+const UP_SENDING=new Map(), REC_GONE=new Set();
+async function upPush(rec){
+  const p=pushOne(rec), w={ at:rec.updatedAt||0, p:p.catch(()=>{}) };
+  UP_SENDING.set(rec.id,w);
+  try{ await p; } finally{ if(UP_SENDING.get(rec.id)===w) UP_SENDING.delete(rec.id); }
+}
+
+async function deleteEverywhere(rec, opt){
+  const id=rec.id;
+  saveDrop(id);
+  const cur=await dbGet(id).catch(()=>null) || {}, fly=UP_SENDING.get(id);
+  const v=Math.max(rec.syncedAt||0, cur.syncedAt||0, UP_GOT.get(id)||0), own=[rec.updatedAt, cur.updatedAt, UP_GOT.get(id), fly && fly.at].filter((x,i,a)=>x>0 && a.indexOf(x)===i);
+  const sure=v>0 || !!fly, tried=/^(net|srv)$/.test(UP_FAIL.get(id)||""), job=(opt && opt.job)||"";
+  const send=SYNC.enabled && (sure || tried);
+  if(send){
+    let r={}; try{ r=upRow(metaOf(Object.assign({},rec))); }catch(e){}
+    const m={ v, own, who:delMe(), at:Date.now(), t:r.t||"", s:r.s||"", ty:rec.type||"fqc", lk:(cur.locked||rec.locked) ? 1 : 0 };
+    if(!sure) m.quiet=1;
+    if(job) m.job=job;
+    if(!delEdit(a=>{ a[id]=m; })) return { id, res:Promise.resolve("full") };
+  }
+  REC_GONE.add(id);
+  try{ await dbDelete(id); }catch(e){ if(send) delDrop(id); throw e; }
+  rowUnpick(id);
+  if(!send){ if(job) await delJobBack(id, job); return { id, res:Promise.resolve("ok") }; }
+  const p=delSend(id);
+  if(!sure) return { id, res:Promise.resolve("ok") };
+  DEL_ASKED.add(id);
+  return { id, res:p.finally(()=>DEL_ASKED.delete(id)) };
+}
+const DEL_ASKED=new Set(); 
+
+const DEL_BUSY=new Map();
+function delSend(id){
+  if(!DEL_BUSY.has(id)) DEL_BUSY.set(id, delSend1(id).catch(e=>{ console.error("delSend",e); return "srv"; }).finally(()=>DEL_BUSY.delete(id)));
+  return DEL_BUSY.get(id);
+}
+async function delSend1(id){
+  const wait=how=>{ if(how!=="off" && how!=="auth"){ UP_FAIL.set(id,how); UP_NEXT.set(id,how); } refreshPending(); return how; };
+  let m=delAll()[id]; if(!m) return "ok";
+  if(m.who!==delMe()) return wait("who"); 
+  if(!navigator.onLine) return wait("off");
+  const fly=UP_SENDING.get(id); if(fly) await fly.p;
+  m=delAll()[id]; if(!m) return "ok";
+  if(m.back) return delBack(id, m.back);
+  const why=e=>e && e.status===401 ? "auth" : e && e.status ? "srv" : navigator.onLine ? "net" : "off";
+  let at=m.v || Math.max(0,...m.own) || m.at;
+  for(let n=0;;n++){
+    try{
+      const r=await (await api("/api/report/"+encodeURIComponent(id),{ method:"DELETE", headers:{"x-updated-at":String(at)} })).json();
+      DEL_DONE.set(id, Math.max(r.updatedAt||0, at));
+      delDrop(id); UP_GOT.delete(id);
+      if(m.job) await delJobBack(id, m.job).catch(e=>console.error("delJobBack",e));
+      refreshPending(); return "ok";
+    }catch(e){
+      const st=(e && e.status)||0;
+      if(st===409){
+        const sv=((e.info||{}).updatedAt)||0;
+        if(n<2 && sv>at && m.own.some(x=>x===sv || (m.ty==="iqc" && x+1===sv))){ at=sv; continue; }
+        return delBack(id,"race");
+      }
+      if(st===403) return delBack(id,"role");
+      return wait(why(e));
+    }
+  }
+}
+async function delBack(id, why){
+  delEdit(a=>{ if(a[id]){ a[id]=Object.assign({},a[id],{back:why}); delete a[id].quiet; } });
+  const m=delAll()[id]||{};
+  try{
+    const full=await (await api("/api/report/"+encodeURIComponent(id))).json();
+    if(!full.deleted){
+      if(why==="race" && !m.lk && (full.payload||{}).locked) why="lock";
+      const r=await pullAll([{ id, type:full.type, updated_at:full.updatedAt, deleted:0 }]);
+      if(r && r.failed) throw new Error("pull");
+    }else why="ok";
+  }catch(e){
+    if(e && e.status===404) why="ok";
+    else{ UP_FAIL.set(id, e && e.status ? "srv" : "net"); UP_NEXT.set(id, UP_FAIL.get(id)); refreshPending(); return why; }
+  }
+  delDrop(id); REC_GONE.delete(id); refreshPending(); refreshHomeIfVisible();
+  return why;
+}
+async function delFlush(){
+  const all=delAll(), ids=Object.keys(all);
+  if(!ids.length) return;
+  await withPool(ids, SYNC_CONCURRENCY, async id=>{
+    if(SYNC.err==="auth") return;
+    const m=all[id], how=await delSend(id);
+    if(DEL_ASKED.has(id) || delHas(id)) return;
+    if(how==="ok" ? !m.quiet : DEL_LOST[how]) LOST.push({ id, why:DEL_LOST[how]||"deldone", name:m.t });
+  });
+}
+const DEL_LOST={ race:"delrace", lock:"dellock", role:"delrole" };
+const DEL_SAY={
+  deldone:()=>L3("已删除。"," sudah dihapus."," has been deleted."),
+  delrace:()=>L3("已被其他人修改，未删除，已恢复显示。"," sudah diubah orang lain, jadi tidak dihapus dan ditampilkan kembali."," was changed by someone else, so it was not deleted and is shown again."),
+  dellock:()=>L3("已由其他人提交锁定，未删除，已恢复显示。"," sudah dikirim dan dikunci orang lain, jadi tidak dihapus dan ditampilkan kembali."," was submitted and locked by someone else, so it was not deleted and is shown again."),
+  delrole:()=>L3("未删除，当前账号没有删除权限，已恢复显示。"," tidak dihapus karena akun ini tidak punya izin menghapus, dan ditampilkan kembali."," was not deleted because this account has no permission to delete, and is shown again.")
+};
+function delLate(rec){
+  const at=rec.updatedAt||0, id=rec.id;
+  delEdit(a=>{ const m=a[id]=a[id] ? Object.assign({},a[id]) : { v:0, own:[], who:delMe(), at:Date.now(), t:"", s:"", ty:rec.type, quiet:1 }; m.own=[...new Set([...(m.own||[]),at])]; m.v=Math.max(m.v||0,at); });
+  delSend(id); 
+}
+
+const DEL_JOB=new Set();
+async function delJobBack(id, job){
+  let hit=false;
+  await patchRec(job, cur=>{
+    if(stJobOf(cur).status!=="published" || stJobOf(cur).publishedTo!==id) return;
+    cur.structjob=Object.assign({}, stJobOf(cur), { status:"review", unpublishedAt:Date.now() });
+    cur.updatedAt=recStamp(cur); hit=true;
+  });
+  if(!hit) return;
+  DEL_JOB.add(id); scheduleSync(300);
+  if(!$("#struct").hidden) stRender();
+}
+
+const DEL_WAIT={
+  off: ()=>L3("删除尚未完成：当前网络不可用，联网后将自动删除。","Penghapusan belum selesai: jaringan tidak tersedia. Catatan akan dihapus otomatis saat online.","Not deleted yet: no network connection. The record will be deleted automatically once online."),
+  net: ()=>L3("删除尚未完成：服务器连接失败，连接恢复后将自动删除。","Penghapusan belum selesai: koneksi ke server gagal. Catatan akan dihapus otomatis setelah koneksi pulih.","Not deleted yet: server connection failed. The record will be deleted automatically once the connection is restored."),
+  srv: ()=>L3("删除尚未完成：服务器异常，系统将自动重试。","Penghapusan belum selesai: server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Not deleted yet: server error. The system will retry automatically."),
+  full:()=>L3("未删除：本设备存储空间不足，请清理后重试。","Belum dihapus: penyimpanan perangkat penuh. Kosongkan ruang lalu coba lagi.","Not deleted: this device is out of storage. Free up space and try again.")
+};
+async function delTell(d, okText){
+  const slow=L3("正在删除，等待服务器确认…","Menghapus, menunggu konfirmasi server…","Deleting. Waiting for the server to confirm…");
+  const t=setTimeout(()=>toast(slow, 60000), 400);
+  let how="srv"; try{ how=await d.res; } finally{ clearTimeout(t); }
+  if(how==="auth") return; 
+  if(how==="ok") toast((okText && okText()) || tr("已删除"));
+  else if(DEL_LOST[how]) toast(L3("该记录","Catatan ini","This record")+DEL_SAY[DEL_LOST[how]](), 8000);
+  else toast((DEL_WAIT[how]||DEL_WAIT.srv)(), 6000);
+}
+window.addEventListener("storage",e=>{ if(e.key===DEL_KEY) refreshPending(); });
 const LAB_STD_ID="__labstd";
 const LAB_SEED=[
   ["D45W",        45, 30, null,   75, 8],
@@ -22335,7 +22475,6 @@ const I18N_ID={
   "条历史记录的编号已修复，可正常上传": "catatan lama sudah diperbaiki nomornya dan dapat diunggah",
   "标准表保存失败": "Gagal menyimpan tabel standar",
   "标准表尚未加载，请联网后稍候再修改": "Tabel standar belum dimuat. Sambungkan ke internet dan tunggu sebentar sebelum mengubah",
-  "该记录刚被其他人修改，未删除，稍后将重新显示": "Catatan ini baru saja diubah pengguna lain, sehingga tidak dihapus; akan ditampilkan kembali sebentar lagi",
   "存储空间不足，没有保存，请清理手机空间": "Penyimpanan penuh, tidak tersimpan. Kosongkan ruang di ponsel",
   "请先选择品名": "Pilih nama produk dulu",
   "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
@@ -23799,7 +23938,6 @@ const I18N_EN={
   "条历史记录的编号已修复，可正常上传": "historical records have been renumbered and can be uploaded",
   "标准表保存失败": "Failed to save standards table",
   "标准表尚未加载，请联网后稍候再修改": "The standards table has not been loaded. Connect to the internet and wait a moment before editing",
-  "该记录刚被其他人修改，未删除，稍后将重新显示": "This record was just changed by another user and was not deleted. It will reappear shortly",
   "存储空间不足，没有保存，请清理手机空间": "Not enough storage, not saved. Free up space on the phone",
   "请先选择品名": "Select item name first",
   "报告编号须为 8 位：年月日 + 流水号": "Report no. must be 8 digits: date + serial no.",
@@ -25455,7 +25593,7 @@ $("#lnew").addEventListener("click",async()=>{
 $("#ldel").addEventListener("click",async()=>{
   if(!LR) return;
   if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(LR);
+  const del=await deleteEverywhere(LR);
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await labLoad(rowNext("lab",mine));
@@ -25464,7 +25602,7 @@ $("#ldel").addEventListener("click",async()=>{
   if(!$("#lsheetv").hidden) await labSheetLoad();
   else if(isGhost(LR)) await labOpenSheet(); 
   else labShow("entry");
-  toast(tr("已删除"));
+  delTell(del);
 });
 
 $("#lmodel").addEventListener("change",async e=>{
