@@ -66,7 +66,11 @@ async function upClick(){
   if(SYNC.busy && !SYNC.at && UP_TRY!==1) toast(L3("正在下载数据，请稍候。","Sedang mengunduh data, mohon tunggu.","Downloading data. Please wait."));
   if(UP_TRY) return;
   UP_TRY=SYNC.busy && !SYNC.at ? 2 : 1; SYNC.err=null; paintSync();
-  try{ await syncNow(); } finally{ UP_TRY=0; paintSync(); }
+  try{
+    await syncNow();
+    /* 刚好碰上通知通道只拉那几条的一趟：它不核对有没有连上，顶栏还写着连接失败，再正经查一次才说结果 */
+    if(SYNC.lost && !SYNC.err && SYNC.enabled) await syncNow();
+  } finally{ UP_TRY=0; paintSync(); }
   if(!SYNC.enabled || SYNC.err==="auth" || WHO_SWAP) return;      /* 会话过期、换人登录：那边已经提示过，正在重新载入 */
   if(SYNC.pending) toast(upState()[1]);                            /* 等的时候新改了一条 */
   else if(!navigator.onLine) toast(upOffMsg());
