@@ -15,9 +15,9 @@ function askDocSize(k){
 }
 function askDocState(r){
   const k=(r.payload||{}).kdoc||{};
-  if(!askDocFile(r)) return { t:tr("文件上传不完整，请删除后重新上传"), cls:"ak-bad" };
+  if(!askDocFile(r)) return { t:tr("文件没有传完整，请删除后重新上传"), cls:"ak-bad" };
   if(k.st==="ok") return { t:tr("已就绪")+" · "+askDocSize(k), cls:"ak-ok" };
-  if(k.st==="empty") return { t:tr("未识别到可检索的文字（可能为扫描件）"), cls:"ak-bad" };
+  if(k.st==="empty") return { t:tr("没有可检索的文字（可能是扫描件）"), cls:"ak-bad" };
   if(k.st==="error") return { t:tr("读取失败"), cls:"ak-bad", tip:k.err||"" };
   return { t:askOnline() ? tr("等待问答服务处理…") : tr("问答服务离线，恢复后处理"), cls:"", wait:true };
 }
@@ -43,14 +43,14 @@ async function askLoadDocs(){
 function askRenderKb(body){
   /* 上传 / 删除只给管理员（服务端也只认管理员），别人只看列表、打开原文件 */
   const adm=isAdmin();
-  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(adm ? tr("AI 智能问答仅依据系统内的检验数据和此处的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件不含文字层，无法检索。")
-                                                                  : tr("AI 智能问答仅依据系统内的检验数据和此处的资料。资料由管理员上传，点击可打开原文件。"))+'</p>'+
+  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(adm ? tr("AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。")
+                                                                  : tr("AI 智能问答只依据系统里的检验数据和这里的资料。资料由管理员上传，点击可打开原文件。"))+'</p>'+
     (adm ? '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button>' : '')+'</div>';
   if(!ASK.docs){
     body.innerHTML=top+'<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
     if(!ASK.docsLoading){
       ASK.docsLoading=true;
-      askLoadDocs().catch(e=>{ ASK.docs=null; if(ASK.view==="kb") body.innerHTML=top+'<p class="ak-note">'+esc(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e))+'</p>'; })
+      askLoadDocs().catch(()=>{ ASK.docs=null; if(ASK.view==="kb") body.innerHTML=top+'<p class="ak-note">'+esc(tr("读取失败，请检查网络后重试。"))+'</p>'; })
         .finally(()=>{ ASK.docsLoading=false; if(ASK.docs && ASK.view==="kb") askRender(); });
     }
     return;
@@ -62,7 +62,7 @@ function askRenderKb(body){
       '<small>'+esc((f?askSize(f.size)+" · ":"")+askHM(k.at||r.updatedAt))+' · <span class="'+s.cls+'">'+esc(s.t)+'</span></small></button>'+
       (adm ? '<button type="button" class="ak-ib" data-docdel="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button>' : '')+'</div>';
   }).join("");
-  body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("暂无资料。"))+'</p>');
+  body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("还没有资料。"))+'</p>');
   askKbPollNext();
 }
 /* 有还没处理完的：过一会儿在后台再读一次，状态真的变了才重画（通知通道连着时通常用不上，处理完会推过来） */
@@ -72,7 +72,7 @@ function askKbPollNext(){
   ASK.kbPoll=setTimeout(()=>{ if(ASK.view==="kb" && !$("#askwrap").hidden) askRefreshDocs(); }, HUB.open ? 15000 : 4000);
 }
 async function askUpload(f){
-  if(!ASK_DOC_EXT.test(f.name)){ toast(tr("不支持该文件格式：")+f.name, 4000); return; }
+  if(!ASK_DOC_EXT.test(f.name)){ toast(tr("不支持这种文件：")+f.name, 4000); return; }
   if(f.size>ASK_DOC_MAX){ toast(tr("文件超过 30MB：")+f.name, 4000); return; }
   if(!f.size) return;
   const id="kd-"+uid(), now=Date.now(), up={ name:f.name };
@@ -88,7 +88,7 @@ async function askUpload(f){
   }catch(err){
     /* 传一半失败：把那条空记录删掉，免得列表里留一份打不开的 */
     try{ await api("/api/report/"+id,{ method:"DELETE" }); }catch(e2){}
-    toast(f.name+P_COLON+netFail(L3("上传失败。","Gagal diunggah.","Upload failed."),err), 5000);
+    toast(tr("上传失败，请检查网络后重试：")+f.name, 4500);
   }
   ASK.uploading=ASK.uploading.filter(x=>x!==up);
   if(ASK.docs){ askRender(); askRefreshDocs(); } else askRender();
@@ -97,9 +97,8 @@ async function askUpload(f){
    新标签页要在点击当下就开（等文件下完再开会被浏览器当成弹窗拦掉），下完再把地址填进去。 */
 async function askOpenDoc(id, page){
   let r=(ASK.docs||[]).find(d=>d.id===id);
-  /* 读不到跟删掉了是两回事：原来读取失败也说「已删除」（2026-12-29） */
-  if(!r){ try{ r=await askGet(id); }catch(e){ toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e), 4000); return; } }
-  if(!r || r.deleted){ toast(tr("该资料已删除。")); return; }
+  if(!r){ try{ r=await askGet(id); }catch(e){} }
+  if(!r || r.deleted){ toast(tr("这份资料已删除。")); return; }
   const name=((r.payload||{}).kdoc||{}).name||"file", pdf=/\.pdf$/i.test(name);
   const w = pdf ? window.open("","_blank") : null;
   try{
@@ -108,7 +107,7 @@ async function askOpenDoc(id, page){
     if(w) w.location.href=url+(page ? "#page="+page : "");
     else { const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
     setTimeout(()=>URL.revokeObjectURL(url), 120000);
-  }catch(e){ if(w) w.close(); toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e), 4000); }
+  }catch(e){ if(w) w.close(); toast(tr("读取失败，请检查网络后重试。")); }
 }
 function askRenderChat(body){
   const turns=askTurns(ASK.cur);
@@ -152,12 +151,12 @@ function askRenderHist(body){
       ASK.listing=true;
       api("/api/index?types=ask&v=2").then(r=>r.json()).then(idx=>{
         ASK.list=(idx.reports||[]).filter(r=>!r.deleted).sort((a,b)=>(b.updated_at||0)-(a.updated_at||0));
-      }).catch(e=>{ ASK.list=null; body.innerHTML='<p class="ak-note">'+esc(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e))+'</p>'; })
+      }).catch(()=>{ ASK.list=null; body.innerHTML='<p class="ak-note">'+esc(tr("读取失败，请检查网络后重试。"))+'</p>'; })
         .finally(()=>{ ASK.listing=false; if(ASK.list && ASK.view==="hist") askRender(); });
     }
     return;
   }
-  if(!ASK.list.length){ body.innerHTML='<p class="ak-note">'+esc(tr("暂无历史对话。"))+'</p>'; return; }
+  if(!ASK.list.length){ body.innerHTML='<p class="ak-note">'+esc(tr("还没有历史对话。"))+'</p>'; return; }
   /* 按今天 / 昨天 / 近 7 天 / 更早分组（列表本来就是新的在前） */
   const day0=new Date(); day0.setHours(0,0,0,0); const t0=day0.getTime();
   const grp=ms => ms>=t0 ? "今天" : ms>=t0-864e5 ? "昨天" : ms>=t0-6*864e5 ? "近 7 天" : "更早";
@@ -177,6 +176,6 @@ function askPaintFoot(){
   const block=ASK.busy || askPending(ASK.cur) || !navigator.onLine;
   $("#aksend").disabled = hist || block || !inp.value.trim();
   inp.placeholder = askPending(ASK.cur) ? tr("等这一条回答完再继续提问")
-    : ASK.imgs.length ? tr("请说明需要查询的内容，例如：该工艺是否符合要求")
-    : ASK.files.length ? tr("请说明需要查询的内容，例如：该文件与系统标准是否一致") : tr("输入问题，按 Enter 发送");
+    : ASK.imgs.length ? tr("请说明要问什么，例如：这个工艺做得对不对")
+    : ASK.files.length ? tr("请说明要问什么，例如：这份文件和系统标准是否一致") : tr("输入问题，按 Enter 发送");
 }

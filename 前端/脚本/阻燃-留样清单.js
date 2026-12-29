@@ -109,7 +109,7 @@ function rtFromXlsx(book, fname){
      原来认不出时退回去取「业务交期月份」最多的那个月 —— 12 月那张表里 11、12 月混着，猜错了
      会把整张表并进别的月，两个月都有的 SKU 被当成已导过、静默跳过。认不出就不导，让人改文件名。 */
   const fm=/(\d{2,4})\s*年\s*(\d{1,2})\s*月/.exec(fname||"");
-  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名未包含留样月份，请将文件名改为「26年12月份留样筛选结果」的格式后重新导入"));
+  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入"));
   let y=+fm[1]; if(y<100) y+=2000;
   const ym=y+"-"+String(+fm[2]).padStart(2,"0");
   return { ym, groups };
@@ -192,30 +192,22 @@ async function rtSave(items){
      · 本机上一次改动还没传完（连着划几件时常有）→ 先等它传完，传不上去就不让改；
      · 服务器那份的回包可能是上一次改动传到之前读的，比本机还旧 → 比版本，旧的不用。 */
 let RT_AT=0;      /* RT 依据的是哪一版 */
-let RT_WHY="";    /* rtPull 没拿到的原因，直接给人看 */
 async function rtPull(){
-  /* 服务器回得慢：先说一声在读，别让人以为没点到（2026-12-29） */
-  let told=false; const tm=setTimeout(()=>{ told=true; toast(L3("正在读取最新清单…","Memuat daftar terbaru…","Loading the latest list…"), 60000); }, 300);
-  try{ return await rtPullRun(); } finally{ clearTimeout(tm); if(told) $("#toast").classList.remove("on"); }
-}
-async function rtPullRun(){
   const get=()=>dbGet(RT_ID).catch(()=>null), dirty=r=>!!r && (r.updatedAt||0)!==(r.syncedAt||0);
   for(let k=0; k<4; k++){
     if(dirty(await get())){ await Promise.resolve(syncNow()).catch(()=>{}); continue; }
-    let srv; try{ srv=((await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json()).reports||[])[0]; }catch(e){ RT_WHY=netWhy(e); return false; }
+    let srv; try{ srv=((await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json()).reports||[])[0]; }catch(e){ return false; }
     const cur=await get(); if(dirty(cur)) continue;
     const at=(cur && cur.updatedAt)||0, use=srv && srv.payload && (srv.updatedAt||0)>=at;
     RT=rtNorm((((use ? srv.payload : cur)||{}).retain||{}).items||[]);
     RT_AT=use ? srv.updatedAt : at;
     return true;
   }
-  /* 上一次改动一直传不上去 */
-  RT_WHY=!navigator.onLine || SYNC.lost ? netWhy(SYNC.lost==="srv" ? {status:500} : null) : L3("上一次修改正在上传，请稍后重试。","Perubahan sebelumnya masih diunggah. Coba lagi nanti.","The previous change is still uploading. Please try again later.");
   return false;
 }
 /* 手动划掉（note = 备注）/ 恢复（note = null）一件 */
 async function rtStrike(id, note){
-  if(!(await rtPull())){ toast(L3("留样清单未修改。","Daftar sampel simpan belum diubah. ","The retained sample list was not changed. ")+RT_WHY, 5000); return false; }
+  if(!(await rtPull())){ toast(tr("修改留样清单需要联网，请联网后再试")); return false; }
   if(!rtFind(id)) return false;
   await rtSave(RT.map(it=>{
     if(it.id!==id) return it;
@@ -266,7 +258,7 @@ async function rtRender(wantYm){
     (rows.length<all.length ? rows.length+" / " : "")+all.length+" "+tr("件")+" · "+tr("已测试")+" "+nDone+" · "+tr("已做阻燃")+" "+nFire;
   const tbl=$("#ftret-table");
   if(!all.length){
-    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("尚未导入留样清单。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
+    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("还没有导入留样清单。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
     return;
   }
   if(!rows.length){
@@ -343,16 +335,16 @@ $("#ftretpick").addEventListener("change",async e=>{
   try{
     toast(tr("正在读取表格…"));
     const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
-    if(!r.groups.length){ toast(tr("表格中未读取到留样数据")); return; }
+    if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
     await rtLoad(); await rtRefreshUse();
-    if(!(await rtPull())){ toast(L3("留样清单未导入。","Daftar sampel simpan belum diimpor. ","The retained sample list was not imported. ")+RT_WHY, 5000); return; }
+    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
-    if(!m.added && !m.updated){ toast(tr("表格中的留样均已在清单中，无新增或更新")); return; }
+    if(!m.added && !m.updated){ toast(tr("表里的留样都已在清单中，没有新增或更新")); return; }
     const msg=tr("留样月份")+P_COLON+r.ym+P_SEMI+"SKU "+r.groups.length+P_SEMI+tr("件数")+" "+pcs+P_SEMI+tr("新增")+" "+m.added+P_SEMI+tr("更新")+" "+m.updated+(LATIN?". ":"。")+
       tr("已有样品的编号和测试记录不变。");
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
     /* 等人点「导入」的这段时间里别人可能改过清单：重新拿一次再并 */
-    if(!(await rtPull())){ toast(L3("留样清单未导入。","Daftar sampel simpan belum diimpor. ","The retained sample list was not imported. ")+RT_WHY, 5000); return; }
+    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
     await rtSave(rtMerge(r.ym, r.groups).items);
     toast(tr("留样清单已导入")+P_COLON+r.ym+" · "+tr("新增")+" "+m.added+" · "+tr("更新")+" "+m.updated);
     rtRender(r.ym);

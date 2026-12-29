@@ -366,9 +366,9 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
+    const ctx = vm.createContext({ Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
       isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
-      dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
+      dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
       $: () => ({ hidden: true }), adoptServer: (f) => ({ fields: f.fields || {}, updatedAt: f.updatedAt, syncedAt: f.updatedAt }),
       api: async (p, o) => { ctx.calls.push(((o || {}).method || "GET") + " " + p.replace("/api/", "")); if (during) during(p, o, ctx); const r = reply(p, o); if (r.status > 0) { const e = new Error("x"); e.status = r.status; e.info = r.info; throw e; } return { json: async () => r }; },
@@ -488,8 +488,8 @@ console.log("\n— pushOne 照片待办 —");
     if (!(o && o.method)) { open.fields.po = "我刚填的"; open.updatedAt = 250; vm.runInContext("saveSoon", x)(open, 400); } });
   ok("收到别人版本时正在填：刚填的先写进库，不被盖掉", store.rec.fields.po === "我刚填的" && store.rec.updatedAt === 250 && !c.LOST.length, JSON.stringify(store.rec.fields));
 
-  store = { rec: dirty({ locked: 0, photoOps: {} }) }; const store0 = store.rec.updatedAt; c = await run(store, null, okRep, () => { store.rec = null; }, { gone: ["r1"] });
-  ok("上传途中在本机删掉：把刚传上去的那一版交给删除那边，服务器上也删掉", c.calls.join() === "PUT report/r1" && c.late.join() === "r1," + store0, JSON.stringify([c.calls, c.late]));
+  store = { rec: dirty({ locked: 0, photoOps: {} }) }; c = await run(store, null, okRep, () => { store.rec = null; }, { gone: ["r1"] });
+  ok("上传途中在本机删掉：服务器上也删掉", c.calls.join() === "PUT report/r1,DELETE report/r1", c.calls.join());
 }
 
 /* 打开记录时核对照片清单 / 收到删除（2026-12-23）：单独删的跟着删，跟着整条记录一起删的重传，分不清的不动 */
@@ -842,9 +842,9 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const H = 3600e3, D = 24 * H, NOW = Date.now(), dmy = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
   const mk = (o = {}) => {
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
-      db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
-      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), delHas: () => false, delLate() {}, saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
+    const ctx = vm.createContext({ console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
+      db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_SKEW: 0, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
+      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
       IQC_ITEMS: [{ k: "s", zh: "尺寸" }, { k: "ap", zh: "外观" }], IQC: 0,
       dbGet: async (id) => db.has(id) ? structuredClone(db.get(id)) : undefined, dbGetMany: async (ids) => ids.map((i) => db.get(i) && structuredClone(db.get(i))), dbPut: async (r) => { db.set(r.id, structuredClone(r)); },
@@ -1075,7 +1075,7 @@ console.log("\n— 记录表日期 / 换人登录 / 处理单权限 —");
 console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
 {
   const mk = () => {
-    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+    const c = vm.createContext({ console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
@@ -1137,7 +1137,7 @@ console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑�
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   const mkS = () => {
     const runs = [], timers = [];
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
+    const ctx = vm.createContext({ Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
       runSync: () => new Promise((res, rej) => runs.push({ res, rej })),
       setTimeout: (fn) => timers.push(fn), clearTimeout: () => {} });
     vm.runInContext(code, ctx);
@@ -1239,7 +1239,7 @@ console.log("\n— 留样清单：手动划掉 / 恢复，不冲掉别人的改�
   const mk = (db, srv, o = {}) => {
     const w = { db, srv, up: true, toasts: 0, armed: 0 };
     const push = () => { if (w.db.updatedAt > w.srv.at) w.srv = { at: w.db.updatedAt, items: cl(w.db.retain.items) }; else w.db = { ...w.db, updatedAt: w.srv.at, retain: { items: cl(w.srv.items) } }; w.db.syncedAt = w.db.updatedAt; };
-    const ctx = vm.createContext({ setTimeout, clearTimeout, netWhy: (e) => e ? "WHY" : "NET", L3: (z) => z, navigator: { onLine: true }, SYNC: { lost: "" }, $: () => ({ classList: { remove() {} } }), WHO: { name: "A" }, toast: () => { w.toasts++; }, tr: s => s, scheduleSync() {}, syncNow: async () => { await wait(1); if (w.up) push(); },
+    const ctx = vm.createContext({ WHO: { name: "A" }, toast: () => { w.toasts++; }, tr: s => s, scheduleSync() {}, syncNow: async () => { await wait(1); if (w.up) push(); },
       dbGet: async () => w.db && cl(w.db), dbPut: async r => { w.db = cl(r); }, api: async () => { if (o.off) throw 0; const s = cl(w.srv); await wait(1); if (o.mid) o.mid(w); return { json: async () => ({ reports: s.at ? [{ payload: { retain: { items: s.items } }, updatedAt: s.at }] : [] }) }; } });
     vm.runInContext(code, ctx); w.ctx = ctx; w.push = push; w.txt = r => r.map(i => i.id + ":" + ((i.off || {}).note || "-")).join(" "); return w; };
   const rec = (at, sy, off) => ({ id: "__retain", updatedAt: at, syncedAt: sy, retain: { items: I(off) } });
@@ -1310,236 +1310,6 @@ console.log("\n— 搜索（Ctrl+K）：每种记录的标题、日期、能不�
   const css = [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
   const show = [...css.matchAll(/([^{}]*#sidenav[^{}]*)\{([^{}]*)\}/g)].filter(m => /scrollbar-thumb/.test(m[1]) || /scrollbar-color/.test(m[2])).filter(m => !/^\s*(background:transparent|scrollbar-width:thin;scrollbar-color:transparent transparent)/.test(m[2]));
   ok("侧边栏滚动条只跟鼠标走，移开就消失", show.length >= 2 && show.every(m => m[1].split(/,(?![^(]*\))/).every(s => /#sidenav:hover/.test(s) && !/:focus/.test(s))), show.map(m => m[1].trim()).join(" | "));
-}
-
-console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准（2026-12-29）—");
-{
-  const a = src.indexOf("const UP_DIRTY="), b = src.indexOf("/* ── 点顶栏那颗云", a), d = src.indexOf("const LOCK_BUSY=new Set()"), e = src.indexOf("function lockRepaint(id){", d);
-  const u0 = src.indexOf("const unsent = "), code = src.slice(u0, src.indexOf("\n", u0)) + "\n" + src.slice(a, b) + src.slice(d, e) + ";function lockRepaint(){}";
-  const mkU = () => { const sched = [], cx = vm.createContext({ Date, Math, Map, Set, Promise, String, setTimeout, clearTimeout, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: true }, syncTimer: 0,
-    SYNC: { enabled: true, at: 1, pending: 0, busy: false, err: null }, paintSync() {}, scheduleSync: () => sched.push(1), syncSoon: () => sched.push(2), toast() {}, paintLockUI() {}, openRecs: () => [], UP_TRY: 0, dels: [], delRows: () => cx.dels, delAll: () => Object.fromEntries(cx.dels.map((d) => [d.id, d])), delHas: (id) => cx.dels.some((d) => d.id === id), delFails: () => cx.dels.filter((d) => d.bad).length, CLOCK_BAD: false, clockMsg: (h) => h ? "因时间没传上去" : "时间不准" });
-    vm.runInContext(code, cx); return { cx, sched, ev: (x) => vm.runInContext(x, cx) }; };
-  let u = mkU(); const st = () => u.ev("upState()").slice(0, 2).join("|"), M = (id, o = {}) => ({ id, updatedAt: 5, syncedAt: 5, ...o });
-  ok("全部传好：打勾、没有文字", st() === "ok|", st());
-  u.cx.SYNC.busy = true; ok("  后台在拉别人的：照样打勾，不写字", st() === "ok|", st()); u.cx.SYNC.at = 0; ok("  打开页面后第一次：下载中", st() === "load|下载中…", st()); u.cx.SYNC.at = 1; u.cx.SYNC.busy = false;
-  u.cx.m = M("a", { syncedAt: 0 }); u.ev("upMark('a',m)"); ok("一写进本机就算待上传，不等下一轮去数", st() === "wait|1 条待上传", st());
-  ok("  新多出来的一条马上排上传，不等填内容；同一条再存不重复排，传完的不排", u.sched.length === 1 && (u.ev("upMark('a',m)"), u.sched.length === 1) && (u.cx.m = M("z"), u.ev("upMark('z',m)"), u.sched.length === 1));
-  u.cx.m = M("b", { photoPending: 3 }); u.ev("upMark('b',m)"); ok("  文字传了、照片没传完的也算", st() === "wait|2 条待上传", st());
-  u.cx.navigator.onLine = false; ok("  没网：离线和条数", st() === "off|离线 · 2 条待上传", st()); u.cx.navigator.onLine = true;
-  u.ev("UP_FAIL.set('a','srv')"); ok("  传不上去：变红、写几条失败", st() === "bad|1 条上传失败", st());
-  ok("  服务器出错的隔一分钟再试；钟快、锁了照片的不反复试", u.ev("upRetry()") === true && u.ev("UP_DIRTY.delete('b'); UP_FAIL.set('a','clock'); upRetry()") === false);
-  u.ev("UP_FAIL.set('a','role')"); ok("  要换账号才能传的：算待上传，不算失败", u.ev("SYNC.pending=UP_DIRTY.size; upFails()") === 0 && st() === "wait|1 条待上传", st());
-  u.cx.rows = [M("a"), M("c", { updatedAt: 9, lockWait: 1 })]; u.ev("upCount(rows)"); ok("  每轮同步后按索引重算：传完的去掉，漏掉的补上", st() === "wait|1 条待上传" && u.ev("UP_DIRTY.has('c') && UP_HELD.has('c') && !UP_FAIL.size"), st());
-  u.ev("upMark('c',null)"); ok("  删掉的不再算", st() === "ok|", st()); u.cx.SYNC.lost = "net"; ok("  没有待上传、但连接服务器失败：不打勾", st() === "bad|服务器连接失败", st());
-  u.cx.CLOCK_BAD = true; ok("  服务器连不通时先说连接失败；连得上、时间不准：一直写着", st() === "bad|服务器连接失败" && (u.cx.SYNC.lost = "", st()) === "bad|本设备时间不准确", st());
-  u.cx.m = M("d", { syncedAt: 0 }); u.ev("upMark('d',m)"); ok("  有待上传的先写待上传；更正后恢复打勾", st() === "wait|1 条待上传" && (u.ev("upMark('d',null)"), u.cx.CLOCK_BAD = false, st()) === "ok|", st());
-
-  u = mkU(); u.cx.dels = [{ id: "g" }]; u.ev("upCount([])"); ok("只有等确认的删除：写待删除", st() === "wait|1 条待删除", st());
-  u.cx.navigator.onLine = false; ok("  没网：离线和条数", st() === "off|离线 · 1 条待删除", st()); u.cx.navigator.onLine = true;
-  u.cx.dels = [{ id: "g", bad: 1 }]; ok("  服务器没答应：变红", st() === "bad|1 条删除失败", st());
-  u.cx.m = M("a", { syncedAt: 0 }); u.ev("upMark('a',m)"); ok("  又有待上传的：合起来写待处理，失败的只数失败的", st() === "bad|1 条删除失败" && (u.cx.dels = [{ id: "g" }], st()) === "wait|2 条待处理", st());
-  u.ev("UP_FAIL.set('g','net'); upMark('g',null)"); ok("  本机删掉那一下，不把失败原因清掉；一分钟后照样重试", u.ev("UP_FAIL.get('g')") === "net" && u.ev("UP_DIRTY.clear(); upRetry()") === true);
-
-  u = mkU(); const S = (o) => { u.cx.r = { id: "x", ...o }; return u.ev("recSent(r)"); };
-  ok("没提交的、服务器上就是这一版的：不用等", S({ locked: 0, updatedAt: 9, syncedAt: 0 }) && S({ locked: 8, updatedAt: 9, syncedAt: 9 }));
-  { const at = src.slice(src.indexOf("async function lockAsk("), src.indexOf("/* 记录表上点「查看」")), st = src.slice(src.indexOf("function recStamp(rec){"), src.indexOf("\n}\n", src.indexOf("function recStamp(rec){")) + 3), now = Date.now(), lx = vm.createContext({ Math, uiConfirm: async () => true, tr: (z) => z, isAdmin: () => false, Date: { now: () => now - 120000 } });
-    vm.runInContext(st + at, lx); lx.r = { id: "x", locked: 0, updatedAt: now - 5000, syncedAt: now - 5000 }; await vm.runInContext("lockAsk(r,'',()=>r)", lx); lx.r.updatedAt = vm.runInContext("recStamp(r)", lx);
-    ok("设备慢两分钟，别人刚存过这条：断网提交不算「已提交」，传上去才算", lx.r.locked > 0 && !S(lx.r) && S({ ...lx.r, syncedAt: lx.r.updatedAt }), JSON.stringify([lx.r, now])); }
-  ok("提交了、服务器还是提交前那一版：没收到", !S({ locked: 8, updatedAt: 8, syncedAt: 5 }) && !S({ locked: 8, updatedAt: 8, syncedAt: 0 }));
-  ok("  提交之后管理员又改、改动还没传：照样算提交了", S({ locked: 8, updatedAt: 20, syncedAt: 9 }));
-  const wait = (x) => { u.ev("res=null; upSend('x',8" + (x || "") + ").then(v=>{res=v})"); return async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); return u.ev("res"); }; };
-  let r = wait(); u.cx.r = { id: "x", locked: 0, updatedAt: 7 }; u.ev("upGot(r)"); const early = await r(); u.cx.r = { id: "x", locked: 8, updatedAt: 8 }; u.ev("upGot(r)");
-  ok("等回复：提交前那一版传到了不算，收到锁定的那一版才算；照片还在传也算收到", early === null && (await r()) === "ok" && S({ locked: 8, updatedAt: 8, syncedAt: 5 }));
-  r = wait(); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  一轮跑完没传成：没收到", (await r()) === "fail");
-  r = wait(); u.cx.navigator.onLine = false; await u.ev("upSettle([...UP_WAIT.values()])"); ok("  跑到一半断网：按没网说", (await r()) === "off" && (await u.ev("upSend('y',8)")) === "off"); u.cx.navigator.onLine = true;
-  r = wait(",async()=>true"); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  处理单：操作都发出去了就是收到", (await r()) === "ok");
-  u = mkU(); u.cx.L3 = (z) => z; const ny = (h, w) => { u.ev("UP_FAIL.clear()"); if (w) u.ev("UP_FAIL.set('x','" + w + "')"); return u.ev("upNotYet('" + h + "','x')"); };
-  ok("没传成的照实说原因：服务器异常、连接失败、没有联网分开", ny("fail", "srv") === "未上传。服务器异常，系统将自动重试。内容和照片已保存在本设备。" && ny("fail", "net") === "未上传。服务器连接失败，系统将自动重试。内容和照片已保存在本设备。" && ny("off", "net") === "未上传，联网后自动上传。内容和照片已保存在本设备。", ny("fail", "srv"));
-  const sent = async (rec, on = true) => { u.cx.navigator.onLine = on; u.cx.dbGet = async () => rec; u.ev("res=null; upCfgSent('__notice').then(v=>{res=v})"); await u.ev("upSettle([...UP_WAIT.values()])"); for (let i = 0; i < 6; i++) await Promise.resolve(); u.cx.navigator.onLine = true; return u.ev("res"); };
-  ok("公告、流程设置：服务器收到了才算发布 / 保存；断网、没传成都不算", (await sent({ updatedAt: 9, syncedAt: 9 })) === true && (await sent({ updatedAt: 9, syncedAt: 5 })) === false && (await sent({ updatedAt: 9, syncedAt: 9 }, false)) === false);
-  const vis = ["英语", "印尼语"].flatMap((n) => readFileSync(new URL("./前端/脚本/语言词典-" + n + ".js", import.meta.url), "utf8").split("\n").filter((l) => /^\s*"/.test(l) && /同步|\bsync|sinkron/i.test(l)));
-  ok("界面上统一说「上传」，词典里不再有「同步」", !vis.length, vis.slice(0, 3).join(" "));
-}
-
-console.log("\n— 点顶栏的上传状态：每种状态点了都有反应（2026-12-29）—");
-{
-  const a = src.indexOf("const UP_DIRTY="), b = src.indexOf("/* 配置记录没有板块名", a), c = src.indexOf("function upOpen(){"), d = src.indexOf("const upClose=", c), u0 = src.indexOf("const unsent = ");
-  const code = src.slice(u0, src.indexOf("\n", u0)) + "\n" + src.slice(a, b) + src.slice(c, d) + ";let UP_SIG='';";
-  /* end：这一轮查完是什么结果；网络什么时候回话由 done() 定 */
-  const mkK = (o = {}) => {
-    const k = { said: [], runs: 0, soon: 0, opened: 0, bar: [] }; let rel = null;
-    const S = { enabled: true, at: 1, pending: 0, busy: false, err: null, ...(o.S || {}) }, dlg = { get open() { return false; }, showModal() { k.opened++; } };
-    const cx = vm.createContext({ Date, Math, Map, Set, Promise, String, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: !o.off }, SYNC: S, WHO_SWAP: false, delRows: () => [], delAll: () => ({}), delHas: () => false, delFails: () => 0, CLOCK_BAD: !!o.clock, clockMsg: () => "时间不准", clockToast: () => k.said.push("时间不准"),
-      toast: (m) => k.said.push(m), scheduleSync() {}, syncSoon: () => { k.soon++; }, upRender: async () => {}, $: () => (o.nodlg ? {} : dlg), document: { querySelector: () => (o.modal ? {} : null) }, paintSync: () => k.bar.push(cx.ev("upState()[1]")) });
-    let fly = null; cx.ev = (x) => vm.runInContext(x, cx);
-    cx.syncNow = () => { if (fly) return fly; k.runs++; S.busy = true; return fly = new Promise((r) => { rel = r; }).then(() => { fly = null; S.busy = false; Object.assign(S, o.end || {}); if (o.then) o.then(cx, S); }); };
-    vm.runInContext(code, cx); if (o.first) cx.syncNow();
-    k.click = () => cx.ev("upClick()"); k.done = () => rel && rel(); k.S = S; k.cx = cx; k.st = () => cx.ev("upState()").slice(0, 2).join("|"); return k;
-  };
-  const one = async (o) => { const k = mkK(o), p = k.click(); k.mid = k.st(); k.midSaid = k.said.length; k.done(); await p; return k; }, NET = "服务器连接失败，系统将自动重试。", ALL = "全部已上传，没有待上传的记录", OFF = "当前网络不可用，本设备没有待上传的记录";
-  let k = await one({ S: { lost: "net" }, end: { err: "net", lost: "net" } }); ok("服务器连接失败：点了马上写「正在连接服务器…」，还是连不上就弹提示", k.mid === "load|正在连接服务器…" && k.said.join() === NET && k.st() === "bad|服务器连接失败", [k.mid, k.said.join(), k.st()].join(" / "));
-  { const q = mkK({ S: { lost: "net" }, end: {} }), p = q.click(); q.done(); await new Promise((r) => setTimeout(r, 5)); const two = q.runs; q.S.lost = ""; q.done(); await p; ok("  碰上只拉几条的那一趟：再正经查一次，不把顶栏还红着的说成全部已上传", two === 2 && q.runs === 2 && q.said.join() === ALL, [two, q.said.join()].join()); }
-  k = await one({ S: { lost: "net" }, end: { err: "net", lost: "srv" } }); ok("  连得上、服务器报错：说服务器异常", k.said.join() === "服务器异常，系统将自动重试。" && k.st() === "bad|服务器异常", k.said.join() + k.st());
-  k = await one({ S: { lost: "net" }, end: { lost: "" } }); ok("  重试成功：说全部已上传", k.said.join() === ALL && k.st() === "ok|", k.said.join());
-  k = mkK({ S: { lost: "net" }, end: { err: "net", lost: "net" } }); const ps = [k.click(), k.click(), k.click()]; k.done(); await Promise.all(ps); ok("  连着点三下：只查一次、只提示一次", k.runs === 1 && k.said.length === 1, k.runs + "/" + k.said.length);
-  k = mkK({ S: { lost: "net", err: null, busy: true } }); ok("  后台自动重试的那几十秒：顶栏照写连接失败，不打勾", k.st() === "bad|服务器连接失败", k.st());
-  k = await one({}); ok("全部已上传：点了也先写正在连接，再说全部已上传", k.mid === "load|正在连接服务器…" && k.said.join() === ALL, k.mid + k.said.join());
-  k = await one({ first: true }); ok("后台正在同步：马上有反应，不另外发请求", k.mid === "load|正在连接服务器…" && k.runs === 1 && k.said.join() === ALL, k.mid);
-  k = await one({ first: true, S: { at: 0 }, then: (c, s) => { s.at = 1; } }); ok("打开页面后第一次下载中：说正在下载，下完再说结果", k.mid === "load|下载中…" && k.midSaid === 1 && k.said.join() === "正在下载数据，请稍候。," + ALL, k.mid + k.said.join());
-  k = await one({ off: true }); ok("离线、没有待上传：马上说网络不可用，不等", k.midSaid === 1 && k.said.join() === OFF && !k.runs, k.said.join());
-  k = await one({ then: (c) => { c.navigator.onLine = false; } }); ok("  等的时候断网：说网络不可用", k.said.join() === OFF, k.said.join());
-  k = await one({ clock: true }); ok("设备时间不准确：再说一次怎么改", k.mid === "load|正在连接服务器…" && k.said.join() === "时间不准", k.said.join());
-  for (const [n, o] of [["待上传", {}], ["离线、有待上传", { off: true }], ["上传失败", { fail: 1 }]]) { k = mkK({ ...o, S: { pending: 2 } }); if (o.fail) k.cx.ev("UP_DIRTY.add('a'); UP_FAIL.set('a','srv')"); await k.click(); ok(n + "：打开清单并马上上传", k.opened === 1 && k.soon === 1 && !k.said.length, k.opened + "/" + k.soon); }
-  k = mkK({ modal: 1, S: { pending: 2 } }); await k.click(); ok("  已有别的弹窗开着、清单打不开：弹一句几条待上传，照样马上上传", !k.opened && k.said.join() === "2 条待上传" && k.soon === 1, k.said.join());
-  k = await one({ then: (c, s) => { s.pending = 1; } }); ok("  等的时候新改了一条：说 1 条待上传", k.said.join() === "1 条待上传", k.said.join());
-  k = await one({ end: { err: "auth" } }); ok("会话过期：那边已经提示，不再盖上别的话", !k.said.length, k.said.join());
-}
-
-console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2026-12-29）—");
-{
-  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
-  const code = cut("const CLOCK_TOL=", "function reportLost(){") + cut("async function fetchIndex(", "try{ window.__SYNC");
-  const MIN = 60e3, SRV = 1_800_000_000_000;
-  /* off = 本机比服务器快多少；up / proc / down = 去程、服务器查库、下载内容各花多久 */
-  const mkC = (off, up = 200, down = 300, proc = 100) => {
-    const o = { off, up, down, proc, real: SRV, urls: [], said: [], tip: { textContent: "", on: false } };
-    const cx = vm.createContext({ Math, String, Number, Promise, RULES: [], SYNC_LAST_FULL: 0, SYNC_FULL_EVERY: 6 * 3600e3, WM_OVERLAP: 60000, wmLoad: () => 0, wmSave() {}, L3: (z) => z,
-      Date: { now: () => o.real + o.off }, performance: { now: () => o.real - SRV + 5000 },
-      $: () => ({ get textContent() { return o.tip.textContent; }, classList: { remove: () => { o.tip.on = false; } } }), toast: (m) => { o.said.push(m); o.tip = { textContent: m, on: true }; },
-      api: async (p) => { o.urls.push(p); o.real += o.up; const now = o.real; o.real += o.proc; return { json: async () => { o.real += o.down; return { reports: [], now }; } }; } });
-    vm.runInContext(code + ";globalThis.S=()=>CLOCK_BAD; globalThis.held=()=>{CLOCK_BAD=CLOCK_HELD=true;};", cx);
-    o.round = async () => { await cx.fetchIndex(false); cx.clockTell(); return cx.S(); }; o.cx = cx; return o;
-  };
-  const say = "本设备时间不准确，请将日期和时间设为自动。";
-  let o = mkC(6 * MIN); ok("快 6 分钟：提示", (await o.round()) && o.said.join() === say, o.said.join());
-  ok("  再同步几轮不重复弹，不另外发请求", (await o.round()) && (await o.round()) && o.said.length === 1 && o.urls.length === 3 && o.urls.every((p) => p.startsWith("/api/index?")), o.urls.join());
-  o.off = 0; ok("  更正后下一轮消失，开着的提示一起收起", !(await o.round()) && !o.tip.on && o.said.length === 1);
-  o = mkC(-6 * MIN); ok("慢 6 分钟：同一句提示", (await o.round()) && o.said.join() === say, o.said.join());
-  o = mkC(-6 * MIN, 200, 170e3); ok("  内容下载了将近 3 分钟：慢 6 分钟照样查得出", await o.round());
-  o = mkC(4 * MIN); const f4 = await o.round(), n1 = o.said.length; o = mkC(-4 * MIN); ok("快 4 分钟、慢 4 分钟：不提示", !f4 && !n1 && !(await o.round()) && !o.said.length);
-  const slow = []; for (const [a, b, c] of [[400e3, 100, 100], [100, 100, 400e3], [200e3, 400e3, 200e3], [100, 400e3, 100]]) { o = mkC(0, a, b, c); slow.push(await o.round(), o.said.length > 0); }
-  ok("网络很慢（去程、查库、下载各卡 6 分多钟）、时间准确：不误报", !slow.some(Boolean), slow.join());
-  o = mkC(4 * MIN, 25e3, 170e3, 5e3); ok("  快 4 分钟又碰上慢网络：也不误报", !(await o.round()));
-  o = mkC(6 * MIN); o.cx.held(); await o.round(); ok("因此没传上去：加一句更正后将自动上传，只弹一次", o.said.join() === say + "更正后将自动上传。" && (o.cx.held(), await o.round()) && o.said.length === 1, o.said.join("|"));
-  o = mkC(6 * MIN); await o.round(); o.cx.held(); await o.round(); ok("  先提示过时间不准、之后有记录没传上去：再说这一次", o.said.length === 2 && o.said[1].endsWith("更正后将自动上传。"), o.said.join("|"));
-  const old = readFrontend().match(/"[^"\n]*(时间快了|时间偏快|时间不准[^确]|时间比服务器)[^"\n]*"/g); ok("界面上只说「本设备时间不准确」，不说快了、慢了", !old, String(old));
-}
-
-console.log("\n— 删除以服务器确认为准（2026-12-29）—");
-{
-  const code = src.slice(src.indexOf('const DEL_KEY="qc-del-wait";'), src.indexOf("window.addEventListener(\"storage\",e=>{ if(e.key===DEL_KEY)"));
-  /* 假服务器照真的那份：updated_at 不晚于 x-updated-at 才删，否则 409 带上现在的版本 */
-  const mkD = (o = {}) => {
-    const ls = o.ls || new Map(), db = new Map(), srv = o.srv || new Map(), k = { ls, db, srv, said: [], calls: [], mode: "ok", role: "admin", sched: 0 };
-    const err = (status, info) => Object.assign(new Error("x"), status ? { status, info } : {});
-    const cx = vm.createContext({ Date, Math, Map, Set, Promise, String, Object, JSON, setTimeout, clearTimeout, encodeURIComponent, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: true }, SYNC: { enabled: o.enabled !== false, err: null }, SYNC_CONCURRENCY: 4, LOST: [],
-      localStorage: { getItem: (x) => ls.has(x) ? ls.get(x) : null, setItem: (x, v) => { if (o.full) throw new Error("quota"); ls.set(x, v); }, removeItem: (x) => ls.delete(x) },
-      WHO: { username: o.who || "boss" }, UP_FAIL: new Map(), UP_NEXT: new Map(), UP_GOT: new Map(), saveDrop() {}, rowUnpick() {}, refreshPending() {}, refreshHomeIfVisible() {}, scheduleSync() { k.sched++; }, toast: (m) => k.said.push(m), upRow: (m) => ({ t: m.t || m.id, s: "" }), metaOf: (r) => r,
-      dbGet: async (id) => db.get(id), dbDelete: async (id) => { db.delete(id); }, withPool: async (a, n, f) => Promise.all(a.map(f)), $: () => ({ hidden: true }), stJobOf: (r) => r.structjob || {}, recStamp: (r) => r.updatedAt + 1, patchRec: async (id, f) => { const c = db.get(id); if (c) f(c); return c || null; }, stRender() {},
-      pushOne: async (r) => k.push(r),
-      pullAll: async (rows) => { for (const r of rows) { if (k.noPull) return { failed: true }; const s = srv.get(r.id); if (!cx.ev("delSkip")(r.id, r.updated_at)) db.set(r.id, { id: r.id, updatedAt: s.at, syncedAt: s.at, back: 1 }); } return { failed: false }; },
-      api: async (p, q) => { const id = decodeURIComponent(p.split("/").pop()), m = (q || {}).method || "GET", s = srv.get(id); k.calls.push(m + " " + id + (q && q.headers ? "@" + q.headers["x-updated-at"] : "")); await null;
-        if (k.hook) k.hook(m, id); if (k.mode === "net") throw err(); if (k.mode === "500") throw err(500, {}); if (k.mode === "401") { cx.SYNC.err = "auth"; throw err(401, {}); }
-        if (m === "GET") { if (!s) throw err(404, {}); return { json: async () => ({ id, type: "fqc", updatedAt: s.at, deleted: !!s.del, payload: { locked: s.locked } }) }; }
-        if (k.role !== "admin") throw err(403, { need: "admin" }); const at = Number(q.headers["x-updated-at"]);
-        if (s && !s.del && s.at > at) throw err(409, { status: "conflict", updatedAt: s.at }); if (s) { s.del = 1; s.at = 999; } return { json: async () => ({ status: "deleted", updatedAt: 999 }) }; } });
-    cx.ev = (x) => vm.runInContext(x, cx); vm.runInContext(code, cx); k.cx = cx;
-    k.add = (id, v = {}) => { const r = { id, type: "fqc", updatedAt: 100, syncedAt: 100, ...v }; db.set(id, r); if (r.syncedAt) srv.set(id, { at: r.syncedAt, ...(v.srv || {}) }); return r; };
-    k.del = async (r, opt, okText) => { const d = await cx.ev("deleteEverywhere")({ ...r }, opt); k.mid = k.said.slice(); await cx.ev("delTell")(d, okText); return k.said[k.said.length - 1]; };
-    k.wait = () => JSON.parse(ls.get("qc-del-wait") || "{}"); k.flush = () => { cx.LOST.length = 0; return cx.ev("delFlush()"); }; k.lost = () => cx.LOST.map((x) => x.why).join(); return k;
-  };
-  const DONE = "已删除";
-  let k = mkD(), r = k.add("a"); ok("联网：服务器确认了才说已删除，本机不留记号", (await k.del(r)) === DONE && !k.mid.length && k.srv.get("a").del === 1 && !k.db.size && !Object.keys(k.wait()).length, k.said.join());
-  const why = { off: "删除尚未完成：当前网络不可用，联网后将自动删除。", net: "删除尚未完成：服务器连接失败，连接恢复后将自动删除。", 500: "删除尚未完成：服务器异常，系统将自动重试。" };
-  for (const m of ["off", "net", "500"]) {
-    k = mkD(); r = k.add("a"); k.mode = m; if (m === "off") k.cx.navigator.onLine = false; const s = await k.del(r);
-    ok({ off: "断网", net: "连接失败", 500: "服务器异常" }[m] + "：写明原因，不说已删除；本机先不显示，记号留着", s === why[m] && !k.said.includes(DONE) && !k.db.size && !k.srv.get("a").del && k.wait().a.v === 100, s);
-    ok("  没确认之前，下载时跳过这条", k.cx.ev("delSkip('a',100)") && k.cx.ev("delSkip('a',500)") && !k.cx.ev("delSkip('b',100)"));
-    const k2 = mkD({ ls: k.ls, srv: k.srv }); ok("  关掉页面重新打开：记号还在，列得出来", k2.cx.ev("delRows()").length === 1 && k2.cx.ev("delRows()[0].t") === "a");
-    await k2.flush(); ok("  联网后自动补删，删成了说一声", k2.srv.get("a").del === 1 && !Object.keys(k2.wait()).length && k2.lost() === "deldone", k2.lost());
-    ok("  补删之后，删之前读到的那一版也不会写回来；别人之后又改的照样收", k2.cx.ev("delSkip('a',100)") && !k2.cx.ev("delSkip('a',1000)"));
-  }
-  k = mkD(); r = k.add("a"); k.mode = "401"; ok("会话过期：不提示已删除，记号留着", !(await k.del(r)) && !!k.wait().a);
-  k = mkD({ full: 1 }); r = k.add("a"); ok("本机记不下来：不删，照实说", /存储空间不足/.test(await k.del(r)) && k.db.has("a") && !k.srv.get("a").del);
-
-  k = mkD(); r = k.add("a"); k.srv.get("a").at = 150; ok("别人已经改过：不删，恢复显示服务器那份，说明原因", (await k.del(r)) === "该记录已被其他人修改，未删除，已恢复显示。" && !k.srv.get("a").del && k.db.get("a").updatedAt === 150 && !k.wait().a, k.said.join());
-  k = mkD(); r = k.add("a", { updatedAt: 200 }); k.srv.get("a").at = 150; await k.del(r); ok("  本机改过还没传、别人先改了：也不删别人的", !k.srv.get("a").del && k.db.get("a").updatedAt === 150);
-  k = mkD(); r = k.add("a"); Object.assign(k.srv.get("a"), { at: 150, locked: 7 }); ok("别人已提交锁定：同样保留并说明", /已由其他人提交锁定，未删除/.test(await k.del(r)) && k.db.has("a"));
-  k = mkD(); k.role = "qc"; r = k.add("a"); ok("没有删除权限：不删，恢复显示", /没有删除权限/.test(await k.del(r)) && k.db.has("a") && !k.wait().a);
-  k = mkD(); r = k.add("a"); k.cx.navigator.onLine = false; await k.del(r); k.srv.get("a").at = 150; k.cx.navigator.onLine = true; await k.flush(); ok("断网删的，补删时别人已经改过：保留服务器那份，提示一次", k.lost() === "delrace" && k.db.get("a").updatedAt === 150 && !k.wait().a, k.lost());
-  k = mkD(); r = k.add("a"); k.srv.get("a").at = 150; k.noPull = 1; await k.del(r); ok("  恢复时又断了：记着，不再当成要删的，下一轮接着恢复", k.wait().a.back === "race" && !k.cx.ev("delSkip('a',150)"));
-  k.noPull = 0; k.calls.length = 0; await k.flush(); ok("    恢复好了，没有再发删除", k.db.has("a") && !k.wait().a && !k.calls.some((x) => /^DELETE/.test(x)), k.calls.join());
-
-  k = mkD(); r = k.add("n", { syncedAt: 0 }); ok("刚新建、没传过的：只删本机，不发请求，不留记号", (await k.del(r)) === DONE && !k.calls.length && !k.db.size && !Object.keys(k.wait()).length);
-  k = mkD(); r = k.add("n", { syncedAt: 0 }); k.cx.navigator.onLine = false; ok("  断网时也一样", (await k.del(r)) === DONE && !Object.keys(k.wait()).length);
-  k = mkD(); r = k.add("n", { syncedAt: 0 }); k.cx.UP_FAIL.set("n", "net"); k.mode = "net"; ok("  试着传过、没传成的：说已删除，另外悄悄记一笔，不在界面上提", (await k.del(r)) === DONE && k.wait().n.quiet === 1 && !k.cx.ev("delRows()").length); k.srv.set("n", { at: 100 }); k.mode = "ok"; await k.flush();
-  ok("    其实已经传到了：联网后补删，不另外提示", k.srv.get("n").del === 1 && !k.lost() && !k.wait().n);
-
-  { /* 正在上传的时候删 */
-    k = mkD(); r = k.add("f", { syncedAt: 0 }); let rel; k.push = (x) => new Promise((s) => { rel = () => { k.srv.set("f", { at: x.updatedAt }); s(); }; });
-    k.cx.rec = { ...r }; const up = k.cx.ev("upPush(rec)"); const p = k.del(r); await new Promise((s) => setTimeout(s, 5)); const early = k.calls.length; rel(); await up;
-    ok("正在上传时删掉：等它传完再让服务器删，不会留下来", (await p) === DONE && !early && k.srv.get("f").del === 1 && !k.wait().f && !k.cx.ev("UP_SENDING.size"), k.calls.join());
-    k = mkD(); r = k.add("f", { updatedAt: 200 }); k.srv.get("f").at = 200; ok("  上一版其实传到了、回复丢了：认得是自己的，照样删", (await k.del(r)) === DONE && k.calls.join() === "DELETE f@100,DELETE f@200", k.calls.join());
-    k = mkD(); r = k.add("q", { type: "iqc" }); k.srv.get("q").at = 101; ok("  来料编号由服务器填（版本加 1）：不当成别人改的", (await k.del(r)) === DONE);
-    k = mkD(); r = k.add("q"); k.srv.get("q").at = 101; await k.del(r); ok("  别的板块加 1 的还是别人改的", !k.srv.get("q").del);
-  }
-  ok("  409 的回复会读出服务器现在的版本（上面两条靠它）", /if\(r\.status===403 \|\| r\.status===409\) err\.info = /.test(src));
-  k = mkD(); r = k.add("a"); k.cx.navigator.onLine = false; await k.del(r); const k3 = mkD({ ls: k.ls, srv: k.srv, who: "other" }); await k3.flush(); ok("换了账号登录：不拿别人的名义删，写明要原来的账号", !k3.srv.get("a").del && !!k3.wait().a && k3.cx.UP_NEXT.get("a") === "who" && !k3.cx.ev("delFails()"));
-  k = mkD(); r = k.add("m", { type: "struct" }); k.db.set("j", { id: "j", updatedAt: 5, structjob: { status: "published", publishedTo: "m" } }); k.cx.navigator.onLine = false; await k.del(r, { job: "j" }); const held = k.db.get("j").structjob.status; k.cx.navigator.onLine = true; await k.flush();
-  ok("结构图型号：服务器确认删了，生成任务才退回待确认", held === "published" && k.db.get("j").structjob.status === "review", held);
-  k = mkD({ enabled: false }); r = k.add("a"); ok("单机版没有服务器：直接删", (await k.del(r)) === DONE && !k.calls.length);
-  const all = readFrontend(); ok("各板块点删除都走这一条，由它说结果", (all.match(/await deleteEverywhere\(/g) || []).length === 9 && (all.match(/\bdelTell\(del/g) || []).length === 9 && !/toast\(tr\("已删除"\)\)/.test(all.replace(/async function delTell[\s\S]*?\n}\n/, "")));
-}
-
-console.log("\n— 联网的事没办成，照实际原因说（2026-12-29）—");
-{
-  const code = src.slice(src.indexOf("function netWhy(e){"), src.indexOf("/* 不走 api() 的请求")), fr = src.indexOf("async function fetchFor("), fetchCode = src.slice(fr, src.indexOf("\n}\n", fr) + 3);
-  const cx = vm.createContext({ L3: (z) => z, tr: (z) => z, LANG: "zh", navigator: { onLine: true }, AbortController, setTimeout, clearTimeout, API_TIMEOUT: 20, TypeError, Error, Promise });
-  vm.runInContext(code.replace("const netFail", "var netFail") + fetchCode, cx); const why = (e, on = true) => { cx.navigator.onLine = on; cx.e = e; return vm.runInContext("netWhy(e)", cx); }, st = (n) => Object.assign(new Error("http " + n), { status: n });
-  ok("服务器出错说服务器异常，不叫人检查网络", why(st(500)) === "服务器异常，请稍后重试。" && why({ status: 503 }) === "服务器异常，请稍后重试。" && why(new SyntaxError("x")) === "服务器异常，请稍后重试。");
-  ok("  连不上、超时：服务器连接失败；没有网：当前网络不可用", [new TypeError("Failed to fetch"), new Error("timeout"), null].every((e) => why(e) === "服务器连接失败，请检查网络后重试。" && why(e, false) === "当前网络不可用，请联网后重试。"));
-  ok("  登录过期、没有权限分开说", why(new Error("unauthorized")) === "登录已过期，请重新登录。" && why({ status: 401 }) === "登录已过期，请重新登录。" && why(st(403)) === "当前账号没有该操作的权限。");
-  ok("  前面写没办成的是什么；中文不加空格", (cx.navigator.onLine = true, vm.runInContext("netFail('保存失败。',{status:500})", cx)) === "保存失败。服务器异常，请稍后重试。" && (cx.LANG = "en", vm.runInContext("netFail('A.',{status:500})", cx)).startsWith("A. "));
-  cx.fetch = (p, o) => new Promise((r, j) => o.signal.addEventListener("abort", () => j(Object.assign(new Error("a"), { name: "AbortError" })))); let got = null; try { await vm.runInContext("fetchFor('/x',{})", cx); } catch (e) { got = e; }
-  ok("账号、退出登录：一直没有回音也会到点结束，按连接失败说", got && got.name === "AbortError" && why(got) === "服务器连接失败，请检查网络后重试。");
-  const all = src, dicts = ["英语", "印尼语"].map((n) => readFileSync(new URL("./前端/脚本/语言词典-" + n + ".js", import.meta.url), "utf8"));
-  ok("界面上不再有「检查网络」一句话盖掉所有原因的提示", !/tr\("[^"]*请检查网络后重试/.test(all) && !dicts.some((d) => /请检查网络后重试/.test(d)));
-  const said = [...all.matchAll(/\btr\("([^"\\]*[\u4e00-\u9fff][^"\\]*)"\)/g)].map((m) => m[1]), miss = [...new Set(said)].filter((s) => dicts.some((d) => !d.includes('"' + s + '"')));
-  ok("界面上写死的中文，两本词典里都有", !miss.length, miss.slice(0, 8).join(" | "));
-}
-
-console.log("\n— 报告编号：先存本机，上传时服务器核对，用掉了就换（2026-12-29）—");
-{
-  const code = src.slice(src.indexOf('const RPT_CHK_KEY="qc-rptno-chk"'), src.indexOf("/* 查重的工夫已经切到别的记录"));
-  const mk = (o = {}) => {
-    const rec = { id: "a", type: "lab", day: "261229", updatedAt: 9, syncedAt: 5, locked: 8, rpt: {}, ...o };
-    const db = new Map([["a", structuredClone(rec)], ...(o.also || []).map((n, i) => ["b" + i, { id: "b" + i, type: "lab", updatedAt: 1, syncedAt: 1, locked: 1, rpt: { no: n } }])]), ls = new Map(), k = { db, said: [], saved: 0, paint: 0, bar: 0 };
-    const cx = vm.createContext({ Date, Math, Map, Set, Promise, Object, JSON, String, console, L3: (z) => z, toast: (m) => k.said.push(m), localStorage: { getItem: (x) => ls.get(x) ?? null, setItem: (x, v) => ls.set(x, v) },
-      SYNC: { enabled: true }, isGhost: () => false, isViewer: () => false, saveFlush: async () => { if (k.edit) { k.edit(db.get("a")); k.edit = 0; } return true; }, lockRepaint: () => { k.bar++; }, openRecs: () => [rec], recStamp: (r) => (r.updatedAt || 0) + 1,
-      typeRule: (t) => t === "lab" ? { rpt: { of: (r) => r.rpt || {}, base: (r) => r.day + "01", next: (n) => String(+n + 1), paint: () => { k.paint++; } } } : {},
-      metaAll: async () => [...db.values()].map((r) => ({ id: r.id, type: r.type, locked: r.locked ? 1 : 0, updatedAt: r.updatedAt, syncedAt: r.syncedAt, rptNo: (r.rpt || {}).no || "" })), patchRec: async (id, f) => { const r = db.get(id); if (!r) return null; f(r); return r; } });
-    vm.runInContext(code, cx); k.cx = cx; k.rec = rec; k.ev = (x) => vm.runInContext(x, cx); cx.rec = rec; cx.push = structuredClone(rec); k.no = () => [db.get("a").rpt.no, rec.rpt.no, cx.push.rpt.no].join(); return k;
-  };
-  const lock = (k) => k.ev("rptNoEnsure(rec, rec.rpt, rec.day+'01', n=>String(+n+1), ()=>{}, true)").then(() => { k.db.set("a", structuredClone(k.rec)); k.cx.push = structuredClone(k.rec); });
-  let k = mk(); await lock(k); ok("提交时自动编的：带着编号请服务器核对", k.ev("rptNoAsk(push)") === "26122901");
-  ok("  服务器说用掉了：换到没人用的，本机库、屏幕、正在传的一起换，接着传", (await k.ev("rptNoAgain(push,['26122901','26122902'])")) === true && k.no() === "26122903,26122903,26122903" && k.cx.push.updatedAt === k.db.get("a").updatedAt && k.paint === 1 && k.ev("rptNoAsk(push)") === "26122903", k.no());
-  ok("  换号的话留到这一轮结束再说，不被「已提交」盖掉", k.said.length === 0 && /26122901 已被使用，改为 26122903/.test(k.ev("RPT_SAY.join()")));
-  k = mk({ also: ["26122902"] }); await lock(k); k.edit = (r) => { r.updatedAt = 30; r.memo = "管理员刚改的"; };
-  ok("换号时本机这条又改过：编号照换，内容留给下一轮传，不当成已经传了", (await k.ev("rptNoAgain(push,['26122901'])")) === false && k.db.get("a").rpt.no === "26122903" && k.db.get("a").memo && k.cx.push.updatedAt === 9);
-  k = mk(); await lock(k); k.ev("rptPrinted(rec)"); ok("提交后打印过：不请服务器核对，也不换号", k.ev("rptNoAsk(push)") === "" && (await k.ev("rptNoAgain(push,['26122901'])")) === true && k.no() === "26122901,26122901,26122901");
-  k.db.get("a").syncedAt = 9; k.db.set("s", { id: "s", type: "lab", updatedAt: 1, syncedAt: 1, locked: 1, rpt: { no: "26122901" } }); await k.ev("rptNoAfter()"); await k.ev("rptNoAfter()");
-  ok("  传上去以后重号：提示找管理员更正，只说一次", k.ev("RPT_SAY.length") === 1 && /26122901 与其他报告重复，需由管理员/.test(k.ev("RPT_SAY[0]")));
-  await k.ev("rptDupLook(rec)"); ok("  那份报告上一直显示着", k.ev("RPT_DUP.get('a')") === "26122901" && k.bar === 1); k.db.get("s").rpt.no = "26122905"; await k.ev("rptDupLook(rec)"); ok("  哪一份更正了都会消失", !k.ev("RPT_DUP.size") && k.bar === 2);
-  k = mk({ rpt: { no: "26122901", noOf: "26122901" } }); await lock(k); ok("提交之前就打印过草稿：编号不换", k.ev("rptNoAsk(push)") === "" && k.ev("rptChk().a.p") === 1);
-  k = mk({ rpt: { no: "手填号" }, also: ["手填号"] }); await lock(k); await k.ev("rptDupLook(rec)"); ok("人填的编号：不核对、不换、不常驻提示（提交时已经问过）", k.ev("rptNoAsk(push)") === "" && !k.ev("RPT_DUP.size") && k.rec.rpt.no === "手填号");
-  const ps = src.slice(src.indexOf("async function pushOne(rec){"), src.indexOf("async function pushOne(rec){") + 30000); ok("上传那一步：带 rptNo，服务器不收就换号重传", /rptNo:rn/.test(ps) && /"rptno_used"/.test(ps));
-}
-
-/* 打印单据上的字样跟受控表单一致，改用词时不要动（用户 2026-12-29：「这两句改回原样」） */
-{
-  const all = readFrontend();
-  ok("打印单据字样不动：装柜检验记录底部说明", all.includes('<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>'));
-  ok("打印单据字样不动：来料检验报告的检验依据", all.includes('"—（这类物料没有对应的大类 / 小类标准）"'));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed\n");

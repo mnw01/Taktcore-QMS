@@ -2,7 +2,8 @@
   font-size:11.5px;white-space:nowrap;border:1px solid transparent;border-radius:3px;
   padding:3px 8px;cursor:pointer;font-variant-numeric:tabular-nums;background:transparent;
 }
-/* 它一直都是 <button>，点一下马上上传并列出还没传的（见脚本「同步-待上传」）。全部传好时只有图标没有字（2026-12-29）。
+/* 它一直都是 <button>、一直能点一下立即同步，但写着「已同步 14:30」的时候
+   看着就是个状态标签，现场没人知道能点。加个同步图标和 hover 底色把这件事说出来。
    用 ::before 而不是拼进 textContent —— paintSyncInto 每次同步都会重写文字，
    拼进去要在四个分支里各写一遍，还会跟 i18n 的词典键打架。 */
 /* 图标是「同步」双箭头（两段弧、两个箭头首尾相追），画成 SVG 当遮罩、底色取 currentColor ——
@@ -10,8 +11,8 @@
    大小用 em 跟着按钮字号走，颜色跟着按钮的状态色走。 */
 /* 同步状态图标（用户 2026-12-02 选的 B：云图标，跟 Google Docs / Figma 那类一样 ——
    正常时灰色不抢眼，出事才有颜色；原来的绿色呼吸点 2026-12-02 撤掉）。
-   五态：全部已上传 = 云 + 勾（灰），第一次下载 = 双箭头在转（灰），待上传 = 云 + 上传箭头（黄），
-   上传失败 = 云 + ×（红），离线 = 云被划掉（灰）。首页那颗和各板块顶栏共用这几张图。 */
+   五态：已同步 = 云 + 勾（灰），同步中 = 双箭头在转（灰），待同步 = 云 + 上传箭头（黄），
+   失败 / 传不上去 = 云 + ×（红），离线 = 云被划掉（灰）。首页那颗和各板块顶栏共用这几张图。 */
 :root{
   --ic-ok:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5H17A4 4 0 0 0 17.6 10.55A6 6 0 0 0 6.3 9.6A4.5 4.5 0 0 0 7 18.5Z'/%3E%3Cpath d='M9.4 14.1l1.8 1.8 3.5-3.5'/%3E%3C/svg%3E");
   --ic-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18.5H17A4 4 0 0 0 17.6 10.55A6 6 0 0 0 6.3 9.6A4.5 4.5 0 0 0 7 18.5Z'/%3E%3Cpath d='M12 16.3v-5M9.8 13.3l2.2-2.2 2.2 2.2'/%3E%3C/svg%3E");
@@ -27,21 +28,22 @@
 .bar .sync::before{content:"";width:1.25em;height:1.25em;margin-right:5px;display:inline-block;vertical-align:-.25em;
   background:currentColor;opacity:.9;
   -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
-/* 双箭头只在打开页面后第一次下载时转（.spin）；待上传是云 + 箭头，不转。
+/* 真正在跑的那一轮（SYNC.busy）双箭头转起来。只认 .spin，不认 .busy —— .busy 同时
+   用在「N 条待同步」上，那是在排队、不是在跑，转起来会让人以为一直卡在同步中。
    inline-block 是 transform 生效的前提；系统开了「减少动态效果」时，全局那条
-   prefers-reduced-motion 会把动画关掉，图标静止不动，文字照样写「下载中…」。 */
+   prefers-reduced-motion 会把动画关掉，图标静止不动，文字照样写「同步中…」。 */
 .bar .sync.spin::before{opacity:1;animation:syncspin .9s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
-.bar .sync:empty::before{margin-right:0}
+/* 实时同步中（连着通知通道）：文字只写「已同步」不带时间（2026-11-27 定的）；图标跟已同步一样 */
 .bar .sync:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .bar .sync.ok{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 32%,transparent)}
 /* 颜色跟首页那颗状态点统一（用户 2026-11-27「按首页的颜色改」，首页五态是 10-17 定的）：
-   黄 = 有待上传，红 = 上传失败，灰 = 全部已上传 / 离线。原来这里同步中、待上传是蓝，离线是琥珀。
+   绿 = 已同步，黄 = 同步中 / 有待上传，红 = 失败 / 传不上去，灰 = 离线。原来这里同步中、待上传是蓝，离线是琥珀。
    顶栏是文字不是点：白底上首页那种亮黄（#e0a100）字看不清，浅色主题用同色系深一档的 --flag，深色主题用亮黄。 */
 .bar .sync.busy{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
 .bar .sync.bad{color:var(--fail);border-color:color-mix(in srgb,var(--fail) 40%,transparent);font-weight:600}
 .bar .sync.off{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 38%,transparent)}
-/* 下载中是灰的 —— 黄只留给「有待上传」（B 方案：出事才有颜色） */
+/* 同步中（正在跑）跟已同步一样是灰的 —— 黄只留给「有待上传」（B 方案：出事才有颜色） */
 .bar .sync.busy.spin{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 32%,transparent)}
 @media (prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) .bar .sync.busy{color:#e3b341}

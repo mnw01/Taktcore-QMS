@@ -7,13 +7,11 @@ let ACCT_Q="";
 $("#acq").addEventListener("input",e=>{ ACCT_Q=e.target.value; acctPaintUsers(); const tw=$("#acbody .ac-tw"); if(tw) tw.scrollTop=0; });
 let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null, ACCT_META={ownerSet:false, meOwner:false}, ACCT_SHOW_OFF=false, ACCT_ROLE_F="";
 async function acctApi(path, body){
-  /* 没有回音（断网、超时）：r.ok 是 false、why 是原因；服务器回了错误：r.status 有数 */
-  try{
-    return await fetchFor(path, body===undefined ? {} : {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)},
-      async r=>{ let j={}; try{ j=await r.json(); }catch(e){ if(e && e.name==="AbortError") throw e; } return {r,j}; });
-  }catch(e){ return { r:{ok:false,status:0}, j:{}, why:e }; }
+  const r=await fetch(path, body===undefined ? {credentials:"same-origin"} :
+    {method:"POST", credentials:"same-origin", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  return {r,j};
 }
-const acctWhy=res=>netWhy(res.r.status ? res.r : res.why);
 function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; $("#acbody").classList.remove("ac-ulist"); ACCT_VIEW=""; ACCT_TEMP=null; }
 function acctOpen(view){
   ACCT_VIEW=view; ACCT_TEMP=null; ACCT_SHOW_OFF=false; ACCT_ROLE_F=""; ACCT_Q="";
@@ -37,9 +35,10 @@ async function acctPw(){
   const b=$("#acbody");
   /* 先问一下有没有密码：用 Google 注册的人还没有，这一页就变成「设置密码」，不要旧密码 */
   b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
-  const got=await acctApi("/api/me"), me=got.r.ok ? got.j.user : null;
+  let me=null;
+  try{ const res=await acctApi("/api/me"); if(res.r.ok) me=res.j.user; }catch(x){}
   if(ACCT_VIEW!=="pw") return;
-  if(!me){ b.innerHTML='<p class="ac-err">'+esc(got.r.ok ? netWhy({status:500}) : acctWhy(got))+'</p>'; return; }
+  if(!me){ b.innerHTML='<p class="ac-err">'+esc(tr("修改密码需要联网。"))+'</p>'; return; }
   const noPw=!me.hasPassword;
   if(noPw) $("#actitle").textContent=tr("设置密码");
   /* 那个隐藏的用户名框是给浏览器 / 密码管理器认「这是哪个账号的密码」用的 */
@@ -61,8 +60,10 @@ async function acctPw(){
     err.textContent="";
     if(q("acnew").value!==q("acnew2").value){ err.textContent=tr("两次输入的新密码不一致。"); return; }
     btn.disabled=true;
-    const res=await acctApi("/api/password",{old:q("acold") ? q("acold").value : "", new:q("acnew").value});
+    let res=null;
+    try{ res=await acctApi("/api/password",{old:q("acold") ? q("acold").value : "", new:q("acnew").value}); }catch(x){}
     btn.disabled=false;
+    if(!res){ err.textContent=tr("修改密码需要联网。"); return; }
     if(res.r.ok){
       b.innerHTML='<p class="ac-ok">'+esc(tr("密码已修改，其他设备需使用新密码重新登录。"))+'</p>'+
         '<div class="ac-row"><button type="button" class="ac-btn" id="acdone">'+esc(tr("完成"))+'</button></div>';
@@ -71,27 +72,30 @@ async function acctPw(){
     }
     err.textContent = res.j.error==="bad_password" ? tr("当前密码不正确。")
                     : res.j.error==="weak_password" ? tr("新密码至少 6 位。")
-                    : netFail(L3("密码未修改。","Kata sandi belum diubah.","The password was not changed."), res.r.status ? res.r : res.why);
+                    : res.r.status===401 ? tr("登录已过期，请重新登录。")
+                    : tr("密码修改失败，请稍后重试。");
   });
 }
 
 async function acctUsers(){
   const b=$("#acbody");
   b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
-  const res=await acctApi("/api/users");
+  let res=null;
+  try{ res=await acctApi("/api/users"); }catch(x){}
   if(ACCT_VIEW!=="users") return;
-  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(netFail(tr("无法读取用户列表。"), res.r.status ? res.r : res.why))+'</p>'; return; }
+  if(!res){ b.innerHTML='<p class="ac-err">'+esc(tr("用户管理需要联网。"))+'</p>'; return; }
+  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(tr("无法读取用户列表。"))+'</p>'; return; }
   ACCT_USERS=res.j.users||[];
   ACCT_META={ownerSet:!!res.j.ownerSet, meOwner:!!res.j.meOwner};
   acctPaintUsers();
 }
-/* 服务端拒绝时说清楚原因；其余按服务器出错、连不上、没有网分开说 */
+/* 服务端拒绝时说清楚原因；没响应才是网络问题 */
 function acctErr(res){
   const e=res && res.j && res.j.error;
   if(e==="owner") return tr("主管理员账号仅限本人修改");
   if(e==="owner_only") return tr("仅主管理员可调整管理员");
   if(e==="self") return tr("不可修改本人角色");
-  return netFail(L3("保存失败。","Gagal menyimpan.","Could not save."), res.r.status ? res.r : res.why);
+  return tr("保存失败，请检查网络后重试。");
 }
 function acctFmt(t){
   if(!t) return "—";
@@ -184,9 +188,10 @@ $("#acbody").addEventListener("change",async e=>{
   const s=e.target.closest("[data-acrole]"); if(!s) return;
   const row=s.closest("tr"), u=ACCT_USERS.find(x=>x.id===row.dataset.uid); if(!u) return;
   const prev=u.role; s.disabled=true;
-  const res=await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value});
+  let res=null;
+  try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value}); }catch(x){}
   s.disabled=false;
-  if(!res.r.ok){ s.value=prev; uiAlert(acctErr(res)); return; }
+  if(!res || !res.r.ok){ s.value=prev; uiAlert(acctErr(res)); return; }
   u.role=s.value;
   const f=row.querySelector(".ac-saved"); if(f){ f.hidden=false; setTimeout(()=>{ f.hidden=true; },1600); }
 });
@@ -202,8 +207,8 @@ $("#acbody").addEventListener("click",async e=>{
     if(n!==null && !(Number.isInteger(n) && n>=0 && n<=100)){ uiAlert(tr("评分须为 0–100 的整数。")); return; }
     if(n===(u.skill==null?null:Number(u.skill))) return;
     sk.disabled=true;
-    const res=await acctApi("/api/users/"+encodeURIComponent(u.id),{skill:n});
-    if(!res.r.ok){ sk.disabled=false; uiAlert(acctErr(res)); return; }
+    let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{skill:n}); }catch(x){}
+    if(!res || !res.r.ok){ sk.disabled=false; uiAlert(acctErr(res)); return; }
     u.skill=n; acctPaintUsers();
     return;
   }
@@ -214,8 +219,8 @@ $("#acbody").addEventListener("click",async e=>{
   if(rb){
     if(!(await uiConfirm(tr("确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。").replace("{n}",nm),{ok:tr("重置密码"),danger:true}))) return;
     rb.disabled=true;
-    const res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{});
-    if(!res.r.ok){ rb.disabled=false; uiAlert(acctErr(res)); return; }
+    let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
+    if(!res || !res.r.ok){ rb.disabled=false; uiAlert(acctErr(res)); return; }
     ACCT_TEMP={name:nm, temp:res.j.temp}; u.must_change=true;
     acctPaintUsers();   // 临时密码在表格上方那块，不跟表格滚，不用往回滚
     return;
@@ -223,8 +228,8 @@ $("#acbody").addEventListener("click",async e=>{
   const off=!u.disabled;
   if(off && !(await uiConfirm(tr("确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。").replace("{n}",nm),{ok:tr("停用"),danger:true}))) return;
   ob.disabled=true;
-  const res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off});
-  if(!res.r.ok){ ob.disabled=false; uiAlert(acctErr(res)); return; }
+  let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off}); }catch(x){}
+  if(!res || !res.r.ok){ ob.disabled=false; uiAlert(acctErr(res)); return; }
   u.disabled=off; acctPaintUsers();
 });
 

@@ -35,17 +35,8 @@ function paintPhotoWait(box, rec, slot){
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
   const b=RULES.find(x=>x.slot && box.closest(x.box)), rec=b && b.open();
-  if(rec && rec.id) photoRetry(rec.id);
+  if(rec && rec.id) hydratePhotos(rec.id);
 });
-/* 点了马上变「加载中…」：要先问服务器照片清单，网慢时几秒到几十秒，原来这段时间画面不动（2026-12-29） */
-async function photoRetry(id){
-  const ks=[...PHOTO_FAILED].filter(k=>k.startsWith(id+"|")); if(!ks.length) return;
-  if(!navigator.onLine){ toast(netWhy(null), 4000); return; }
-  ks.forEach(k=>{ PHOTO_FAILED.delete(k); photoRepaint(id, k.slice(id.length+1)); });
-  try{ await hydratePhotos(id); }catch(e){}
-  /* 清单没问到、没有开始下的：恢复成「加载失败」，还能再点 */
-  ks.forEach(k=>{ const s=k.slice(id.length+1); if(!PHOTO_LOADING.has(k) && photoOpen(id).some(([,x])=>!(x.photos||{})[s] && (x.serverPhotos||{})[s])){ PHOTO_FAILED.add(k); photoRepaint(id, s); } });
-}
 function photoRepaint(id, slot){ photoOpen(id).forEach(([b])=>b.slot(slot)); }
 
 function paintSlot(key){

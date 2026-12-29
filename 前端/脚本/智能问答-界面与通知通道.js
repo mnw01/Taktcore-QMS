@@ -187,7 +187,7 @@ function askPaintStatus(){
     } else { cls="on"; t="问答服务在线"; }
   }
   /* 问题排着没人领（askStuck）：跟画图那边一样叫「没有响应」，不笼统写离线 */
-  else if(askBeatFresh() && AGENT_HUB!==false && ASK.cur && askStuck(askLast(ASK.cur))){ cls="off"; t="问答服务无响应"; }
+  else if(askBeatFresh() && AGENT_HUB!==false && ASK.cur && askStuck(askLast(ASK.cur))){ cls="off"; t="问答服务没有响应"; }
   else { cls="off"; t="问答服务离线"; }
   $("#akst").className="ak-st"+(cls?" "+cls:"");
   $("#aksttx").textContent=cls==="hold" ? t : tr(t);
@@ -285,7 +285,7 @@ const askLiveMd = s => { s=String(s||""); return ((s.match(/\*\*/g)||[]).length 
 function askWaitText(t){
   const p=askProg(t);
   /* 等了 45 秒还没被领走 / 正在答的时候那台电脑没了心跳：别一直显示「正在查询」，说清楚怎么回事 */
-  if(askStuck(t)) return tr("问答服务无响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后将自动回答。");
+  if(askStuck(t)) return tr("问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。");
   if(t.st==="running" && !askBeatFresh()) return tr("问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。");
   if(t.st==="queued" && !p && askBusyOther() && Date.now()-(t.at||Date.now()) > ASK_PICKUP_MS)
     return tr("问答服务正在回答其他问题，请稍候")+P_LP+Math.round((Date.now()-t.at)/1000)+" "+tr("秒")+P_RP;

@@ -102,7 +102,7 @@ async function stAgentPaint(jobs){
           ? L3("Claude 额度已用完，"+stHM(h.until)+" 后继续", "kuota Claude habis, lanjut "+stHM(h.until), "Claude quota used up, resumes at "+stHM(h.until))
           : h.kind==="login" ? tr("Claude 登录已失效") : tr("画图脚本需更新"))
     : on ? tr(a.busy ? "画图服务在线 · 正在绘制" : "画图服务在线")
-    : stuck ? tr("画图服务无响应")
+    : stuck ? tr("画图服务没有响应")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
   /* 详细原因单独一行：额度那种一句话已经说完；脚本那种要告诉人去换哪个文件。
      原因是画图服务写的中文原文（带文件名和版本号），印尼语界面给一句通用说明。 */
@@ -318,7 +318,7 @@ async function stSubPaint(){
   $("#st-subfile").textContent = items.length===1 ? items[0].file.name+" · "+mb.toFixed(1)+" MB"
     : L3("已选 "+items.length+" 个文件 · ", items.length+" file · ", items.length+" files · ")+mb.toFixed(1)+" MB";
   const okN=states.filter(x=>x.ok).length;
-  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，请勾选需要画图的"+(okN<states.length ? "（"+(states.length-okN)+" 款无法提交，见后文说明）" : ""));
+  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，勾要画的"+(okN<states.length ? "（"+(states.length-okN)+" 款不能交，见后面说明）" : ""));
   const auxOf = it => it.aux.length ? '<span class="stsubhint">'+esc(L3("附表（一起交给画图）：","Lampiran (ikut dikirim): ","Attached sheets (sent along): ")+it.aux.join(LATIN?", ":"、"))+'</span>' : "";
   const nameOf = x => x.label || L3("（型号由画图服务从表里认）","(dibaca oleh layanan gambar)","(read by the drawing service)");
   /* 一款：不出勾选框，直接写型号和能不能交 */
@@ -572,9 +572,9 @@ $("#st-src").addEventListener("click",async()=>{
 $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   if(!(await uiConfirm(tr("确定删除该生成任务？已发布的结构图不受影响。"),{ok:tr("删除"),danger:true}))) return;
-  const del=await deleteEverywhere(ST);
+  await deleteEverywhere(ST);
   ST=null; stShow("jobs"); await stRender();
-  delTell(del);
+  toast(tr("已删除"));
 });
 
 async function enterStruct(back){
@@ -614,6 +614,7 @@ $("#st-model-in").addEventListener("change",async e=>{
   toast(tr("已保存"));
 });
 $("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+$("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#strec-q").addEventListener("input",()=>stRender());
 $("#strec-kind").addEventListener("change",()=>stRender());
 $("#st-kind").addEventListener("change",async e=>{
@@ -710,11 +711,19 @@ $("#st-del").addEventListener("click",async()=>{
   const revert=back && !busy;
   if(!(await uiConfirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
                         : "确定删除该型号的全部结构示意图？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  /* 任务等服务器确认删掉了才退回「待确认」（delJobBack，2026-12-29）：没删成却先退回，两边就对不上了 */
-  const del=await deleteEverywhere(gone, { job:revert ? back.id : "" });
+  await deleteEverywhere(gone);
+  let reverted=false;
+  if(revert){
+    const cur=await dbGet(back.id);
+    if(cur && stJobOf(cur).status==="published" && stJobOf(cur).publishedTo===gone.id){
+      cur.structjob=Object.assign({}, stJobOf(cur), { status:"review", unpublishedAt:Date.now() });
+      cur.updatedAt=recStamp(cur);
+      await dbPut(cur); reverted=true;
+    }
+  }
   scheduleSync(300);
   ST=null; stShow("rec"); await stRender();
-  delTell(del, ()=>tr(DEL_JOB.has(gone.id) ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
+  toast(tr(reverted ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
 });
 
 /* 上传（管理员）：一次可以选多个，按文件名归到型号、语言、格式；同一格再传就是替换 */

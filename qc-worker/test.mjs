@@ -331,24 +331,6 @@ console.log("\n— /api/index?types= 按板块过滤 —");
   ok("注入之后库还在", (await idx("")).length === all.length);
 }
 
-console.log("\n— 自动编的报告编号：写入时服务器核对（2026-12-29）—");
-{
-  const put = async (id, type, no, o = {}) => (await (await hit("/api/report/" + id, { method: "PUT", ...auth({ "content-type": "application/json" }),
-    body: JSON.stringify({ type, updatedAt: Date.now(), payload: { fields: {}, locked: 1, [type]: { rpt: { no, noOf: no } } }, rptNo: no, ...o }) })).json());
-  for (const t of ["lab", "cfr1633"]) {
-    ok(t + "：没人用过的收下", (await put(t + "-no1", t, "26122901")).status === "saved");
-    const r = await put(t + "-no2", t, "26122901");
-    ok("  别的报告已经用了：不收，也没写进库，同一天用过的编号一起回", r.status === "rptno_used" && r.used.join() === "26122901" && (await hit("/api/report/" + t + "-no2", auth())).status === 404, JSON.stringify(r));
-    ok("  换下一个就收下；自己重传不算重复", (await put(t + "-no2", t, "26122902")).status === "saved" && (await put(t + "-no2", t, "26122902")).status === "saved");
-    ok("  已有的草稿提交时同样核对", (await put(t + "-no4", t, "", { rptNo: undefined, payload: { fields: {} } })).status === "saved" && (await put(t + "-no4", t, "26122902")).status === "rptno_used" && (await put(t + "-no4", t, "26122904")).status === "saved");
-    ok("  人填的、已经打印过的、旧页面传来的（不带 rptNo）照收", (await put(t + "-no3", t, "26122901", { rptNo: undefined })).status === "saved");
-    ok("  没提交的不核对", (await put(t + "-no5", t, "26122901", { payload: { fields: {}, [t]: { rpt: { no: "26122901" } } } })).status === "saved");
-    const two = await Promise.all([put(t + "-no6", t, "26122907"), put(t + "-no7", t, "26122907")]);
-    ok("  两台同时到：只收一台", two.map((x) => x.status).sort().join() === "rptno_used,saved", JSON.stringify(two));
-  }
-  ok("别的板块不查", (await put("iq-no1", "iqc", "26122901")).status === "saved");
-}
-
 console.log("\n— 时钟不准的设备直接拒收（不替它纠正）—");
 {
   /* 时间戳是客户端本地时钟给的。一台时钟快了的设备会把未来时间写进库，

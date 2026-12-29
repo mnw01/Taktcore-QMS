@@ -29,6 +29,7 @@ $("#ftback").addEventListener("click",()=>{
   if($("#ftrec").hidden) ftShow("rec");
   else location.hash="#/";
 });
+$("#ftsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#ftnew").addEventListener("click",async()=>{
   FT=ftBlank();
   ftPaintAll(); await dbPut(FT);
@@ -38,19 +39,19 @@ $("#ftnew").addEventListener("click",async()=>{
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;
   if(!(await uiConfirm(tr("确定删除该阻燃检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  const del=await deleteEverywhere(FT);
+  await deleteEverywhere(FT);
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ftLoad(rowNext("cfr1633",mine));
   else ftNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#ftrec").hidden) await ftrecRender();
-  delTell(del);
+  toast(tr("已删除"));
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
   const rec=FT;
   if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
   ftSave();
-  if(rec.locked) lockSend(rec, ftEnsureNo(rec,true));      /* 先存锁，再查编号重不重，然后传 */
+  if(rec.locked) ftEnsureNo(rec,true);      /* 先存锁，再查编号重不重 */
   ftPaintLock();
   /* 记录表的圆点和压暗由 ftSave 写库之后重画。原来在这里直接 ftrecRender()，
      可 ftSave 有 400ms 防抖、还没写进库，读到的是旧索引 —— 表上的状态不变。 */
