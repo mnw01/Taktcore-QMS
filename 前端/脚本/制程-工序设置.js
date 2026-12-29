@@ -27,9 +27,9 @@ function ipqcCatCheck(cat){
     const seen=new Set();
     for(let i=0;i<a.length;i++){
       const x=a[i]||{}, zh=x.zh, no=at+lv[k]+" "+(i+1)+P_COLON;
-      if(typeof zh!=="string" || !zh.trim()) return no+L3("中文名没填","nama Mandarin kosong","Chinese name is empty");
-      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名字太长","nama terlalu panjang","name is too long");
-      if(k<2 && zh.includes("|")) return no+L3("名字里不能有竖线 |","nama tidak boleh memakai |","the name cannot contain |");
+      if(typeof zh!=="string" || !zh.trim()) return no+L3("请填写中文名","isi nama Mandarin","enter the Chinese name");
+      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名称过长","nama terlalu panjang","name is too long");
+      if(k<2 && zh.includes("|")) return no+L3("名称不能包含竖线 |","nama tidak boleh memakai |","the name cannot contain |");
       if(zh!==zh.trim() || seen.has(zh)) return no+L3("名字重复：","nama ganda: ","duplicate name: ")+zh;
       seen.add(zh);
       const sub=k===0 ? list(x.procs,1,80,zh+" · ") : k===1 ? list(x.defs,2,600,at+zh+" · ") : "";
@@ -159,10 +159,10 @@ function ipqcSetTable(k,title,add){
   return '<div class="ipset-h"><h3>'+esc(title)+'</h3><button type="button" class="recbtn" data-ipset-act="add" data-k="'+k+'">＋ '+esc(add)+'</button></div>'+
     '<div class="ipset-w"><table class="iprec-table ipset-t"><thead><tr><th class="seq">'+esc(L3("序号","No.","No."))+'</th><th>'+esc(L3("中文","Mandarin","Chinese"))+'</th><th>'+esc(L3("印尼语","Indonesia","Indonesian"))+'</th><th>'+esc(L3("英语","Inggris","English"))+'</th><th>'+esc(L3("状态","Status","Status"))+'</th><th></th></tr></thead><tbody>'+
     (list.length ? list.map((x,i)=>'<tr data-ipset-row="'+k+'.'+i+'" class="'+(i===cur?"cur ":"")+(x.off?"off":"")+'"><td class="seq">'+(i+1)+'</td><td>'+inp(i,"zh",x.zh,x._k)+'</td><td>'+inp(i,"id",x.id)+'</td><td>'+inp(i,"en",x.en,false,I18N_EN[x.zh]||"")+'</td>'+
-      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点一下重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点一下停用","Klik untuk menonaktifkan","Click to turn off"))
-                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除这一行（还没保存过）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
+      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点击重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点击停用","Klik untuk menonaktifkan","Click to turn off"))
+                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除此行（尚未保存）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
       '<td class="ipset-mv">'+btn(i,"up","↑",L3("上移","Naik","Move up"),!i)+btn(i,"dn","↓",L3("下移","Turun","Move down"),i===list.length-1)+'</td></tr>').join("")
-      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
+      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("暂无内容，请点击右上角新增。","Belum ada isi. Klik tombol tambah di kanan atas.","No entries yet. Use the add button at top right."))+'</td></tr>')+'</tbody></table></div>';
 }
 /* 重画以后，还是同一张表的停在原来滚到的地方 */
 function ipqcSetRender(){

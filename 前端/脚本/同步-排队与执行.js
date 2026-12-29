@@ -51,12 +51,12 @@ function reportLost(){
      兜底 —— 每加一种原因都得改两处，忘了改的话新原因会被套上「已被其他人修改」，
      既不对又足够吓人让人重录一遍。改成一张表，加一种就加一行。 */
   const LOST_MSG={
-    locked:"已提交锁定，刚才的修改未保存，需由管理员解除锁定。",
+    locked:"已提交锁定，本次修改未保存，需由管理员解除锁定。",
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
     revived:"已在其他设备上删除，因本设备有未上传的内容，已重新保存。",
     ...Object.assign({}, ...RULES.map(b=>b.lost)),
     ...Object.fromEntries(Object.entries(DEL_SAY).map(([k,f])=>[k,f()])),
-    race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
+    race  :"已被其他人修改，本次修改未保存，当前显示最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
     : LANG==="en" ? a.length+(a.length===1?" record":" records") : a.length+" "+tr("条记录");
