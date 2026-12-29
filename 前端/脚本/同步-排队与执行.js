@@ -170,11 +170,11 @@ async function runSync(){
     }
     const pushed = await withPool(toPush, SYNC_CONCURRENCY, async id=>{
       if(SYNC.err==="auth") return;      /* session already gone — stop hammering it */
-      const rec = await dbGet(id);
+      const rec = await keptFix(await dbGet(id));
       if(!rec || (REC_GONE.has(id) && !(await dbGet(id)))) return;      /* 刚读出来就被删了：不传 */
       await upPush(rec);
     });
-    pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) UP_NEXT.set(toPush[i], r.error && r.error.status ? "srv" : "net"); } });
+    pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) { const w=failWhy(r.error); if(w==="local"){ UP_ERR=r.error.name||"Error"; console.error("upload", toPush[i], r.error); } UP_NEXT.set(toPush[i], w); } } });
     UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
     if(SYNC.err==="auth") throw new Error("unauthorized");   /* session gone — the reload handles it */
     SYNC.stuck=stuck;
@@ -212,9 +212,10 @@ async function runSync(){
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
     }else{
-      /* lost：顶栏照它写，到下一次成功才清。err 每轮一开始就清掉，照它写的话，自动重试的那几十秒顶栏会打勾，像已经连上了。
+      /* lost：顶栏照它写，到下一次成功才清。local = 这台设备自己出错。err 每轮一开始就清掉，照它写的话，自动重试的那几十秒顶栏会打勾，像已经连上了。
          srv = 连得上，但服务器回了错误；net = 没有回复 */
-      SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
+      SYNC.err="net"; SYNC.lost=failWhy(e);
+      if(SYNC.lost==="local"){ UP_ERR=e.name||"Error"; console.error("sync", e); }
     }
   }
   SYNC.busy=false;

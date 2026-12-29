@@ -32,7 +32,7 @@ async function tx(stores,mode,fn,again){
     return tx(stores,mode,fn,true);
   }
   return new Promise((res,rej)=>{
-    let out; try{ out=fn(t); }catch(e){ rej(e); return; }
+    let out; try{ out=fn(t); }catch(e){ try{ t.abort(); }catch(x){} rej(e); return; }      /* 写到一半出错的整个不算，别只写进去一半 */
     /* 回调返回 IDBRequest 时一律解析成它的 .result —— 原来写的是
        `out.result!==undefined ? out.result : out`，key 不存在时 .result 是
        undefined，于是把 **IDBRequest 对象本身** 当结果返回了。这样
@@ -43,7 +43,8 @@ async function tx(stores,mode,fn,again){
        用 'result' in out 判断是不是 IDBRequest，比看 .result 有没有值可靠。 */
     t.oncomplete=()=>res(out && typeof out==="object" && "result" in out ? out.result : out);
     const lost=e=>{ if(e && (e.name==="UnknownError" || e.name==="InvalidStateError") && dbp===cur) dbp=null; };
-    t.onerror=()=>{ lost(t.error); rej(t.error); };
+    /* 报错那一刻事务自己的 error 还是空的，原因在出错的那个请求上（2026-12-30：原来抛出去的是 null，不知道为什么失败） */
+    t.onerror=ev=>{ const e=t.error||(ev && ev.target && ev.target.error)||new Error("idb"); lost(e); rej(e); };
     /* onabort 必须挂（2026-12-19）。存储配额用满时浏览器只中止事务、**不一定**触发
        onerror —— 原来这个 Promise 就永远不 resolve 也不 reject：照片看着在格子里，
        其实没进库、刷新就没了；调用方的「保存失败」提示永远出不来；卡在里面的那轮
@@ -96,9 +97,52 @@ function metaOf(r){
   return m;
 }
 /* report and its index row are written in ONE transaction so they cannot drift */
-const dbPut = r => { let m; return tx([STORE,META],"readwrite", t=>{
+const dbPut = r => { let m; const put=()=>tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).put(r); t.objectStore(META).put(m=metaOf(r));
+}); return put().catch(async e=>{
+  /* 带照片的写不进去：照片读进内存、换成新的再写一次（见下） */
+  if(!blobRetry(e, r)) throw e;
+  await photosFresh(r, await dbGet(r.id).catch(()=>null)); return put();
 }).then(x=>{ tabTell(r); upMark(r.id, m); return x; }); };
+/* ── 带照片的记录写不进本机（2026-12-30）────────────────────────────
+   用户：「提交和解除锁定传不上去，一直显示上传失败」。内容其实已经到了服务器，是服务器回「已存好」之后，把
+   「传到了哪一版」写回本机那一步失败：这一步要把整条记录连照片重写一遍，照片是刚从库里读出来的那几张，
+   有的浏览器（Safari 有先例，报 Error preparing Blob）不肯再写回去。写不回去，本机就一直当成没传，反复重传。
+   办法：把每张照片读进内存、做成新的一份再写。读不出来的，先找另一处的同一张；服务器上有的去掉本机这份，下次打开
+   重新下载；服务器上也没有的留着不动（写还是会失败，但不能替人把照片扔掉） */
+const blobRetry=(e, r)=>!!r && !(e && e.name==="QuotaExceededError") && Object.values(r.photos||{}).some(b=>b instanceof Blob);
+async function blobFresh(b){
+  const buf=await (b.arrayBuffer ? b.arrayBuffer() : new Response(b).arrayBuffer());
+  if(buf.byteLength!==b.size) throw new Error("short blob");
+  return new Blob([buf], {type:b.type});
+}
+/* 把 r 里的照片都换成内存里的新的一份。also = 同一条记录的另一份（屏幕上的 / 库里的） */
+async function photosFresh(r, also){
+  for(const s of Object.keys(r.photos||{})){
+    const b=r.photos[s]; if(!(b instanceof Blob)) continue;
+    const c=((also||{}).photos||{})[s];
+    let n=null; try{ n=await blobFresh(b); }catch(e){ if(c instanceof Blob && c.size===b.size) try{ n=await blobFresh(c); }catch(x){} }
+    if(r.photos[s]!==b) continue;                 /* 读的这一会儿里换过图了 */
+    if(n) r.photos[s]=n;
+    else if(!(r.photoOps||{})[s] && ((r.serverPhotos||{})[s] || (r.photoAt||{})[s]>0)){ delete r.photos[s]; if(r.photoAt) delete r.photoAt[s]; r.photosChecked=false; }
+  }
+}
+/* 照片换了几次也写不回去（存储满了等）：至少在索引行上记下服务器收到了哪一版。索引行不带照片，写得进去；待上传的
+   条数、要不要再传都看它。kept 在记录本身写成功的那一次自己消失。回 true = 记下了 */
+async function metaKeep(rec, at, wait){
+  let done=false;
+  await tx(META,"readwrite", t=>{ const st=t.objectStore(META), g=st.get(rec.id);
+    g.onsuccess=()=>{ const m=g.result; if(!m || at<(m.syncedAt||0)) return; m.syncedAt=m.kept=at; m.photoPending=wait; if(rec.locked && at>=rec.locked) delete m.lockWait; st.put(m); done=true; }; });
+  if(done) tabTell(rec);
+  return done;
+}
+/* 从库里读出来的记录，传到哪一版以索引行为准（见 metaKeep） */
+async function keptFix(rec){
+  if(!rec) return rec;
+  const m=await tx(META,"readonly", t=>t.objectStore(META).get(rec.id)).catch(()=>null);
+  if(m && m.kept>(rec.syncedAt||0) && m.kept<=(rec.updatedAt||0)) rec.syncedAt=m.kept;
+  return rec;
+}
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
 }).then(()=>{ tabTell({id}); upMark(id, null); });
@@ -147,7 +191,7 @@ function saveDrop(id){ const p=SAVE_PEND.get(id); if(!p) return; clearTimeout(p.
 async function recRead(id){
   await saveFlush();
   const p=SAVE_PEND.get(id);
-  return p ? p.rec : dbGet(id);
+  return p ? p.rec : keptFix(await dbGet(id));
 }
 /* 改动时间：一定比手里这一版晚。设备的钟比上一个保存的人慢时，直接用 Date.now() 会比服务器那版还早，
    推上去被当成旧版盖掉。例外：手里这版的时间明显超前（钟快过、后来校准了），不能接着往上加 */
@@ -180,7 +224,7 @@ async function recCatchUp(id){
 /* 库里这条换过了，屏幕上正开着的跟着重读。还有没写完的改动就不动 */
 async function recReopen(id){
   if(savePending(id)) return;
-  const rec=await dbGet(id);
+  const rec=await keptFix(await dbGet(id));
   if(!rec || savePending(id)) return;
   for(const b of RULES) if(b.reopen && (b.open()||{}).id===id) await b.reopen(rec);
 }

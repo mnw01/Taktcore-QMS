@@ -1075,7 +1075,7 @@ console.log("\n— 记录表日期 / 换人登录 / 处理单权限 —");
 console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
 {
   const mk = () => {
-    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+    const c = vm.createContext({ keptFix: async (r) => r, UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
@@ -1533,6 +1533,46 @@ console.log("\n— 报告编号：先存本机，上传时服务器核对，用�
   k = mk({ rpt: { no: "26122901", noOf: "26122901" } }); await lock(k); ok("提交之前就打印过草稿：编号不换", k.ev("rptNoAsk(push)") === "" && k.ev("rptChk().a.p") === 1);
   k = mk({ rpt: { no: "手填号" }, also: ["手填号"] }); await lock(k); await k.ev("rptDupLook(rec)"); ok("人填的编号：不核对、不换、不常驻提示（提交时已经问过）", k.ev("rptNoAsk(push)") === "" && !k.ev("RPT_DUP.size") && k.rec.rpt.no === "手填号");
   const ps = src.slice(src.indexOf("async function pushOne(rec){"), src.indexOf("async function pushOne(rec){") + 30000); ok("上传那一步：带 rptNo，服务器不收就换号重传", /rptNo:rn/.test(ps) && /"rptno_used"/.test(ps));
+}
+
+/* 带照片的记录写不回本机（用户 2026-12-30：「提交和解除锁定传不上去，一直显示上传失败」）。内容早到了服务器，是写回
+   「传到了哪一版」那一步失败，于是反复重传。这里放一个小的假数据库，按条件让写入失败 */
+{
+  console.log("\n— 带照片的记录写不回本机 —");
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
+  const code = cut("const dbPut = r =>", "const dbDelete = id =>") + cut("async function recSwap(id, fn){", "/* 同一条记录的「读 → 改 → 写」排队做") + cut("const failWhy=e=>{", "/* head = 没办成的是什么事");
+  const B = class extends Blob { constructor(a, o) { super(a, o); this.raw = Buffer.from(a[0]); } };
+  const mk = (refuse) => {
+    const S = { reports: new Map(), meta: new Map() }, k = { S, tries: 0, open: [] };
+    const copy = (r) => ({ ...r, photos: Object.fromEntries(Object.entries(r.photos || {}).map(([s, b]) => { const c = new B([b.raw], { type: b.type }); c.fromDb = true; if (b.dead) { c.dead = true; c.arrayBuffer = async () => { throw new Error("gone"); }; } return [s, c]; })), photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt } });
+    k.copy = copy;
+    const tx = async (st, mode, fn) => {
+      const w = [], q = []; let bad = null;
+      const t = { abort() { bad = bad || new Error("aborted"); }, objectStore: (n) => ({ get: (id) => { const g = {}; q.push(() => { const v = S[n].get(id); g.result = v && (n === "reports" ? copy(v) : { ...v }); if (g.onsuccess) g.onsuccess(); }); return g; }, put: (r) => { if (n === "reports" && refuse(r, k)) { k.tries++; bad = new DOMException("Error preparing Blob", "UnknownError"); } else w.push(() => S[n].set(r.id, r)); } }) };
+      const out = fn(t); while (q.length) q.shift()();
+      if (bad) throw bad; w.forEach((f) => f());
+      return out && typeof out === "object" && "result" in out ? out.result : out;
+    };
+    const cx = vm.createContext({ Object, JSON, Math, Error, console, Response, Blob: B, STORE: "reports", META: "meta", tx, dbGet: (id) => tx("reports", "readonly", (t) => t.objectStore("reports").get(id)),
+      metaOf: (r) => ({ id: r.id, updatedAt: r.updatedAt, syncedAt: r.syncedAt || 0, photoPending: Object.keys(r.photoOps || {}).length }), tabTell() {}, upMark() {}, openRecs: () => k.open });
+    vm.runInContext(code, cx); k.cx = cx; k.ev = (x) => vm.runInContext(x, cx); k.blob = (t) => new B([Buffer.from(t)], { type: "image/jpeg" });
+    S.reports.set("a", { id: "a", updatedAt: 9, syncedAt: 5, photos: { p: k.blob("照片一"), q: k.blob("照片二") }, photoOps: {}, photoAt: { p: 3, q: 3 }, serverPhotos: { p: {}, q: {} }, photosChecked: true }); S.meta.set("a", { id: "a", updatedAt: 9, syncedAt: 5, photoPending: 0 });
+    return k;
+  };
+  const fromDb = (r) => Object.values(r.photos || {}).some((b) => b.fromDb), text = async (b) => Buffer.from(await Blob.prototype.arrayBuffer.call(b)).toString();
+  let k = mk(fromDb); await k.ev("recSwap('a', r=>{ r.syncedAt=9; return r; })"); let a = k.S.reports.get("a");
+  ok("库里读出来的照片不让写回去：换成内存里的一份再写，记录写进去了", a.syncedAt === 9 && k.S.meta.get("a").syncedAt === 9 && k.tries === 1);
+  ok("  照片一张不少，内容不变", Object.keys(a.photos).join() === "p,q" && (await text(a.photos.p)) === "照片一" && (await text(a.photos.q)) === "照片二");
+  k = mk(fromDb); k.cx.r = k.copy(k.S.reports.get("a")); k.cx.r.memo = "人改的"; await k.ev("dbPut(r)"); ok("人的保存也一样救得回来", k.S.reports.get("a").memo === "人改的" && Object.keys(k.S.reports.get("a").photos).length === 2);
+  k = mk(fromDb); k.S.reports.get("a").photos.p.dead = true; await k.ev("recSwap('a', r=>{ r.syncedAt=9; return r; })"); a = k.S.reports.get("a");
+  ok("读不出来、服务器上有的：去掉本机这份，等下次打开重新下载", a.syncedAt === 9 && !a.photos.p && !!a.photos.q && a.photosChecked === false);
+  k = mk(fromDb); a = k.S.reports.get("a"); a.photos.p.dead = true; a.photoOps.p = "put"; let e = ""; await k.ev("recSwap('a', r=>{ r.syncedAt=9; return r; })").catch((x) => { e = x.name; }); a = k.S.reports.get("a");
+  ok("读不出来、还没传上去的：报错，照片和待传标记都留着", e === "UnknownError" && !!a.photos.p && a.photoOps.p === "put" && a.syncedAt === 5);
+  k = mk(() => true); await k.ev("recSwap('a', r=>{ r.syncedAt=9; return r; })").catch(() => {}); ok("怎么都写不进：索引行上记下服务器收到了哪一版，不再当没传", (await k.ev("metaKeep({id:'a'}, 9, 0)")) === true && k.S.meta.get("a").syncedAt === 9 && k.S.reports.get("a").syncedAt === 5);
+  ok("  再读这条时以索引行为准", (await k.ev("(async()=>keptFix(await dbGet('a')))()")).syncedAt === 9);
+  ok("  人又改过的照样算没传", (await k.ev("(async()=>{ const r=await dbGet('a'); r.updatedAt=20; return keptFix(r); })()")).updatedAt === 20);
+  const why = (n, m, x) => k.ev("failWhy")(Object.assign(new Error(m), { name: n }, x));
+  ok("原因照实说：没连上 / 服务器出错 / 本设备出错", [why("TypeError", "Load failed"), why("TypeError", "Failed to fetch"), why("AbortError", "x"), why("Error", "timeout")].every((w) => w === "net") && why("Error", "http 500", { status: 500 }) === "srv" && why("UnknownError", "Error preparing Blob") === "local" && why("TypeError", "x is not a function") === "local");
 }
 
 /* 打印单据上的字样跟受控表单一致，改用词时不要动（用户 2026-12-29：「这两句改回原样」） */

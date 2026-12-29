@@ -6,11 +6,14 @@
    UP_DIRTY  还没传完的记录编号。改动一写进本机就加上，不等下一轮同步去数；每轮同步结束按整张索引重算一遍
    UP_FAIL   上一次没传成的：编号 → 原因（见 UP_WHY）。role 不是失败，只是要换账号传
    UP_NEXT   这一轮新记下的原因，跑完再换进 UP_FAIL，清单不会在传的中途闪 */
+/* UP_ERR  最近一次本机出错的错误名，写在提示后面，截图发来就知道是哪一种 */
+let UP_ERR="";
 const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set();
 /* 原因 → 说给现场看的话。stay = 不会自己好，隔一分钟再试也没用，跟着普通的定时同步走 */
 const UP_WHY={
   net:  { t:()=>L3("服务器连接失败，系统将自动重试。","Koneksi ke server gagal. Sistem akan mencoba lagi secara otomatis.","Server connection failed. The system will retry automatically.") },
   srv:  { t:()=>L3("服务器异常，系统将自动重试。","Server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Server error. The system will retry automatically.") },
+  local:{ t:()=>L3("本设备处理异常，系统将自动重试。如持续出现，请刷新页面。","Terjadi gangguan di perangkat ini. Sistem akan mencoba lagi secara otomatis. Bila terus terjadi, muat ulang halaman.","An error occurred on this device. The system will retry automatically. If it continues, refresh the page.")+(UP_ERR ? LANG==="zh" ? "（"+UP_ERR+"）" : " ("+UP_ERR+")" : "") },
   clock:{ stay:1, t:()=>clockMsg(true) },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
@@ -48,7 +51,7 @@ function upState(){
   if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
-  if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : SYNC.lost==="local" ? L3("本设备处理异常","Gangguan perangkat","Device error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
@@ -160,7 +163,7 @@ async function upSettle(ws){
   for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
 }
 /* id 有就看这一条为什么没传成：服务器报错、连不上的照实说，不说成没有联网 */
-const upNotYet=(how,id)=>how==="fail" && /^(srv|net)$/.test(UP_FAIL.get(id)||"") ? L3("未上传。","Belum diunggah. ","Not uploaded. ")+UP_WHY[UP_FAIL.get(id)].t()+L3("内容和照片已保存在本设备。"," Isi dan foto sudah tersimpan di perangkat ini."," Content and photos are saved on this device.")
+const upNotYet=(how,id)=>how==="fail" && /^(srv|net|local)$/.test(UP_FAIL.get(id)||"") ? L3("未上传。","Belum diunggah. ","Not uploaded. ")+UP_WHY[UP_FAIL.get(id)].t()+L3("内容和照片已保存在本设备。"," Isi dan foto sudah tersimpan di perangkat ini."," Content and photos are saved on this device.")
   : how==="slow" ? L3("网络较慢，正在继续上传。内容已保存在本设备。","Jaringan lambat, unggahan masih berlangsung. Isi sudah tersimpan di perangkat ini.","The network is slow. The upload is still in progress, and the content is saved on this device.")
                                   : L3("未上传，联网后自动上传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded. It will upload automatically once online. Content and photos are saved on this device.");
 /* 公告、流程设置这类配置记录存进本机以后：马上传，等到结果。true = 服务器收到了（没有后端的单机版也算） */
