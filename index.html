@@ -5772,7 +5772,8 @@ boardRules({
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,
       day:"testDate",
       ngOf:metas=>labNgOf(metas), 
-      title:m=>[m.model||m.itemNo, m.po||m.ymd]
+      title:m=>[m.model||m.itemNo, m.po||m.ymd],
+      rpt:{ of:r=>{ const l=r.lab=r.lab||{}; return l.rpt=l.rpt||{}; }, base:r=>labRptNoDefault(r.lab||{}), next:no=>labRptNoNext(no) }
     },
     labstd:{ notReport:true } 
   },
@@ -6024,7 +6025,8 @@ boardRules({
       auto:["testDate","itemNo","po"], photos:true,
       day:"testDate",
       ng:m=>m.ftVerdict==="不合格",
-      title:m=>[m.sku]
+      title:m=>[m.sku],
+      rpt:{ of:r=>{ const c=r.cfr1633=r.cfr1633||{}; return c.rpt=c.rpt||{}; }, base:r=>ftRptNoDefault(r), next:no=>ftRptNoNext(no) }
     },
     retain:{ notReport:true } 
   },
@@ -7324,7 +7326,8 @@ function lockBarText(ts, adm){
     (adm ? tr("管理员可解除锁定") : tr("需由管理员解除锁定后方可修改"));
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
-  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = on && LOCK_BUSY.has(rec.id); 
+  const num = !!rec && LOCK_NUM.has(rec.id); 
+  const on = num || !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = num || on && LOCK_BUSY.has(rec.id); 
   LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
   const w=$(rootSel);
   if(w){ w.classList.toggle("locked", on || ro); w.classList.toggle("viewonly", ro); }
@@ -7340,7 +7343,7 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
     bar.hidden = on || !ro;
     if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
-  lockNote(w, on ? rec.locked : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
+  lockNote(w, on ? rec.locked||Date.now() : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
 }
 function lockNote(root, ts, adm, st){
   if(!root) return;
@@ -7353,13 +7356,14 @@ function lockNote(root, ts, adm, st){
   else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
-async function lockAsk(rec, missing, cur){
+async function lockAsk(rec, missing, cur, later){
   if(!rec) return false;
   if(!rec.locked){
     const warn = missing ? missing + "\n\n" : "";
     if(!(await uiConfirm(warn+tr("锁定后检验员不可修改，需由管理员解除。"),
                          {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
     if(cur && cur()!==rec) return false; 
+    if(later) return "lock"; 
     rec.locked=Date.now();
     return true;
   }
@@ -7379,27 +7383,113 @@ function lockMissing(list, more){
   const miss=list.filter(x=>!String(x[0]==null?"":x[0]).trim()).map(x=>L3(x[1],x[2],x[3]));
   return [miss.length ? L3("未填写：","Belum diisi: ","Not filled in: ")+miss.join(L3("、",", ",", ")) : ""].concat(more||[]).filter(Boolean).join("\n");
 }
-async function rptNoUsed(rec){
-  await liveNeed([rec.type]);
-  return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+const LOCK_NUM=new Set(); 
+const RPT_WAIT_MS=45000; 
+const RPT_CHK_KEY="qc-rptno-chk"; 
+function rptChk(){ try{ return JSON.parse(localStorage.getItem(RPT_CHK_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function rptChkSet(id, v){ const a=rptChk(); if(v) a[id]=v; else delete a[id]; try{ localStorage.setItem(RPT_CHK_KEY, JSON.stringify(a)); }catch(e){} }
+function rptPrinted(rec){ const c=rec && rec.locked && rptChk()[rec.id]; if(c && !c.p) rptChkSet(rec.id, Object.assign(c,{p:1})); }
+const rptTaken = async rec => new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+async function rptNoUsed(rec, ms){
+  let r=null, t=0;
+  if(SYNC.enabled) r=await Promise.race([liveLoad([rec.type]), new Promise(ok=>{ t=setTimeout(ok, ms); })]);
+  clearTimeout(t);
+  return { used:await rptTaken(rec), sure:!SYNC.enabled || !!(r && r.ok) };
 }
 const rptNoOf = (rpt, base) => { const no=((rpt||{}).no||"").trim(); return no && (!rpt.noOf || rpt.noOf===base) ? no : ""; };
-async function rptNoEnsure(rec, rpt, base, next, done, locking){
-  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking) || rptNoOf(rpt,base)) return;
-  const used=await rptNoUsed(rec);
-  let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
-  if(rptNoOf(rpt,base)) return;
-  rpt.no=no; rpt.noOf=base; done();
-  if(no!==base) toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+function rptNoNext(no, used, next){ for(let i=0;i<98 && used.has(no);i++) no=next(no); return no; }
+const rptNoTold = (from, to) => { if(to!==from) toast(L3("报告编号 "+from+" 已被使用，改为 "+to,"Nomor laporan "+from+" sudah dipakai, diganti "+to,"Report no. "+from+" is already used, changed to "+to), 5000); };
+const RPT_BUSY=new Set();
+async function rptNoEnsure(rec, done){
+  const R0=typeRule((rec||{}).type).rpt;
+  if(!rec || isGhost(rec) || isViewer() || rec.locked || rptNoOf(R0.of(rec),R0.base(rec))) return true;
+  if(RPT_BUSY.has(rec.id) || LOCK_NUM.has(rec.id)) return false;
+  RPT_BUSY.add(rec.id);
+  const tip=setTimeout(()=>toast(tr("正在生成报告编号…")), 600);
+  try{
+    const { used }=await rptNoUsed(rec, RPT_WAIT_MS), base=R0.base(rec), rpt=R0.of(rec);
+    if(rec.locked || rptNoOf(rpt,base)) return true;
+    rpt.no=rptNoNext(base, used, R0.next); rpt.noOf=base; done(); rptNoTold(base, rpt.no);
+  } finally{ clearTimeout(tip); RPT_BUSY.delete(rec.id); }
+  return true;
 }
 function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }
+async function rptNoLock(rec, cur, save){
+  const id=rec.id, type=rec.type, R0=typeRule(type).rpt; if(LOCK_NUM.has(id)) return null;
+  let got=null;
+  LOCK_NUM.add(id); lockRepaint(id);
+  const live=()=>{ const o=cur(); return o && o.id===id ? o : null; };
+  try{
+    for(let i=0;i<3;i++){
+      const r=live()||(await dbGet(id))||rec, base=R0.base(r);
+      if(rptNoOf(R0.of(r),base)){ got={ base, no:"", sure:true }; break; }
+      const u=await rptNoUsed(r, RPT_WAIT_MS); got={ base, no:rptNoNext(base, u.used, R0.next), sure:u.sure };
+      if(R0.base(live()||(await dbGet(id))||rec)===base) break; 
+    }
+  } finally{ LOCK_NUM.delete(id); lockRepaint(id); }
+  if(REC_GONE.has(id)) return null; 
+  let auto=false, did=false;
+  const put=r=>{
+    if(r.locked) return false;
+    const rpt=R0.of(r), base=R0.base(r);
+    if(got && got.no && got.base===base && !rptNoOf(rpt,base)){ rpt.no=got.no; rpt.noOf=base; auto=true; }
+    if(SYNC.enabled && rpt.noOf) rptChkSet(id, auto ? { a:1, ...(got.sure ? {} : { w:1 }) } : {});
+    r.locked=Date.now(); return did=true;
+  };
+  let o=live();
+  if(o){ if(!put(o)) return null; save(); }
+  else{
+    await saveFlush(id);
+    o=await patchRec(id, r=>{ if(put(r)){ r.updatedAt=recStamp(r); if(WHO) r.who=WHO.username; } });
+    if(!o || !did) return null;
+  }
+  if(auto) rptNoTold(got.base, got.no);
+  lockSend(o);
+  return o;
+}
+async function rptNoChange(id, type, used){
+  const R0=typeRule(type).rpt; let from="", to="";
+  await saveFlush(id);
+  const cur=await patchRec(id, r=>{ const rpt=R0.of(r), no=rptNoOf(rpt,R0.base(r)); if(!r.locked || !no || !rpt.noOf || !used.has(no)) return; from=no; to=rpt.no=rptNoNext(no, used, R0.next); r.updatedAt=recStamp(r); });
+  if(!cur || !to) return null;
+  openRecs().forEach(o=>{ if(o.id===id && o!==cur){ R0.of(o).no=to; o.updatedAt=cur.updatedAt; } });
+  RULES.forEach(b=>{ if(b.reopen && b.open && (b.open()||{}).id===id) Promise.resolve(b.reopen(b.open())).catch(()=>{}); });
+  rptNoTold(from, to);
+  return cur;
+}
+async function rptNoRecheck(rows){
+  const chk=rptChk();
+  for(const m of rows){
+    const c=chk[m.id]; if(!c || !c.w || c.p || !unsent(m)) continue;
+    const u=await rptNoUsed(m, RPT_WAIT_MS); if(!u.sure || (rptChk()[m.id]||{}).p) continue;
+    await rptNoChange(m.id, m.type, u.used); rptChkSet(m.id, {a:1});
+  }
+}
+const rptNoAsk = rec => { const c=rec.locked && rptChk()[rec.id], R0=typeRule(rec.type).rpt; return c && c.a && !c.p && R0 ? rptNoOf(R0.of(rec),R0.base(rec)) : ""; };
+async function rptNoAgain(rec){
+  const R0=typeRule(rec.type).rpt, u=await rptNoUsed(rec, RPT_WAIT_MS); u.used.add(R0.of(rec).no);
+  if((rptChk()[rec.id]||{}).p) return;
+  const cur=await rptNoChange(rec.id, rec.type, u.used);
+  if(cur){ Object.assign(R0.of(rec), { no:R0.of(cur).no, noOf:R0.of(cur).noOf }); rec.updatedAt=cur.updatedAt; }
+}
+async function rptNoAfter(){
+  const ids=Object.keys(rptChk()); if(!ids.length) return;
+  const rows=await metaAll();
+  for(const id of ids){
+    const m=rows.find(x=>x.id===id);
+    if(m && (m.updatedAt||0)!==(m.syncedAt||0)) continue;
+    rptChkSet(id, null);
+    if(m && m.rptNo && (await rptTaken(m)).has(m.rptNo))
+      toast(L3("报告编号 "+m.rptNo+" 与其他报告重复，需由管理员解除锁定后更正。","Nomor laporan "+m.rptNo+" sama dengan laporan lain. Admin harus membuka kunci lalu memperbaikinya.","Report no. "+m.rptNo+" is also used by another report. An admin must unlock and correct it."), 12000);
+  }
+}
 async function rptNoWarn(rec, no){
-  no=String(no||"").trim(); if(!no || !(await rptNoUsed(rec)).has(no)) return "";
+  no=String(no||"").trim(); if(!no || !((await rptTaken(rec)).has(no) || (await rptNoUsed(rec, 3000)).used.has(no))) return "";
   return L3("报告编号 "+no+" 与其他记录重复。","Nomor laporan "+no+" sama dengan catatan lain.","Report no. "+no+" is also used by another record.");
 }
 function lockGate(rootSel, isLocked){
   const root=$(rootSel); if(!root) return;
-  const shut = () => isViewer() || isLocked();
+  const shut = () => isViewer() || isLocked() || LOCK_NUM.has(((LOCK_VIEW.get(rootSel)||{}).rec||{}).id);
   ["input","change","click","drop","paste","pmpick"].forEach(t=>root.addEventListener(t,e=>{
     if(!shut()) return;
     if(e.target.closest && e.target.closest("img,[data-lockok]")) return;
@@ -12724,8 +12814,8 @@ function ftRptNoDefault(rec){
   const t=parseDMY((((rec||FT)||{}).fields||{}).testDate||"")||new Date(), p=n=>String(n).padStart(2,"0");
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
-const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
-  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
+const ftRptNoNext = no => no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0");
+const ftEnsureNo = rec => rptNoEnsure(rec, ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); });
 function ftSizeOf(sku){
   const k=String(sku||"").trim(); if(!k) return null;
   const m=PMAT_BY_M[k] || PMAT.find(x=>String(x[0]).trim().toUpperCase()===k.toUpperCase());
@@ -12793,6 +12883,7 @@ const FT_KIND_TXT={
       "产品是否符合 16 CFR 1633，以具备资质的第三方检测机构出具的正式合格报告为准。本表仅作为留样观察的内部记录。" }
 };
 function ftBuildSheet(){
+  rptPrinted(FT);
   const d=ftRpt(), f=FT.fields;
   const E=x=>esc(x==null||x===""?"":String(x));
   const W=(...a)=>{ const t=a.reduce((x,y)=>x+y,0); return '<colgroup>'+a.map(x=>'<col style="width:'+(x/t*100).toFixed(2)+'%">').join('')+'</colgroup>'; };
@@ -12868,7 +12959,7 @@ function ftFitSheet(){
 let FT_TITLE_BEFORE_PRINT="";
 $("#ftrpt-print").addEventListener("click",async()=>{
   const rec=FT; if(!rec) return;
-  await ftEnsureNo(rec); if(FT!==rec) return;
+  if(!(await ftEnsureNo(rec)) || FT!==rec) return;
   ftBuildSheet(); ftFitSheet();
   FT_TITLE_BEFORE_PRINT=document.title;
   document.title="1633阻燃测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");
@@ -13417,10 +13508,8 @@ $("#ftdel").addEventListener("click",async()=>{
   delTell(del);
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
-  const rec=FT;
-  if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
-  ftSave();
-  if(rec.locked) lockSend(rec, ftEnsureNo(rec,true)); 
+  const rec=FT, go=await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT, true); if(!go) return;
+  if(go==="lock"){ if(!(await rptNoLock(rec, ()=>FT, ()=>{ ftPaintRpt(); ftSave(); }))) return; } else ftSave();
   ftPaintLock();
 });
 
@@ -20284,7 +20373,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="2bac334d0a1da13f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="ef53266aa818a32e", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20517,15 +20606,18 @@ async function pushOne(rec){
   }
   if(dirty && ![...first].some(s=>later.has(s))){
     let res; const pay=payloadOf(rec), more=own ? own.body(pay) : null;
-    try{
+    for(let n=0;;n++) try{
+      const rn=n<4 ? rptNoAsk(rec) : ""; 
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
         body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
-          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...more })
+          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...(rn ? { rptNo:rn } : {}), ...more })
       })).json();
+      if(res.status!=="rptno_used") break;
+      await rptNoAgain(rec); Object.assign(pay, payloadOf(rec)); 
     }catch(err){
       if(!err || err.status!==403 || roleLost(err)) throw err;
-      res = { status:"stale" }; lostWhy="locked";
+      res = { status:"stale" }; lostWhy="locked"; break;
     }
     if(res.status==="saved" && own && await own.saved(res)){
     }else if(res.status==="saved"){
@@ -20990,7 +21082,8 @@ async function runSync(){
   try{
     UP_NEXT.clear();
     await delFlush(); 
-    const rows = await metaAll();
+    let rows = await metaAll();
+    if(Object.keys(rptChk()).length){ await rptNoRecheck(rows); rows=await metaAll(); } 
     let stuck=0;
     const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
@@ -21011,6 +21104,7 @@ async function runSync(){
     SYNC.stuck=stuck;
     await liveBase();
     SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     const st=(e && e.status) ? String(e.status) : undefined;
     const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
@@ -21905,10 +21999,8 @@ function labPaintAll(){
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
 $("#llockbtn").addEventListener("click",async()=>{
-  const rec=LR;
-  if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
-  labSave();
-  if(rec.locked) lockSend(rec, labEnsureNo(rec,true)); 
+  const rec=LR, go=await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR, true); if(!go) return;
+  if(go==="lock"){ if(!(await rptNoLock(rec, ()=>LR, ()=>{ labPaintRpt(); labSave(); }))) return; } else labSave();
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   if(LAB_VIEW==="sheet" && LAB_SHEET){
     const i=LAB_SHEET.findIndex(r=>r.id===LR.id);
@@ -26528,8 +26620,8 @@ function labOverallWarn(rec){
     "Penilaian akhir di laporan: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
     "Overall result on the report is "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
 }
-const labEnsureNo = (rec,locking) => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
-  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); }, locking);
+const labRptNoNext = no => { const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; };
+const labEnsureNo = rec => rptNoEnsure(rec, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); });
 function labRptSet(k,v){
   if(!LR) return;
   const p=Object.assign({},LR.lab.rpt); delete p[k]; if(k==="no") delete p.noOf;
@@ -26572,6 +26664,7 @@ const LAB_LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAE3CAMAAAAJ96
 const LAB_LOGO_PRELOAD=new Image(); LAB_LOGO_PRELOAD.src=LAB_LOGO; if(LAB_LOGO_PRELOAD.decode) LAB_LOGO_PRELOAD.decode().catch(()=>{});
 const KINDS=["来料","样品","小批量试产","中批量试产","成品"];
 function labBuildSheet(){
+  rptPrinted(LR);
   const d=labReportDefaults(); 
   const b=labBounds(LR.lab.model);
   const box=k=>'<span class="ck"><span class="cbx">'+(d.kind===k?"☑":"☐")+"</span> "+k+"</span>";
@@ -26658,7 +26751,7 @@ window.addEventListener("beforeprint",()=>{
   if($("#lab").hidden) return; if(LR && LR.lab.model && !isGhost(LR)) labBuildSheet(); else $("#lsheet").innerHTML=""; });
 $("#lrpt-print").addEventListener("click",async()=>{
   if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }
-  const rec=LR; await labEnsureNo(rec); if(LR!==rec) return;
+  const rec=LR; if(!(await labEnsureNo(rec)) || LR!==rec) return;
   labBuildSheet(); printAs(["实验室检验报告",labReportDefaults().no,LR.lab.model], $("#lsheet"));
 });
 

@@ -22,7 +22,8 @@ boardRules({
       auto:["testDate","itemNo","po"], photos:true,
       day:"testDate",
       ng:m=>m.ftVerdict==="不合格",
-      title:m=>[m.sku]
+      title:m=>[m.sku],
+      rpt:{ of:r=>{ const c=r.cfr1633=r.cfr1633||{}; return c.rpt=c.rpt||{}; }, base:r=>ftRptNoDefault(r), next:no=>ftRptNoNext(no) }
     },
     retain:{ notReport:true }      /* 留样清单 */
   },

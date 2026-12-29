@@ -129,6 +129,8 @@ export async function apiGetReports(env, raw, role, who) {
   });
 }
 
+/* 实验室、阻燃的报告编号存在哪（页面自动编的，提交那一下由服务端把最后一关，见 apiPutReport） */
+const RPT_NO = { lab: "$.lab.rpt.no", cfr1633: "$.cfr1633.rpt.no" };
 export async function apiPutReport(request, env, id, role, who, ctx) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
@@ -207,6 +209,11 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
   const baseBad = (c) => base > 0 && !!c && !c.deleted && Number(c.updated_at) !== base && Number(c.updated_at) !== updatedAt &&
     (isNotice || (!!c.locked && String(c.updated_by || "") !== String(who || "")));
   if (baseBad(cur)) return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
+  /* 提交时自动编的报告编号（页面另带 rptNo 才查，2026-12-29）：别的记录已经用了就不收，页面换下一个再传。
+     两台设备几乎同时提交、断网时提交的，各自都看不到对方的，只有这里看得到。人填的、已经印出去的不带，不拦 */
+  if (body.rptNo && RPT_NO[type] && payload.locked && !(cur && cur.locked) &&
+      await env.DB.prepare("SELECT 1 AS x FROM reports WHERE type=? AND deleted=0 AND id<>? AND json_extract(payload,?)=? LIMIT 1")
+        .bind(type, id, RPT_NO[type], String(body.rptNo)).first()) return json({ status: "rptno_used" });
   /* 换人登录后才传上来的新检验记录：created_by 记填写的那个人（客户端报的，要真有这个账号、没停用才认），
      updated_by 照记这次登录的人，两个都查得到 */
   let maker = String(who || "");      /* 只认检验记录：问答、画图任务不能记到别人名下 */

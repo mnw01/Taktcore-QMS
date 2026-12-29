@@ -331,6 +331,19 @@ console.log("\n— /api/index?types= 按板块过滤 —");
   ok("注入之后库还在", (await idx("")).length === all.length);
 }
 
+console.log("\n— 自动编的报告编号：提交时服务器再查一次（2026-12-29）—");
+{
+  const put = async (id, type, no, o = {}) => (await (await hit("/api/report/" + id, { method: "PUT", ...auth({ "content-type": "application/json" }),
+    body: JSON.stringify({ type, updatedAt: Date.now(), payload: { fields: {}, locked: 1, [type]: { rpt: { no, noOf: no } } }, rptNo: no, ...o }) })).json()).status;
+  for (const t of ["lab", "cfr1633"]) {
+    ok(t + "：没人用过的收下", (await put(t + "-no1", t, "26122901")) === "saved");
+    ok("  别的记录已经用了：不收，也没写进库", (await put(t + "-no2", t, "26122901")) === "rptno_used" && (await hit("/api/report/" + t + "-no2", auth())).status === 404);
+    ok("  换下一个就收下；自己重传不算重复", (await put(t + "-no2", t, "26122902")) === "saved" && (await put(t + "-no2", t, "26122902")) === "saved");
+    ok("  人填的、已经印出去的（不带 rptNo）照收", (await put(t + "-no3", t, "26122901", { rptNo: undefined })) === "saved");
+  }
+  ok("别的板块不查", (await put("iq-no1", "iqc", "26122901")) === "saved");
+}
+
 console.log("\n— 时钟不准的设备直接拒收（不替它纠正）—");
 {
   /* 时间戳是客户端本地时钟给的。一台时钟快了的设备会把未来时间写进库，

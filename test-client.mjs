@@ -366,7 +366,7 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
       isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_ASK: new Map(), PHOTO_LIST_OK: new Set(), PHOTO_LIST_AT: new Map(),
       dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
@@ -842,7 +842,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const H = 3600e3, D = 24 * H, NOW = Date.now(), dmy = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
   const mk = (o = {}) => {
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, LIVE_SEEDED: true, NC_GONE: new Set(), ncAskGone: () => {}, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
       who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_ASK: new Map(), PHOTO_LIST_OK: new Set(), PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), delHas: () => false, delLate() {}, saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
@@ -1075,7 +1075,7 @@ console.log("\n— 记录表日期 / 换人登录 / 处理单权限 —");
 console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
 {
   const mk = () => {
-    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
@@ -1137,7 +1137,7 @@ console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑�
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   const mkS = () => {
     const runs = [], timers = [];
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
       runSync: () => new Promise((res, rej) => runs.push({ res, rej })),
       setTimeout: (fn) => timers.push(fn), clearTimeout: () => {} });
     vm.runInContext(code, ctx);
@@ -1420,6 +1420,30 @@ console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2
   o = mkC(6 * MIN); o.cx.held(); await o.round(); ok("因此没传上去：加一句更正后将自动上传，只弹一次", o.said.join() === say + "更正后将自动上传。" && (o.cx.held(), await o.round()) && o.said.length === 1, o.said.join("|"));
   o = mkC(6 * MIN); await o.round(); o.cx.held(); await o.round(); ok("  先提示过时间不准、之后有记录没传上去：再说这一次", o.said.length === 2 && o.said[1].endsWith("更正后将自动上传。"), o.said.join("|"));
   const old = readFrontend().match(/"[^"\n]*(时间快了|时间偏快|时间不准[^确]|时间比服务器)[^"\n]*"/g); ok("界面上只说「本设备时间不准确」，不说快了、慢了", !old, String(old));
+}
+
+console.log("\n— 报告编号：先定下来，再跟锁定一起存、一起传（2026-12-29）—");
+{
+  const code = src.slice(src.indexOf("const LOCK_NUM=new Set()"), src.indexOf("/* 人填的编号跟别的记录重了"));
+  const mk = (o = {}) => {
+    const db = new Map(Object.entries(o.db || {})), ls = new Map(), k = { db, ls, said: [], sent: [], at: [] }, srv = new Set(o.srv || []);
+    const cx = vm.createContext({ Date, Math, Map, Set, Promise, Object, JSON, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 40)), clearTimeout, console, L3: (z) => z, tr: (z) => z, toast: (m) => k.said.push(m), localStorage: { getItem: (x) => ls.get(x) ?? null, setItem: (x, v) => ls.set(x, v) },
+      SYNC: { enabled: true }, WHO: null, REC_GONE: new Set(), isGhost: () => false, isViewer: () => false, lockRepaint() {}, openRecs: () => [], RULES: [], saveFlush: async () => {}, saveSoon() {}, scheduleSync() {}, unsent: (m) => m.updatedAt !== m.syncedAt, recStamp: (r) => Math.max(Date.now(), (r.updatedAt || 0) + 1),
+      typeRule: () => ({ rpt: { of: (r) => (r.rpt = r.rpt || {}), base: (r) => r.day + "01", next: (n) => String(+n + 1) } }), lockSend: (r) => k.sent.push(structuredClone(r)),
+      liveLoad: async () => { k.at.push(db.get("a") && db.get("a").locked); if (o.off) return { ok: false }; if (o.hang) return new Promise(() => {}); await new Promise((r) => setTimeout(r, 15)); srv.forEach((n) => db.set("s" + n, { id: "s" + n, type: "lab", rptNo: n })); return { ok: true }; },
+      dbGet: async (id) => db.get(id), metaAll: async () => [...db.values()].map((r) => ({ ...r, rptNo: r.rptNo || (r.rpt || {}).no || "" })), patchRec: async (id, f) => { const r = db.get(id); if (r) f(r); return r || null; } });
+    vm.runInContext(code, cx); k.cx = cx; k.ev = (x) => vm.runInContext(x, cx); cx.rec = db.get("a"); return k;
+  };
+  const A = (o) => ({ a: { id: "a", type: "lab", day: "261229", updatedAt: 5, syncedAt: 5, locked: 0, ...o } });
+  let k = mk({ db: A(), srv: ["26122901"] }); await k.ev("rptNoLock(rec,()=>rec,()=>{ saved=JSON.stringify([rec.locked>0,rec.rpt.no]); })");
+  ok("别人刚用掉默认编号、本机还不知道：先问完再锁，存的那一下锁定和编号都在", k.cx.saved === '[true,"26122902"]' && !k.at[0] && k.sent.length === 1 && k.sent[0].rpt.no === "26122902" && k.said.some((m) => /改为 26122902/.test(m)), JSON.stringify([k.cx.saved, k.said]));
+  k = mk({ db: A(), srv: ["26122901"], hang: 1 }); await k.ev("rptNoLock(rec,()=>rec,()=>{ rec.updatedAt++; })"); ok("服务器一直没回应：按本机的编，照样提交，记着上传前再核对", k.sent[0].rpt.no === "26122901" && k.ev("rptChk().a.w") === 1);
+  k.cx.liveLoad = async () => { k.db.set("s", { id: "s", type: "lab", rptNo: "26122901" }); return { ok: true }; }; await k.ev("metaAll().then(r=>rptNoRecheck(r))"); ok("  联网后上传之前发现重了：自动换下一个，并说明", k.db.get("a").rpt.no === "26122902" && k.said.some((m) => /改为 26122902/.test(m)) && k.ev("!rptChk().a.w"));
+  k = mk({ db: A(), off: 1 }); await k.ev("rptNoLock(rec,()=>rec,()=>{ rec.updatedAt++; })"); k.ev("rptPrinted(rec)"); k.cx.liveLoad = async () => { k.db.set("s", { id: "s", type: "lab", rptNo: "26122901" }); return { ok: true }; }; await k.ev("metaAll().then(r=>rptNoRecheck(r))");
+  ok("  断网时已经打印过的：不换号，也不要服务器拦", k.db.get("a").rpt.no === "26122901" && k.ev("rptNoAsk(rec)") === ""); k.db.get("a").syncedAt = k.db.get("a").updatedAt; k.db.set("s", { id: "s", type: "lab", rptNo: "26122901" }); await k.ev("rptNoAfter()"); ok("  传上去以后提示重复，只提示一次", k.said.filter((m) => /与其他报告重复/.test(m)).length === 1 && (await k.ev("rptNoAfter()"), k.said.filter((m) => /与其他报告重复/.test(m)).length === 1));
+  k = mk({ db: A() }); await k.ev("rptNoLock(rec,()=>rec,()=>{ rec.updatedAt++; })"); ok("两台同时提交：传的时候带着编号请服务器核对", k.ev("rptNoAsk(rec)") === "26122901"); await k.ev("rptNoAgain(rec)"); ok("  服务器说用掉了（本机还看不到）：换下一个再传", k.db.get("a").rpt.no === "26122902" && k.ev("rptNoAsk(rec)") === "26122902");
+  k = mk({ db: A({ rpt: { no: "手填号" } }) }); await k.ev("rptNoLock(rec,()=>rec,()=>{ rec.updatedAt++; })"); ok("人填的编号不动，也不请服务器拦", k.sent[0].rpt.no === "手填号" && k.ev("rptNoAsk(rec)") === "");
+  k = mk({ db: A() }); { const p = k.ev("rptNoLock(rec,()=>null,()=>{})"); k.db.delete("a"); k.cx.REC_GONE.add("a"); await p; } ok("等的时候删掉了：不会又冒出来", !k.db.has("a") && !k.sent.length);
 }
 
 console.log("\n— 本机照片清理：动手前先跟服务器确认（2026-12-29）—");

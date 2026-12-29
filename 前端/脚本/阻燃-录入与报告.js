@@ -137,8 +137,8 @@ function ftRptNoDefault(rec){
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
 /* 默认编号同一天都是 01：打印、提交时本机已有同号的就顺延，存进记录（2026-12-29） */
-const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
-  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
+const ftRptNoNext = no => no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0");
+const ftEnsureNo = rec => rptNoEnsure(rec, ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); });
 /* 样品规格按 SKU 从产品基础资料带：那边「规格」一列线上 1078 条全是「宽*长*高cm」
    （如 152*203*30cm），模板是「长 × 宽 × 高」，所以第二个数是长、第一个是宽。
    对不上就留空让人填。 */
@@ -223,6 +223,7 @@ const FT_KIND_TXT={
       "产品是否符合 16 CFR 1633，以具备资质的第三方检测机构出具的正式合格报告为准。本表仅作为留样观察的内部记录。" }
 };
 function ftBuildSheet(){
+  rptPrinted(FT);
   const d=ftRpt(), f=FT.fields;
   const E=x=>esc(x==null||x===""?"":String(x));
   const W=(...a)=>{ const t=a.reduce((x,y)=>x+y,0); return '<colgroup>'+a.map(x=>'<col style="width:'+(x/t*100).toFixed(2)+'%">').join('')+'</colgroup>'; };
@@ -303,7 +304,7 @@ function ftFitSheet(){
 let FT_TITLE_BEFORE_PRINT="";
 $("#ftrpt-print").addEventListener("click",async()=>{
   const rec=FT; if(!rec) return;
-  await ftEnsureNo(rec); if(FT!==rec) return;
+  if(!(await ftEnsureNo(rec)) || FT!==rec) return;
   ftBuildSheet(); ftFitSheet();
   FT_TITLE_BEFORE_PRINT=document.title;
   document.title="1633阻燃测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");

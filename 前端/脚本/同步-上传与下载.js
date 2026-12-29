@@ -357,14 +357,17 @@ async function pushOne(rec){
   }
   if(dirty && ![...first].some(s=>later.has(s))){
     let res; const pay=payloadOf(rec), more=own ? own.body(pay) : null;
-    try{
+    for(let n=0;;n++) try{
+      const rn=n<4 ? rptNoAsk(rec) : "";      /* 提交时自动编的报告编号，要服务器核对 */
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
         body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
           /* base = 改之前手上是服务器的哪一版：管理员改锁定的记录、发公告时，服务端发现中间有别人改过就不收。
              author = 本机存这条的人（换人登录后才传上去的，记录人还是他） */
-          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...more })
+          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...(rn ? { rptNo:rn } : {}), ...more })
       })).json();
+      if(res.status!=="rptno_used") break;
+      await rptNoAgain(rec); Object.assign(pay, payloadOf(rec));      /* 别的记录刚用掉这个编号：换下一个再传 */
     }catch(err){
       /* 服务端 403：要么这条已经被管理员锁了、要么 QC 在改基础资料这类
          只有管理员能写的记录。两种情况本地这次修改都赢不了 —— 按"输掉了"
@@ -376,7 +379,7 @@ async function pushOne(rec){
          runSync 那头就把观察者挡在推送阶段之外，不让它走到这一句（见那段注释）。
          以后再加角色，先想清楚它的 403 属于哪一类，别默认落进「输掉了」。 */
       if(!err || err.status!==403 || roleLost(err)) throw err;
-      res = { status:"stale" }; lostWhy="locked";
+      res = { status:"stale" }; lostWhy="locked"; break;
     }
     if(res.status==="saved" && own && await own.saved(res)){
       /* 板块自己处理完了 */

@@ -402,10 +402,9 @@ function labPaintAll(){
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
 $("#llockbtn").addEventListener("click",async()=>{
-  const rec=LR;
-  if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
-  labSave();
-  if(rec.locked) lockSend(rec, labEnsureNo(rec,true));      /* 先存锁，再查编号重不重，然后传 */
+  const rec=LR, go=await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR, true); if(!go) return;
+  /* 提交：先定报告编号，锁定和编号一起存、一起传；解锁直接存 */
+  if(go==="lock"){ if(!(await rptNoLock(rec, ()=>LR, ()=>{ labPaintRpt(); labSave(); }))) return; } else labSave();
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   /* 在记录表上点的：表上的圆点 / 压暗 / 「查看」实心空心要当场变。
      这张表画的是 LAB_SHEET（打开记录表时读出来的完整记录），跟 LR 是两份

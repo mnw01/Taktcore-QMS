@@ -13,7 +13,8 @@ boardRules({
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,
       day:"testDate",
       ngOf:metas=>labNgOf(metas),      /* 判定要拿标准表算，索引行里没有 */
-      title:m=>[m.model||m.itemNo, m.po||m.ymd]
+      title:m=>[m.model||m.itemNo, m.po||m.ymd],
+      rpt:{ of:r=>{ const l=r.lab=r.lab||{}; return l.rpt=l.rpt||{}; }, base:r=>labRptNoDefault(r.lab||{}), next:no=>labRptNoNext(no) }
     },
     labstd:{ notReport:true }      /* 品号标准表 */
   },

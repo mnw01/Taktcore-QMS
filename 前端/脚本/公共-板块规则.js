@@ -28,6 +28,7 @@
        name(t) icon(t,sw)  不在「公共-板块清单」里的，叫什么、用哪个图标
        label(f)      「最近的报告」里显示的名字，不写就是 itemNo · po
        title(m)      搜索结果的标题由哪几项拼成，不写就跟 label 一样
+       rpt:{ of(r), base(r), next(no) }  报告编号存在哪、默认编号、重了的下一个；提交时先定编号再锁（见 rptNoLock）
        viewer:true   观察者的个人账号也能填、能传（别的类型观察者一条都不推，见 runSync）
        openRec(id,t) 从搜索、问答里打开这一条，不在「公共-板块清单」里的必写
        find(m)       搜索结果整条自己写：{ name, title, day, st 状态, extra 补充说明, vals, more 另外也能搜到的字 }

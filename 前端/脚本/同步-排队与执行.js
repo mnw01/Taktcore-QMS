@@ -144,7 +144,8 @@ async function runSync(){
   try{
     UP_NEXT.clear();
     await delFlush();      /* 还没确认的删除先补上，再传、再下载 */
-    const rows = await metaAll();
+    let rows = await metaAll();
+    if(Object.keys(rptChk()).length){ await rptNoRecheck(rows); rows=await metaAll(); }      /* 断网时定的报告编号，上传前再对一遍 */
     let stuck=0;
     /* ⚠ 观察者一条都不推。**这不是省流量，是防丢数据**：
        服务端对 viewer 的任何非 GET 一律 403，而 pushOne 那边把 403 解释成
@@ -178,6 +179,7 @@ async function runSync(){
     SYNC.stuck=stuck;
     await liveBase();
     SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     /* 三种失败必须分开处理：
          · 401                 —— 会话过期，重载回口令页
