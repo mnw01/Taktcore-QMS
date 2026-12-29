@@ -9,8 +9,9 @@
        删了能补回来；
      · 已提交锁定 —— 还在填的草稿不动，人隔几天回来接着填不用重下；
      · 已同步完：updatedAt === syncedAt，并且没有任何待推的照片动作（photoOps）；
-     · 这一张确认在服务器上：serverPhotos 里有，或者 photoAt 里记过版本
-       （上传成功 / 下载回来都会记）；
+     · 这一张确认在服务器上：先按本机记的挑（serverPhotos 里有，或者 photoAt 里记过版本），
+       **动手之前再问一次服务器**（2026-12-29 审查）：记录被别人删过又恢复的，照片在服务器上已经没有了，
+       本机这张可能是最后一份 —— 改成补传。问不到就这一次不清，下次打开页面再试；
      · 7 天内没在这台设备上打开过（photoOpenedMark 记的时间，只存本机）；
      · 不是现在正开着的那条。
    报告文字、索引一律不动 —— 记录表、数据分析、首页日历全靠它们。
@@ -73,23 +74,32 @@ async function cleanupOldPhotos(force){
     });
   }catch(e){ return null; }
 
-  let photos=0, bytes=0, reports=0;
+  /* 服务器上现在到底有哪几张：编号 → 照片行。没问到的不在里面，一张都不动 */
+  const srv=new Map();
+  try{ for(let i=0;i<ids.length;i+=LIVE_BATCH) (await liveRows(ids.slice(i,i+LIVE_BATCH))).rows.forEach(r=>{ if(!r.deleted && r.photos) srv.set(r.id, r.photos); }); }
+  catch(e){ try{ localStorage.setItem(PHOTO_CLEAN_KEY, String(last||now)); }catch(err){} }
+
+  let photos=0, bytes=0, reports=0, reput=0;
   for(const id of ids){
+    if(!srv.has(id)) continue;
+    const have=photosOf(srv.get(id)), lost=photosGone(srv.get(id),-2);
     /* 挑完到现在这段时间里可能被改过 / 打开过，再判一次。读、改、写在一个事务里，不会盖掉这会儿的保存 */
     let n=0; const seen=photoOpenedAll();
     try{ await recSwap(id, cur=>{
     if(!cur || !photoCleanable(cur, Date.now(), seen)) return null;
+    const again=photoReput(cur, lost).length; reput+=again;
     Object.keys(cur.photos||{}).forEach(s=>{
-      if(!cur.photos[s] || !photoOnServer(cur, s)) return;
+      if(!cur.photos[s] || (cur.photoOps||{})[s] || !have[s] || ((cur.photoAt||{})[s]||0)>have[s].updatedAt) return;
       bytes += cur.photos[s].size||0;
       delete cur.photos[s];
       if(cur.photoAt) delete cur.photoAt[s];
       n++;
     });
-    if(!n) return null;
+    if(!n && !again) return null;
     cur.photosChecked=false; return cur;
     }); if(n){ photos+=n; reports++; } }catch(e){}
   }
+  if(reput) scheduleSync(800);
   return { reports, photos, bytes };
 }
 

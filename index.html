@@ -20284,7 +20284,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="c5fa96d3137e63c9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="2bac334d0a1da13f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20862,22 +20862,30 @@ async function cleanupOldPhotos(force){
     });
   }catch(e){ return null; }
 
-  let photos=0, bytes=0, reports=0;
+  const srv=new Map();
+  try{ for(let i=0;i<ids.length;i+=LIVE_BATCH) (await liveRows(ids.slice(i,i+LIVE_BATCH))).rows.forEach(r=>{ if(!r.deleted && r.photos) srv.set(r.id, r.photos); }); }
+  catch(e){ try{ localStorage.setItem(PHOTO_CLEAN_KEY, String(last||now)); }catch(err){} }
+
+  let photos=0, bytes=0, reports=0, reput=0;
   for(const id of ids){
+    if(!srv.has(id)) continue;
+    const have=photosOf(srv.get(id)), lost=photosGone(srv.get(id),-2);
     let n=0; const seen=photoOpenedAll();
     try{ await recSwap(id, cur=>{
     if(!cur || !photoCleanable(cur, Date.now(), seen)) return null;
+    const again=photoReput(cur, lost).length; reput+=again;
     Object.keys(cur.photos||{}).forEach(s=>{
-      if(!cur.photos[s] || !photoOnServer(cur, s)) return;
+      if(!cur.photos[s] || (cur.photoOps||{})[s] || !have[s] || ((cur.photoAt||{})[s]||0)>have[s].updatedAt) return;
       bytes += cur.photos[s].size||0;
       delete cur.photos[s];
       if(cur.photoAt) delete cur.photoAt[s];
       n++;
     });
-    if(!n) return null;
+    if(!n && !again) return null;
     cur.photosChecked=false; return cur;
     }); if(n){ photos+=n; reports++; } }catch(e){}
   }
+  if(reput) scheduleSync(800);
   return { reports, photos, bytes };
 }
 

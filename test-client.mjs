@@ -1422,6 +1422,22 @@ console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2
   const old = readFrontend().match(/"[^"\n]*(时间快了|时间偏快|时间不准[^确]|时间比服务器)[^"\n]*"/g); ok("界面上只说「本设备时间不准确」，不说快了、慢了", !old, String(old));
 }
 
+console.log("\n— 本机照片清理：动手前先跟服务器确认（2026-12-29）—");
+{
+  const code = src.slice(src.indexOf("const PHOTO_KEEP_MS"), src.indexOf("\n}\n", src.indexOf("async function cleanupOldPhotos(")) + 2), k1 = src.indexOf("const photosOf = rows"), k2 = src.indexOf("\n", src.indexOf("const photosGone = ")) + 1;
+  const run = async (photos, fail) => {
+    const db = new Map([["a", { id: "a", type: "fqc", locked: 1, updatedAt: 9, syncedAt: 9, photos: { x: { size: 3 } }, photoAt: { x: 5 }, serverPhotos: { x: { updatedAt: 5 } }, photoOps: {} }]]), ls = new Map([["qc-photo-clean-at", "1"]]); let sync = 0;
+    const cx = vm.createContext({ Date, Math, Map, Object, JSON, String, NO_BACKEND: false, SYNC: { enabled: true }, STORE: "s", LIVE_BATCH: 300, typesWith: () => ["fqc"], openRecs: () => [], localStorage: { getItem: (k) => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) }, scheduleSync: () => { sync++; },
+      photoReput: (r, l) => l.filter((s) => r.photos[s] && !r.photoOps[s] && (r.photoOps[s] = "put")), liveRows: async () => { if (fail) throw new Error("net"); return { rows: [{ id: "a", deleted: false, photos }] }; },
+      tx: async (_, __, f) => { const q = {}; f({ objectStore: () => ({ openCursor: () => q }) }); for (const [key, value] of db) q.onsuccess({ target: { result: { key, value, continue() {} } } }); q.onsuccess({ target: { result: null } }); }, recSwap: async (id, f) => { const v = f(structuredClone(db.get(id))); if (v) db.set(id, v); return v; } });
+    vm.runInContext(src.slice(k1, k2) + code, cx); await vm.runInContext("cleanupOldPhotos()", cx); return { r: db.get("a"), sync, at: ls.get("qc-photo-clean-at") };
+  };
+  let t = await run([{ slot: "x", updated_at: 5, size: 3, deleted: 0 }]); ok("服务器上确实有：照常清掉本机那份", !t.r.photos.x);
+  t = await run([{ slot: "x", updated_at: 6, size: -2, deleted: 1 }]); ok("记录删了又恢复、服务器上没有了：不清，改成补传", !!t.r.photos.x && t.r.photoOps.x === "put" && t.sync === 1);
+  t = await run([]); ok("服务器上找不到这张：不清", !!t.r.photos.x);
+  t = await run([], true); ok("没问到服务器：不清，下次打开页面再试", !!t.r.photos.x && t.at === "1");
+}
+
 console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）—");
 {
   /* 真的服务端接口 + 真的页面代码，中间的网络换成直接调用；本机库换成一个 Map */
