@@ -11372,7 +11372,7 @@ async function ipqcSetSave1(){
         : L3("服务器未接受此次设置，尚未保存。请刷新页面后重新修改。","Server tidak menerima pengaturan ini, belum disimpan. Muat ulang halaman, lalu ubah kembali.","The server did not accept these settings. They are not saved. Reload the page and make the changes again."),6000);
       return;
     }
-    if(res.status==="clock_skew"){ toast(L3("本设备时间快于服务器，设置尚未保存。请校准时间后再次点击「保存」。","Waktu perangkat ini lebih cepat dari server, pengaturan belum disimpan. Sesuaikan waktu perangkat, lalu klik Simpan lagi.","The time on this device is ahead of the server. The settings are not saved. Correct the time, then click Save again."),6000); return; }
+    if(res.status==="clock_skew"){ toast(L3("本设备时间不准确，设置尚未保存。请将日期和时间设为自动，再点击「保存」。","Waktu perangkat ini tidak tepat, pengaturan belum disimpan. Atur tanggal dan waktu ke otomatis, lalu klik Simpan lagi.","The time on this device is incorrect. The settings are not saved. Set the date and time to automatic, then click Save again."),6000); return; }
     if(res.status!=="saved"){ await synced(); await ipqcSetTheirs(); return; } 
     rec.syncedAt=rec.updatedAt;
   }
@@ -19007,7 +19007,7 @@ async function askSend(q, retry){
     ASK.cur=rec; ASK.list=null; ASK.jump=true;
     if(!retry){ $("#akin").value=""; askGrow(); if(att){ ASK.busy=false; askClearImgs(); } }
   }catch(e){
-    toast(e && e.message==="clock_skew" ? tr("本机时间不准，提问没有发出去。请校准设备时间后重试。")
+    toast(e && e.message==="clock_skew" ? tr("本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。")
         : e && e.message==="img" ? tr("图片或文件没有传上去，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
   }
   ASK.busy=false;
@@ -20219,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="7ca8b0e9b4a8f228", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="3a0a4dedf67d2a47", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20279,9 +20279,10 @@ function wmLoad(){ try{ return Number(localStorage.getItem(SYNC_WM_KEY))||0; }ca
 function wmSave(t){ try{ localStorage.setItem(SYNC_WM_KEY, String(t)); }catch(e){} }
 async function fetchIndex(localEmpty){
   const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
-  const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
   const since = full ? 0 : wm;
-  const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+  const p0=performance.now(), w0=Date.now(), r=await api("/api/index?v=2"+(since ? "&since="+since : ""), {bigReply:!since}),
+        got=Date.now(), took=Math.max(performance.now()-p0, got-w0), idx=await r.json();
+  clockCheck(idx.now, got, took);
   RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
   return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
@@ -20374,7 +20375,7 @@ async function pushOne(rec){
   let restamp=false;
   const skewed=r=>{
     if(!own && r.serverNow && Math.abs(Date.now()-r.serverNow)<=3e5) restamp=true;
-    else{ UP_NEXT.set(rec.id,"clock"); if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs; }
+    else{ UP_NEXT.set(rec.id,"clock"); CLOCK_BAD=CLOCK_HELD=true; }
   };
   let goneAt=0, unDeleted=false, reput=false; 
   const later=new Set(); 
@@ -20833,19 +20834,19 @@ function scheduleSync(delay=1600){
 }
 
 let LOST=[];
-let CLOCK_SKEW=0;
-function reportClockSkew(){
-  const ms=CLOCK_SKEW; CLOCK_SKEW=0;
-  if(!ms) return;
-  const d=Math.floor(ms/86400000), h=Math.floor(ms%86400000/3600000), m=Math.round(ms/60000);
-  const en=(n,w)=>n+" "+w+(n===1?"":"s");
-  const amt = LANG==="en"
-            ? (d>=1 ? en(d,"day")+(h?" "+en(h,"hour"):"") : ms>=3600000 ? en(Math.round(ms/3600000),"hour") : en(m,"minute"))
-            : d>=1 ? (d+" "+tr("天")+(h?" "+h+" "+tr("小时"):""))
-            : ms>=3600000 ? Math.round(ms/3600000)+" "+tr("小时")
-            : m+" "+tr("分钟");
-  toast(tr("本设备时间偏快")+" "+amt+(LATIN?" — ":" —— ")+
-        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。"), 12000);
+const CLOCK_TOL=300e3;
+let CLOCK_BAD=false, CLOCK_HELD=false, CLOCK_TOLD=0, CLOCK_TOAST="";
+const clockMsg=held=>L3("本设备时间不准确，请将日期和时间设为自动。","Waktu perangkat ini tidak tepat. Atur tanggal dan waktu ke otomatis.","The time on this device is incorrect. Set the date and time to automatic.")
+  +(held ? L3("更正后将自动上传。"," Setelah benar, data akan diunggah otomatis."," Records will upload automatically once it is corrected.") : "");
+function clockToast(held){ CLOCK_TOAST=clockMsg(held); toast(CLOCK_TOAST, 12000); }
+function clockCheck(srvNow, got, took){
+  if(!srvNow) return;
+  CLOCK_BAD=CLOCK_HELD || got-took-srvNow>CLOCK_TOL || srvNow-got>CLOCK_TOL;
+  if(!CLOCK_BAD && CLOCK_TOAST){ const t=$("#toast"); if(t.textContent===CLOCK_TOAST) t.classList.remove("on"); CLOCK_TOAST=""; }
+}
+function clockTell(){
+  const lv=!CLOCK_BAD ? 0 : CLOCK_HELD ? 2 : 1; CLOCK_HELD=false;
+  if(lv>CLOCK_TOLD){ CLOCK_TOLD=lv; clockToast(lv===2); }
 }
 function reportLost(){
   const lost=LOST; LOST=[];
@@ -20959,7 +20960,7 @@ async function runSync(){
   }
   SYNC.busy=false;
   reportLost();
-  reportClockSkew(); 
+  clockTell(); 
   await refreshPending();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
@@ -21028,7 +21029,7 @@ const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set(
 const UP_WHY={
   net:  { t:()=>L3("服务器连接失败，系统将自动重试。","Koneksi ke server gagal. Sistem akan mencoba lagi secara otomatis.","Server connection failed. The system will retry automatically.") },
   srv:  { t:()=>L3("服务器异常，系统将自动重试。","Server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Server error. The system will retry automatically.") },
-  clock:{ stay:1, t:()=>L3("本设备时间不准确。请将日期和时间设为自动，更正后将自动上传。","Waktu perangkat ini tidak tepat. Atur tanggal dan waktu ke otomatis. Setelah benar, data akan diunggah otomatis.","The time on this device is incorrect. Set date and time to automatic; records will upload once it is corrected.") },
+  clock:{ stay:1, t:()=>clockMsg(true) },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
   role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") }
@@ -21055,6 +21056,7 @@ function upState(){
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(SYNC.err==="net"){ const t=L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
@@ -21064,6 +21066,7 @@ async function upClick(){
   if(SYNC.pending){ upOpen(); syncSoon(); return; }
   await syncNow();
   if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
+  if(CLOCK_BAD && navigator.onLine){ clockToast(); return; }
   toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
                          : L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload"));
 }
@@ -21142,7 +21145,7 @@ async function lockSend(rec, pre){
   }catch(e){ console.error("lockSend",e); how="fail"; }
   finally{ LOCK_BUSY.delete(id); lockRepaint(id); }
   if(how==="unsaved" || how==="lost") return;
-  if(how!=="ok"){ if(UP_FAIL.get(id)!=="clock") toast(upNotYet(how), 6000); return; }
+  if(how!=="ok"){ if(UP_FAIL.get(id)==="clock") clockToast(true); else toast(upNotYet(how), 6000); return; }
   const m=await tx(META,"readonly", t=>t.objectStore(META).get(id)).catch(()=>null), n=(m && m.photoPending)||0;
   toast(tr("已提交")+(n ? L3("，还有 "+n+" 张照片正在上传",", "+n+" foto masih diunggah",", "+n+(n===1?" photo":" photos")+" still uploading") : ""), n?5000:2600);
 }
@@ -21703,7 +21706,7 @@ const I18N_ID={
   "读取失败，请检查网络后重试。": "Gagal memuat, periksa koneksi lalu coba lagi.",
   "还没有历史对话。": "Belum ada riwayat percakapan.",
   "（无标题）": "(Tanpa judul)",
-  "本机时间不准，提问没有发出去。请校准设备时间后重试。": "Jam perangkat tidak tepat, pertanyaan tidak terkirim. Sesuaikan jam perangkat lalu coba lagi.",
+  "本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。": "Waktu perangkat ini tidak tepat, pertanyaan belum terkirim. Atur tanggal dan waktu ke otomatis, lalu coba lagi.",
   "提问没有发出去，请检查网络后重试。": "Pertanyaan tidak terkirim, periksa koneksi lalu coba lagi.",
   "添加图片或文件": "Tambah gambar atau file",
   "图片": "Gambar",
@@ -22878,8 +22881,6 @@ const I18N_ID={
   "新记录已建": "Catatan baru dibuat",
   "确定删除该阻燃检验记录？此操作不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
   "照片处理失败": "Gagal memproses foto",
-  "本设备时间偏快": "Waktu perangkat ini lebih cepat",
-  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Catatan belum bisa diunggah (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan). Setelah benar akan diunggah sendiri.",
   "天": "hari",
   "小时": "jam",
   "分钟": "menit",
@@ -23169,7 +23170,7 @@ const I18N_EN={
   "读取失败，请检查网络后重试。": "Failed to load, check your connection and try again.",
   "还没有历史对话。": "No chat history yet.",
   "（无标题）": "(Untitled)",
-  "本机时间不准，提问没有发出去。请校准设备时间后重试。": "Device clock is wrong, so the question was not sent. Correct the device time and try again.",
+  "本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。": "The time on this device is incorrect, so the question was not sent. Set the date and time to automatic, then try again.",
   "提问没有发出去，请检查网络后重试。": "The question was not sent, check your connection and try again.",
   "添加图片或文件": "Add image or file",
   "图片": "Image",
@@ -24328,8 +24329,6 @@ const I18N_EN={
   "新记录已建": "New record created",
   "确定删除该阻燃检验记录？此操作不可撤销。": "Delete this flammability test record? This cannot be undone.",
   "照片处理失败": "Photo processing failed",
-  "本设备时间偏快": "The time on this device is ahead by",
-  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Records can't be uploaded for now; they are saved on this device. Turn on automatic date and time, and they will upload once the clock is correct.",
   "天": "days",
   "小时": "hours",
   "分钟": "minutes",

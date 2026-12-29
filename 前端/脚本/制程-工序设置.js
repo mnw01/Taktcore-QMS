@@ -227,7 +227,7 @@ async function ipqcSetSave1(){
         : L3("服务器未接受此次设置，尚未保存。请刷新页面后重新修改。","Server tidak menerima pengaturan ini, belum disimpan. Muat ulang halaman, lalu ubah kembali.","The server did not accept these settings. They are not saved. Reload the page and make the changes again."),6000);
       return;
     }
-    if(res.status==="clock_skew"){ toast(L3("本设备时间快于服务器，设置尚未保存。请校准时间后再次点击「保存」。","Waktu perangkat ini lebih cepat dari server, pengaturan belum disimpan. Sesuaikan waktu perangkat, lalu klik Simpan lagi.","The time on this device is ahead of the server. The settings are not saved. Correct the time, then click Save again."),6000); return; }
+    if(res.status==="clock_skew"){ toast(L3("本设备时间不准确，设置尚未保存。请将日期和时间设为自动，再点击「保存」。","Waktu perangkat ini tidak tepat, pengaturan belum disimpan. Atur tanggal dan waktu ke otomatis, lalu klik Simpan lagi.","The time on this device is incorrect. The settings are not saved. Set the date and time to automatic, then click Save again."),6000); return; }
     if(res.status!=="saved"){ await synced(); await ipqcSetTheirs(); return; }      /* 就差这一会儿，别人先存进去了 */
     rec.syncedAt=rec.updatedAt;
   }

@@ -30,9 +30,12 @@ function wmSave(t){ try{ localStorage.setItem(SYNC_WM_KEY, String(t)); }catch(e)
 /* 返回 { idx:{reports}, commit() }：commit 在这一轮全部拉成功之后调，才把水位记下来 */
 async function fetchIndex(localEmpty){
   const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
-  const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
   const since = full ? 0 : wm;
-  const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+  /* 对时：收到响应头就记下时间，不等内容下载完。等了多久取两种计时里大的那个：performance 不受人改时间影响，
+     Date 在设备睡过去那段也走 */
+  const p0=performance.now(), w0=Date.now(), r=await api("/api/index?v=2"+(since ? "&since="+since : ""), {bigReply:!since}),
+        got=Date.now(), took=Math.max(performance.now()-p0, got-w0), idx=await r.json();
+  clockCheck(idx.now, got, took);
   RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
   return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
@@ -237,7 +240,7 @@ async function pushOne(rec){
   let restamp=false;
   const skewed=r=>{
     if(!own && r.serverNow && Math.abs(Date.now()-r.serverNow)<=3e5) restamp=true;
-    else{ UP_NEXT.set(rec.id,"clock"); if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs; }
+    else{ UP_NEXT.set(rec.id,"clock"); CLOCK_BAD=CLOCK_HELD=true; }
   };
   let goneAt=0, unDeleted=false, reput=false;   /* 传照片时发现服务器上这条已删；这次保存把已删的又恢复了；有照片要重传 */
   /* 传 / 删一格照片 */
@@ -265,8 +268,7 @@ async function pushOne(rec){
         /* 服务端跟记录那头一样，对超前的时间戳回 200 + clock_skew（不是 4xx，
            4xx 会被下面的 catch 当成「这一张永远传不上去」直接丢掉）。这里
            **什么都不动**：photoOps 留着、newAt 不记，这一格下一轮
-           再推 —— 跟上面记录的 clock_skew 分支同一个处理。偏差并进同一个
-           CLOCK_SKEW，校时提示一轮还是只弹一次。 */
+           再推 —— 跟上面记录的 clock_skew 分支同一个处理，提示也并在一起。 */
         if(put.status==="clock_skew"){
           skewed(put);
           later.add(slot); return;
@@ -427,7 +429,7 @@ async function pushOne(rec){
       /* 这台设备的钟快了，服务端拒收。**什么都不动** —— 记录留在本地，
          updatedAt 仍不等于 syncedAt，照常算进「N 条待上传」。钟校准以后的下一轮
          走 skewed 那条路重盖时间再传（2026-12-29：原来已锁定的记录要等到那个超前的时间过去才传得上去）。
-         还没校准的记下最大的那个偏差，等这一轮跑完统一提示一次（十条记录弹十次没法看）。 */
+         还没校准的等这一轮跑完统一提示一次（clockTell）。 */
       skewed(res);
     }else if(res.status==="stale"){
       /* Someone else's edit already won. Used to just set syncedAt=0 and leave

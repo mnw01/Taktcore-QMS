@@ -11,7 +11,7 @@ const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set(
 const UP_WHY={
   net:  { t:()=>L3("服务器连接失败，系统将自动重试。","Koneksi ke server gagal. Sistem akan mencoba lagi secara otomatis.","Server connection failed. The system will retry automatically.") },
   srv:  { t:()=>L3("服务器异常，系统将自动重试。","Server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Server error. The system will retry automatically.") },
-  clock:{ stay:1, t:()=>L3("本设备时间不准确。请将日期和时间设为自动，更正后将自动上传。","Waktu perangkat ini tidak tepat. Atur tanggal dan waktu ke otomatis. Setelah benar, data akan diunggah otomatis.","The time on this device is incorrect. Set date and time to automatic; records will upload once it is corrected.") },
+  clock:{ stay:1, t:()=>clockMsg(true) },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
   role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") }
@@ -44,6 +44,7 @@ function upState(){
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(SYNC.err==="net"){ const t=L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
@@ -54,6 +55,7 @@ async function upClick(){
   if(SYNC.pending){ upOpen(); syncSoon(); return; }
   await syncNow();
   if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
+  if(CLOCK_BAD && navigator.onLine){ clockToast(); return; }
   toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
                          : L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload"));
 }
@@ -146,7 +148,7 @@ async function lockSend(rec, pre){
   }catch(e){ console.error("lockSend",e); how="fail"; }
   finally{ LOCK_BUSY.delete(id); lockRepaint(id); }
   if(how==="unsaved" || how==="lost") return;
-  if(how!=="ok"){ if(UP_FAIL.get(id)!=="clock") toast(upNotYet(how), 6000); return; }
+  if(how!=="ok"){ if(UP_FAIL.get(id)==="clock") clockToast(true); else toast(upNotYet(how), 6000); return; }
   const m=await tx(META,"readonly", t=>t.objectStore(META).get(id)).catch(()=>null), n=(m && m.photoPending)||0;
   toast(tr("已提交")+(n ? L3("，还有 "+n+" 张照片正在上传",", "+n+" foto masih diunggah",", "+n+(n===1?" photo":" photos")+" still uploading") : ""), n?5000:2600);
 }

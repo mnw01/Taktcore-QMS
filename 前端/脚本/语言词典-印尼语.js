@@ -73,7 +73,7 @@ const I18N_ID={
   "读取失败，请检查网络后重试。": "Gagal memuat, periksa koneksi lalu coba lagi.",
   "还没有历史对话。": "Belum ada riwayat percakapan.",
   "（无标题）": "(Tanpa judul)",
-  "本机时间不准，提问没有发出去。请校准设备时间后重试。": "Jam perangkat tidak tepat, pertanyaan tidak terkirim. Sesuaikan jam perangkat lalu coba lagi.",
+  "本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。": "Waktu perangkat ini tidak tepat, pertanyaan belum terkirim. Atur tanggal dan waktu ke otomatis, lalu coba lagi.",
   "提问没有发出去，请检查网络后重试。": "Pertanyaan tidak terkirim, periksa koneksi lalu coba lagi.",
   "添加图片或文件": "Tambah gambar atau file",
   "图片": "Gambar",
@@ -401,7 +401,7 @@ const I18N_ID={
   /* ── toast / confirm 的提示语 ──────────────────────────────────────
      这一批以前是「英文（成品）+ 裸中文（其余五个板块）」混着的，印尼语下
      一句都不翻。2026-09-08 统一：英文改中文、调用点全包 tr()、词条补这里。
-     带数字的句子按 ftFileErr / reportClockSkew 的写法切成短语拼接，所以下面
+     带数字的句子按 ftFileErr 的写法切成短语拼接，所以下面
      会有「项。」「个柜，共」这种半句 —— 它们只从 toast/confirm 里进来，
      上面那遍 DOM 替换按整段文本精确匹配，不会误伤界面标签（加之前查过）。 */
   "没有可用的图片文件": "Tidak ada file gambar yang bisa dipakai",
@@ -1265,8 +1265,6 @@ const I18N_ID={
   "照片处理失败": "Gagal memproses foto",
   /* 防火数据分析 */
   /* 设备时钟不准的提示 */
-  "本设备时间偏快": "Waktu perangkat ini lebih cepat",
-  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Catatan belum bisa diunggah (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan). Setelah benar akan diunggah sendiri.",
   "天": "hari",
   "小时": "jam",
   "分钟": "menit",

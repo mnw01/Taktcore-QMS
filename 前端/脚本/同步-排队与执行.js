@@ -21,26 +21,28 @@ function scheduleSync(delay=1600){
 /* 推送输掉的记录：本地这次改动已经被服务端那份覆盖掉了。先收集，等这轮同步
    跑完统一报一次 —— 一次输五条就弹五个 toast 是没法看的。 */
 let LOST=[];
-/* 这台设备比服务器快多少（毫秒）—— 服务端拒收时回报的，见 pushOne。
-   每轮同步报一次；只要还没去校时，下一轮又会检出来、又会报。 */
-let CLOCK_SKEW=0;
-function reportClockSkew(){
-  const ms=CLOCK_SKEW; CLOCK_SKEW=0;
-  if(!ms) return;
-  /* 超过一天就说「N 天 N 小时」—— 现场那台快了 44 小时，直接写「44 小时」
-     看的人还得自己换算。 */
-  const d=Math.floor(ms/86400000), h=Math.floor(ms%86400000/3600000), m=Math.round(ms/60000);
-  const en=(n,w)=>n+" "+w+(n===1?"":"s");
-  const amt = LANG==="en"
-            ? (d>=1 ? en(d,"day")+(h?" "+en(h,"hour"):"") : ms>=3600000 ? en(Math.round(ms/3600000),"hour") : en(m,"minute"))
-            : d>=1 ? (d+" "+tr("天")+(h?" "+h+" "+tr("小时"):""))
-            : ms>=3600000 ? Math.round(ms/3600000)+" "+tr("小时")
-            : m+" "+tr("分钟");
-  /* 说清四件事：谁的问题（这台设备）、错多少、后果（存不上去）、怎么修。
-     不提"时间戳""同步冲突"这类词 —— 看到它的是现场 QC。
-     也要讲明数据没丢，不然人家会重新输一遍。 */
-  toast(tr("本设备时间偏快")+" "+amt+(LATIN?" — ":" —— ")+
-        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。"), 12000);
+/* 设备时间准不准（用户 2026-12-29：「不管是快了还是慢了都提示本设备时间不准确」）。每轮拉索引时，拿服务器回的
+   now 跟本机比一次，不另外发请求。快或慢超过 5 分钟（跟服务端 SKEW_TOL 同一个数）就算不准；不说快慢、不说差多少。
+   快了的服务端不收，留在本机等校准；慢了的照常上传，只提示。
+   CLOCK_BAD  现在不准：顶栏一直写着，校准后下一轮自己消失
+   CLOCK_HELD 这一轮有因为时间超前没收下的
+   CLOCK_TOLD 这次打开页面后弹过哪一种：1 = 时间不准，2 = 因此没传上去。同一种只弹一次 */
+const CLOCK_TOL=300e3;
+let CLOCK_BAD=false, CLOCK_HELD=false, CLOCK_TOLD=0, CLOCK_TOAST="";
+const clockMsg=held=>L3("本设备时间不准确，请将日期和时间设为自动。","Waktu perangkat ini tidak tepat. Atur tanggal dan waktu ke otomatis.","The time on this device is incorrect. Set the date and time to automatic.")
+  +(held ? L3("更正后将自动上传。"," Setelah benar, data akan diunggah otomatis."," Records will upload automatically once it is corrected.") : "");
+function clockToast(held){ CLOCK_TOAST=clockMsg(held); toast(CLOCK_TOAST, 12000); }
+/* 服务器记下 now 的那一刻，一定在「发出请求」和「收到回复」之间：发出时就比它晚 5 分钟 = 快了，收到时还比它早
+   5 分钟 = 慢了。这样网络再慢，时间准的设备也不会误报。got = 收到回复时本机的时间，took = 等了多久 */
+function clockCheck(srvNow, got, took){
+  if(!srvNow) return;
+  CLOCK_BAD=CLOCK_HELD || got-took-srvNow>CLOCK_TOL || srvNow-got>CLOCK_TOL;
+  if(!CLOCK_BAD && CLOCK_TOAST){ const t=$("#toast"); if(t.textContent===CLOCK_TOAST) t.classList.remove("on"); CLOCK_TOAST=""; }
+}
+/* 一轮同步跑完说一次（十条记录弹十次没法看） */
+function clockTell(){
+  const lv=!CLOCK_BAD ? 0 : CLOCK_HELD ? 2 : 1; CLOCK_HELD=false;
+  if(lv>CLOCK_TOLD){ CLOCK_TOLD=lv; clockToast(lv===2); }
 }
 function reportLost(){
   const lost=LOST; LOST=[];
@@ -212,7 +214,7 @@ async function runSync(){
   }
   SYNC.busy=false;
   reportLost();
-  reportClockSkew();   /* 设备时钟不准的话，在这儿当场告诉拿着它的人 */
+  clockTell();   /* 设备时间不准的话，在这儿当场告诉拿着它的人 */
   await refreshPending();
   /* 不在首页时侧边栏角标也得跟着同步更新（在首页的话 renderHeat 会再算一遍，序号挡掉旧的） */
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
