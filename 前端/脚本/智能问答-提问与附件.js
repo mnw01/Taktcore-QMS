@@ -187,7 +187,8 @@ function askPollStart(now){
 }
 /* 点回答里的记录链接：在后面打开那条记录。窄屏面板是全屏的，先收起来 */
 async function askOpenRec(id){
-  const m=(await metaAll()).find(x=>x.id===id);
+  const find=async()=>(await metaAll()).find(x=>x.id===id);
+  const m=await find() || (await liveFetch(id) ? await find() : null);      /* 本机没有就按编号从服务器取 */
   if(!m){ toast(tr("本设备尚未加载该记录，请联网后稍候再打开。"), 3500); return; }
   const t=m.type||"fqc";
   const own=typeRule(t).openRec;

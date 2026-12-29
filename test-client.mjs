@@ -1269,7 +1269,7 @@ console.log("\n— 搜索（Ctrl+K）：每种记录的标题、日期、能不�
 {
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
   const code = rulesSrc + cut("const reportDate=", "function reportDayOf(m){") + cut("function parseDMY(s){", "\n}\n") + "\n}\n" + cut("function pickLabel(r){", "\n}\n") + "\n}\n" +
-    cut("const ckNorm=", "\n") + "\n" + cut("const ckDay=", "\n") + "\n" + cut("async function ckRecs(){", "\n}\n") + "\n}\n" + cut("const ncDefOne=", "const ncDefTx=") + cut("const ncDefTx=", "\n") + ";globalThis.run=ckRecs;globalThis.day=ckDay;";
+    cut("const ckNorm=", "\n") + "\n" + cut("const ckDay=", "\n") + "\n" + cut("const ckRecs=", "\n") + "\n" + cut("function ckRec(m){", "\n}\n") + "\n}\n" + cut("const ncDefOne=", "const ncDefTx=") + cut("const ncDefTx=", "\n") + ";globalThis.run=ckRecs;globalThis.day=ckDay;";
   const DAY = new Date(2026, 11, 27).getTime(), n = (id, type, o) => ({ id, type, updatedAt: DAY, itemNo: "", po: "", testDate: "", ...o });
   const metas = [
     n("nc1", "ncr", { itemNo: "NCR-261203-01", po: "弹簧车间", nc: { no: "NCR-261203-01", src: "ipqc" } }), n("nc2", "ncr", { nc: undefined }),
@@ -1443,7 +1443,7 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
   const load = async (t, f, e) => { log.length = 0; return vm.runInContext(`liveLoad(${JSON.stringify(t)},${JSON.stringify(f || "")},${JSON.stringify(e || "")})`, cx); };
   const same = (t, f, e) => { const S = d.prepare(`SELECT id,updated_at FROM reports WHERE deleted=0 AND type='${t}' AND (day='' OR day BETWEEN ? AND ?) ORDER BY id`).all(f || "", e || "9999").map((x) => x.id + x.updated_at).join(); const L = [...local.values()].filter((m) => m.type === t && vm.runInContext("liveIn", cx)(m, f, e)).sort((x, y) => (x.id < y.id ? -1 : 1)).map((m) => m.id + m.updatedAt).join(); return S === L; };
 
-  ok("页面和服务器用同一个取余数，开关覆盖每个有记录表的板块", vm.runInContext("LIVE_MOD", cx) === SUM_MOD && ["fqc", "iqc", "ipqc", "oqc", "lab", "cfr1633", "roll"].every((k) => vm.runInContext(`LIVE_ON[${JSON.stringify(k)}]`, cx) === true));
+  ok("页面和服务器用同一个取余数，开关覆盖每个有记录表的板块", vm.runInContext("LIVE_MOD", cx) === SUM_MOD && ["fqc", "iqc", "ipqc", "oqc", "lab", "cfr1633", "roll", "home", "find"].every((k) => vm.runInContext(`LIVE_ON[${JSON.stringify(k)}]`, cx) === true));
   const now = Date.now() - 1e6; let k = 0;
   for (const [t, f] of [["fqc", "inspDate"], ["iqc", "date"], ["cfr1633", "testDate"]]) for (const v of ["01/12/2026", "31/12/2026", "30/11/2026", "", "1/12/2026", "31/02/2026", "10/13/2026", "00/12/2026", " 05/12/2026 "]) put(t + (++k), t, now + k, { [f]: v });
   for (const [y, v] of [["261205", "07/12/2026"], ["261130", "02/12/2026"], ["", "09/12/2026"], ["ABC", "09/11/2026"], ["261305", "10/12/2026"], ["261101", ""]]) put("lab" + (++k), "lab", now + k, { testDate: v }, { lab: { ymd: y } });
@@ -1459,6 +1459,16 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
   const e = [...local.values()].find((m) => m.type === "iqc" && m.date === "01/12/2026"); Object.assign(e, { updatedAt: now + 5000, po: "本机改的" }); put(e.id, "iqc", now + 950, { date: "01/12/2026" }, { srv: Date.now() }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("本机改了没传的：服务器有新版也不覆盖", local.get(e.id).po === "本机改的");
   local.set("ghost", { id: "ghost", type: "iqc", updatedAt: 5, syncedAt: 5, date: "04/12/2026" }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("服务器上从来没有的编号（数据库恢复过）：本机可能是最后一份，不删", local.has("ghost")); local.delete("ghost");
   cx.dead = true; r = await load(["iqc"]); ok("服务器没响应、没网：说得出原因，本机的不动", !r.ok && r.why === "net" && local.size > 5); cx.navigator.onLine = false; r = await load(["iqc"]); ok("  没网时不发请求", r.why === "offline" && !log.length); cx.dead = false; cx.navigator.onLine = true;
+
+  /* 搜索：服务器粗挑的一定不能比页面自己的规则少 */
+  { const { apiFind } = await import("./qc-worker/src/direct-read.js"), f0 = src.indexOf("async function liveFind("), f1 = src.indexOf("\n}\n", f0) + 2, h0 = src.indexOf("const ckNorm="), h1 = src.indexOf("function ckPages(", h0), q0 = src.indexOf("const ckParts="), q1 = src.indexOf("\n", q0);
+    const oldApi = cx.api; Object.assign(cx, { CFG_TYPES: [], typeName: (t) => ({ iqc: "来料检验", fqc: "成品检验" })[t] || t, tr: (z) => z, delSkip: (id) => cx.gone === id, LIVE_HOME: () => ["fqc", "iqc"], adoptServer: (f) => ({ id: f.id, type: f.type, ...f.payload.fields }), metaOf: (r) => r, api: async (u) => apiFind(env, new URL("http://x" + u)) });
+    vm.runInContext(src.slice(f0, f1) + src.slice(h0, h1) + src.slice(q0, q1), cx);
+    put("s1", "iqc", now + 2000, { date: "03/12/2026", supplier: 'A"厂\\', po: "N-100" }); put("s2", "fqc", now + 2001, { inspDate: "03/12/2026", itemNo: "N-1001" }); put("s3", "iqc", now + 2002, { date: "04/12/2026", po: "n-100" }, { del: 1 });
+    const F = async (q) => { cx.q = q; return ((await vm.runInContext("liveFind(ckParts(ckNorm(q)))", cx)).rows || []).map((x) => x.id).filter((x) => /^s\d/.test(x)).sort().join(); };
+    ok("服务器搜索：大小写、日期写法、板块名、引号反斜杠都认，删掉的不出来", await F("n-100") === "s1,s2" && await F("N-100 来料") === "s1" && await F("2026-12-03 n-1001") === "s2" && await F('a"厂\\') === "s1", [await F("n-100"), await F("N-100 来料"), await F("2026-12-03 n-1001"), await F('a"厂\\')].join(" / "));
+    cx.gone = "s1"; ok("  本机删了、等服务器确认的，搜索里不再出来", await F("n-100") === "s2"); cx.gone = "";
+    cx.navigator.onLine = false; const off = await vm.runInContext("liveFind([['x','']])", cx); cx.navigator.onLine = true; ok("  没网：说得出原因，不发请求", off.why === "offline"); cx.api = oldApi; }
 
   const span = (g, dt) => { cx.dom = { "#r": { value: g }, "#d": { value: dt } }; return vm.runInContext("rangeSpan('#r','#d')", cx).join("~"); };
   ok("范围下拉换成日期：当天、当月、近几个月、全部", span("day", "2026-12-05") === "2026-12-05~2026-12-05" && span("month", "2028-02-10") === "2028-02-01~2028-02-29" && span("1", "2026-12-05") === "2026-11-01~2026-11-30" && span("3", "2026-01-31") === "2025-10-01~2025-12-31" && span("all", "") === "~" && span("month", "") === "2026-12-01~2026-12-31",

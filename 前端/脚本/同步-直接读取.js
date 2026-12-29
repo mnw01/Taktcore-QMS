@@ -9,7 +9,7 @@
    判定、统计照旧由页面按同一套规则算，这里只管「有哪几条、是不是最新」。 */
 
 /* 开关：哪个板块出问题，把那一项改成 false，重新发布，就回到「等同步」的老办法，不动数据 */
-const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true };
+const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true, home:true, find:true };
 
 const LIVE_MOD=16777213;      /* 跟 direct-read.js 的 SUM_MOD 一样 */
 const LIVE_BATCH=300;         /* 一次取多少条完整内容，服务器上限 500 */
@@ -87,6 +87,16 @@ async function livePull(rows, gone){
   if(r.n) await liveAfter();
   return r.n;
 }
+/* 打开一条本机没有的记录（别人刚建的、搜索从服务器上找到的）：按编号取回来再开。回 true = 本机有了 */
+async function liveFetch(id){
+  if(!liveReady() || !navigator.onLine || !SAFE_ID.test(id)) return false;
+  try{
+    const r=(await liveRows([id])).rows[0]; if(!r || r.deleted) return false;
+    await livePull([[r.id, r.type, r.updatedAt, 0]]);
+    return !!(await dbGet(id));
+  }catch(e){ console.error("liveFetch", e); return false; }
+}
+const recGet=async id=>(await dbGet(id).catch(()=>null)) || (await liveFetch(id) ? dbGet(id) : null);
 const liveRows=async ids=>(await api("/api/rows",{ method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ids}), bigReply:true })).json();
 /* 有记录换过了，跟收到通知拉完一样：待上传的数、侧边栏角标、处理单跟着算 */
 async function liveAfter(){
@@ -98,6 +108,13 @@ async function liveAfter(){
 /* ── 哪一屏要读哪一段（板块规则里的 live）─────────────────────────────
    画表的函数画完调一次 liveSee：范围换了、或者这一屏重新打开过，就去问服务器；只是改了筛选字不问。 */
 const LIVE_VIEWS={}; RULES.forEach(b=>(b.live||[]).forEach(v=>{ LIVE_VIEWS[v.view]=v; }));
+/* 首页：近一年看板和不合格日历要的那一段，加上「最近的报告」里会出现的几类；处理单没有日期，总是整份在里面。
+   none = 本机还什么都没有（新设备第一次打开）：先取这个月的画出来，再取前面的 */
+const LIVE_HOME=()=>RULES.flatMap(b=>Object.keys(b.types||{})).filter(t=>typeRule(t).find || !CFG_TYPES.includes(t));
+LIVE_VIEWS["#home"]={ view:"#home", on:"home", box:"#home", note:"#hdback", types:LIVE_HOME, draw:async()=>{ await refreshHomeIfVisible(); liveNote("#home"); },
+  span(){ const n=new Date(), d=new Date(n.getFullYear(), n.getMonth()-DASH_MONTHS, 1), h=heatStart(heatWeeks($("#hheat"))); return [toIso(h<d?h:d), ""]; },
+  none:()=>!(DASH_ROWS||[]).some(m=>LIVE_HOME().includes(m.type||"fqc") && (m.syncedAt||0)>0),
+  first(){ const n=new Date(); return [toIso(new Date(n.getFullYear(),n.getMonth(),1)), toIso(n)]; } };
 const LIVE_AT={};      /* 屏 → { key 问的是哪一段, due 要重新问, busy, why, seq } */
 const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
 /* 这一屏刚打开：下次画完一定问一次 */
@@ -109,10 +126,21 @@ function liveSee(view){
     if(s.key!==key) s.why="";
     s.key=key; s.due=false; s.busy=true;
     const n=++s.seq;
-    liveLoad(types,from,to).then(async r=>{
+    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.none && v.none();
+    const load=async()=>{
+      if(!fresh) return liveLoad(types,from,to);
+      const f=v.first(); let r=await liveLoad(types,f[0],f[1]);
+      if(!r.ok || n!==s.seq) return r;
+      s.part=true; if(shown()) await v.draw();
+      r=await liveLoad(types,from,to);
+      /* 日期更早、但这几天刚改过的（「最近的报告」按改动时间排） */
+      if(r.ok) await livePull((await (await api("/api/list?types="+types.join(",")+"&from="+f[0]+"&since="+(Date.now()-3*864e5))).json()).rows).catch(e=>console.error("liveSee",e));
+      return r;
+    };
+    load().then(async r=>{
       if(n!==s.seq) return;      /* 等的时候又换了范围，以后一次为准 */
-      s.busy=false; s.why=r.ok ? "" : r.why;
-      if((r.n || s.wait) && !$(view).hidden && !$(v.box).hidden){ s.wait=false; await v.draw(); } else if(s.due) liveSee(view); else liveNote(view);
+      s.busy=false; s.part=false; s.why=r.ok ? "" : r.why;
+      if((r.n || s.wait) && shown()){ s.wait=false; await v.draw(); } else if(s.due) liveSee(view); else liveNote(view);
     }).catch(e=>console.error("liveSee",e));
   }
   liveNote(view);
@@ -129,10 +157,25 @@ function liveAgain(){
 function liveNote(view){
   const v=LIVE_VIEWS[view], s=liveOf(view), at=$(v.note); if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
-  const none=s.busy && !$(view).querySelector("tbody [data-row]"); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
-  n.textContent = none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
+  const none=s.busy && !s.part && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
+  n.textContent = s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
+    : none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
-  if(none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */
+  if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */
+}
+/* ── 搜索：本机的马上出，同时去服务器把全部记录翻一遍（搜索面板用）────────────
+   关键字拆成几段交给 /api/find 粗挑，挑回来的由面板按原来的规则再筛（本机删了、等服务器确认的去掉），所以两边对「搜得到」的认法是同一套。
+   回 { rows:[索引行…], more }；没网、出错回 { why }。 */
+async function liveFind(parts){
+  if(!LIVE_ON.find || !liveReady()) return { why:"off" };
+  if(!navigator.onLine) return { why:"offline" };
+  /* 处理单不多，本机总是整份都有，而且它显示的字大半是算出来的，不去服务器找 */
+  const types=LIVE_HOME().filter(t=>!typeRule(t).find);
+  const q=parts.map(([w,d])=>({ w, d:d||"", t:types.filter(t=>ckNorm(typeName(t)+" "+tr(typeName(t))).includes(w)) }));
+  try{
+    const r=await (await api("/api/find?types="+types.join(",")+"&q="+encodeURIComponent(JSON.stringify(q)),{bigReply:true})).json();
+    return { more:!!r.more, rows:r.rows.filter(x=>!delSkip(x.id,x.updatedAt)).map(x=>metaOf(adoptServer({ id:x.id, type:x.type, updatedAt:x.updatedAt, payload:x.payload }, {}, x.id))) };
+  }catch(e){ console.error("liveFind", e); return { why:liveWhy(e) }; }
 }
 /* 「范围 + 日期」两个框选的是哪一段：[从, 到]，都是空的 = 全部。算法跟 rangeFilter 一样 */
 function rangeSpan(rangeSel, dateSel){

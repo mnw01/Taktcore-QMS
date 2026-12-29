@@ -70,6 +70,8 @@ function heatWeeks(host){
   const base=Math.max(HEAT_MIN_WEEKS, Math.min(HEAT_MAX_WEEKS, Math.floor(gridW/HEAT_PITCH)));
   return Math.max(base, Math.min(HEAT_WIDE_MAX_WEEKS, Math.floor(gridW/(HEAT_CELL_MAX+HEAT_GAP))));
 }
+/* 日历第一格是哪天：最后一列是本周，周一在上；往回数 weeks 列（按宽度算出来的） */
+function heatStart(weeks){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)-(weeks-1)*7); return d; }
 /* 选中的月份 "YYYY-M"（月从 1 起）或某一天 "YYYY-M-D"；null = 当月。
    点月份标签选整月，点格子选那一天（用户 2026-10-04 要的：原来点格子也是选整月）。
    只在停留在首页时保持（60 秒的自动刷新不会冲掉它）；进板块再回来、或者刷新
@@ -212,8 +214,7 @@ async function renderHeat(rows, opt){
   const key=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
   const ymOf=d=>d.getFullYear()+"-"+(d.getMonth()+1);
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  /* 最后一列是本周，周一在上；往回数 HEAT_WEEKS 列（按宽度算出来的） */
-  const start=new Date(today); start.setDate(today.getDate()-((today.getDay()+6)%7)-(HEAT_WEEKS-1)*7);
+  const start=heatStart(HEAT_WEEKS);
   const curYm=ymOf(today);
   /* 选中的月份要在窗口里还看得到才算数；拖窄窗口把它挤出去了就退回当月 */
   const selP = HEAT_SEL ? HEAT_SEL.split("-").map(Number) : [];
@@ -346,7 +347,7 @@ function heatFit(){
   const host=$("#hheat");
   if(!host || $("#home").hidden || !HEAT_LAST_ROWS) return;
   const w=host.clientWidth; if(!w || w===HEAT_LAST_W) return;
-  HEAT_LAST_W=w; renderHeat(HEAT_LAST_ROWS);
+  HEAT_LAST_W=w; renderHeat(HEAT_LAST_ROWS); liveSee("#home");      /* 拉宽了多显示几周，那几周的也要去问 */
 }
 /* 两路都听：卡片尺寸（滚动条出现 / 消失这类窗口没变的情况）+ 窗口 resize（横竖屏、
    拖窗口；跨过 760 断点时右边那一栏会挪到下面，可用宽度会跳）。heatWidthChanged
