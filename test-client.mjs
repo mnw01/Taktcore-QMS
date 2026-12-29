@@ -366,7 +366,7 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
       isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
       dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
@@ -842,7 +842,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const H = 3600e3, D = 24 * H, NOW = Date.now(), dmy = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
   const mk = (o = {}) => {
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
       who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), delHas: () => false, delLate() {}, saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
@@ -1075,7 +1075,7 @@ console.log("\n— 记录表日期 / 换人登录 / 处理单权限 —");
 console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
 {
   const mk = () => {
-    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
@@ -1137,7 +1137,7 @@ console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑�
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   const mkS = () => {
     const runs = [], timers = [];
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, rptNoAsk: () => "", upMark() {}, lockRepaint() {}, upSettle() {}, Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
       runSync: () => new Promise((res, rej) => runs.push({ res, rej })),
       setTimeout: (fn) => timers.push(fn), clearTimeout: () => {} });
     vm.runInContext(code, ctx);
@@ -1506,6 +1506,33 @@ console.log("\n— 联网的事没办成，照实际原因说（2026-12-29）—
   ok("界面上不再有「检查网络」一句话盖掉所有原因的提示", !/tr\("[^"]*请检查网络后重试/.test(all) && !dicts.some((d) => /请检查网络后重试/.test(d)));
   const said = [...all.matchAll(/\btr\("([^"\\]*[\u4e00-\u9fff][^"\\]*)"\)/g)].map((m) => m[1]), miss = [...new Set(said)].filter((s) => dicts.some((d) => !d.includes('"' + s + '"')));
   ok("界面上写死的中文，两本词典里都有", !miss.length, miss.slice(0, 8).join(" | "));
+}
+
+console.log("\n— 报告编号：先存本机，上传时服务器核对，用掉了就换（2026-12-29）—");
+{
+  const code = src.slice(src.indexOf('const RPT_CHK_KEY="qc-rptno-chk"'), src.indexOf("/* 查重的工夫已经切到别的记录"));
+  const mk = (o = {}) => {
+    const rec = { id: "a", type: "lab", day: "261229", updatedAt: 9, syncedAt: 5, locked: 8, rpt: {}, ...o };
+    const db = new Map([["a", structuredClone(rec)], ...(o.also || []).map((n, i) => ["b" + i, { id: "b" + i, type: "lab", updatedAt: 1, syncedAt: 1, locked: 1, rpt: { no: n } }])]), ls = new Map(), k = { db, said: [], saved: 0, paint: 0, bar: 0 };
+    const cx = vm.createContext({ Date, Math, Map, Set, Promise, Object, JSON, String, console, L3: (z) => z, toast: (m) => k.said.push(m), localStorage: { getItem: (x) => ls.get(x) ?? null, setItem: (x, v) => ls.set(x, v) },
+      SYNC: { enabled: true }, isGhost: () => false, isViewer: () => false, saveFlush: async () => { if (k.edit) { k.edit(db.get("a")); k.edit = 0; } return true; }, lockRepaint: () => { k.bar++; }, openRecs: () => [rec], recStamp: (r) => (r.updatedAt || 0) + 1,
+      typeRule: (t) => t === "lab" ? { rpt: { of: (r) => r.rpt || {}, base: (r) => r.day + "01", next: (n) => String(+n + 1), paint: () => { k.paint++; } } } : {},
+      metaAll: async () => [...db.values()].map((r) => ({ id: r.id, type: r.type, locked: r.locked ? 1 : 0, updatedAt: r.updatedAt, syncedAt: r.syncedAt, rptNo: (r.rpt || {}).no || "" })), patchRec: async (id, f) => { const r = db.get(id); if (!r) return null; f(r); return r; } });
+    vm.runInContext(code, cx); k.cx = cx; k.rec = rec; k.ev = (x) => vm.runInContext(x, cx); cx.rec = rec; cx.push = structuredClone(rec); k.no = () => [db.get("a").rpt.no, rec.rpt.no, cx.push.rpt.no].join(); return k;
+  };
+  const lock = (k) => k.ev("rptNoEnsure(rec, rec.rpt, rec.day+'01', n=>String(+n+1), ()=>{}, true)").then(() => { k.db.set("a", structuredClone(k.rec)); k.cx.push = structuredClone(k.rec); });
+  let k = mk(); await lock(k); ok("提交时自动编的：带着编号请服务器核对", k.ev("rptNoAsk(push)") === "26122901");
+  ok("  服务器说用掉了：换到没人用的，本机库、屏幕、正在传的一起换，接着传", (await k.ev("rptNoAgain(push,['26122901','26122902'])")) === true && k.no() === "26122903,26122903,26122903" && k.cx.push.updatedAt === k.db.get("a").updatedAt && k.paint === 1 && k.ev("rptNoAsk(push)") === "26122903", k.no());
+  ok("  换号的话留到这一轮结束再说，不被「已提交」盖掉", k.said.length === 0 && /26122901 已被使用，改为 26122903/.test(k.ev("RPT_SAY.join()")));
+  k = mk({ also: ["26122902"] }); await lock(k); k.edit = (r) => { r.updatedAt = 30; r.memo = "管理员刚改的"; };
+  ok("换号时本机这条又改过：编号照换，内容留给下一轮传，不当成已经传了", (await k.ev("rptNoAgain(push,['26122901'])")) === false && k.db.get("a").rpt.no === "26122903" && k.db.get("a").memo && k.cx.push.updatedAt === 9);
+  k = mk(); await lock(k); k.ev("rptPrinted(rec)"); ok("提交后打印过：不请服务器核对，也不换号", k.ev("rptNoAsk(push)") === "" && (await k.ev("rptNoAgain(push,['26122901'])")) === true && k.no() === "26122901,26122901,26122901");
+  k.db.get("a").syncedAt = 9; k.db.set("s", { id: "s", type: "lab", updatedAt: 1, syncedAt: 1, locked: 1, rpt: { no: "26122901" } }); await k.ev("rptNoAfter()"); await k.ev("rptNoAfter()");
+  ok("  传上去以后重号：提示找管理员更正，只说一次", k.ev("RPT_SAY.length") === 1 && /26122901 与其他报告重复，需由管理员/.test(k.ev("RPT_SAY[0]")));
+  await k.ev("rptDupLook(rec)"); ok("  那份报告上一直显示着", k.ev("RPT_DUP.get('a')") === "26122901" && k.bar === 1); k.db.get("s").rpt.no = "26122905"; await k.ev("rptDupLook(rec)"); ok("  哪一份更正了都会消失", !k.ev("RPT_DUP.size") && k.bar === 2);
+  k = mk({ rpt: { no: "26122901", noOf: "26122901" } }); await lock(k); ok("提交之前就打印过草稿：编号不换", k.ev("rptNoAsk(push)") === "" && k.ev("rptChk().a.p") === 1);
+  k = mk({ rpt: { no: "手填号" }, also: ["手填号"] }); await lock(k); await k.ev("rptDupLook(rec)"); ok("人填的编号：不核对、不换、不常驻提示（提交时已经问过）", k.ev("rptNoAsk(push)") === "" && !k.ev("RPT_DUP.size") && k.rec.rpt.no === "手填号");
+  const ps = src.slice(src.indexOf("async function pushOne(rec){"), src.indexOf("async function pushOne(rec){") + 30000); ok("上传那一步：带 rptNo，服务器不收就换号重传", /rptNo:rn/.test(ps) && /"rptno_used"/.test(ps));
 }
 
 /* 打印单据上的字样跟受控表单一致，改用词时不要动（用户 2026-12-29：「这两句改回原样」） */

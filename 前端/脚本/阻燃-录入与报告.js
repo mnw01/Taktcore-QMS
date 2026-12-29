@@ -137,8 +137,8 @@ function ftRptNoDefault(rec){
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
 /* 默认编号同一天都是 01：打印、提交时本机已有同号的就顺延，存进记录（2026-12-29） */
-const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
-  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
+const ftRptNoNext = no => no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0");
+const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec), ftRptNoNext, ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
 /* 样品规格按 SKU 从产品基础资料带：那边「规格」一列线上 1078 条全是「宽*长*高cm」
    （如 152*203*30cm），模板是「长 × 宽 × 高」，所以第二个数是长、第一个是宽。
    对不上就留空让人填。 */
@@ -304,13 +304,13 @@ let FT_TITLE_BEFORE_PRINT="";
 $("#ftrpt-print").addEventListener("click",async()=>{
   const rec=FT; if(!rec) return;
   await ftEnsureNo(rec); if(FT!==rec) return;
-  ftBuildSheet(); ftFitSheet();
+  rptPrinted(rec); ftBuildSheet(); ftFitSheet();
   FT_TITLE_BEFORE_PRINT=document.title;
   document.title="1633阻燃测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");
   printWhenImgsReady($("#ftsheet"));
 });
 /* 不点按钮、直接 Ctrl+P 也要有内容（原来防火打印出来是空白页） */
-window.addEventListener("beforeprint",()=>{ if(CURRENT==="cfr1633" && FT && !$("#cfr1633").hidden){ ftBuildSheet(); ftFitSheet(); } });
+window.addEventListener("beforeprint",()=>{ if(CURRENT==="cfr1633" && FT && !$("#cfr1633").hidden){ rptPrinted(FT); ftBuildSheet(); ftFitSheet(); } });
 window.addEventListener("afterprint",()=>{ if(FT_TITLE_BEFORE_PRINT){ document.title=FT_TITLE_BEFORE_PRINT; FT_TITLE_BEFORE_PRINT=""; } });
 
 /* 两套槽位命名，必须分得开，否则报告会混进照片网格：

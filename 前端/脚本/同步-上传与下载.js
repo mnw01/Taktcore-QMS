@@ -402,14 +402,16 @@ async function pushOne(rec){
     }
   }
   if(dirty && ![...first].some(s=>later.has(s))){
-    let res; const pay=payloadOf(rec), more=own ? own.body(pay) : null;
+    let res, pay=payloadOf(rec); const more=own ? own.body(pay) : null;
+    for(let n=0;;n++){
+    const rn=rptNoAsk(rec);      /* 提交时自动编的报告编号，要服务器核对 */
     try{
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
         body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
           /* base = 改之前手上是服务器的哪一版：管理员改锁定的记录、发公告时，服务端发现中间有别人改过就不收。
              author = 本机存这条的人（换人登录后才传上去的，记录人还是他） */
-          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...more })
+          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...(rn ? { rptNo:rn } : {}), ...more })
       })).json();
     }catch(err){
       /* 服务端 403：要么这条已经被管理员锁了、要么 QC 在改基础资料这类
@@ -423,6 +425,11 @@ async function pushOne(rec){
          以后再加角色，先想清楚它的 403 属于哪一类，别默认落进「输掉了」。 */
       if(!err || err.status!==403 || roleLost(err)) throw err;
       res = { status:"stale" }; lostWhy="locked";
+    }
+    if(res.status!=="rptno_used") break;
+    /* 别的报告用掉了这个编号：换下一个马上再传。本机这条又变了、或者连着几次都撞上的，留给下一轮 */
+    if(!(await rptNoAgain(rec, res.used)) || n>=5){ scheduleSync(1600); break; }
+    pay=payloadOf(rec);
     }
     if(res.status==="saved" && own && await own.saved(res)){
       /* 板块自己处理完了 */

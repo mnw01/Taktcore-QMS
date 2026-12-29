@@ -131,7 +131,8 @@ function lockBarText(ts, adm){
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
   const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = on && LOCK_BUSY.has(rec.id);      /* busy：正在等服务器回复，见 lockSend */
-  LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
+  const seen=LOCK_VIEW.get(rootSel); LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
+  if(rec && !(seen && seen.rec===rec)) rptDupLook(rec).catch(()=>{});      /* 换了一条：看它的报告编号有没有跟别的重复 */
   /* 观察者一律按锁定态渲染 —— .locked 那套 CSS 已经把「点了会改记录」的控件
      全收掉了，照片还能点开看大图，正是只读要的样子，不用再写一套。
      .viewonly 只用来把下面的按钮和提示条换成「只读账号」的说法：记录本身
@@ -156,8 +157,10 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
   }
   const bar=$(barSel);
   if(bar){
-    bar.hidden = on || !ro;
-    if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
+    const dup = rec && RPT_DUP.get(rec.id);
+    bar.hidden = !dup && (on || !ro);
+    if(dup) bar.textContent = rptDupMsg(dup);
+    else if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
   lockNote(w, on ? rec.locked : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
 }
@@ -211,7 +214,17 @@ function lockMissing(list, more){
    没人填过编号的，默认编号在本机已经有别的记录用了就换下一个。编号在两个时候定下来存进记录：打印没提交的、提交那一下。
    存的时候记着是从哪个默认编号来的（noOf）：之后改了日期 / 批号，默认编号变了，这个就作废、跟着新的走。
    **已经提交的重印不换号**：换了跟发出去的纸对不上。
-   只看索引里的 rptNo（见两个板块规则的 index）；两台设备都没网时仍可能同号，那种只能人工改。 */
+   本机只看索引里的 rptNo（见两个板块规则的 index），看不到别的设备刚用掉的，所以**上传时服务器再查一次**：
+   提交时自动编的号带 rptNo 上去，别的报告已经用了就不收，回来换下一个再传（断网提交、几乎同时提交都靠它）。
+   已经打印过的不换（跟纸对不上），照传；传完还是重的，那份报告上一直显示提示，直到管理员更正（rptDupLook）。
+   提交仍然是**先存本机、再上传**，点完马上关页面也不会丢。
+   编号在记录里的位置、默认编号、下一个怎么排，写在板块规则的 rpt 里。 */
+/* 编号 → { a:1 提交时自动编的, p:1 已经打印过 }。只存本机，传完就去掉 */
+const RPT_CHK_KEY="qc-rptno-chk";
+function rptChk(){ try{ return JSON.parse(localStorage.getItem(RPT_CHK_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function rptChkSet(id, v){ const a=rptChk(); if(v) a[id]=v; else delete a[id]; try{ localStorage.setItem(RPT_CHK_KEY, JSON.stringify(a)); }catch(e){} }
+/* 打印的那一刻调：还没传上去的，以后就不能自动换号了 */
+function rptPrinted(rec){ const c=rec && rptChk()[rec.id]; if(c && !c.p) rptChkSet(rec.id, Object.assign(c,{p:1})); }
 async function rptNoUsed(rec){
   return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
 }
@@ -219,12 +232,60 @@ async function rptNoUsed(rec){
 const rptNoOf = (rpt, base) => { const no=((rpt||{}).no||"").trim(); return no && (!rpt.noOf || rpt.noOf===base) ? no : ""; };
 /* locking：提交那一下调的 */
 async function rptNoEnsure(rec, rpt, base, next, done, locking){
-  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking) || rptNoOf(rpt,base)) return;
+  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking)) return;
+  if(rptNoOf(rpt,base)){ if(locking && rpt.noOf && SYNC.enabled && !rptChk()[rec.id]) rptChkSet(rec.id,{p:1}); return; }      /* 提交之前打印过，编号那时就定了 */
   const used=await rptNoUsed(rec);
   let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
   if(rptNoOf(rpt,base)) return;
-  rpt.no=no; rpt.noOf=base; done();
-  if(no!==base) toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+  rpt.no=no; rpt.noOf=base; if(locking && SYNC.enabled) rptChkSet(rec.id,{a:1}); done();
+  if(no!==base) toast(rptNoMsg(base,no));
+}
+const rptNoMsg=(from,to)=>L3("报告编号 "+from+" 已被使用，改为 "+to,"Nomor laporan "+from+" sudah dipakai, diganti "+to,"Report no. "+from+" is already used, changed to "+to);
+const rptDupMsg=no=>L3("报告编号 "+no+" 与其他报告重复，需由管理员解除锁定后更正。","Nomor laporan "+no+" sama dengan laporan lain. Admin harus membuka kunci lalu memperbaikinya.","Report no. "+no+" is also used by another report. An admin must unlock and correct it.");
+/* pushOne 用：要服务器核对的编号。人填的、已经打印过的、没提交的给空，不核对 */
+const rptNoAsk=rec=>{ const R0=typeRule(rec.type).rpt, c=R0 && rec.locked && rptChk()[rec.id]; return c && c.a && !c.p ? rptNoOf(R0.of(rec),R0.base(rec)) : ""; };
+/* 这一轮上传要说的话（换了号、打印过的重号），跟 LOST 一起在结束时说，不会被「已提交」盖掉 */
+let RPT_SAY=[];
+/* 服务器说编号用掉了：换下一个。srv = 服务器上同一天的编号。本机库里的、屏幕上开着的、正在传的 rec 一起换。
+   返回 true = 可以接着传 rec；false = 本机这条期间又变了，留给下一轮。几条一起传的排队换，不会挑到同一个 */
+let RPT_Q=Promise.resolve();
+const rptNoAgain=(rec, srv)=>RPT_Q=RPT_Q.catch(()=>{}).then(()=>rptNoMove(rec, srv||[]));
+async function rptNoMove(rec, srv){
+  const id=rec.id, R0=typeRule(rec.type).rpt, from=rptNoAsk(rec); if(!from) return true;
+  await saveFlush(id);
+  const used=await rptNoUsed(rec); srv.forEach(x=>used.add(x)); used.add(from);
+  if(!rptNoAsk(rec)) return true;      /* 等的时候打印了：不换 */
+  let to=from; for(let i=0;i<98 && used.has(to);i++) to=R0.next(to);
+  const swap=(o,a,b)=>{ const p=R0.of(o); if(p.no!==a) return false; p.no=b; return true; };
+  const open=openRecs().filter(o=>o.id===id && swap(o,from,to));      /* 屏幕上的先换，这之后再打印就是新编号 */
+  let was=-1;
+  const cur=await patchRec(id, r=>{ if(swap(r,from,to)){ was=r.updatedAt||0; r.updatedAt=recStamp(r); } }).catch(()=>null);
+  if(!cur || was<0){ open.forEach(o=>swap(o,to,from)); return false; }
+  open.forEach(o=>{ if((o.updatedAt||0)===was) o.updatedAt=cur.updatedAt; });
+  if(open.length) try{ R0.paint(); }catch(e){ console.error("rptNoMove",e); }
+  RPT_SAY.push(rptNoMsg(from,to));
+  if(was!==(rec.updatedAt||0)) return false;
+  swap(rec,from,to); rec.updatedAt=cur.updatedAt; return true;
+}
+/* 传完、也看过别人的改动以后：打印过的还是重号，说一声；那份报告上另外一直显示着 */
+async function rptNoAfter(){
+  const ids=Object.keys(rptChk()); if(!ids.length) return;
+  const rows=await metaAll();
+  for(const id of ids){
+    const m=rows.find(x=>x.id===id); if(m && (m.updatedAt||0)!==(m.syncedAt||0)) continue;
+    rptChkSet(id, null);
+    if(m && m.locked && m.rptNo && rows.some(x=>x.id!==id && x.type===m.type && x.rptNo===m.rptNo)) RPT_SAY.push(rptDupMsg(m.rptNo));
+  }
+}
+/* 开着的这份编号跟别的报告重复：锁定条上一直显示，更正了自己消失。只看自动编的（有 noOf）——
+   人填的提交时已经提示过，2026-12-29 以前的旧报告没有这个标记，不翻出来 */
+const RPT_DUP=new Map();
+async function rptDupLook(rec){
+  const R0=typeRule((rec||{}).type).rpt; if(!R0) return;
+  const p=R0.of(rec), no=p.noOf ? rptNoOf(p,R0.base(rec)) : "", dup=no && (await rptNoUsed(rec)).has(no) ? no : "";
+  if((RPT_DUP.get(rec.id)||"")===dup) return;
+  if(dup) RPT_DUP.set(rec.id,dup); else RPT_DUP.delete(rec.id);
+  lockRepaint(rec.id);
 }
 /* 查重的工夫已经切到别的记录：编号照样存进原来那条 */
 function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }

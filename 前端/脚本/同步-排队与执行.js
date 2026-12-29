@@ -45,8 +45,8 @@ function clockTell(){
   if(lv>CLOCK_TOLD){ CLOCK_TOLD=lv; clockToast(lv===2); }
 }
 function reportLost(){
-  const lost=LOST; LOST=[];
-  if(!lost.length) return;
+  const lost=LOST, say=RPT_SAY; LOST=[]; RPT_SAY=[];
+  if(!lost.length && !say.length) return;
   /* why → 说给现场看的话。原来是三个平行 filter，最后一个用「既不是 A 也不是 B」
      兜底 —— 每加一种原因都得改两处，忘了改的话新原因会被套上「已被其他人修改」，
      既不对又足够吓人让人重录一遍。改成一张表，加一种就加一行。 */
@@ -68,7 +68,7 @@ function reportLost(){
     if(LANG==="en" && g.length>1) m=m.replace(/^ was /," were ");
     parts.push(who(g)+m);
   });
-  toast(parts.join(P_SP), 8000);
+  toast(parts.concat(say).join(P_SP), say.length ? 12000 : 8000);
 }
 
 let syncInflight=null;
@@ -180,6 +180,7 @@ async function runSync(){
     SYNC.stuck=stuck;
     await pullAll();
     SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     /* 三种失败必须分开处理：
          · 401                 —— 会话过期，重载回口令页
@@ -226,7 +227,7 @@ async function runSync(){
   syncedAll(true);
 }
 /* 同步或收到通知拉完以后，各板块自己还要做的（板块规则里的 synced）。pushed = 这一轮也推过本机的改动 */
-function syncedAll(pushed){ RULES.forEach(b=>{ if(b.synced) b.synced(pushed); }); }
+function syncedAll(pushed){ openRecs().forEach(r=>{ rptDupLook(r).catch(()=>{}); }); RULES.forEach(b=>{ if(b.synced) b.synced(pushed); }); }
 
 /* Any completed sync redraws the home screen — it may have pulled reports from
    another device, and the periodic pass has no other way to surface them. */

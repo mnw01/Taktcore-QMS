@@ -129,6 +129,9 @@ export async function apiGetReports(env, raw, role, who) {
   });
 }
 
+/* 实验室、阻燃的报告编号存在记录的哪里。页面提交时自动编的号带 rptNo 上来，写入那一句里核对，见 apiPutReport */
+const RPT_NO = { lab: "$.lab.rpt.no", cfr1633: "$.cfr1633.rpt.no" };
+
 export async function apiPutReport(request, env, id, role, who, ctx) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
@@ -236,10 +239,15 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
      就一行都不改（changes = 0），再读一次库，按现在的样子回 locked / stale —— 跟上面两道的回法
      一样，客户端原有的处理（拉服务端那份覆盖、报「已被其他人修改」/「已提交锁定」）照常接得住。
      上面两道先查的留着：大多数情况在那儿就挡掉了，不用白写一次。 */
+  /* 提交时自动编的报告编号（2026-12-29）：别的报告已经用了就不写，回 rptno_used，页面换下一个再传。断网提交的、几乎同时
+     提交的，各台设备互相看不到，只有这里看得到；核对跟写入在同一句里，两台同时到也只收一台。
+     人填的、已经打印过的、旧页面传来的不带 rptNo，照收 */
+  const rptNo = RPT_NO[type] && locked && !(cur && cur.locked) ? String(body.rptNo || "") : "";
   const w = await env.DB.prepare(
     /* srv_at：服务器收到这次写入的时间（增量同步用，见迁移 0006） */
     `INSERT INTO reports (id,type,item_no,po,updated_at,deleted,locked,payload,created_by,created_at,updated_by,srv_at)
-     VALUES (?,?,?,?,?,0,?,?,?,?,?,?)
+     ${rptNo ? `SELECT ?,?,?,?,?,0,?,?,?,?,?,? WHERE NOT EXISTS
+       (SELECT 1 FROM reports r WHERE r.type=? AND r.deleted=0 AND r.id<>? AND json_extract(r.payload,?)=?)` : "VALUES (?,?,?,?,?,0,?,?,?,?,?,?)"}
      ON CONFLICT(id) DO UPDATE SET
        type=excluded.type, item_no=excluded.item_no, po=excluded.po,
        updated_at=excluded.updated_at, deleted=0,
@@ -255,12 +263,19 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
     locked,
     JSON.stringify(payload),
     maker, Date.now(), String(who || ""), Date.now(),
+    ...(rptNo ? [type, id, RPT_NO[type], rptNo] : []),
     role === "admin" ? 1 : 0,
     base, base, updatedAt, isNotice ? 1 : 0, String(who || ""),      /* 跟上面 baseBad 同一条规则，写入那一刻再验一次 */
     ...(isCat ? [catalogBase(payload.ipqccat), updatedAt] : [])
   ).run();
   /* 只认明确的 0：D1 的 run() 一定带 meta.changes（官方文档），万一哪天没有，按原来的「写成了」走，别把每次保存都判成输 */
   if (w && w.meta && w.meta.changes === 0) {
+    if (rptNo) {
+      /* 同一天的编号一起告诉页面，它好一次挑到没人用的 */
+      const used = (await env.DB.prepare("SELECT DISTINCT json_extract(payload,?) AS no FROM reports WHERE type=? AND deleted=0 AND id<>? AND substr(json_extract(payload,?),1,6)=?")
+        .bind(RPT_NO[type], type, id, RPT_NO[type], rptNo.slice(0, 6)).all()).results.map((r) => String(r.no));
+      if (used.includes(rptNo)) return json({ status: "rptno_used", used });
+    }
     const now = await env.DB.prepare("SELECT updated_at, locked FROM reports WHERE id=?").bind(id).first();
     if (now && now.locked && role !== "admin") {
       return json({ error: "locked", need: "admin", serverUpdatedAt: Number(now.updated_at) }, 403);
