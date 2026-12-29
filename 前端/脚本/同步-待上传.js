@@ -14,34 +14,38 @@ const UP_WHY={
   clock:{ stay:1, t:()=>clockMsg(true) },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
-  role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") }
+  role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") },
+  who:  { stay:1, t:()=>L3("该记录由其他账号删除，需使用该账号登录后完成。","Catatan ini dihapus oleh akun lain. Masuk dengan akun itu untuk menyelesaikannya.","This record was deleted by another account. Sign in with that account to finish.") }
 };
 const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
+/* 顶栏上的数：没传完的，加上等服务器确认的删除（见「同步-删除待确认」） */
+const upTotal=()=>UP_DIRTY.size+delRows().length;
 /* 有等着自动重试的：连着通知通道时也隔一分钟试一次（原来要等 10 分钟） */
-const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
+const upRetry=()=>[...UP_DIRTY, ...Object.keys(delAll())].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
 /* 写进本机的那一下：m = 索引行，删掉了给空。
    新多出一条没传的，就在这里排上传（2026-12-29）：原来由各处存完自己排，九种「+新增」都漏了 —— 空白的新记录
    只在本机，要等填第一项或下一轮定时同步才传，顶栏却还写着已同步。之后自己另排的（填写时的 1.6 秒）照旧盖过这里 */
 function upMark(id, m){
-  const n=UP_DIRTY.size, on=!!m && unsent(m);
+  const n=upTotal(), on=!!m && unsent(m);
   if(on && !UP_DIRTY.has(id)) scheduleSync(400);
-  if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); UP_FAIL.delete(id); }
+  if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); if(!delHas(id)) UP_FAIL.delete(id); }
   if(m && m.lockWait) UP_HELD.add(id); else UP_HELD.delete(id);
-  if(UP_DIRTY.size!==n){ SYNC.pending=UP_DIRTY.size; paintSync(); }
+  if(upTotal()!==n || SYNC.pending!==n){ SYNC.pending=upTotal(); paintSync(); }
 }
 /* 按整张索引重算。rows = metaAll() */
 function upCount(rows){
   UP_DIRTY.clear(); UP_HELD.clear();
   rows.forEach(m=>{ if(unsent(m)) UP_DIRTY.add(m.id); if(m.lockWait) UP_HELD.add(m.id); });
-  [...UP_FAIL.keys()].forEach(id=>{ if(!UP_DIRTY.has(id)) UP_FAIL.delete(id); });
-  SYNC.pending=UP_DIRTY.size;
+  [...UP_FAIL.keys()].forEach(id=>{ if(!UP_DIRTY.has(id) && !delHas(id)) UP_FAIL.delete(id); });
+  SYNC.pending=upTotal();
 }
 /* 顶栏现在该显示什么：[状态, 文字, 提示]。首页那颗云和各板块的共用，先后顺序只写在这里 */
 function upState(){
-  const n=SYNC.pending, bad=upFails(), at=()=>{ const d=new Date(SYNC.at||Date.now()), p=x=>String(x).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
-  const wait=x=>L3(x+" 条待上传", x+" belum diunggah", x+" to upload"), more=L3("点击查看并立即上传","Klik untuk melihat dan mengunggah sekarang","Click to view and upload now");
-  if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
-  if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
+  const n=SYNC.pending, del=Math.min(n,delRows().length), badUp=upFails(), badDel=delFails(), bad=badUp+badDel, at=()=>{ const d=new Date(SYNC.at||Date.now()), p=x=>String(x).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
+  const wait=x=>!del ? L3(x+" 条待上传", x+" belum diunggah", x+" to upload") : del===x ? L3(x+" 条待删除", x+" belum dihapus", x+" to delete") : L3(x+" 条待处理", x+" belum diproses", x+" pending");
+  const more=!del ? L3("点击查看并立即上传","Klik untuk melihat dan mengunggah sekarang","Click to view and upload now") : L3("点击查看并立即重试","Klik untuk melihat dan mencoba lagi sekarang","Click to view and retry now");
+  if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? (del ? L3("联网后自动处理，点击查看","Diproses otomatis saat online, klik untuk melihat","Processed automatically when online. Click to view") : L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view")) : t]; }
+  if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
   if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
@@ -81,21 +85,28 @@ function upRow(m){
   return { id:m.id, cfg, ic:cfg ? UI_ICO.doc : typeIcon(m.type), t, s:[cfg ? "" : nm, day].filter(Boolean).join(" · "), why:UP_FAIL.get(m.id)||"", at:m.updatedAt||0,
            n:n ? (text ? L3("内容和 "+n+" 张照片","Isi dan "+n+" foto","Content and "+n+(n===1?" photo":" photos")) : ph(n)) : L3("内容","Isi","Content") };
 }
+/* 等服务器确认的删除 */
+const delRow=m=>({ id:m.id, del:1, cfg:1, ic:typeIcon(m.ty), t:m.t||tr("未命名"), s:m.s||"", why:UP_FAIL.get(m.id)||"", at:m.at||0, n:L3("删除待确认","Menunggu konfirmasi hapus","Deletion pending") });
 let UP_SIG="", UP_DRAW=0;
 const UP_MAX=100;
 async function upRender(){
   const d=$("#uplist"); if(!d.open) return;
   const ids=[...UP_DIRTY], ms=(await tx(META,"readonly", t=>{ const st=t.objectStore(META), out=[]; ids.slice(0,UP_MAX).forEach(id=>{ st.get(id).onsuccess=e=>{ if(e.target.result) out.push(e.target.result); }; }); return out; }).catch(()=>[])).filter(m=>UP_DIRTY.has(m.id));
   if(!d.open) return;
-  const rows=ms.map(upRow).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at)), on=navigator.onLine;
-  $("#up-t").textContent=rows.length ? L3("待上传","Belum diunggah","Waiting to upload")+" · "+ids.length : L3("全部已上传","Semua sudah diunggah","All uploaded");
+  const del=delRows().map(delRow), nd=del.length, all=ids.length+nd, on=navigator.onLine;
+  const rows=ms.map(upRow).concat(del).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at));
+  $("#up-t").textContent=rows.length ? (!nd ? L3("待上传","Belum diunggah","Waiting to upload") : nd===all ? L3("待删除","Belum dihapus","Waiting to delete") : L3("待处理","Belum diproses","Pending"))+" · "+all : L3("全部已上传","Semua sudah diunggah","All uploaded");
   $("#up-m").textContent=!rows.length ? L3("本设备的记录已全部上传至服务器。","Semua catatan di perangkat ini sudah diunggah ke server.","All records on this device have been uploaded to the server.")
+    : nd===all ? (on ? L3("本设备已删除，等待服务器确认，系统将自动重试。确认前请勿清除浏览器数据。","Sudah dihapus di perangkat ini, menunggu konfirmasi server. Sistem mencoba lagi secara otomatis. Jangan hapus data browser sebelum dikonfirmasi.","Deleted on this device, waiting for the server to confirm. The system retries automatically. Do not clear browser data until it is confirmed.")
+      : L3("当前网络不可用，联网后将自动删除服务器上的记录。确认前请勿清除浏览器数据。","Jaringan tidak tersedia. Catatan di server akan dihapus otomatis saat online. Jangan hapus data browser sebelum dikonfirmasi.","No network connection. The records on the server will be deleted automatically once online. Do not clear browser data until it is confirmed."))
+    : nd ? (on ? L3("联网时将自动上传和删除，无需停留在此页面。完成前请勿清除浏览器数据。","Unggahan dan penghapusan berjalan otomatis saat online, Anda tidak perlu tetap di halaman ini. Jangan hapus data browser sebelum selesai.","Uploads and deletions run automatically while online; you do not need to stay on this page. Do not clear browser data until they are complete.")
+      : L3("当前网络不可用，联网后将自动上传和删除。内容和照片已保存在本设备。","Jaringan tidak tersedia. Unggahan dan penghapusan akan berjalan otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","No network connection. Uploads and deletions will run automatically once online. Content and photos are saved on this device."))
     : on ? L3("联网时将自动上传，无需停留在此页面。上传完成前请勿清除浏览器数据。","Data diunggah otomatis saat online, Anda tidak perlu tetap di halaman ini. Jangan hapus data browser sebelum unggahan selesai.","Records upload automatically while online; you do not need to stay on this page. Do not clear browser data until the upload is complete.")
     : L3("当前网络不可用，联网后将自动上传。内容和照片已保存在本设备。","Jaringan tidak tersedia. Data akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","No network connection. Records will upload automatically once online. Content and photos are saved on this device.");
-  const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
+  const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=nd ? (on && SYNC.busy ? L3("正在处理…","Sedang diproses…","Working…") : L3("立即重试","Coba lagi sekarang","Retry now")) : on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
   $("#up-x").setAttribute("aria-label",tr("关闭"));
   const html=rows.map(r=>{
-    const w=UP_WHY[r.why], in_='<span class="ck-ic">'+r.ic+'</span><span class="up-tx"><b>'+esc(r.t)+'</b>'+(r.s?'<small>'+esc(r.s)+'</small>':'')+(w?'<em'+(r.why==="role"?' class="soft"':'')+'>'+esc(w.t())+'</em>':'')+'</span><span class="up-n">'+esc(r.n)+'</span>';
+    const w=UP_WHY[r.why], in_='<span class="ck-ic">'+r.ic+'</span><span class="up-tx"><b>'+esc(r.t)+'</b>'+(r.s?'<small>'+esc(r.s)+'</small>':'')+(w?'<em'+(r.why==="role"||r.why==="who"?' class="soft"':'')+'>'+esc(w.t())+'</em>':'')+'</span><span class="up-n">'+esc(r.n)+'</span>';
     return r.cfg ? '<div class="up-row">'+in_+'</div>' : '<button type="button" class="up-row" data-up="'+esc(r.id)+'" title="'+esc(tr("查看"))+'">'+in_+'</button>';
   }).join("")+(ids.length>UP_MAX ? '<div class="up-more">'+esc(L3("另有 "+(ids.length-UP_MAX)+" 条未列出","dan "+(ids.length-UP_MAX)+" lainnya","and "+(ids.length-UP_MAX)+" more"))+'</div>' : "");
   if(html!==UP_SIG){ UP_SIG=html; $("#up-list").innerHTML=html; }

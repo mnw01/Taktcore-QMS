@@ -450,11 +450,11 @@ $("#rlnew").addEventListener("click",async()=>{
 $("#rldel").addEventListener("click",async()=>{
   if(!RL) return;
   if(!(await uiConfirm(tr(RL_KIND==="comprec" ? "确定删除该压缩恢复测试记录？此操作不可撤销。" : "确定删除该滚压测试记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(RL);
+  const del=await deleteEverywhere(RL);
   const mine=(await metaAll()).filter(m=>m.type===RL_KIND).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await rlLoad(rowNext(RL_KIND,mine), true); else rlNone();
   if(!$("#rlrec").hidden) await rlrecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#rllockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(RL, "", ()=>RL))) return;
