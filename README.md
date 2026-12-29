@@ -164,14 +164,7 @@ docs/                   项目文档
 
 `main` 分支的更新由 Cloudflare Workers Builds 自动部署。部署前依次执行构建、产物一致性检查和服务端测试，任一步骤失败即终止，线上继续运行原版本。部署失败不发送告警，须在 GitHub 提交检查或 Cloudflare 控制台中确认结果。
 
-当前部署的使用单位为 PT. Prestova Home Living Indonesia，使用下列资源。资源名称由 `qc-worker/wrangler.toml` 配置，与仓库名称相互独立：
-
-| 资源 | 当前值 |
-|---|---|
-| 正式地址 | <https://prestova.app> |
-| Worker | `qc` |
-| D1 数据库 | `prestova-qc` |
-| R2 存储桶 | `prestova-photos` |
+Worker、数据库、存储桶的名称与访问域名由 `qc-worker/wrangler.toml` 配置，与仓库名称相互独立。文档以 `<your-domain>` 等占位符表示实际值。
 
 涉及数据库结构的变更须先执行迁移，再合并代码。部署、回滚、迁移与故障处理见[运维手册](docs/运维手册.md)。
 

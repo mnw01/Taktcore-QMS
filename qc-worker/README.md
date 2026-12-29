@@ -19,10 +19,12 @@
 
 | 资源 | 名称 | 说明 |
 |---|---|---|
-| Worker | `qc` | 正式地址 `https://prestova.app`，兼容地址 `https://qc.prestova.workers.dev` |
-| D1 | `prestova-qc` | 亚太区域（APAC） |
-| R2 | `prestova-photos` | 亚太区域（APAC） |
+| Worker | `qc` | 正式地址 `https://<your-domain>`，兼容地址 `https://qc.<your-subdomain>.workers.dev` |
+| D1 | `<your-database>` | 亚太区域（APAC） |
+| R2 | `<your-bucket>` | 亚太区域（APAC） |
 | Durable Object | `Hub` | 通知通道 |
+
+尖括号内为占位符，实际值见 `wrangler.toml`。
 
 ## 常用命令
 
