@@ -37,7 +37,6 @@ $("#lback").addEventListener("click",()=>{
   if(LAB_VIEW!=="sheet") labOpenSheet();      /* 记录表要重拉数据，不能只切 hidden */
   else location.hash="#/";
 });
-$("#lsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#lnew").addEventListener("click",async()=>{
   /* 品号**不带过来** —— 一批一个品号，抄上一批的话下拉里已经填着 2570，
      人扫一眼以为选过了就往下做，错的品号会一路带到判定和报告上。留空让它

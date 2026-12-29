@@ -314,7 +314,7 @@ function oqcMissing(rec){
 }
 $("#olockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(OR, OR && !OR.locked ? oqcMissing(OR) : "", ()=>OR))) return;
-  oqcSave();
+  oqcSave(); lockSend(OR);
   paintLockUI(OR, "#oqcv", "#olockbtn", "#olockbar");
 });
 /* 照片是打开记录之后才从 R2 拉的。每张拉回来就地画那一格 —— hydratePhotos 的
@@ -427,7 +427,6 @@ $("#oback").addEventListener("click",()=>{
   if($("#orec").hidden) oqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#osync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#onew").addEventListener("click",async()=>{
   /* 新柜**只带今天的装柜日期**（oqcBlank() 给的），别的不带 —— 跟另外四个
      板块同一个规矩。

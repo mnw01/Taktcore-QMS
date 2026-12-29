@@ -271,7 +271,7 @@ $("#plockbtn").addEventListener("click",async()=>{
   }
   if(!(await lockAsk(PR, PR && !PR.locked ? lockMissing([[PR.fields.date,"日期","Tanggal","Date"],[PR.fields.ws,"车间","Bengkel","Workshop"],[PR.fields.proc,"工序","Proses","Process"],
       [PR.fields.qty,"检查数量","Jumlah periksa","Inspected qty"],[PR.fields.inspector,"检验员","Inspektor","Inspector"]]) : "", ()=>PR))) return;
-  ipqcSave();
+  ipqcSave(); lockSend(PR);
   paintLockUI(PR, "#ipqcv", "#plockbtn", "#plockbar");
 });
 async function ipqcLoad(id){
@@ -333,7 +333,6 @@ $("#pback").addEventListener("click",()=>{
   if($("#iprec").hidden) ipqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#psync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#pnew").addEventListener("click",async()=>{
   /* 新记录**只带今天的日期**，别的什么都不带 —— 不从上一条抄，也不取词表
      默认值（2026-08-31 改）。班次/车间/工序/检验员全是空的，见 ipqcBlank()。

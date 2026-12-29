@@ -152,7 +152,7 @@ $("#ilockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(IR, IR && !IR.locked ? iqcMissing(IR) : "", ()=>IR))) return;
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
-  if(IR.locked) await iqcEnsureNo(true);      /* 锁定时编好报告编号，见 iqcEnsureNo */
+  if(IR.locked) lockSend(IR, iqcEnsureNo(true));      /* 锁定时编好报告编号，见 iqcEnsureNo */
 });
 /* 本机一条来料批次都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
 function iqcNone(){
@@ -335,7 +335,6 @@ $("#iback").addEventListener("click",()=>{
   if($("#irec").hidden) iqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#isync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#inew").addEventListener("click",async()=>{
   /* 新批次**只带今天的进料日期**（iqcBlank() 给的），别的一格都不带
      （2026-08-31 改，五个板块统一成这个规矩）。

@@ -130,7 +130,8 @@ function lockBarText(ts, adm){
     (adm ? tr("管理员可解除锁定") : tr("需由管理员解除锁定后方可修改"));
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
-  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer();
+  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = on && LOCK_BUSY.has(rec.id);      /* busy：正在等服务器回复，见 lockSend */
+  LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
   /* 观察者一律按锁定态渲染 —— .locked 那套 CSS 已经把「点了会改记录」的控件
      全收掉了，照片还能点开看大图，正是只读要的样子，不用再写一套。
      .viewonly 只用来把下面的按钮和提示条换成「只读账号」的说法：记录本身
@@ -147,29 +148,32 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
        实验室恰好在载入之后又切了一次屏，才是「进来不显示、点一行才显示」。
        观察者也是被它放出来的另一头：切屏函数把录入页的按钮打开，这里又不再管。 */
     if(ro) b.hidden = true;
-    b.textContent = !on ? tr("提交并锁定") : adm ? tr("解除锁定") : tr("已锁定");
-    b.disabled = on && !adm;
+    b.textContent = !on ? tr("提交并锁定") : busy ? tr("正在提交…") : adm ? tr("解除锁定") : tr("已锁定");
+    b.disabled = busy || on && !adm;
     /* 不给未锁那版加 .key —— 旁边「打印」已经是主按钮，两个蓝的会打架；
        而且提交是不好撤的动作，本来也不该抢眼到手滑。 */
-    b.classList.toggle("danger", on && adm);
+    b.classList.toggle("danger", on && adm && !busy);
   }
   const bar=$(barSel);
   if(bar){
     bar.hidden = on || !ro;
     if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
-  lockNote(w, on ? rec.locked : 0, adm);
+  lockNote(w, on ? rec.locked : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
 }
 /* 已提交：第一张卡片标题后面一小段绿字「已提交 日期 时间」，跟记录表的状态列同色（用户 2026-12-27：
    原来卡片上方那条蓝框「换个方式体现或者换个地方」）。原来那句完整说明放在悬停提示里。
    每次重画都新建：测试板块的标题会整段重画，留着旧元素会丢 */
-function lockNote(root, ts, adm){
+function lockNote(root, ts, adm, st){
   if(!root) return;
   root.querySelectorAll(".qlocknote").forEach(x=>x.remove());
   const close=ts && root.querySelector('.plx[id$="-close"]'); if(!close) return;
   const host=close.parentNode, s=document.createElement("span"), d=new Date(ts), p=n=>String(n).padStart(2,"0");
-  s.className="qlocknote"; s.title=lockBarText(ts, adm);
-  s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+  s.className="qlocknote"+(st ? " "+st : ""); s.title=lockBarText(ts, adm);
+  /* 服务器收到了才写「已提交」（2026-12-29） */
+  if(st) s.textContent = st==="busy" ? tr("正在提交…") : L3("未上传，联网后自动传","Belum diunggah, otomatis saat online","Not uploaded, uploads when online");
+  if(st) s.title=s.textContent;
+  else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
 /* 问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。

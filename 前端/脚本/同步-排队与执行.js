@@ -40,7 +40,7 @@ function reportClockSkew(){
      不提"时间戳""同步冲突"这类词 —— 看到它的是现场 QC。
      也要讲明数据没丢，不然人家会重新输一遍。 */
   toast(tr("本设备的时间快了")+" "+amt+(LATIN?" — ":" —— ")+
-        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设置为自动同步，更正后将自动上传。"), 12000);
+        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。"), 12000);
 }
 function reportLost(){
   const lost=LOST; LOST=[];
@@ -74,11 +74,12 @@ let syncInflight=null;
 function syncNow(){
   if(!SYNC.enabled) return Promise.resolve();
   if(syncInflight) return syncInflight;
-  syncInflight = runSync().finally(()=>{ syncInflight=null; moveMaybe().catch(()=>{}); });
+  const waiting=[...UP_WAIT.values()];      /* 等着这一轮结果的提交 */
+  syncInflight = runSync().finally(()=>{ syncInflight=null; upSettle(waiting); moveMaybe().catch(()=>{}); });
   return syncInflight;
 }
 /* 本机有改动要传时用这个，不直接用 syncNow。正在跑的那一轮在开始时就把待推列表读完了，不含刚才这次改动，
-   syncNow 又只会把那一轮原样返回 —— 改动就停在「1 条待同步」，要等下一次同步才发（连着通道时定时同步
+   syncNow 又只会把那一轮原样返回 —— 改动就停在「1 条待上传」，要等下一次同步才发（连着通道时定时同步
    是 10 分钟一次，2026-12-22 实测 78 秒后仍没发）。所以等它结束马上再跑一轮；等的时候再来几次也只补一轮。
    结束后可能又被通知通道那边的拉取占住（它只拉不推），所以是再问一次自己，不是直接 syncNow。 */
 let syncAgain=false;
@@ -92,7 +93,7 @@ function syncSoon(){
 
 /* ── 换域名（用户 2026-12-20：系统换到 https://prestova.app，见 worker.js「换域名」）──────────
    旧地址 qc.prestova.workers.dev 还开着。在旧地址打开的页面，每轮同步结束后看一次：
-     · 本机还有没上传的记录（「N 条待同步」）→ 不跳，提示一次，等下一轮传完再看；
+     · 本机还有没上传的记录（「N 条待上传」）→ 不跳，提示一次，等下一轮传完再看；
      · 同步出错 / 离线 → 不跳；
      · 都传完了 → 问一下新地址的 /api/health，通了才跳；新地址还没通就照常在旧地址用。
    **为什么一定要先传完**：浏览器的本机数据按网址隔离，新地址读不到旧地址存的记录和照片，
@@ -136,7 +137,7 @@ const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 /* 现在登录的人能不能传这一类：观察者只能传板块规则里写了 viewer 的，而且要是个人账号，原因见 runSync 里那段 */
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
 async function runSync(){
-  if(!navigator.onLine){ paintSync(); return; }
+  if(!navigator.onLine){ await refreshPending(); return; }
   if(whoSwapped()) return;      /* 另一个窗口换了人登录：不能拿他的名义传这边的 */
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
@@ -154,11 +155,13 @@ async function runSync(){
        （worker.js viewerNcrWrite），所以这一种照推。共用观察者口令登进来的（没有 WHO）照旧一条不推。 */
     const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
+    UP_NEXT.clear();
+    rows.forEach(m=>{ if(unsent(m) && !maySend(m)) UP_NEXT.set(m.id,"role"); });
     for(const m of dirty){
       /* The server rejects ids outside SAFE_ID with 400. A rejected push used
          to throw out of this loop, so ONE unsyncable row stopped every other
          report from syncing — including fqc's. Skip it, count it, carry on. */
-      if(!SAFE_ID.test(m.id)){ stuck++; continue; }
+      if(!SAFE_ID.test(m.id)){ stuck++; UP_NEXT.set(m.id,"id"); continue; }
       toPush.push(m.id);
     }
     const pushed = await withPool(toPush, SYNC_CONCURRENCY, async id=>{
@@ -167,7 +170,8 @@ async function runSync(){
       if(!rec) return;
       await pushOne(rec);
     });
-    for(const r of pushed) if(!r.ok) stuck++;
+    pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) UP_NEXT.set(toPush[i], r.error && r.error.status ? "srv" : "net"); } });
+    UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
     if(SYNC.err==="auth") throw new Error("unauthorized");   /* session gone — the reload handles it */
     SYNC.stuck=stuck;
     await pullAll();
@@ -243,62 +247,31 @@ async function refreshHomeIfVisible(){
 async function refreshPending(){
   try{
     const rows=await metaAll();
-    SYNC.pending = rows.filter(unsent).length;
-  }catch(e){ /* 读不出来就保持原来的数，别显示成「已同步」 */ }
+    upCount(rows);
+  }catch(e){ /* 读不出来就保持原来的数，别显示成全部已上传 */ }
   paintSync();
 }
 
 function paintSync(){
   RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) paintSyncInto(n); });
-  paintHomeSync();
+  paintHomeSync(); upDrawSoon();
 }
-/* 首页顶栏那颗点：判断跟 paintSyncInto 一模一样（含先后顺序），只是把文字收进提示里、
-   颜色按五态分：已同步绿、同步中黄闪、有待同步黄、失败 / 推不上去红、离线灰 */
-/* 实时同步中：连着通知通道（别人的修改会推过来）。其余状态（同步中、待上传、失败、离线）优先 */
-const syncLive = () => HUB.open;
-function syncLiveTip(){ const d=new Date(SYNC.at||Date.now()), p=n=>String(n).padStart(2,"0");
-  return tr("实时同步中")+" · "+tr("最近一次全面核对")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+/* 显示什么由 upState 一处决定（见「同步-待上传」）。首页那颗只有图标，文字收进提示里 */
 function paintHomeSync(){
   const el=$("#hdsync"); if(!el) return;
   if(!SYNC.enabled){ el.hidden=true; return; }
   el.hidden=false;
-  const p=n=>String(n).padStart(2,"0");
-  let cls, txt;
-  if(!navigator.onLine){ cls="off"; txt=tr("离线")+(SYNC.pending ? " · "+SYNC.pending+" "+tr("条待同步") : ""); }
-  else if(SYNC.busy){ cls="busy"; txt=tr("同步中…"); }
-  else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
-  else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
-  else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
-  else if(syncLive()){ cls="ok live"; txt=syncLiveTip(); }   /* 提示里不再写「已同步」（用户 2026-11-27）；图标同已同步（2026-12-02 起灰云 + 勾） */
-  else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
-  el.className="hd-sync "+cls;
+  const [cls,text,tip]=upState(), txt=text && text!==tip ? text+" · "+tip : tip;
+  el.className="hd-sync "+({ send:"wait", load:"busy" }[cls]||cls);
   el.title=txt; el.setAttribute("aria-label",txt);
-  const tip=$("#hdsynctip"); if(tip && !tip.hidden) tip.textContent=txt;
+  const t=$("#hdsynctip"); if(t && !t.hidden) t.textContent=txt;
 }
 function paintSyncInto(el){
   if(!SYNC.enabled){ el.hidden=true; return; }
   el.hidden=false;
-  el.className="sync";
-  const p=n=>String(n).padStart(2,"0");
-  if(!navigator.onLine){
-    el.classList.add("off");
-    el.textContent = tr("离线") + (SYNC.pending ? " · "+SYNC.pending+" "+tr("条待同步") : "");
-  }else if(SYNC.busy){
-    el.classList.add("busy","spin"); el.textContent=tr("同步中…");
-  }else if(SYNC.err==="net"){
-    el.classList.add("bad"); el.textContent=tr("同步失败 · 点击重试");
-  }else if(SYNC.pending){
-    el.classList.add("busy"); el.textContent=SYNC.pending+" "+tr("条待同步");
-  }else if(SYNC.stuck){
-    el.classList.add("bad"); el.textContent=SYNC.stuck+" "+tr("条无法上传");
-  }else if(syncLive()){
-    el.classList.add("ok","live"); el.textContent=tr("已同步"); el.title=syncLiveTip();
-    return;
-  }else{
-    const d=new Date(SYNC.at||Date.now());
-    el.classList.add("ok"); el.textContent=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes());
-  }
-  el.title=tr("同步状态，点击立即同步");
+  const [cls,text,tip]=upState();
+  el.className="sync "+({ send:"busy", wait:"busy", load:"busy spin" }[cls]||cls);
+  el.textContent=text; el.title=tip; el.setAttribute("aria-label", text ? text+" · "+tip : tip);
 }
 
 window.addEventListener("online",()=>{ paintSync(); syncNow(); });
@@ -309,7 +282,7 @@ window.addEventListener("offline",paintSync);
    其余路径照旧：自己的改动保存后约 2 秒推上去（scheduleSync），进板块同步一次，网络重连、点徽标都会同步。 */
 setInterval(()=>{
   if(document.hidden) return;
-  if(HUB.open && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
+  if(HUB.open && Date.now()-(SYNC.at||0) < HUB_POLL_MS && !upRetry()) return;
   syncNow();
 }, 60000);
 /* 切回标签页立刻同步一次。没有这一条的话，切回来会先盯着一屏最多一个轮询

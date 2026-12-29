@@ -91,15 +91,17 @@ function metaOf(r){
   /* 各板块记录表、数据分析要的字段，见各「xx-板块规则」的 index */
   const rule=typeRule(type);
   if(rule.index) rule.index(m, r, f);
+  /* 提交了、服务器还没收到（见「同步-待上传」）。旧索引行没有这个键 = 已收到，不用重算 */
+  if(r.locked && !recSent(r)) m.lockWait=1;
   return m;
 }
 /* report and its index row are written in ONE transaction so they cannot drift */
-const dbPut = r => tx([STORE,META],"readwrite", t=>{
-  t.objectStore(STORE).put(r); t.objectStore(META).put(metaOf(r));
-}).then(x=>{ tabTell(r); return x; });
+const dbPut = r => { let m; return tx([STORE,META],"readwrite", t=>{
+  t.objectStore(STORE).put(r); t.objectStore(META).put(m=metaOf(r));
+}).then(x=>{ tabTell(r); upMark(r.id, m); return x; }); };
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
-}).then(()=>{ tabTell({id}); });
+}).then(()=>{ tabTell({id}); upMark(id, null); });
 /* ── 保存（各板块共用，2026-12-23）──────────────────────────────────
    改一下等 400~500ms 再写库。原来每个板块各写一份，计时器到点时存的是「那一刻开着的那条」——
    改完（或提交并锁定后）马上切到另一条，存下来的是新开的这条，刚才的改动就没了。

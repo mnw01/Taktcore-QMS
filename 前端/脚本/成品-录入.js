@@ -168,8 +168,8 @@ function paintLock(){ paintLockUI(R, ".wrap", "#lockbtn", "#lockbar"); }
 lockGate(".wrap", ()=>!!(R && R.locked));
 $("#lockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(R, missingText(), ()=>R))) return;
-  await save();
-  paintLock();
+  const rec=R, saved=save(); lockSend(rec);
+  paintLock(); await saved;
   if(!$("#frec").hidden) await frecRender();
 });
 
@@ -286,7 +286,6 @@ $("#back").addEventListener("click",()=>{
   if($("#frec").hidden) fqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 (()=>{
   const b=$("#hdsync"), tip=$("#hdsynctip"); if(!b||!tip) return;
   let timer=0, longed=false, hideT=0;
@@ -304,7 +303,7 @@ $("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
   b.addEventListener("contextmenu",e=>e.preventDefault());   /* 长按别弹系统菜单 */
   b.addEventListener("click",e=>{
     if(longed){ e.preventDefault(); longed=false; return; }
-    SYNC.err=null; syncNow();
+    upClick().catch(e=>console.error("upClick",e));
   });
 })();
 $("#prt").addEventListener("click",()=>window.print());

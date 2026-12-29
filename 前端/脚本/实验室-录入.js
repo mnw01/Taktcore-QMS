@@ -207,7 +207,7 @@ async function saveLabStd(){
   if(!LAB_STD_DIRTY) return true;
   /* 改的是种子、而这次打开还没成功同步过：服务器上很可能有正式标准表，整份推上去会盖掉它 */
   if(LAB_STD_SEEDED && SYNC.enabled && !SYNC.at){
-    toast(tr("还没从服务器取到标准表，请先同步再改")); return false;
+    toast(tr("还没从服务器取到标准表，请联网后稍等片刻再改")); return false;
   }
   const rec={ id:LAB_STD_ID, type:"labstd", updatedAt:Date.now(),
               fields:{}, std:LAB_STD, syncedAt:0, photoOps:{}, serverPhotos:{},
@@ -405,7 +405,7 @@ $("#llockbtn").addEventListener("click",async()=>{
   const rec=LR;
   if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
   labSave();
-  if(rec.locked) labEnsureNo(rec,true);      /* 先存锁，再查编号重不重 */
+  if(rec.locked) lockSend(rec, labEnsureNo(rec,true));      /* 先存锁，再查编号重不重，然后传 */
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   /* 在记录表上点的：表上的圆点 / 压暗 / 「查看」实心空心要当场变。
      这张表画的是 LAB_SHEET（打开记录表时读出来的完整记录），跟 LR 是两份

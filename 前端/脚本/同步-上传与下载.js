@@ -202,8 +202,9 @@ function roleLost(e){
   return true;
 }
 /* 比现在还晚的时间改成现在（钟快的时候存的）：改动时间、提交时间、补传照片的时间 */
-function recRestamp(o){
-  const now=Date.now(), over=t=>(t||0)>now;
+/* now 由外面给同一个：库里那份和屏幕上开着的那份盖成不一样的时间，会一直当成没传完 */
+function recRestamp(o, now=Date.now()){
+  const over=t=>(t||0)>now;
   if(over(o.updatedAt)) o.updatedAt=Math.max(now, (o.syncedAt||0)+1);
   if(over(o.locked)) o.locked=now;
   Object.values(o.photoFill||{}).forEach(f=>{ if(f && over(f.at)) f.at=now; });
@@ -236,7 +237,7 @@ async function pushOne(rec){
   let restamp=false;
   const skewed=r=>{
     if(!own && r.serverNow && Math.abs(Date.now()-r.serverNow)<=3e5) restamp=true;
-    else if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs;
+    else{ UP_NEXT.set(rec.id,"clock"); if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs; }
   };
   let goneAt=0, unDeleted=false, reput=false;   /* 传照片时发现服务器上这条已删；这次保存把已删的又恢复了；有照片要重传 */
   /* 传 / 删一格照片 */
@@ -304,12 +305,12 @@ async function pushOne(rec){
       /* 一张失败不该连累同一条记录的其它照片。原来这里一抛就中断整个循环，连末
          尾的 persistQuiet 都跳过 —— 本轮已经传成功的那几张，photoOps 的清除没落
          盘，下一轮又全部重传一遍。现在留着这一格下轮再试，其余照传，进度照落盘。
-         记录靠 photoPending 仍然算「待同步」，不会假装传完了。
+         记录靠 photoPending 仍然算「待上传」，不会假装传完了。
          会话过期要往上抛：那不是"这一张的问题"，继续跑只是白打。 */
       if(SYNC.err==="auth" || roleLost(e)) throw e;
       /* 4xx 是"这一张永远传不上去"（太大 413、槽位非法 400、空文件 400）。留着
          photoOps 只会每 60 秒重传一次、永远不成功，白烧现场流量，记录还一直卡在
-         「待同步」也说不清是哪一张。丢掉这一格并报出来。
+         「待上传」也说不清是哪一张。丢掉这一格并报出来。
          408/429 是服务端说"稍后再来"，跟 5xx、网络错误一样算临时，留着下轮再试。 */
       const st=(e && e.status)||0;
       if(st>=400 && st<500 && st!==408 && st!==429){
@@ -325,14 +326,14 @@ async function pushOne(rec){
            每轮重试、永远被拒。放弃这次删除，照片从服务器恢复显示（下面置回 photosChecked）。
            跟上传不一样 —— 上传留着是怕丢照片，删除放弃掉什么都不丢；真要删由管理员解锁后再删。 */
         if(st===403 && op==="del"){ delete rec.photoOps[slot]; delRefused=true; photoLocked=true; }
-        else if(st===403){ photoLocked=true; }
+        else if(st===403){ photoLocked=true; UP_NEXT.set(rec.id,"lock"); }
         else{
           /* 剩下的 4xx（413 太大、400 槽位非法/空文件）才是「这一张永远传不上去」，
              丢掉待传标记，别每 60 秒白传一次。报成 photo，提示里会说「多半是文件太大」。 */
           delete rec.photoOps[slot];
           photoFail=true;
         }
-      }else later.add(slot);
+      }else{ later.add(slot); if(!UP_NEXT.has(rec.id)) UP_NEXT.set(rec.id, st ? "srv" : "net"); }
     }
   };
   /* 这一轮传完的照片记下来，库里那份、屏幕上开着的那份各调一次。守卫见下面 patchRec 里那段 */
@@ -407,7 +408,7 @@ async function pushOne(rec){
     if(res.status==="saved" && own && await own.saved(res)){
       /* 板块自己处理完了 */
     }else if(res.status==="saved"){
-      rec.syncedAt=rec.updatedAt;
+      rec.syncedAt=rec.updatedAt; upGot(rec);
       unDeleted=!!res.revived;
       if(unDeleted || (res.gone||[]).length){
         /* 服务器上的照片跟着那次删除没了。**马上**给本机的排上重传，别等这一轮传完：中间断了、或者传第一张时
@@ -424,7 +425,7 @@ async function pushOne(rec){
       }
     }else if(res.status==="clock_skew"){
       /* 这台设备的钟快了，服务端拒收。**什么都不动** —— 记录留在本地，
-         updatedAt 仍不等于 syncedAt，照常算进「N 条待同步」。钟校准以后的下一轮
+         updatedAt 仍不等于 syncedAt，照常算进「N 条待上传」。钟校准以后的下一轮
          走 skewed 那条路重盖时间再传（2026-12-29：原来已锁定的记录要等到那个超前的时间过去才传得上去）。
          还没校准的记下最大的那个偏差，等这一轮跑完统一提示一次（十条记录弹十次没法看）。 */
       skewed(res);
@@ -458,7 +459,7 @@ async function pushOne(rec){
   }
   if(goneAt && !adopted) adopted={ deleted:true, updatedAt:goneAt };
   /* 不能整条写回 rec —— 它是进来时那份快照。整条盖回去就把这期间用户改的抹掉了；
-     更糟的是 syncedAt 跟着回到旧值，那条改动连「待同步」都不算，永远不会被推上去。
+     更糟的是 syncedAt 跟着回到旧值，那条改动连「待上传」都不算，永远不会被推上去。
      昨天在 hydratePhotos 修的是同一个毛病，这里漏了。只合并这一轮真正产生的那几样，
      而且先跟库里对账。 */
   const cleared = Object.keys(snapOps).some(s=>!(s in rec.photoOps));
@@ -509,10 +510,11 @@ async function pushOne(rec){
   if(dropLocal){
     await dbDelete(rec.id);
     if(lostWhy==="locked") LOST.push({ id:rec.id, why:"locked", name:lostName });
+    if(UP_WAIT.has(rec.id)) UP_WAIT.get(rec.id).fin("lost");
     return;
   }
   if(restamp){
-    await patchRec(rec.id, recRestamp); OPEN().forEach(recRestamp); scheduleSync(800);
+    const t=Date.now(); await patchRec(rec.id, o=>recRestamp(o,t)); OPEN().forEach(o=>recRestamp(o,t)); scheduleSync(800);
   }
   /* 传的这一会儿里在本机删掉了（新建完马上删的那种）：服务器上也删掉，不然过一会儿又下回来 */
   if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
@@ -525,6 +527,7 @@ async function pushOne(rec){
     if(!adopted && !(own && own.done) && (rec.syncedAt||0)>(o.syncedAt||0)) o.syncedAt=rec.syncedAt;
     settle(o);
   });
+  if(fresh && rec.locked) lockRepaint(rec.id);
   if(reput && fresh) scheduleSync(800);
   if(unDeleted && fresh){ LOST.push({ id:rec.id, why:"revived", name:lostName }); }
   /* 报给现场看的那几句统一放在对完账之后 —— 这时候才知道服务端那份到底盖没盖下去。
@@ -535,6 +538,7 @@ async function pushOne(rec){
   /* 板块自己的规矩没通过的说一声（处理单的操作） */
   const bad = own ? own.refused() : "";
   if(bad) LOST.push({ id:rec.id, why:bad, name:lostName });
+  if(adoptApplied && UP_WAIT.has(rec.id) && !own) UP_WAIT.get(rec.id).fin("lost");
   if(adoptApplied && (!own || own.edited)) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   /* 照片输给了别的设备更新的那张（上面 stale 那两支）：记录那头没报过就报一句「已被其他人修改」，

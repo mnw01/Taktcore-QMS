@@ -94,7 +94,7 @@ async function deleteEverywhere(rec){
     try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
            headers:{"x-updated-at":String(at)}}); }
     catch(e){
-      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，同步后会回来"));
+      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，稍后会重新出现"));
       /* 其它 offline/server hiccup — proceed with local delete anyway */
     }
   }

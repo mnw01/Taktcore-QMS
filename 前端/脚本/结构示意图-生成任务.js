@@ -614,7 +614,6 @@ $("#st-model-in").addEventListener("change",async e=>{
   toast(tr("已保存"));
 });
 $("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
-$("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#strec-q").addEventListener("input",()=>stRender());
 $("#strec-kind").addEventListener("change",()=>stRender());
 $("#st-kind").addEventListener("change",async e=>{

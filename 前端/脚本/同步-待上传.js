@@ -1,0 +1,151 @@
+/* ── 有没有传上去（用户 2026-12-29：「只看有没有录进去传上CF数据库」）────────────────────
+   顶栏只说一件事：这台设备上还有几条没进服务器。全部传好只剩云朵打勾；有没传的写「1 条待上传」，点一下
+   马上传并列出是哪几条；传不上去变红，原因写在清单里；没网写「离线 · 1 条待上传」。
+   文字和照片都到了才算传好，照片没传完的也算待上传。记录表的行上不加标记（用户同日定的）。
+
+   UP_DIRTY  还没传完的记录编号。改动一写进本机就加上，不等下一轮同步去数；每轮同步结束按整张索引重算一遍
+   UP_FAIL   上一次没传成的：编号 → 原因（见 UP_WHY）。role 不是失败，只是要换账号传
+   UP_NEXT   这一轮新记下的原因，跑完再换进 UP_FAIL，清单不会在传的中途闪 */
+const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set();
+/* 原因 → 说给现场看的话。stay = 不会自己好，隔一分钟再试也没用，跟着普通的定时同步走 */
+const UP_WHY={
+  net:  { t:()=>L3("连不上服务器，将自动重试。","Tidak dapat terhubung ke server, akan dicoba lagi otomatis.","Can't reach the server. It will retry automatically.") },
+  srv:  { t:()=>L3("服务器出错，将自动重试。","Server bermasalah, akan dicoba lagi otomatis.","Server error. It will retry automatically.") },
+  clock:{ stay:1, t:()=>L3("本设备的时间快了。请将日期和时间设为自动，更正后将自动上传。","Jam perangkat ini terlalu cepat. Atur tanggal & waktu ke otomatis, setelah itu akan diunggah otomatis.","This device's clock is ahead. Set date and time to automatic; it will upload once corrected.") },
+  lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
+  id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
+  role: { stay:1, t:()=>L3("当前账号不能上传，需由填写人登录后上传。","Akun ini tidak bisa mengunggah. Pengisi catatan harus masuk dulu.","This account can't upload it. The person who filled it in must sign in.") }
+};
+const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
+/* 有等着自动重试的：连着通知通道时也隔一分钟试一次（原来要等 10 分钟） */
+const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
+/* 写进本机的那一下：m = 索引行，删掉了给空 */
+function upMark(id, m){
+  const n=UP_DIRTY.size, on=!!m && unsent(m);
+  if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); UP_FAIL.delete(id); }
+  if(m && m.lockWait) UP_HELD.add(id); else UP_HELD.delete(id);
+  if(UP_DIRTY.size!==n){ SYNC.pending=UP_DIRTY.size; paintSync(); }
+}
+/* 按整张索引重算。rows = metaAll() */
+function upCount(rows){
+  UP_DIRTY.clear(); UP_HELD.clear();
+  rows.forEach(m=>{ if(unsent(m)) UP_DIRTY.add(m.id); if(m.lockWait) UP_HELD.add(m.id); });
+  [...UP_FAIL.keys()].forEach(id=>{ if(!UP_DIRTY.has(id)) UP_FAIL.delete(id); });
+  SYNC.pending=UP_DIRTY.size;
+}
+/* 顶栏现在该显示什么：[状态, 文字, 提示]。首页那颗云和各板块的共用，先后顺序只写在这里 */
+function upState(){
+  const n=SYNC.pending, bad=upFails(), at=()=>{ const d=new Date(SYNC.at||Date.now()), p=x=>String(x).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
+  const wait=x=>L3(x+" 条待上传", x+" belum diunggah", x+" to upload"), more=L3("点击查看并立即上传","Klik untuk melihat dan mengunggah sekarang","Click to view and upload now");
+  if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
+  if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
+  if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
+  if(SYNC.err==="net"){ const t=L3("连不上服务器","Server tidak terhubung","Can't reach the server"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
+  return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
+}
+
+/* ── 点顶栏那颗云 ── 有没传的：马上传，同时列出是哪几条；没有：查一次服务器，说一声 */
+async function upClick(){
+  SYNC.err=null;
+  if(SYNC.pending){ upOpen(); syncSoon(); return; }
+  await syncNow();
+  if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
+  toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
+                         : L3("现在没有网络。本设备没有待上传的记录","Sedang offline. Tidak ada catatan yang belum diunggah","You're offline. Nothing is waiting to upload"));
+}
+/* 配置记录没有板块名，清单里要叫得出来 */
+const upCfgName=t=>({ notice:tr("公告"), labstd:L3("实验室标准表","Tabel standar lab","Lab standards table"), iqcmat:L3("物料资料","Data material","Material data"), ipqcmat:L3("产品资料","Data produk","Product data"),
+  retain:L3("留样清单","Daftar sampel simpan","Retained sample list"), ncrcfg:L3("不合格处理设置","Pengaturan penanganan NG","NG handling settings") })[t] || L3("系统设置","Pengaturan sistem","System settings");
+function upRow(m){
+  const r=typeRule(m.type), f=r.find ? r.find(m) : null, nm=f ? f.name : typeName(m.type) ? tr(typeName(m.type)) : "", cfg=!nm || CFG_TYPES.includes(m.type) && !r.find;
+  const d=f ? f.day : cfg ? null : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+  const t=cfg ? upCfgName(m.type) : f ? f.title : r.title ? r.title(m).filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+  const n=m.photoPending||0, text=(m.updatedAt||0)!==(m.syncedAt||0), ph=x=>L3("还差 "+x+" 张照片","Kurang "+x+" foto",x+(x===1?" photo":" photos")+" left");
+  return { id:m.id, cfg, ic:cfg ? UI_ICO.doc : typeIcon(m.type), t, s:[cfg ? "" : nm, day].filter(Boolean).join(" · "), why:UP_FAIL.get(m.id)||"", at:m.updatedAt||0,
+           n:n ? (text ? L3("内容和 "+n+" 张照片","Isi dan "+n+" foto","Content and "+n+(n===1?" photo":" photos")) : ph(n)) : L3("内容","Isi","Content") };
+}
+let UP_SIG="", UP_DRAW=0;
+const UP_MAX=100;
+async function upRender(){
+  const d=$("#uplist"); if(!d.open) return;
+  const ids=[...UP_DIRTY], ms=(await tx(META,"readonly", t=>{ const st=t.objectStore(META), out=[]; ids.slice(0,UP_MAX).forEach(id=>{ st.get(id).onsuccess=e=>{ if(e.target.result) out.push(e.target.result); }; }); return out; }).catch(()=>[])).filter(m=>UP_DIRTY.has(m.id));
+  if(!d.open) return;
+  const rows=ms.map(upRow).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at)), on=navigator.onLine;
+  $("#up-t").textContent=rows.length ? L3("待上传","Belum diunggah","Waiting to upload")+" · "+ids.length : L3("全部已上传","Semua sudah diunggah","All uploaded");
+  $("#up-m").textContent=!rows.length ? L3("本设备上的记录都已存到服务器。","Semua catatan di perangkat ini sudah tersimpan di server.","Every record on this device is stored on the server.")
+    : on ? L3("有网时自动上传，不用等在这里。传完前请勿清除浏览器数据。","Diunggah otomatis saat online, tidak perlu menunggu di sini. Jangan hapus data browser sebelum selesai.","Uploads automatically while online; no need to wait here. Don't clear browser data until it's done.")
+    : L3("现在没有网络，联网后自动上传。内容和照片保存在本设备。","Sedang offline, diunggah otomatis saat online. Isi dan foto tersimpan di perangkat ini.","You're offline. It uploads automatically once online; content and photos are saved on this device.");
+  const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
+  $("#up-x").setAttribute("aria-label",tr("关闭"));
+  const html=rows.map(r=>{
+    const w=UP_WHY[r.why], in_='<span class="ck-ic">'+r.ic+'</span><span class="up-tx"><b>'+esc(r.t)+'</b>'+(r.s?'<small>'+esc(r.s)+'</small>':'')+(w?'<em'+(r.why==="role"?' class="soft"':'')+'>'+esc(w.t())+'</em>':'')+'</span><span class="up-n">'+esc(r.n)+'</span>';
+    return r.cfg ? '<div class="up-row">'+in_+'</div>' : '<button type="button" class="up-row" data-up="'+esc(r.id)+'" title="'+esc(tr("查看"))+'">'+in_+'</button>';
+  }).join("")+(ids.length>UP_MAX ? '<div class="up-more">'+esc(L3("另有 "+(ids.length-UP_MAX)+" 条未列出","dan "+(ids.length-UP_MAX)+" lainnya","and "+(ids.length-UP_MAX)+" more"))+'</div>' : "");
+  if(html!==UP_SIG){ UP_SIG=html; $("#up-list").innerHTML=html; }
+}
+/* 清单开着时跟着变，攒一下再画 */
+function upDrawSoon(){ const d=$("#uplist"); if(!d || !d.open || UP_DRAW) return; UP_DRAW=setTimeout(()=>{ UP_DRAW=0; upRender().catch(e=>console.error("upRender",e)); },80); }
+function upOpen(){
+  const d=$("#uplist"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
+  UP_SIG=""; $("#up-list").innerHTML=""; d.showModal(); upRender().catch(e=>console.error("upRender",e));
+}
+const upClose=()=>{ const d=$("#uplist"); if(d.open) d.close(); };
+$("#up-x").addEventListener("click",upClose);
+$("#up-go").addEventListener("click",()=>{ SYNC.err=null; syncSoon(); upDrawSoon(); });
+$("#uplist").addEventListener("mousedown",e=>{ if(e.target.id==="uplist") upClose(); });
+$("#uplist").addEventListener("keydown",e=>{ if(e.key==="Escape") e.stopPropagation(); });
+$("#up-list").addEventListener("click",e=>{ const b=e.target.closest("[data-up]"); if(!b) return; upClose(); askOpenRec(b.dataset.up).then(()=>window.scrollTo(0,0)); });
+/* 首页那颗云也走 upClick，见「成品-录入」里长按提示那段 */
+RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) n.addEventListener("click",()=>{ upClick().catch(e=>console.error("upClick",e)); }); });
+
+/* ── 提交以服务器收到为准（2026-12-29）──────────────────────────────
+   点「提交并锁定」：先照旧存本机、锁住，再马上传，等服务器回复。收到了才写「已提交」；没收到写「未上传，联网后
+   自动传」，内容和照片留在本机，之后传上去了那行字自己变成「已提交」。照片还没传完不影响算提交，提示里说还差几张。
+   LOCK_BUSY 正在等回复的；UP_GOT 这次打开以后服务器收到过的版本（编号 → 改动时间），照片还在传、本机那份还没
+   写回来时先看它；UP_WAIT 等结果的人 */
+const LOCK_BUSY=new Set(), UP_GOT=new Map(), UP_WAIT=new Map(), LOCK_VIEW=new Map();
+const LOCK_WAIT_MS=30000;
+/* 这次提交服务器收到了没有。提交以后管理员又改过、那次改动还没传的，照样算提交了 */
+const recSent=r=>!r.locked || !SYNC.enabled || (r.syncedAt||0)===(r.updatedAt||0) || Math.max(r.syncedAt||0, UP_GOT.get(r.id)||0)>=r.locked;
+/* pushOne：服务器收下了这一版 */
+function upGot(rec){
+  UP_GOT.set(rec.id, Math.max(UP_GOT.get(rec.id)||0, rec.updatedAt||0));
+  const w=UP_WAIT.get(rec.id); if(w && w.at && rec.locked && (rec.updatedAt||0)>=w.at) w.fin("ok");
+  if(rec.locked){ UP_HELD.delete(rec.id); lockRepaint(rec.id); }
+}
+/* 马上传这一条，等到有结果：ok 收到了 / off 没网 / fail 这一轮没传成 / slow 太久 / lost 被别人的版本盖掉了（已经另外提示）。
+   check 是另一种判断收到没有的办法（处理单看操作发完没有） */
+function upSend(id, at, check){
+  if(!navigator.onLine) return Promise.resolve("off");
+  return new Promise(res=>{
+    const w={ at, check, fin(v){ clearTimeout(w.t); if(UP_WAIT.get(id)===w) UP_WAIT.delete(id); res(v); } };
+    w.t=setTimeout(()=>w.fin("slow"), LOCK_WAIT_MS);
+    UP_WAIT.set(id,w); clearTimeout(syncTimer); syncTimer=null; syncSoon();
+  });
+}
+/* 一轮同步结束：开始之前就在等的，没等到「收到了」就是没传成 */
+async function upSettle(ws){
+  for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
+}
+const upNotYet=how=>how==="slow" ? L3("网络较慢，还在上传。内容已保存在本设备。","Jaringan lambat, masih mengunggah. Isi sudah tersimpan di perangkat ini.","Slow network, still uploading. Your content is saved on this device.")
+                                  : L3("未上传，联网后自动传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded yet; it will upload automatically when online. Content and photos are saved on this device.");
+/* 各板块点完「提交并锁定」存好以后调。pre = 还要先做完的事（编报告编号） */
+async function lockSend(rec, pre){
+  if(!rec || !rec.locked || !SYNC.enabled) return;
+  const id=rec.id, at=rec.locked;
+  LOCK_BUSY.add(id); UP_HELD.add(id); lockRepaint(id);
+  let how="";
+  try{
+    await Promise.race([Promise.resolve(pre).catch(()=>{}), new Promise(r=>setTimeout(r,LOCK_WAIT_MS))]);
+    if(!(await saveFlush(id))) how="unsaved";      /* 本机都没存进去：保存那头已经提示过 */
+    else how=recSent((await dbGet(id))||rec) ? "ok" : await upSend(id, at);
+  }catch(e){ console.error("lockSend",e); how="fail"; }
+  finally{ LOCK_BUSY.delete(id); lockRepaint(id); }
+  if(how==="unsaved" || how==="lost") return;
+  if(how!=="ok"){ if(UP_FAIL.get(id)!=="clock") toast(upNotYet(how), 6000); return; }
+  const m=await tx(META,"readonly", t=>t.objectStore(META).get(id)).catch(()=>null), n=(m && m.photoPending)||0;
+  toast(tr("已提交")+(n ? L3("，还有 "+n+" 张照片正在上传",", "+n+" foto masih diunggah",", "+n+(n===1?" photo":" photos")+" still uploading") : ""), n?5000:2600);
+}
+/* 屏幕上正开着的那条：按钮和标题旁那行字跟着变 */
+function lockRepaint(id){ LOCK_VIEW.forEach((v,root)=>{ if(v.rec && v.rec.id===id && openRecs().includes(v.rec)) paintLockUI(v.rec, root, v.btn, v.bar); }); }

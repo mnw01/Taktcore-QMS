@@ -115,7 +115,6 @@ $("#ncr").addEventListener("click",async e=>{
     ncLaneDo("e1","ok",{ t:w }); return;
   }
 });
-$("#ncsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#ncr").addEventListener("click",e=>{
   const d=e.target.closest("[data-ncset-del]"); if(!d || !isAdmin()) return;
   const [k,i]=d.dataset.ncsetDel.split(".");
@@ -207,7 +206,8 @@ function ncCsv(){
    · 处理：不合格（ng）并且开过处理单的显示走到哪一步，点开处理单；其余是「—」。测试板块不开处理单，没有这一列。
    attr 是各板块自己认的属性名（data-rpt / data-iprpt / data-orpt），打开逻辑还在各板块原来的监听里 */
 function recStCell(id, locked, attr){
-  return recGoBtn(esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"', locked?" s1":" s0");
+  const wait=locked && UP_HELD.has(id);      /* 提交了、服务器还没收到：不写「已提交」 */
+  return recGoBtn(esc(wait ? L3("待上传","Belum diunggah","To upload") : tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"', wait?" s2":locked?" s1":" s0");
 }
 /* 带「›」的打开按钮，所有记录表共用；结构示意图两张表接在最后一列（更新时间 / 状态）后面（用户 2026-12-27：「就像其他记录表那种统一一样的」） */
 function recGoBtn(inner, attr, cls){

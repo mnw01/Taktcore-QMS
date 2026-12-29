@@ -123,7 +123,7 @@ $("#oqplanpick").addEventListener("change",async e=>{
   if(!await uiConfirm(tr("已读取")+" "+plans.length+" "+tr("个柜，共")+" "+plans.reduce((n,p)=>n+p.goods.length,0)+" "+tr("行货物明细。")+"\n"+
       (dup?tr("其中")+" "+dup+" "+tr("个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。")+"\n":"")+
       (nLock?tr("其中")+" "+nLock+" "+tr("个柜已锁定，不作更新。")+"\n":"")+
-      "\n"+tr("导入后将同步到所有设备。确定导入？"), {ok:tr("导入")})) return;
+      "\n"+tr("导入后将上传，并在所有设备上生效。确定导入？"), {ok:tr("导入")})) return;
   let added=0, updated=0;
   const sealDiff=[];
   await saveFlush();

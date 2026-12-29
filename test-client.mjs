@@ -366,7 +366,7 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
-    const ctx = vm.createContext({ Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
       isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
       dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
@@ -842,7 +842,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const H = 3600e3, D = 24 * H, NOW = Date.now(), dmy = (t) => { const d = new Date(t); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
   const mk = (o = {}) => {
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
-    const ctx = vm.createContext({ console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_SKEW: 0, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
       who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
@@ -1075,7 +1075,7 @@ console.log("\n— 记录表日期 / 换人登录 / 处理单权限 —");
 console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
 {
   const mk = () => {
-    const c = vm.createContext({ console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+    const c = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);
@@ -1137,7 +1137,7 @@ console.log("\n— 同步途中又改了一处：等这一轮结束马上再跑�
   const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
   const mkS = () => {
     const runs = [], timers = [];
-    const ctx = vm.createContext({ Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Promise, SYNC: { enabled: true }, moveMaybe: async () => {},
       runSync: () => new Promise((res, rej) => runs.push({ res, rej })),
       setTimeout: (fn) => timers.push(fn), clearTimeout: () => {} });
     vm.runInContext(code, ctx);
@@ -1310,6 +1310,39 @@ console.log("\n— 搜索（Ctrl+K）：每种记录的标题、日期、能不�
   const css = [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
   const show = [...css.matchAll(/([^{}]*#sidenav[^{}]*)\{([^{}]*)\}/g)].filter(m => /scrollbar-thumb/.test(m[1]) || /scrollbar-color/.test(m[2])).filter(m => !/^\s*(background:transparent|scrollbar-width:thin;scrollbar-color:transparent transparent)/.test(m[2]));
   ok("侧边栏滚动条只跟鼠标走，移开就消失", show.length >= 2 && show.every(m => m[1].split(/,(?![^(]*\))/).every(s => /#sidenav:hover/.test(s) && !/:focus/.test(s))), show.map(m => m[1].trim()).join(" | "));
+}
+
+console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准（2026-12-29）—");
+{
+  const a = src.indexOf("const UP_DIRTY="), b = src.indexOf("/* ── 点顶栏那颗云", a), d = src.indexOf("const LOCK_BUSY=new Set()"), e = src.indexOf("function lockRepaint(id){", d);
+  const u0 = src.indexOf("const unsent = "), code = src.slice(u0, src.indexOf("\n", u0)) + "\n" + src.slice(a, b) + src.slice(d, e) + ";function lockRepaint(){}";
+  const mkU = () => { const sched = [], cx = vm.createContext({ Date, Math, Map, Set, Promise, String, setTimeout, clearTimeout, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: true }, syncTimer: 0,
+    SYNC: { enabled: true, at: 1, pending: 0, busy: false, err: null }, paintSync() {}, scheduleSync: () => sched.push(1), syncSoon: () => sched.push(2), toast() {}, paintLockUI() {}, openRecs: () => [] });
+    vm.runInContext(code, cx); return { cx, sched, ev: (x) => vm.runInContext(x, cx) }; };
+  let u = mkU(); const st = () => u.ev("upState()").slice(0, 2).join("|"), M = (id, o = {}) => ({ id, updatedAt: 5, syncedAt: 5, ...o });
+  ok("全部传好：打勾、没有文字", st() === "ok|", st());
+  u.cx.SYNC.busy = true; ok("  后台在拉别人的：照样打勾，不写字", st() === "ok|", st()); u.cx.SYNC.at = 0; ok("  打开页面后第一次：下载中", st() === "load|下载中…", st()); u.cx.SYNC.at = 1; u.cx.SYNC.busy = false;
+  u.cx.m = M("a", { syncedAt: 0 }); u.ev("upMark('a',m)"); ok("一写进本机就算待上传，不等下一轮去数", st() === "wait|1 条待上传", st());
+  u.cx.m = M("b", { photoPending: 3 }); u.ev("upMark('b',m)"); ok("  文字传了、照片没传完的也算", st() === "wait|2 条待上传", st());
+  u.cx.navigator.onLine = false; ok("  没网：离线和条数", st() === "off|离线 · 2 条待上传", st()); u.cx.navigator.onLine = true;
+  u.ev("UP_FAIL.set('a','srv')"); ok("  传不上去：变红、写几条失败", st() === "bad|1 条上传失败", st());
+  ok("  服务器出错的隔一分钟再试；钟快、锁了照片的不反复试", u.ev("upRetry()") === true && u.ev("UP_DIRTY.delete('b'); UP_FAIL.set('a','clock'); upRetry()") === false);
+  u.ev("UP_FAIL.set('a','role')"); ok("  要换账号才能传的：算待上传，不算失败", u.ev("SYNC.pending=UP_DIRTY.size; upFails()") === 0 && st() === "wait|1 条待上传", st());
+  u.cx.rows = [M("a"), M("c", { updatedAt: 9, lockWait: 1 })]; u.ev("upCount(rows)"); ok("  每轮同步后按索引重算：传完的去掉，漏掉的补上", st() === "wait|1 条待上传" && u.ev("UP_DIRTY.has('c') && UP_HELD.has('c') && !UP_FAIL.size"), st());
+  u.ev("upMark('c',null)"); ok("  删掉的不再算", st() === "ok|", st()); u.cx.SYNC.err = "net"; ok("  没有待上传、但连不上服务器：不打勾", st() === "bad|连不上服务器", st());
+
+  u = mkU(); const S = (o) => { u.cx.r = { id: "x", ...o }; return u.ev("recSent(r)"); };
+  ok("没提交的、服务器上就是这一版的：不用等", S({ locked: 0, updatedAt: 9, syncedAt: 0 }) && S({ locked: 8, updatedAt: 9, syncedAt: 9 }));
+  ok("提交了、服务器还是提交前那一版：没收到", !S({ locked: 8, updatedAt: 8, syncedAt: 5 }) && !S({ locked: 8, updatedAt: 8, syncedAt: 0 }));
+  ok("  提交之后管理员又改、改动还没传：照样算提交了", S({ locked: 8, updatedAt: 20, syncedAt: 9 }));
+  const wait = (x) => { u.ev("res=null; upSend('x',8" + (x || "") + ").then(v=>{res=v})"); return async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); return u.ev("res"); }; };
+  let r = wait(); u.cx.r = { id: "x", locked: 0, updatedAt: 7 }; u.ev("upGot(r)"); const early = await r(); u.cx.r = { id: "x", locked: 8, updatedAt: 8 }; u.ev("upGot(r)");
+  ok("等回复：提交前那一版传到了不算，收到锁定的那一版才算；照片还在传也算收到", early === null && (await r()) === "ok" && S({ locked: 8, updatedAt: 8, syncedAt: 5 }));
+  r = wait(); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  一轮跑完没传成：没收到", (await r()) === "fail");
+  r = wait(); u.cx.navigator.onLine = false; await u.ev("upSettle([...UP_WAIT.values()])"); ok("  跑到一半断网：按没网说", (await r()) === "off" && (await u.ev("upSend('y',8)")) === "off"); u.cx.navigator.onLine = true;
+  r = wait(",async()=>true"); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  处理单：操作都发出去了就是收到", (await r()) === "ok");
+  const vis = ["英语", "印尼语"].flatMap((n) => readFileSync(new URL("./前端/脚本/语言词典-" + n + ".js", import.meta.url), "utf8").split("\n").filter((l) => /^\s*"/.test(l) && /同步|\bsync|sinkron/i.test(l)));
+  ok("界面上统一说「上传」，词典里不再有「同步」", !vis.length, vis.slice(0, 3).join(" "));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed\n");

@@ -93,7 +93,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
 }
 }
 
-#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar{
+#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar{
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -107,7 +107,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   color:var(--ink);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f; --rule-2:#333c48;
     --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -119,7 +119,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
     --sh-1:0 1px 2px rgba(0,0,0,.5);
   }
 }
-:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+:root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
   --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
   --hairline:#34332f; --rule-2:#333c48;
   --ok:#4fbb8a; --no:#e08c82; --okbg:#12291f; --nobg:#2b1a18;
@@ -130,7 +130,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;margin:0}
   --deck:#1a1918; --bar-bg:#262624; --seg-bg:#3a3936; --seg-on:#3a3936; --sunk:#2b2a27;
   --sh-1:0 1px 2px rgba(0,0,0,.5);
 }
-:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+:root[data-theme="light"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
   --ink:#0f1729; --ink-2:#414d63; --ink-3:#5d6b83;
   --hairline:#e6eaf1; --rule-2:#cdd5e0;
   --ok:#0f7a52; --no:#b0342a; --okbg:#e6f5ee; --nobg:#fdecea;
@@ -676,6 +676,7 @@ body:has(#askwrap:not([hidden])) #toast{z-index:95}
   -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
 .bar .sync.spin::before{opacity:1;animation:syncspin .9s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
+.bar .sync:empty::before{margin-right:0}
 .bar .sync:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .bar .sync.ok{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 32%,transparent)}
 .bar .sync.busy{color:var(--flag);border-color:color-mix(in srgb,var(--flag) 38%,transparent)}
@@ -1219,6 +1220,7 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 .recst-a{margin-left:5px;color:var(--ink-3)}
 .recst-b.s1{color:var(--ok)}
 .recst-b.s0{color:var(--lock-tx)}
+.recst-b.s2{color:var(--flag)} 
 table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody tr.draft>td:has(.recst-b.s0),
 #ipqc table.iprec-table tbody tr.draft>td:has(.recst-b.s0),#oqc table.orec-table tbody tr.draft>td:has(.recst-b.s0),
 #lab table.lrec tbody tr.draft>td:has(.recst-b.s0){opacity:1}
@@ -3081,7 +3083,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :root[data-theme="light"]{ color-scheme:light }
   body{letter-spacing:-.01em}
 
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1); --th-line:#e3e3e3;
@@ -3091,7 +3093,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
     --sh-1:0 1px 2px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
@@ -3100,7 +3102,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
@@ -3156,6 +3158,8 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qacts.qacts > [data-qlock]:disabled{display:none} 
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote{font-size:12.5px;font-weight:500;line-height:1.4;letter-spacing:0;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote.wait{color:var(--flag)} 
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote.busy{color:var(--ink-3)}
   #mod #s1 > .qlocknote{position:absolute;top:19px;left:10mm}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
   @media (min-width:761px){ :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) h2:has(> .plx) > .qacts.qacts{margin-right:22px;position:relative;top:-7px} }
@@ -3774,25 +3778,25 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 @media print{#home .hd-tip{display:none}}
 
 @media screen{
-  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#uplist,#updbar){
     --dl-line:rgba(10,10,10,.1);--dl-mask:rgba(12,16,22,.5);
     --dl-sh:0 0 0 1px rgba(0,0,0,.05),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.18)}
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#uplist,#updbar){
     --dl-line:#3e3d39;--dl-mask:rgba(0,0,0,.6);--dl-sh:0 0 0 1px #3e3d39,0 24px 48px -8px rgba(0,0,0,.6)}
 
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#uplist,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
 
-  #uidlg,#ncrdlg,#cmdk{position:fixed;inset-block:0;margin:28px auto auto;opacity:0} 
+  #uidlg,#ncrdlg,#cmdk,#uplist{position:fixed;inset-block:0;margin:28px auto auto;opacity:0} 
   #uidlg,#ncrdlg{transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
-  #uidlg[open],#ncrdlg[open],#cmdk[open]{opacity:1}
-  #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk)::backdrop{background:rgba(0,0,0,.6)}
-  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:1}
+  #uidlg[open],#ncrdlg[open],#cmdk[open],#uplist[open]{opacity:1}
+  #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop,#uplist::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#uplist)::backdrop{background:rgba(0,0,0,.6)}
+  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop,#uplist[open]::backdrop{opacity:1}
   #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-28px);transition:transform .2s ease-out}
   #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
-  #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]){pointer-events:none} 
+  #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]),#uplist:not([open]){pointer-events:none} 
   @starting-style{
-    #uidlg[open],#ncrdlg[open],#cmdk[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:0}
+    #uidlg[open],#ncrdlg[open],#cmdk[open],#uplist[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop,#uplist[open]::backdrop{opacity:0}
     #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-28px)}
   }
   #uidlg .ud-box{display:block;position:relative;width:min(480px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--dl-sh);overflow:hidden}
@@ -3901,6 +3905,32 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
   #cmdk .ck-row:has(+ .ck-more){scroll-margin-bottom:36px} 
   #cmdk .ck-no{padding:22px 8px;text-align:center;font-size:14px;color:var(--ink-3)}
 
+  #uplist{width:min(480px,calc(100vw - 30px));max-width:none;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
+  #uplist{transform:translateY(-28px);transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #uplist[open]{transform:none}
+  #uplist .up-box{display:flex;flex-direction:column;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  #uplist h3{margin:0;padding:12px 48px 12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #uplist .up-x{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:inherit;font-size:14px;line-height:1;cursor:pointer}
+  #uplist .up-x:hover{background:var(--sunk);color:var(--ink)}
+  #uplist p{margin:0;padding:12px 16px 6px;font-size:13px;line-height:1.6;color:var(--ink-2)}
+  #uplist .up-list{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 6px;scrollbar-width:thin}
+  #uplist .up-row{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;line-height:1.45;text-align:left}
+  #uplist button.up-row{cursor:pointer}
+  #uplist button.up-row:hover{background:var(--sunk)}
+  #uplist .ck-ic{flex:0 0 16px;height:20px;display:grid;place-items:center;color:var(--ink-3)}
+  #uplist .ck-ic svg{width:16px;height:16px}
+  #uplist .up-tx{flex:1 1 0;min-width:0;display:block}
+  #uplist .up-tx b{display:block;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+  #uplist .up-tx small{display:block;font-size:13px;color:var(--ink-3)}
+  #uplist .up-tx em{display:block;font-style:normal;font-size:13px;color:var(--fail)}
+  #uplist .up-tx em.soft{color:var(--ink-3)}
+  #uplist .up-n{flex:none;max-width:42%;font-size:13px;color:var(--ink-3);text-align:right}
+  #uplist .up-more{padding:8px 10px 4px;text-align:center;font-size:13px;color:var(--ink-3)}
+  #uplist .up-acts{display:flex;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #uplist .up-acts:has(.up-go[hidden]){display:none}
+  #uplist .up-go{height:32px;min-width:64px;padding:0 14px;border:0;border-radius:var(--r-ctl);background:var(--accent-fill);color:var(--accent-on);font:inherit;font-size:13.5px;cursor:pointer}
+  #uplist .up-go:disabled{opacity:.5;cursor:default}
+
   #sidenav .sn-body{position:relative;isolation:isolate}
   #sidenav .sn-ind{position:absolute;z-index:-1;left:0;top:0;border-radius:8px;background:var(--sunk);pointer-events:none}
   #sidenav .sn-body:has(> .sn-ind) .sn-item.on{background:transparent}
@@ -3910,6 +3940,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 
   @media (max-width:760px){
     #cmdk{margin-top:8px;width:calc(100vw - 16px)}
+    #uplist .up-go{height:40px;flex:1 1 0}
     #cmdk .ck-row{min-height:44px}
     #sidenav .sn-find kbd{display:none}
     #ntcwrap,#acctwrap{padding:8px}
@@ -3961,7 +3992,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <button type="button" class="hmenu" data-snmenu title="菜单" aria-label="菜单"></button>
     <div class="hd-ntcw" id="hdntcw"><button type="button" class="hd-ntc" id="hdntc" hidden aria-label="公告"><span class="ic" aria-hidden="true"></span><span class="vp"><span class="tk" id="hdntctk"></span></span></button></div>
     <span class="hd-date" id="hddate"></span>
-    <button type="button" class="hd-sync" id="hdsync" hidden aria-label="同步状态"><i></i></button>
+    <button type="button" class="hd-sync" id="hdsync" hidden aria-label="上传状态"><i></i></button>
     <span class="hd-wxw" id="hdwxw" hidden>
       <button type="button" class="hd-wx" id="hdwx" aria-describedby="hdwxpop"><span class="ic" id="hdwxic"></span><b id="hdwxt"></b></button>
       <span class="hd-wxpop" id="hdwxpop" role="tooltip"></span>
@@ -4070,7 +4101,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="sync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="sync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -4311,7 +4342,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="isync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="isync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -4517,7 +4548,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="psync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="psync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -4663,7 +4694,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="osync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="osync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -4826,7 +4857,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="ftsync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="ftsync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -5125,7 +5156,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="lsync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="lsync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -5348,7 +5379,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="rlsync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="rlsync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 
@@ -5474,7 +5505,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     </span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="stsync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="stsync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 <div id="strec">
@@ -5572,7 +5603,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <span class="segnav" id="ncseg"></span>
   </span>
   <span class="grp">
-    <button type="button" class="sync" id="ncsync" hidden title="同步状态，点击立即同步"></button>
+    <button type="button" class="sync" id="ncsync" hidden aria-label="上传状态"></button>
   </span>
 </div>
 <div id="ncbody"></div>
@@ -5612,6 +5643,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
 </form></dialog>
 <dialog id="cmdk" aria-label="搜索"><div class="ck-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="ck-q" type="text" role="combobox" aria-expanded="false" aria-controls="ck-list" autocomplete="off" spellcheck="false" enterkeyhint="go"></div>
   <div class="ck-list" id="ck-list" role="listbox" hidden></div></dialog>
+<dialog id="uplist" aria-labelledby="up-t"><div class="up-box"><h3 id="up-t"></h3><button type="button" class="up-x" id="up-x">✕</button>
+  <p id="up-m"></p><div class="up-list" id="up-list"></div><div class="up-acts"><button type="button" class="up-go" id="up-go"></button></div></div></dialog>
 <div id="pmpop" hidden></div>
 
 <script>
@@ -5750,7 +5783,7 @@ boardRules({
   screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
   async boot(metas){
     const n=await migrateLabIds(metas);
-    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以同步了"));
+    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以上传了"));
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
@@ -6450,14 +6483,15 @@ function metaOf(r){
            photoPending:Object.keys(r.photoOps||{}).length };
   const rule=typeRule(type);
   if(rule.index) rule.index(m, r, f);
+  if(r.locked && !recSent(r)) m.lockWait=1;
   return m;
 }
-const dbPut = r => tx([STORE,META],"readwrite", t=>{
-  t.objectStore(STORE).put(r); t.objectStore(META).put(metaOf(r));
-}).then(x=>{ tabTell(r); return x; });
+const dbPut = r => { let m; return tx([STORE,META],"readwrite", t=>{
+  t.objectStore(STORE).put(r); t.objectStore(META).put(m=metaOf(r));
+}).then(x=>{ tabTell(r); upMark(r.id, m); return x; }); };
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
-}).then(()=>{ tabTell({id}); });
+}).then(()=>{ tabTell({id}); upMark(id, null); });
 const SAVE_PEND=new Map(); 
 const savePending = id => SAVE_PEND.has(id);
 const saveFailed = id => { const p=SAVE_PEND.get(id); return p && p.tries>0 ? (p.full?"full":"retry") : ""; };
@@ -7079,8 +7113,8 @@ function paintLock(){ paintLockUI(R, ".wrap", "#lockbtn", "#lockbar"); }
 lockGate(".wrap", ()=>!!(R && R.locked));
 $("#lockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(R, missingText(), ()=>R))) return;
-  await save();
-  paintLock();
+  const rec=R, saved=save(); lockSend(rec);
+  paintLock(); await saved;
   if(!$("#frec").hidden) await frecRender();
 });
 
@@ -7165,7 +7199,6 @@ $("#back").addEventListener("click",()=>{
   if($("#frec").hidden) fqcShow("rec"); 
   else location.hash="#/"; 
 });
-$("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 (()=>{
   const b=$("#hdsync"), tip=$("#hdsynctip"); if(!b||!tip) return;
   let timer=0, longed=false, hideT=0;
@@ -7183,7 +7216,7 @@ $("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
   b.addEventListener("contextmenu",e=>e.preventDefault()); 
   b.addEventListener("click",e=>{
     if(longed){ e.preventDefault(); longed=false; return; }
-    SYNC.err=null; syncNow();
+    upClick().catch(e=>console.error("upClick",e));
   });
 })();
 $("#prt").addEventListener("click",()=>window.print());
@@ -7261,30 +7294,33 @@ function lockBarText(ts, adm){
     (adm ? tr("管理员可解除锁定") : tr("需由管理员解除锁定后方可修改"));
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
-  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer();
+  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = on && LOCK_BUSY.has(rec.id); 
+  LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
   const w=$(rootSel);
   if(w){ w.classList.toggle("locked", on || ro); w.classList.toggle("viewonly", ro); }
   const b=$(btnSel);
   if(b){
     if(ro) b.hidden = true;
-    b.textContent = !on ? tr("提交并锁定") : adm ? tr("解除锁定") : tr("已锁定");
-    b.disabled = on && !adm;
-    b.classList.toggle("danger", on && adm);
+    b.textContent = !on ? tr("提交并锁定") : busy ? tr("正在提交…") : adm ? tr("解除锁定") : tr("已锁定");
+    b.disabled = busy || on && !adm;
+    b.classList.toggle("danger", on && adm && !busy);
   }
   const bar=$(barSel);
   if(bar){
     bar.hidden = on || !ro;
     if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
-  lockNote(w, on ? rec.locked : 0, adm);
+  lockNote(w, on ? rec.locked : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
 }
-function lockNote(root, ts, adm){
+function lockNote(root, ts, adm, st){
   if(!root) return;
   root.querySelectorAll(".qlocknote").forEach(x=>x.remove());
   const close=ts && root.querySelector('.plx[id$="-close"]'); if(!close) return;
   const host=close.parentNode, s=document.createElement("span"), d=new Date(ts), p=n=>String(n).padStart(2,"0");
-  s.className="qlocknote"; s.title=lockBarText(ts, adm);
-  s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+  s.className="qlocknote"+(st ? " "+st : ""); s.title=lockBarText(ts, adm);
+  if(st) s.textContent = st==="busy" ? tr("正在提交…") : L3("未上传，联网后自动传","Belum diunggah, otomatis saat online","Not uploaded, uploads when online");
+  if(st) s.title=s.textContent;
+  else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
 async function lockAsk(rec, missing, cur){
@@ -8345,7 +8381,7 @@ $("#ilockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(IR, IR && !IR.locked ? iqcMissing(IR) : "", ()=>IR))) return;
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
-  if(IR.locked) await iqcEnsureNo(true); 
+  if(IR.locked) lockSend(IR, iqcEnsureNo(true)); 
 });
 function iqcNone(){
   IR=ghost(iqcBlank());
@@ -8510,7 +8546,6 @@ $("#iback").addEventListener("click",()=>{
   if($("#irec").hidden) iqcShow("rec"); 
   else location.hash="#/"; 
 });
-$("#isync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#inew").addEventListener("click",async()=>{
   IR=iqcBlank();
   iqcPaintAll(); await dbPut(IR);
@@ -10683,7 +10718,7 @@ $("#plockbtn").addEventListener("click",async()=>{
   }
   if(!(await lockAsk(PR, PR && !PR.locked ? lockMissing([[PR.fields.date,"日期","Tanggal","Date"],[PR.fields.ws,"车间","Bengkel","Workshop"],[PR.fields.proc,"工序","Proses","Process"],
       [PR.fields.qty,"检查数量","Jumlah periksa","Inspected qty"],[PR.fields.inspector,"检验员","Inspektor","Inspector"]]) : "", ()=>PR))) return;
-  ipqcSave();
+  ipqcSave(); lockSend(PR);
   paintLockUI(PR, "#ipqcv", "#plockbtn", "#plockbar");
 });
 async function ipqcLoad(id){
@@ -10742,7 +10777,6 @@ $("#pback").addEventListener("click",()=>{
   if($("#iprec").hidden) ipqcShow("rec"); 
   else location.hash="#/"; 
 });
-$("#psync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#pnew").addEventListener("click",async()=>{
   PR=ipqcBlank();
   ipqcPaintAll(); await dbPut(PR);
@@ -11357,9 +11391,9 @@ $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Proce
 $("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-save").textContent=L3("保存","Simpan","Save");
 $("#ipset-undo").textContent=L3("放弃改动","Batalkan perubahan","Discard changes");
-$("#ipset-note").textContent=L3("改完点「保存」（要联网），所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
-  "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
-  "Click Save when done (you must be online). It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
+$("#ipset-note").textContent=L3("改完点「保存」（要联网），上传后在所有手机和电脑上生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
+  "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah diunggah. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
+  "Click Save when done (you must be online). It applies to all devices once uploaded. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
 $("#psettab").addEventListener("click",()=>ipqcShow("set"));
 $("#ipset-save").addEventListener("click",()=>{ ipqcSetSave().catch(e=>{ console.error("ipqcSetSave",e); ipqcSetState(); }); });
 $("#ipset-undo").addEventListener("click",async()=>{
@@ -11667,7 +11701,7 @@ function oqcMissing(rec){
 }
 $("#olockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(OR, OR && !OR.locked ? oqcMissing(OR) : "", ()=>OR))) return;
-  oqcSave();
+  oqcSave(); lockSend(OR);
   paintLockUI(OR, "#oqcv", "#olockbtn", "#olockbar");
 });
 function oqcHydrate(id){
@@ -11746,7 +11780,6 @@ $("#oback").addEventListener("click",()=>{
   if($("#orec").hidden) oqcShow("rec"); 
   else location.hash="#/"; 
 });
-$("#osync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#onew").addEventListener("click",async()=>{
   OR=oqcBlank();
   oqcPaintAll(); await dbPut(OR);
@@ -12316,7 +12349,7 @@ $("#oqplanpick").addEventListener("change",async e=>{
   if(!await uiConfirm(tr("已读取")+" "+plans.length+" "+tr("个柜，共")+" "+plans.reduce((n,p)=>n+p.goods.length,0)+" "+tr("行货物明细。")+"\n"+
       (dup?tr("其中")+" "+dup+" "+tr("个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。")+"\n":"")+
       (nLock?tr("其中")+" "+nLock+" "+tr("个柜已锁定，不作更新。")+"\n":"")+
-      "\n"+tr("导入后将同步到所有设备。确定导入？"), {ok:tr("导入")})) return;
+      "\n"+tr("导入后将上传，并在所有设备上生效。确定导入？"), {ok:tr("导入")})) return;
   let added=0, updated=0;
   const sealDiff=[];
   await saveFlush();
@@ -12455,7 +12488,7 @@ async function deleteEverywhere(rec){
     try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
            headers:{"x-updated-at":String(at)}}); }
     catch(e){
-      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，同步后会回来"));
+      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，稍后会重新出现"));
     }
   }
   await dbDelete(rec.id);
@@ -13329,7 +13362,6 @@ $("#ftback").addEventListener("click",()=>{
   if($("#ftrec").hidden) ftShow("rec");
   else location.hash="#/";
 });
-$("#ftsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#ftnew").addEventListener("click",async()=>{
   FT=ftBlank();
   ftPaintAll(); await dbPut(FT);
@@ -13351,7 +13383,7 @@ $("#ftlockbtn").addEventListener("click",async()=>{
   const rec=FT;
   if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
   ftSave();
-  if(rec.locked) ftEnsureNo(rec,true); 
+  if(rec.locked) lockSend(rec, ftEnsureNo(rec,true)); 
   ftPaintLock();
 });
 
@@ -14361,7 +14393,6 @@ async function enterRoll(kind, back){
   paintSync(); scheduleSync(300);
 }
 
-$("#rlsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#rlrecbtn").addEventListener("click",()=>rlShow("rec"));
 $("#rlnew").addEventListener("click",async()=>{
   RL=rlBlank(RL_KIND);
@@ -14380,7 +14411,7 @@ $("#rldel").addEventListener("click",async()=>{
 });
 $("#rllockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(RL, "", ()=>RL))) return;
-  rlSave(); rlPaintLock(); rlPaintPhotos();
+  rlSave(); lockSend(RL); rlPaintLock(); rlPaintPhotos();
 });
 lockGate("#rlentryv", ()=>!!(RL && RL.locked));
 
@@ -15562,7 +15593,6 @@ $("#st-model-in").addEventListener("change",async e=>{
   toast(tr("已保存"));
 });
 $("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
-$("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#strec-q").addEventListener("input",()=>stRender());
 $("#strec-kind").addEventListener("change",()=>stRender());
 $("#st-kind").addEventListener("change",async e=>{
@@ -15878,17 +15908,17 @@ const NCT={
   needAmt:["请填写金额，金额必须大于 0","Isi nilai, harus lebih dari 0","Enter an amount greater than 0"], needQtyC:["请填写数量，数量必须大于 0","Isi jumlah, harus lebih dari 0","Enter a quantity greater than 0"],
   needNo:["请填写数夫扣款单号","Isi no. nota di Shufu","Enter the Shufu debit note number"], amtOk:["确认扣款金额 {a}？提交后不能修改。","Konfirmasi nilai potongan {a}? Setelah dikirim tidak bisa diubah.","Confirm a debit of {a}? It cannot be changed after you submit."],
   needLim:["时限不能为空，已恢复默认值","Batas waktu wajib diisi; dikembalikan ke nilai bawaan","The limit cannot be empty; the default was restored"],
-  cfgWait:["流程设置尚未下载到本机，请先同步","Pengaturan alur belum terunduh, sinkronkan dulu","The workflow setup has not been downloaded yet; sync first"],
+  cfgWait:["流程设置尚未下载到本机，请联网后稍等片刻","Pengaturan alur belum terunduh. Sambungkan ke internet dan tunggu sebentar","The workflow setup has not been downloaded yet. Go online and wait a moment"],
   cfgMerged:["流程设置已保存，其他管理员刚才的修改已保留","Pengaturan tersimpan; perubahan admin lain tetap dipertahankan","Workflow setup saved; the other admin's recent changes were kept"],
   offAcc:["（账号已停用）"," (akun nonaktif)"," (account disabled)"],
-  srcGone:["来源检验记录已删除或尚未同步到本机","Catatan pemeriksaan sumber sudah dihapus atau belum tersinkron","The source inspection record was deleted or is not on this device yet"],
+  srcGone:["来源检验记录已删除或尚未下载到本机","Catatan pemeriksaan sumber sudah dihapus atau belum terunduh","The source inspection record was deleted or is not on this device yet"],
   srcOk:["来源记录现已判为合格，请管理员核对后作废","Catatan sumber kini dinilai lolos; admin mohon periksa lalu batalkan","The source record now passes; an admin should check and void this ticket"], srcOkT:["来源已改判合格","Sumber kini lolos","Source now passes"],
   srcChg:["来源检验记录在开单后改过，内容或数量与本单不同，请打开来源记录核对","Catatan sumber diubah setelah tiket dibuka; isi atau jumlahnya berbeda, mohon cek catatan sumber","The source record was edited after this ticket was opened and no longer matches it; please check it"], srcChgT:["来源已修改","Sumber diubah","Source changed"],
   srcDel:["来源检验记录已删除，请管理员核对本单是否作废","Catatan sumber sudah dihapus; admin mohon periksa apakah tiket ini perlu dibatalkan","The source record was deleted; an admin should check whether to void this ticket"], srcDelT:["来源已删除","Sumber dihapus","Source deleted"],
   noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
-  heldOps:["本机有 {n} 未上传的操作，请其登录后同步","Di perangkat ini ada tindakan {n} yang belum terkirim; minta yang bersangkutan masuk lalu sinkronkan","This device holds unsent actions by {n}; ask them to sign in and sync"],
-  outSync:["正在上传未同步的内容…","Mengirim data yang belum tersinkron…","Uploading unsynced changes…"], outLeft:["还有 {n} 条未上传，会留在这台设备上，下次在这台设备登录时上传，检验记录的记录人仍是你。不合格处理单的操作需由本人重新登录才能上传。","Masih ada {n} data belum terkirim. Data tetap di perangkat ini dan dikirim saat ada yang masuk lagi di sini, pencatatnya tetap Anda. Untuk lembar NG, hanya terkirim bila Anda sendiri masuk lagi.","{n} items have not been uploaded. They stay on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases upload only when you sign in again yourself."],
+  heldOps:["本机有 {n} 未上传的操作，请其登录后上传","Di perangkat ini ada tindakan {n} yang belum diunggah; minta yang bersangkutan masuk agar terunggah","This device holds unsent actions by {n}; ask them to sign in so they upload"],
+  outSync:["正在上传未传完的内容…","Mengunggah data yang belum terunggah…","Uploading what is left…"], outLeft:["还有 {n} 条未上传，会留在这台设备上，下次在这台设备登录时上传，检验记录的记录人仍是你。不合格处理单的操作需由本人重新登录才能上传。","Masih ada {n} data belum terkirim. Data tetap di perangkat ini dan dikirim saat ada yang masuk lagi di sini, pencatatnya tetap Anda. Untuk lembar NG, hanya terkirim bila Anda sendiri masuk lagi.","{n} items have not been uploaded. They stay on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases upload only when you sign in again yourself."],
   outOff:["没有网络，未能退出登录。请联网后再退出。","Tidak ada jaringan, belum keluar. Coba lagi saat online.","No network, you are still signed in. Please sign out again when online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
   dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
@@ -16638,7 +16668,10 @@ function ncPaintSlot(slot){
 
 async function ncDoStep(n, d){
   const id=NC.id;
-  if(await ncAct({ k:"step", step:n, d })){ delete NC_DRAFT[id+"|s"+n]; toast(ncT("stepDone",{a:n})); }
+  if(await ncAct({ k:"step", step:n, d })){ delete NC_DRAFT[id+"|s"+n];
+    if(!SYNC.enabled) toast(ncT("stepDone",{a:n}));
+    else upSend(id, 0, async()=>{ const c=await dbGet(id); if(c && (c.ncOps||[]).length) return false; const s=c && c.ncr.steps[n-1]; return !s || s.e || c.ncr.cur!==n ? true : "lost"; }).then(how=>how!=="lost" && toast(how==="ok" ? ncT("stepDone",{a:n}) : upNotYet(how), how==="ok"?2600:6000));
+  }
   NC_SEL=null; ncRender();
 }
 async function ncLaneDo(k, act, d){
@@ -17663,7 +17696,6 @@ $("#ncr").addEventListener("click",async e=>{
     ncLaneDo("e1","ok",{ t:w }); return;
   }
 });
-$("#ncsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#ncr").addEventListener("click",e=>{
   const d=e.target.closest("[data-ncset-del]"); if(!d || !isAdmin()) return;
   const [k,i]=d.dataset.ncsetDel.split(".");
@@ -17745,7 +17777,8 @@ function ncCsv(){
 }
 
 function recStCell(id, locked, attr){
-  return recGoBtn(esc(tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"', locked?" s1":" s0");
+  const wait=locked && UP_HELD.has(id); 
+  return recGoBtn(esc(wait ? L3("待上传","Belum diunggah","To upload") : tr(locked?"已提交":"未提交")), attr+'="'+esc(id)+'"', wait?" s2":locked?" s1":" s0");
 }
 function recGoBtn(inner, attr, cls){
   return '<button type="button" class="recst-b'+(cls||"")+'"'+(attr?' '+attr:'')+' title="'+esc(tr("查看"))+'">'+inner+'<span class="recst-a" aria-hidden="true">›</span></button>';
@@ -19010,7 +19043,7 @@ function askPollStart(now){
 }
 async function askOpenRec(id){
   const m=(await metaAll()).find(x=>x.id===id);
-  if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
+  if(!m){ toast(tr("本机还没有这条记录，请联网后稍等片刻再打开。"), 3500); return; }
   const t=m.type||"fqc";
   const own=typeRule(t).openRec;
   if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
@@ -20184,7 +20217,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="b87d0bad258dbaf4", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="18a4aaa38485ebc6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20320,8 +20353,8 @@ function roleLost(e){
   if(!ROLE_TOLD){ ROLE_TOLD=true; toast(tr("账号权限已改为观察者，未上传的内容保留在本设备，暂不上传"), 8000); }
   return true;
 }
-function recRestamp(o){
-  const now=Date.now(), over=t=>(t||0)>now;
+function recRestamp(o, now=Date.now()){
+  const over=t=>(t||0)>now;
   if(over(o.updatedAt)) o.updatedAt=Math.max(now, (o.syncedAt||0)+1);
   if(over(o.locked)) o.locked=now;
   Object.values(o.photoFill||{}).forEach(f=>{ if(f && over(f.at)) f.at=now; });
@@ -20339,7 +20372,7 @@ async function pushOne(rec){
   let restamp=false;
   const skewed=r=>{
     if(!own && r.serverNow && Math.abs(Date.now()-r.serverNow)<=3e5) restamp=true;
-    else if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs;
+    else{ UP_NEXT.set(rec.id,"clock"); if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs; }
   };
   let goneAt=0, unDeleted=false, reput=false; 
   const later=new Set(); 
@@ -20381,12 +20414,12 @@ async function pushOne(rec){
       const st=(e && e.status)||0;
       if(st>=400 && st<500 && st!==408 && st!==429){
         if(st===403 && op==="del"){ delete rec.photoOps[slot]; delRefused=true; photoLocked=true; }
-        else if(st===403){ photoLocked=true; }
+        else if(st===403){ photoLocked=true; UP_NEXT.set(rec.id,"lock"); }
         else{
           delete rec.photoOps[slot];
           photoFail=true;
         }
-      }else later.add(slot);
+      }else{ later.add(slot); if(!UP_NEXT.has(rec.id)) UP_NEXT.set(rec.id, st ? "srv" : "net"); }
     }
   };
   const settle=o=>{
@@ -20431,7 +20464,7 @@ async function pushOne(rec){
     }
     if(res.status==="saved" && own && await own.saved(res)){
     }else if(res.status==="saved"){
-      rec.syncedAt=rec.updatedAt;
+      rec.syncedAt=rec.updatedAt; upGot(rec);
       unDeleted=!!res.revived;
       if(unDeleted || (res.gone||[]).length){
         const mark=o=>{ if(unDeleted){ recRequeue(o); reput=true; } else if(photoReput(o,res.gone).length) reput=true; };
@@ -20482,10 +20515,11 @@ async function pushOne(rec){
   if(dropLocal){
     await dbDelete(rec.id);
     if(lostWhy==="locked") LOST.push({ id:rec.id, why:"locked", name:lostName });
+    if(UP_WAIT.has(rec.id)) UP_WAIT.get(rec.id).fin("lost");
     return;
   }
   if(restamp){
-    await patchRec(rec.id, recRestamp); OPEN().forEach(recRestamp); scheduleSync(800);
+    const t=Date.now(); await patchRec(rec.id, o=>recRestamp(o,t)); OPEN().forEach(o=>recRestamp(o,t)); scheduleSync(800);
   }
   if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
     await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(rec.updatedAt||0)}}).catch(()=>{});
@@ -20496,10 +20530,12 @@ async function pushOne(rec){
     if(!adopted && !(own && own.done) && (rec.syncedAt||0)>(o.syncedAt||0)) o.syncedAt=rec.syncedAt;
     settle(o);
   });
+  if(fresh && rec.locked) lockRepaint(rec.id);
   if(reput && fresh) scheduleSync(800);
   if(unDeleted && fresh){ LOST.push({ id:rec.id, why:"revived", name:lostName }); }
   const bad = own ? own.refused() : "";
   if(bad) LOST.push({ id:rec.id, why:bad, name:lostName });
+  if(adoptApplied && UP_WAIT.has(rec.id) && !own) UP_WAIT.get(rec.id).fin("lost");
   if(adoptApplied && (!own || own.edited)) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
@@ -20807,7 +20843,7 @@ function reportClockSkew(){
             : ms>=3600000 ? Math.round(ms/3600000)+" "+tr("小时")
             : m+" "+tr("分钟");
   toast(tr("本设备的时间快了")+" "+amt+(LATIN?" — ":" —— ")+
-        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设置为自动同步，更正后将自动上传。"), 12000);
+        tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。"), 12000);
 }
 function reportLost(){
   const lost=LOST; LOST=[];
@@ -20836,7 +20872,8 @@ let syncInflight=null;
 function syncNow(){
   if(!SYNC.enabled) return Promise.resolve();
   if(syncInflight) return syncInflight;
-  syncInflight = runSync().finally(()=>{ syncInflight=null; moveMaybe().catch(()=>{}); });
+  const waiting=[...UP_WAIT.values()]; 
+  syncInflight = runSync().finally(()=>{ syncInflight=null; upSettle(waiting); moveMaybe().catch(()=>{}); });
   return syncInflight;
 }
 let syncAgain=false;
@@ -20880,7 +20917,7 @@ async function moveMaybe(){
 const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
 async function runSync(){
-  if(!navigator.onLine){ paintSync(); return; }
+  if(!navigator.onLine){ await refreshPending(); return; }
   if(whoSwapped()) return; 
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
@@ -20888,8 +20925,10 @@ async function runSync(){
     let stuck=0;
     const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
+    UP_NEXT.clear();
+    rows.forEach(m=>{ if(unsent(m) && !maySend(m)) UP_NEXT.set(m.id,"role"); });
     for(const m of dirty){
-      if(!SAFE_ID.test(m.id)){ stuck++; continue; }
+      if(!SAFE_ID.test(m.id)){ stuck++; UP_NEXT.set(m.id,"id"); continue; }
       toPush.push(m.id);
     }
     const pushed = await withPool(toPush, SYNC_CONCURRENCY, async id=>{
@@ -20898,7 +20937,8 @@ async function runSync(){
       if(!rec) return;
       await pushOne(rec);
     });
-    for(const r of pushed) if(!r.ok) stuck++;
+    pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) UP_NEXT.set(toPush[i], r.error && r.error.status ? "srv" : "net"); } });
+    UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
     if(SYNC.err==="auth") throw new Error("unauthorized"); 
     SYNC.stuck=stuck;
     await pullAll();
@@ -20938,66 +20978,37 @@ async function refreshHomeIfVisible(){
 async function refreshPending(){
   try{
     const rows=await metaAll();
-    SYNC.pending = rows.filter(unsent).length;
+    upCount(rows);
   }catch(e){  }
   paintSync();
 }
 
 function paintSync(){
   RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) paintSyncInto(n); });
-  paintHomeSync();
+  paintHomeSync(); upDrawSoon();
 }
-const syncLive = () => HUB.open;
-function syncLiveTip(){ const d=new Date(SYNC.at||Date.now()), p=n=>String(n).padStart(2,"0");
-  return tr("实时同步中")+" · "+tr("最近一次全面核对")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
 function paintHomeSync(){
   const el=$("#hdsync"); if(!el) return;
   if(!SYNC.enabled){ el.hidden=true; return; }
   el.hidden=false;
-  const p=n=>String(n).padStart(2,"0");
-  let cls, txt;
-  if(!navigator.onLine){ cls="off"; txt=tr("离线")+(SYNC.pending ? " · "+SYNC.pending+" "+tr("条待同步") : ""); }
-  else if(SYNC.busy){ cls="busy"; txt=tr("同步中…"); }
-  else if(SYNC.err==="net"){ cls="bad"; txt=tr("同步失败 · 点击重试"); }
-  else if(SYNC.pending){ cls="wait"; txt=SYNC.pending+" "+tr("条待同步"); }
-  else if(SYNC.stuck){ cls="bad"; txt=SYNC.stuck+" "+tr("条无法上传"); }
-  else if(syncLive()){ cls="ok live"; txt=syncLiveTip(); } 
-  else{ const d=new Date(SYNC.at||Date.now()); cls="ok"; txt=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes()); }
-  el.className="hd-sync "+cls;
+  const [cls,text,tip]=upState(), txt=text && text!==tip ? text+" · "+tip : tip;
+  el.className="hd-sync "+({ send:"wait", load:"busy" }[cls]||cls);
   el.title=txt; el.setAttribute("aria-label",txt);
-  const tip=$("#hdsynctip"); if(tip && !tip.hidden) tip.textContent=txt;
+  const t=$("#hdsynctip"); if(t && !t.hidden) t.textContent=txt;
 }
 function paintSyncInto(el){
   if(!SYNC.enabled){ el.hidden=true; return; }
   el.hidden=false;
-  el.className="sync";
-  const p=n=>String(n).padStart(2,"0");
-  if(!navigator.onLine){
-    el.classList.add("off");
-    el.textContent = tr("离线") + (SYNC.pending ? " · "+SYNC.pending+" "+tr("条待同步") : "");
-  }else if(SYNC.busy){
-    el.classList.add("busy","spin"); el.textContent=tr("同步中…");
-  }else if(SYNC.err==="net"){
-    el.classList.add("bad"); el.textContent=tr("同步失败 · 点击重试");
-  }else if(SYNC.pending){
-    el.classList.add("busy"); el.textContent=SYNC.pending+" "+tr("条待同步");
-  }else if(SYNC.stuck){
-    el.classList.add("bad"); el.textContent=SYNC.stuck+" "+tr("条无法上传");
-  }else if(syncLive()){
-    el.classList.add("ok","live"); el.textContent=tr("已同步"); el.title=syncLiveTip();
-    return;
-  }else{
-    const d=new Date(SYNC.at||Date.now());
-    el.classList.add("ok"); el.textContent=tr("已同步")+" "+p(d.getHours())+":"+p(d.getMinutes());
-  }
-  el.title=tr("同步状态，点击立即同步");
+  const [cls,text,tip]=upState();
+  el.className="sync "+({ send:"busy", wait:"busy", load:"busy spin" }[cls]||cls);
+  el.textContent=text; el.title=tip; el.setAttribute("aria-label", text ? text+" · "+tip : tip);
 }
 
 window.addEventListener("online",()=>{ paintSync(); syncNow(); });
 window.addEventListener("offline",paintSync);
 setInterval(()=>{
   if(document.hidden) return;
-  if(HUB.open && Date.now()-(SYNC.at||0) < HUB_POLL_MS) return;
+  if(HUB.open && Date.now()-(SYNC.at||0) < HUB_POLL_MS && !upRetry()) return;
   syncNow();
 }, 60000);
 document.addEventListener("visibilitychange",()=>{
@@ -21011,6 +21022,128 @@ document.addEventListener("visibilitychange",()=>{
   if(Date.now()-(SYNC.at||0) > 30000) syncNow();
 });
 
+const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set();
+const UP_WHY={
+  net:  { t:()=>L3("连不上服务器，将自动重试。","Tidak dapat terhubung ke server, akan dicoba lagi otomatis.","Can't reach the server. It will retry automatically.") },
+  srv:  { t:()=>L3("服务器出错，将自动重试。","Server bermasalah, akan dicoba lagi otomatis.","Server error. It will retry automatically.") },
+  clock:{ stay:1, t:()=>L3("本设备的时间快了。请将日期和时间设为自动，更正后将自动上传。","Jam perangkat ini terlalu cepat. Atur tanggal & waktu ke otomatis, setelah itu akan diunggah otomatis.","This device's clock is ahead. Set date and time to automatic; it will upload once corrected.") },
+  lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
+  id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
+  role: { stay:1, t:()=>L3("当前账号不能上传，需由填写人登录后上传。","Akun ini tidak bisa mengunggah. Pengisi catatan harus masuk dulu.","This account can't upload it. The person who filled it in must sign in.") }
+};
+const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
+const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
+function upMark(id, m){
+  const n=UP_DIRTY.size, on=!!m && unsent(m);
+  if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); UP_FAIL.delete(id); }
+  if(m && m.lockWait) UP_HELD.add(id); else UP_HELD.delete(id);
+  if(UP_DIRTY.size!==n){ SYNC.pending=UP_DIRTY.size; paintSync(); }
+}
+function upCount(rows){
+  UP_DIRTY.clear(); UP_HELD.clear();
+  rows.forEach(m=>{ if(unsent(m)) UP_DIRTY.add(m.id); if(m.lockWait) UP_HELD.add(m.id); });
+  [...UP_FAIL.keys()].forEach(id=>{ if(!UP_DIRTY.has(id)) UP_FAIL.delete(id); });
+  SYNC.pending=UP_DIRTY.size;
+}
+function upState(){
+  const n=SYNC.pending, bad=upFails(), at=()=>{ const d=new Date(SYNC.at||Date.now()), p=x=>String(x).padStart(2,"0"); return p(d.getHours())+":"+p(d.getMinutes()); };
+  const wait=x=>L3(x+" 条待上传", x+" belum diunggah", x+" to upload"), more=L3("点击查看并立即上传","Klik untuk melihat dan mengunggah sekarang","Click to view and upload now");
+  if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
+  if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
+  if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
+  if(SYNC.err==="net"){ const t=L3("连不上服务器","Server tidak terhubung","Can't reach the server"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
+  return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
+}
+
+async function upClick(){
+  SYNC.err=null;
+  if(SYNC.pending){ upOpen(); syncSoon(); return; }
+  await syncNow();
+  if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
+  toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
+                         : L3("现在没有网络。本设备没有待上传的记录","Sedang offline. Tidak ada catatan yang belum diunggah","You're offline. Nothing is waiting to upload"));
+}
+const upCfgName=t=>({ notice:tr("公告"), labstd:L3("实验室标准表","Tabel standar lab","Lab standards table"), iqcmat:L3("物料资料","Data material","Material data"), ipqcmat:L3("产品资料","Data produk","Product data"),
+  retain:L3("留样清单","Daftar sampel simpan","Retained sample list"), ncrcfg:L3("不合格处理设置","Pengaturan penanganan NG","NG handling settings") })[t] || L3("系统设置","Pengaturan sistem","System settings");
+function upRow(m){
+  const r=typeRule(m.type), f=r.find ? r.find(m) : null, nm=f ? f.name : typeName(m.type) ? tr(typeName(m.type)) : "", cfg=!nm || CFG_TYPES.includes(m.type) && !r.find;
+  const d=f ? f.day : cfg ? null : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
+  const t=cfg ? upCfgName(m.type) : f ? f.title : r.title ? r.title(m).filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
+  const n=m.photoPending||0, text=(m.updatedAt||0)!==(m.syncedAt||0), ph=x=>L3("还差 "+x+" 张照片","Kurang "+x+" foto",x+(x===1?" photo":" photos")+" left");
+  return { id:m.id, cfg, ic:cfg ? UI_ICO.doc : typeIcon(m.type), t, s:[cfg ? "" : nm, day].filter(Boolean).join(" · "), why:UP_FAIL.get(m.id)||"", at:m.updatedAt||0,
+           n:n ? (text ? L3("内容和 "+n+" 张照片","Isi dan "+n+" foto","Content and "+n+(n===1?" photo":" photos")) : ph(n)) : L3("内容","Isi","Content") };
+}
+let UP_SIG="", UP_DRAW=0;
+const UP_MAX=100;
+async function upRender(){
+  const d=$("#uplist"); if(!d.open) return;
+  const ids=[...UP_DIRTY], ms=(await tx(META,"readonly", t=>{ const st=t.objectStore(META), out=[]; ids.slice(0,UP_MAX).forEach(id=>{ st.get(id).onsuccess=e=>{ if(e.target.result) out.push(e.target.result); }; }); return out; }).catch(()=>[])).filter(m=>UP_DIRTY.has(m.id));
+  if(!d.open) return;
+  const rows=ms.map(upRow).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at)), on=navigator.onLine;
+  $("#up-t").textContent=rows.length ? L3("待上传","Belum diunggah","Waiting to upload")+" · "+ids.length : L3("全部已上传","Semua sudah diunggah","All uploaded");
+  $("#up-m").textContent=!rows.length ? L3("本设备上的记录都已存到服务器。","Semua catatan di perangkat ini sudah tersimpan di server.","Every record on this device is stored on the server.")
+    : on ? L3("有网时自动上传，不用等在这里。传完前请勿清除浏览器数据。","Diunggah otomatis saat online, tidak perlu menunggu di sini. Jangan hapus data browser sebelum selesai.","Uploads automatically while online; no need to wait here. Don't clear browser data until it's done.")
+    : L3("现在没有网络，联网后自动上传。内容和照片保存在本设备。","Sedang offline, diunggah otomatis saat online. Isi dan foto tersimpan di perangkat ini.","You're offline. It uploads automatically once online; content and photos are saved on this device.");
+  const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
+  $("#up-x").setAttribute("aria-label",tr("关闭"));
+  const html=rows.map(r=>{
+    const w=UP_WHY[r.why], in_='<span class="ck-ic">'+r.ic+'</span><span class="up-tx"><b>'+esc(r.t)+'</b>'+(r.s?'<small>'+esc(r.s)+'</small>':'')+(w?'<em'+(r.why==="role"?' class="soft"':'')+'>'+esc(w.t())+'</em>':'')+'</span><span class="up-n">'+esc(r.n)+'</span>';
+    return r.cfg ? '<div class="up-row">'+in_+'</div>' : '<button type="button" class="up-row" data-up="'+esc(r.id)+'" title="'+esc(tr("查看"))+'">'+in_+'</button>';
+  }).join("")+(ids.length>UP_MAX ? '<div class="up-more">'+esc(L3("另有 "+(ids.length-UP_MAX)+" 条未列出","dan "+(ids.length-UP_MAX)+" lainnya","and "+(ids.length-UP_MAX)+" more"))+'</div>' : "");
+  if(html!==UP_SIG){ UP_SIG=html; $("#up-list").innerHTML=html; }
+}
+function upDrawSoon(){ const d=$("#uplist"); if(!d || !d.open || UP_DRAW) return; UP_DRAW=setTimeout(()=>{ UP_DRAW=0; upRender().catch(e=>console.error("upRender",e)); },80); }
+function upOpen(){
+  const d=$("#uplist"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
+  UP_SIG=""; $("#up-list").innerHTML=""; d.showModal(); upRender().catch(e=>console.error("upRender",e));
+}
+const upClose=()=>{ const d=$("#uplist"); if(d.open) d.close(); };
+$("#up-x").addEventListener("click",upClose);
+$("#up-go").addEventListener("click",()=>{ SYNC.err=null; syncSoon(); upDrawSoon(); });
+$("#uplist").addEventListener("mousedown",e=>{ if(e.target.id==="uplist") upClose(); });
+$("#uplist").addEventListener("keydown",e=>{ if(e.key==="Escape") e.stopPropagation(); });
+$("#up-list").addEventListener("click",e=>{ const b=e.target.closest("[data-up]"); if(!b) return; upClose(); askOpenRec(b.dataset.up).then(()=>window.scrollTo(0,0)); });
+RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) n.addEventListener("click",()=>{ upClick().catch(e=>console.error("upClick",e)); }); });
+
+const LOCK_BUSY=new Set(), UP_GOT=new Map(), UP_WAIT=new Map(), LOCK_VIEW=new Map();
+const LOCK_WAIT_MS=30000;
+const recSent=r=>!r.locked || !SYNC.enabled || (r.syncedAt||0)===(r.updatedAt||0) || Math.max(r.syncedAt||0, UP_GOT.get(r.id)||0)>=r.locked;
+function upGot(rec){
+  UP_GOT.set(rec.id, Math.max(UP_GOT.get(rec.id)||0, rec.updatedAt||0));
+  const w=UP_WAIT.get(rec.id); if(w && w.at && rec.locked && (rec.updatedAt||0)>=w.at) w.fin("ok");
+  if(rec.locked){ UP_HELD.delete(rec.id); lockRepaint(rec.id); }
+}
+function upSend(id, at, check){
+  if(!navigator.onLine) return Promise.resolve("off");
+  return new Promise(res=>{
+    const w={ at, check, fin(v){ clearTimeout(w.t); if(UP_WAIT.get(id)===w) UP_WAIT.delete(id); res(v); } };
+    w.t=setTimeout(()=>w.fin("slow"), LOCK_WAIT_MS);
+    UP_WAIT.set(id,w); clearTimeout(syncTimer); syncTimer=null; syncSoon();
+  });
+}
+async function upSettle(ws){
+  for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
+}
+const upNotYet=how=>how==="slow" ? L3("网络较慢，还在上传。内容已保存在本设备。","Jaringan lambat, masih mengunggah. Isi sudah tersimpan di perangkat ini.","Slow network, still uploading. Your content is saved on this device.")
+                                  : L3("未上传，联网后自动传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded yet; it will upload automatically when online. Content and photos are saved on this device.");
+async function lockSend(rec, pre){
+  if(!rec || !rec.locked || !SYNC.enabled) return;
+  const id=rec.id, at=rec.locked;
+  LOCK_BUSY.add(id); UP_HELD.add(id); lockRepaint(id);
+  let how="";
+  try{
+    await Promise.race([Promise.resolve(pre).catch(()=>{}), new Promise(r=>setTimeout(r,LOCK_WAIT_MS))]);
+    if(!(await saveFlush(id))) how="unsaved"; 
+    else how=recSent((await dbGet(id))||rec) ? "ok" : await upSend(id, at);
+  }catch(e){ console.error("lockSend",e); how="fail"; }
+  finally{ LOCK_BUSY.delete(id); lockRepaint(id); }
+  if(how==="unsaved" || how==="lost") return;
+  if(how!=="ok"){ if(UP_FAIL.get(id)!=="clock") toast(upNotYet(how), 6000); return; }
+  const m=await tx(META,"readonly", t=>t.objectStore(META).get(id)).catch(()=>null), n=(m && m.photoPending)||0;
+  toast(tr("已提交")+(n ? L3("，还有 "+n+" 张照片正在上传",", "+n+" foto masih diunggah",", "+n+(n===1?" photo":" photos")+" still uploading") : ""), n?5000:2600);
+}
+function lockRepaint(id){ LOCK_VIEW.forEach((v,root)=>{ if(v.rec && v.rec.id===id && openRecs().includes(v.rec)) paintLockUI(v.rec, root, v.btn, v.bar); }); }
 const LAB_STD_ID="__labstd";
 const LAB_SEED=[
   ["D45W",        45, 30, null,   75, 8],
@@ -21152,7 +21285,7 @@ async function saveLabStd(){
   if(!isAdmin()) return true;
   if(!LAB_STD_DIRTY) return true;
   if(LAB_STD_SEEDED && SYNC.enabled && !SYNC.at){
-    toast(tr("还没从服务器取到标准表，请先同步再改")); return false;
+    toast(tr("还没从服务器取到标准表，请联网后稍等片刻再改")); return false;
   }
   const rec={ id:LAB_STD_ID, type:"labstd", updatedAt:Date.now(),
               fields:{}, std:LAB_STD, syncedAt:0, photoOps:{}, serverPhotos:{},
@@ -21331,7 +21464,7 @@ $("#llockbtn").addEventListener("click",async()=>{
   const rec=LR;
   if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
   labSave();
-  if(rec.locked) labEnsureNo(rec,true); 
+  if(rec.locked) lockSend(rec, labEnsureNo(rec,true)); 
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   if(LAB_VIEW==="sheet" && LAB_SHEET){
     const i=LAB_SHEET.findIndex(r=>r.id===LR.id);
@@ -21529,8 +21662,6 @@ const I18N_ID={
   "问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。": "Layanan tanya data berjalan di komputer yang sama dengan layanan gambar struktur. Saat tidak aktif, pertanyaan tetap bisa dikirim dan akan dijawab otomatis setelah layanan aktif kembali.",
   "正在查询数据…": "Sedang mencari data…",
   "正在更新数据…": "Sedang memperbarui data…",
-  "实时同步中": "Sinkron langsung",
-  "最近一次全面核对": "pemeriksaan penuh terakhir",
   "已查询": "sudah",
   "次": "kueri",
   "秒": "detik",
@@ -21588,7 +21719,7 @@ const I18N_ID={
   "每次提问最多附 4 张图片。": "Setiap pertanyaan maksimal 4 gambar.",
   "无法读取这张图片：": "Gambar ini tidak dapat dibaca: ",
   "请说明要问什么，例如：这个工艺做得对不对": "Jelaskan pertanyaan Anda, misalnya: apakah proses ini sudah benar",
-  "本机还没有这条记录，请先同步后再打开。": "Catatan ini belum ada di perangkat ini. Sinkronkan dulu, lalu buka lagi.",
+  "本机还没有这条记录，请联网后稍等片刻再打开。": "Catatan ini belum ada di perangkat ini. Sambungkan ke internet, tunggu sebentar, lalu buka lagi.",
   "这条记录不能在这里打开。": "Catatan ini tidak bisa dibuka di sini.",
   "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",
   "删除失败，请检查网络后重试。": "Gagal menghapus, periksa koneksi lalu coba lagi.",
@@ -21952,7 +22083,7 @@ const I18N_ID={
   "行货物明细。": "baris rincian barang.",
   "其中": "Di antaranya",
   "个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。": "kontainer sudah ada, rincian barangnya akan diperbarui (jumlah aktual, urutan muat, catatan, item periksa, dan foto yang sudah diisi tetap dipertahankan).",
-  "导入后将同步到所有设备。确定导入？": "Setelah diimpor akan disinkronkan ke semua perangkat. Yakin impor?",
+  "导入后将上传，并在所有设备上生效。确定导入？": "Setelah diimpor akan diunggah dan berlaku di semua perangkat. Yakin impor?",
   "导入": "Impor",
   "导入中…": "Mengimpor…",
   "导入中断：存储可能已满": "Impor terhenti: penyimpanan mungkin penuh",
@@ -21962,12 +22093,12 @@ const I18N_ID={
   "批历史记录？": "batch catatan lama?",
   "批已导入": "batch diimpor",
   "已存在的相同批号将被覆盖，重复导入不会产生副本": "Nomor batch yang sudah ada akan ditimpa, impor ulang tidak membuat duplikat",
-  "导入后将同步到所有设备": "Setelah diimpor akan disinkronkan ke semua perangkat, bukan hanya yang ini",
+  "导入后将上传，并在所有设备上生效": "Setelah diimpor akan diunggah dan berlaku di semua perangkat",
   "原表判定仅作对照保存，判定结果按当前标准表重新计算": "Penilaian dari tabel asli hanya disimpan sebagai pembanding; penilaian dihitung ulang dengan tabel standar saat ini",
-  "条历史记录已修复编号，现在可以同步了": "catatan lama nomornya sudah diperbaiki, sekarang bisa disinkronkan",
+  "条历史记录已修复编号，现在可以上传了": "catatan lama nomornya sudah diperbaiki, sekarang bisa diunggah",
   "标准表保存失败": "Gagal menyimpan tabel standar",
-  "还没从服务器取到标准表，请先同步再改": "Tabel standar belum diambil dari server, sinkronkan dulu sebelum mengubah",
-  "服务器上这条刚被别人改过，没有删，同步后会回来": "Catatan ini baru diubah orang lain di server, tidak dihapus; akan muncul lagi setelah sinkron",
+  "还没从服务器取到标准表，请联网后稍等片刻再改": "Tabel standar belum diambil dari server. Sambungkan ke internet dan tunggu sebentar sebelum mengubah",
+  "服务器上这条刚被别人改过，没有删，稍后会重新出现": "Catatan ini baru diubah orang lain di server, tidak dihapus; akan muncul lagi sebentar",
   "存储空间不足，没有保存，请清理手机空间": "Penyimpanan penuh, tidak tersimpan. Kosongkan ruang di ponsel",
   "请先选择品名": "Pilih nama produk dulu",
   "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
@@ -22015,7 +22146,6 @@ const I18N_ID={
   "PO-柜": "PO-Kontainer",
   "PRODUCT/ 产品": "PRODUCT / Produk",
   "Spring Mattress / 弹簧床垫": "Spring Mattress / Kasur Spring",
-  "Sync status — tap to sync now": "Status sinkron — klik untuk sinkron sekarang",
   "Toggle: fit whole photo / fill the frame": "Ganti: tampilkan seluruh foto / penuhi bingkai",
   "W（宽）": "W (Lebar)",
   "— 选品名 —": "— Pilih Nama Barang —",
@@ -22141,10 +22271,8 @@ const I18N_ID={
   "合格率（按批次）": "Persen OK (per batch)",
   "合计": "Total",
   "同一支可能多项同时超差": "Satu sampel bisa NG di beberapa item sekaligus",
-  "同步中…": "Sinkronisasi…",
-  "同步状态": "Status sinkron",
-  "同步失败 · 点击重试": "Sinkron gagal · klik untuk coba lagi",
-  "同步状态，点击立即同步": "Status sinkron — klik untuk sinkron sekarang",
+  "上传状态": "Status unggah",
+  "正在提交…": "Sedang mengirim…",
   "品号": "Kode Barang",
   "品号 / 品名": "Kode / Nama Barang",
   "品号标准表": "Tabel Standar per Kode Barang",
@@ -22195,7 +22323,6 @@ const I18N_ID={
   "尚未配置": "Belum tersedia",
   "尺寸": "Ukuran",
   "工序": "Section",
-  "已同步": "Tersinkron",
   "条记录": "catatan",
   "已提交锁定，刚才的修改未保存，需由管理员解除锁定。":
     " sudah dikirim dan dikunci — perubahan Anda barusan TIDAK tersimpan, perlu admin membuka kunci.",
@@ -22385,11 +22512,9 @@ const I18N_ID={
   "机台 / 线别代号": "Kode Mesin / Line",
   "共": "dari total",
   "条": "baris",
-  "条待同步": "belum terkirim",
   "系统已换到新地址": "Sistem sudah pindah ke alamat baru",
   "。本机还有": ". Perangkat ini masih punya",
   "条记录没上传，上传完成后会自动转过去，请保持联网。": "catatan yang belum terunggah. Setelah terunggah, halaman akan pindah sendiri. Tetap sambungkan ke internet.",
-  "条无法上传": "catatan gagal terkirim",
   "条码是否能扫描？": "Apakah barcode bisa discan?",
   "条空记录已自动清理": "catatan kosong dibersihkan otomatis",
   "条记录，实际数据在": "catatan; data sebenarnya dari",
@@ -22751,7 +22876,7 @@ const I18N_ID={
   "确定删除该阻燃检验记录？此操作不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
   "照片处理失败": "Gagal memproses foto",
   "本设备的时间快了": "Jam perangkat ini cepat",
-  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设置为自动同步，更正后将自动上传。": "Catatan belum bisa terkirim (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan) — setelah benar akan terkirim sendiri.",
+  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Catatan belum bisa diunggah (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan). Setelah benar akan diunggah sendiri.",
   "天": "hari",
   "小时": "jam",
   "分钟": "menit",
@@ -23003,8 +23128,6 @@ const I18N_EN={
   "问答服务运行在结构图画图服务所在的电脑上。离线时仍可提问，服务恢复后自动回答。": "The Q&A service runs on the same computer as the drawing service. While it is offline you can still ask; questions are answered automatically once it is back.",
   "正在查询数据…": "Querying data…",
   "正在更新数据…": "Updating data…",
-  "实时同步中": "Live sync",
-  "最近一次全面核对": "last full check",
   "已查询": "queried",
   "次": "times",
   "秒": "s",
@@ -23062,7 +23185,7 @@ const I18N_EN={
   "每次提问最多附 4 张图片。": "Up to 4 images per question.",
   "无法读取这张图片：": "Can't read this image: ",
   "请说明要问什么，例如：这个工艺做得对不对": "Describe your question, e.g.: is this process done correctly",
-  "本机还没有这条记录，请先同步后再打开。": "This record isn't on this device yet. Sync first, then open it again.",
+  "本机还没有这条记录，请联网后稍等片刻再打开。": "This record isn't on this device yet. Go online, wait a moment, then open it again.",
   "这条记录不能在这里打开。": "This record can't be opened here.",
   "确定删除这段对话？删除后不可恢复。": "Delete this chat? It cannot be recovered.",
   "删除失败，请检查网络后重试。": "Delete failed, check your connection and try again.",
@@ -23426,7 +23549,7 @@ const I18N_EN={
   "行货物明细。": "goods detail rows.",
   "其中": "Of these,",
   "个柜已存在，其货物明细将被更新（已填写的实际数量、装柜顺序、备注、检查项和照片均保留）。": "containers already exist; their goods details will be updated (actual qty, loading order, remarks, check items and photos already filled in are kept).",
-  "导入后将同步到所有设备。确定导入？": "After import, data will sync to all devices. Import?",
+  "导入后将上传，并在所有设备上生效。确定导入？": "The import will be uploaded and apply to all devices. Import?",
   "导入": "Import",
   "导入中…": "Importing…",
   "导入中断：存储可能已满": "Import interrupted: storage may be full",
@@ -23436,12 +23559,12 @@ const I18N_EN={
   "批历史记录？": "batches of historical records?",
   "批已导入": "batches imported",
   "已存在的相同批号将被覆盖，重复导入不会产生副本": "Existing records with the same batch no. are overwritten; importing again creates no duplicates",
-  "导入后将同步到所有设备": "After import, data will sync to all devices",
+  "导入后将上传，并在所有设备上生效": "The import will be uploaded and apply to all devices",
   "原表判定仅作对照保存，判定结果按当前标准表重新计算": "Results from the original sheet are kept for reference only; results are recalculated with the current standards table",
-  "条历史记录已修复编号，现在可以同步了": "historical records renumbered; they can sync now",
+  "条历史记录已修复编号，现在可以上传了": "historical records renumbered; they can upload now",
   "标准表保存失败": "Failed to save standards table",
-  "还没从服务器取到标准表，请先同步再改": "Standards table not yet fetched from the server; sync before editing",
-  "服务器上这条刚被别人改过，没有删，同步后会回来": "This record was just changed by someone else on the server, so it was not deleted; it will come back after sync",
+  "还没从服务器取到标准表，请联网后稍等片刻再改": "Standards table not yet fetched from the server; go online and wait a moment before editing",
+  "服务器上这条刚被别人改过，没有删，稍后会重新出现": "This record was just changed by someone else on the server, so it was not deleted; it will reappear shortly",
   "存储空间不足，没有保存，请清理手机空间": "Not enough storage, not saved. Free up space on the phone",
   "请先选择品名": "Select item name first",
   "报告编号须为 8 位：年月日 + 流水号": "Report no. must be 8 digits: date + serial no.",
@@ -23609,10 +23732,8 @@ const I18N_EN={
   "合格率（按批次）": "Pass rate (by batch)",
   "合计": "Total",
   "同一支可能多项同时超差": "One specimen may be out of tolerance on several items",
-  "同步中…": "Syncing…",
-  "同步状态": "Sync status",
-  "同步失败 · 点击重试": "Sync failed · click to retry",
-  "同步状态，点击立即同步": "Sync status — click to sync now",
+  "上传状态": "Upload status",
+  "正在提交…": "Submitting…",
   "品号": "Item code",
   "品号 / 品名": "Item code / name",
   "品号标准表": "Standards by item code",
@@ -23663,7 +23784,6 @@ const I18N_EN={
   "尚未配置": "Not available yet",
   "尺寸": "Size",
   "工序": "Process",
-  "已同步": "Synced",
   "条记录": "records",
   "已提交锁定，刚才的修改未保存，需由管理员解除锁定。": " was submitted and locked; your recent changes were NOT saved. An admin must unlock it.",
   "的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。": ": this step was already handled by someone else; your last action was NOT saved. The latest version is shown now.",
@@ -23846,11 +23966,9 @@ const I18N_EN={
   "机台 / 线别代号": "Machine / Line code",
   "共": "of",
   "条": "records",
-  "条待同步": "unsynced",
   "系统已换到新地址": "The system has moved to",
   "。本机还有": ". This device still has",
   "条记录没上传，上传完成后会自动转过去，请保持联网。": "records not uploaded. It will switch over automatically once they are uploaded. Please stay online.",
-  "条无法上传": "failed to upload",
   "条码是否能扫描？": "Barcode scannable?",
   "条空记录已自动清理": "empty records cleaned up automatically",
   "条记录，实际数据在": "records; actual data from",
@@ -24208,7 +24326,7 @@ const I18N_EN={
   "确定删除该阻燃检验记录？此操作不可撤销。": "Delete this flammability test record? This cannot be undone.",
   "照片处理失败": "Photo processing failed",
   "本设备的时间快了": "This device's clock is ahead by",
-  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设置为自动同步，更正后将自动上传。": "Records can't be uploaded for now; they are saved on this device. Turn on automatic date and time, and they will upload once the clock is correct.",
+  "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Records can't be uploaded for now; they are saved on this device. Turn on automatic date and time, and they will upload once the clock is correct.",
   "天": "days",
   "小时": "hours",
   "分钟": "minutes",
@@ -25085,7 +25203,6 @@ $("#lback").addEventListener("click",()=>{
   if(LAB_VIEW!=="sheet") labOpenSheet(); 
   else location.hash="#/";
 });
-$("#lsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#lnew").addEventListener("click",async()=>{
   const prev = isGhost(LR) ? null : LR;
   const sameDay = !!(prev && prev.fields.testDate === today());
@@ -25922,7 +26039,7 @@ $("#histpick").addEventListener("change",async e=>{
   if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }
   if(!await uiConfirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
               "· "+tr("已存在的相同批号将被覆盖，重复导入不会产生副本")+"\n"+
-              "· "+tr("导入后将同步到所有设备")+"\n"+
+              "· "+tr("导入后将上传，并在所有设备上生效")+"\n"+
               "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"), {ok:tr("导入")})) return;
   toast(tr("导入中…"));
   let n=0;

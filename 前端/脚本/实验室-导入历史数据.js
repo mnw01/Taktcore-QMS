@@ -154,7 +154,7 @@ $("#histpick").addEventListener("change",async e=>{
   if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }
   if(!await uiConfirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
               "· "+tr("已存在的相同批号将被覆盖，重复导入不会产生副本")+"\n"+
-              "· "+tr("导入后将同步到所有设备")+"\n"+
+              "· "+tr("导入后将上传，并在所有设备上生效")+"\n"+
               "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"), {ok:tr("导入")})) return;
   toast(tr("导入中…"));
   let n=0;

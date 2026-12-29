@@ -440,7 +440,6 @@ async function enterRoll(kind, back){
   paintSync(); scheduleSync(300);
 }
 
-$("#rlsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#rlrecbtn").addEventListener("click",()=>rlShow("rec"));
 $("#rlnew").addEventListener("click",async()=>{
   RL=rlBlank(RL_KIND);
@@ -459,7 +458,7 @@ $("#rldel").addEventListener("click",async()=>{
 });
 $("#rllockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(RL, "", ()=>RL))) return;
-  rlSave(); rlPaintLock(); rlPaintPhotos();
+  rlSave(); lockSend(RL); rlPaintLock(); rlPaintPhotos();
 });
 lockGate("#rlentryv", ()=>!!(RL && RL.locked));
 

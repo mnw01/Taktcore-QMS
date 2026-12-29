@@ -26,7 +26,7 @@ boardRules({
   screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
   async boot(metas){
     const n=await migrateLabIds(metas);
-    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以同步了"));
+    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以上传了"));
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],

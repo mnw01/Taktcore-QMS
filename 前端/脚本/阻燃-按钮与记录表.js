@@ -29,7 +29,6 @@ $("#ftback").addEventListener("click",()=>{
   if($("#ftrec").hidden) ftShow("rec");
   else location.hash="#/";
 });
-$("#ftsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#ftnew").addEventListener("click",async()=>{
   FT=ftBlank();
   ftPaintAll(); await dbPut(FT);
@@ -51,7 +50,7 @@ $("#ftlockbtn").addEventListener("click",async()=>{
   const rec=FT;
   if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
   ftSave();
-  if(rec.locked) ftEnsureNo(rec,true);      /* 先存锁，再查编号重不重 */
+  if(rec.locked) lockSend(rec, ftEnsureNo(rec,true));      /* 先存锁，再查编号重不重，然后传 */
   ftPaintLock();
   /* 记录表的圆点和压暗由 ftSave 写库之后重画。原来在这里直接 ftrecRender()，
      可 ftSave 有 400ms 防抖、还没写进库，读到的是旧索引 —— 表上的状态不变。 */
