@@ -177,7 +177,7 @@ async function runSync(){
     if(SYNC.err==="auth") throw new Error("unauthorized");   /* session gone — the reload handles it */
     SYNC.stuck=stuck;
     await pullAll();
-    SYNC.at=Date.now(); SYNC.probed=true;
+    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
   }catch(e){
     /* 三种失败必须分开处理：
          · 401                 —— 会话过期，重载回口令页
@@ -209,7 +209,9 @@ async function runSync(){
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
     }else{
-      SYNC.err="net"; SYNC.srv=!!st;      /* srv：连得上，但服务器回了错误 */
+      /* lost：顶栏照它写，到下一次成功才清。err 每轮一开始就清掉，照它写的话，自动重试的那几十秒顶栏会打勾，像已经连上了。
+         srv = 连得上，但服务器回了错误；net = 没有回复 */
+      SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
     }
   }
   SYNC.busy=false;

@@ -1330,8 +1330,8 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   ok("  服务器出错的隔一分钟再试；钟快、锁了照片的不反复试", u.ev("upRetry()") === true && u.ev("UP_DIRTY.delete('b'); UP_FAIL.set('a','clock'); upRetry()") === false);
   u.ev("UP_FAIL.set('a','role')"); ok("  要换账号才能传的：算待上传，不算失败", u.ev("SYNC.pending=UP_DIRTY.size; upFails()") === 0 && st() === "wait|1 条待上传", st());
   u.cx.rows = [M("a"), M("c", { updatedAt: 9, lockWait: 1 })]; u.ev("upCount(rows)"); ok("  每轮同步后按索引重算：传完的去掉，漏掉的补上", st() === "wait|1 条待上传" && u.ev("UP_DIRTY.has('c') && UP_HELD.has('c') && !UP_FAIL.size"), st());
-  u.ev("upMark('c',null)"); ok("  删掉的不再算", st() === "ok|", st()); u.cx.SYNC.err = "net"; ok("  没有待上传、但连接服务器失败：不打勾", st() === "bad|服务器连接失败", st());
-  u.cx.CLOCK_BAD = true; ok("  服务器连不通时先说连接失败；连得上、时间不准：一直写着", st() === "bad|服务器连接失败" && (u.cx.SYNC.err = null, st()) === "bad|本设备时间不准确", st());
+  u.ev("upMark('c',null)"); ok("  删掉的不再算", st() === "ok|", st()); u.cx.SYNC.lost = "net"; ok("  没有待上传、但连接服务器失败：不打勾", st() === "bad|服务器连接失败", st());
+  u.cx.CLOCK_BAD = true; ok("  服务器连不通时先说连接失败；连得上、时间不准：一直写着", st() === "bad|服务器连接失败" && (u.cx.SYNC.lost = "", st()) === "bad|本设备时间不准确", st());
   u.cx.m = M("d", { syncedAt: 0 }); u.ev("upMark('d',m)"); ok("  有待上传的先写待上传；更正后恢复打勾", st() === "wait|1 条待上传" && (u.ev("upMark('d',null)"), u.cx.CLOCK_BAD = false, st()) === "ok|", st());
 
   u = mkU(); const S = (o) => { u.cx.r = { id: "x", ...o }; return u.ev("recSent(r)"); };
@@ -1364,10 +1364,11 @@ console.log("\n— 点顶栏的上传状态：每种状态点了都有反应（2
     k.click = () => cx.ev("upClick()"); k.done = () => rel && rel(); k.S = S; k.cx = cx; k.st = () => cx.ev("upState()").slice(0, 2).join("|"); return k;
   };
   const one = async (o) => { const k = mkK(o), p = k.click(); k.mid = k.st(); k.midSaid = k.said.length; k.done(); await p; return k; }, NET = "服务器连接失败，系统将自动重试。", ALL = "全部已上传，没有待上传的记录", OFF = "当前网络不可用，本设备没有待上传的记录";
-  let k = await one({ S: { err: "net" }, end: { err: "net" } }); ok("服务器连接失败：点了马上写「正在连接服务器…」，还是连不上就弹提示", k.mid === "load|正在连接服务器…" && k.said.join() === NET && k.st() === "bad|服务器连接失败", [k.mid, k.said.join(), k.st()].join(" / "));
-  k = await one({ S: { err: "net" }, end: { err: "net", srv: true } }); ok("  连得上、服务器报错：说服务器异常", k.said.join() === "服务器异常，系统将自动重试。" && k.st() === "bad|服务器异常", k.said.join() + k.st());
-  k = await one({ S: { err: "net" }, end: { err: null } }); ok("  重试成功：说全部已上传", k.said.join() === ALL && k.st() === "ok|", k.said.join());
-  k = mkK({ S: { err: "net" }, end: { err: "net" } }); const ps = [k.click(), k.click(), k.click()]; k.done(); await Promise.all(ps); ok("  连着点三下：只查一次、只提示一次", k.runs === 1 && k.said.length === 1, k.runs + "/" + k.said.length);
+  let k = await one({ S: { lost: "net" }, end: { err: "net", lost: "net" } }); ok("服务器连接失败：点了马上写「正在连接服务器…」，还是连不上就弹提示", k.mid === "load|正在连接服务器…" && k.said.join() === NET && k.st() === "bad|服务器连接失败", [k.mid, k.said.join(), k.st()].join(" / "));
+  k = await one({ S: { lost: "net" }, end: { err: "net", lost: "srv" } }); ok("  连得上、服务器报错：说服务器异常", k.said.join() === "服务器异常，系统将自动重试。" && k.st() === "bad|服务器异常", k.said.join() + k.st());
+  k = await one({ S: { lost: "net" }, end: { lost: "" } }); ok("  重试成功：说全部已上传", k.said.join() === ALL && k.st() === "ok|", k.said.join());
+  k = mkK({ S: { lost: "net" }, end: { err: "net", lost: "net" } }); const ps = [k.click(), k.click(), k.click()]; k.done(); await Promise.all(ps); ok("  连着点三下：只查一次、只提示一次", k.runs === 1 && k.said.length === 1, k.runs + "/" + k.said.length);
+  k = mkK({ S: { lost: "net", err: null, busy: true } }); ok("  后台自动重试的那几十秒：顶栏照写连接失败，不打勾", k.st() === "bad|服务器连接失败", k.st());
   k = await one({}); ok("全部已上传：点了也先写正在连接，再说全部已上传", k.mid === "load|正在连接服务器…" && k.said.join() === ALL, k.mid + k.said.join());
   k = await one({ first: true }); ok("后台正在同步：马上有反应，不另外发请求", k.mid === "load|正在连接服务器…" && k.runs === 1 && k.said.join() === ALL, k.mid);
   k = await one({ first: true, S: { at: 0 }, then: (c, s) => { s.at = 1; } }); ok("打开页面后第一次下载中：说正在下载，下完再说结果", k.mid === "load|下载中…" && k.midSaid === 1 && k.said.join() === "正在下载数据，请稍候。," + ALL, k.mid + k.said.join());

@@ -20210,7 +20210,7 @@ $("#hdmods").addEventListener("click",e=>{
 });
 document.addEventListener("pointerdown",e=>{ if(!e.target.closest("#home .spark")) spHide(); });
 
-const SYNC = { enabled:true, probed:false, busy:false, err:null, at:0, pending:0, stuck:0 };
+const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", at:0, pending:0, stuck:0 };
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const NO_BACKEND = location.protocol==="file:" || location.protocol==="blob:";
 
@@ -20219,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="a5cd5186d080017a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="d75378cd6e6845f2", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20945,7 +20945,7 @@ async function runSync(){
     if(SYNC.err==="auth") throw new Error("unauthorized"); 
     SYNC.stuck=stuck;
     await pullAll();
-    SYNC.at=Date.now(); SYNC.probed=true;
+    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
   }catch(e){
     const st=(e && e.status) ? String(e.status) : undefined;
     const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
@@ -20955,7 +20955,7 @@ async function runSync(){
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
     }else{
-      SYNC.err="net"; SYNC.srv=!!st; 
+      SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
     }
   }
   SYNC.busy=false;
@@ -21056,14 +21056,14 @@ function upState(){
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
-  if(SYNC.err==="net"){ const t=SYNC.srv ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
 
 let UP_TRY=0;
-const upNetMsg=()=>UP_WHY[SYNC.srv ? "srv" : "net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
+const upNetMsg=()=>UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
 async function upClick(){
   if(!SYNC.enabled) return;
   if(SYNC.pending){ SYNC.err=null; if(!upOpen()) toast(upState()[1]); syncSoon(); return; }
