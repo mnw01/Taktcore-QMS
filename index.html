@@ -6198,11 +6198,11 @@ boardRules({
   clock:now=>ncSinceFix(now),
   synced(pushed){ ncAfterSync(pushed).catch(e=>console.error("ncAfterSync", e)); },
   lost:{
-    nctaken:"的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。",
-    ncno  :"的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。",
-    nceng :"的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。",
-    ncbad :"填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。",
-    ncfull:"的操作记录已满，不能再添加评论，刚才的操作未保存。"
+    nctaken:"的该步骤已由其他人处理，本次操作未保存，当前显示最新内容。",
+    ncno  :"的该步骤不由您负责，本次操作未保存，当前显示最新内容。",
+    nceng :"的工艺处理尚未完成，无法关闭，本次操作未保存，当前显示最新内容。",
+    ncbad :"填写的内容不完整，本次操作未保存，当前显示最新内容。",
+    ncfull:"的操作记录已满，无法继续添加评论，本次操作未保存。"
   },
   slot:s=>ncPaintSlot(s),
   screens:{ ncr:{ go:()=>enterNcr(), tabs:true, bar:()=>ncPaintBar() } }, 
@@ -6471,7 +6471,7 @@ async function tx(stores,mode,fn,again){
 let QUOTA_TOAST_AT=0;
 function quotaToast(){
   const now=Date.now(); if(now-QUOTA_TOAST_AT<30000) return; QUOTA_TOAST_AT=now;
-  try{ toast(tr("存储空间不足，没有保存，请清理手机空间")); }catch(e){}
+  try{ toast(tr("存储空间不足，保存失败，请清理设备存储空间")); }catch(e){}
 }
 const dbGet   = id => tx(STORE,"readonly", t=>t.objectStore(STORE).get(id));
 const dbGetMany = ids => ids.length ? tx(STORE,"readonly", t=>{
@@ -6730,8 +6730,15 @@ function paintPhotoWait(box, rec, slot){
 document.addEventListener("click",e=>{
   const box=e.target.closest(".pmissing"); if(!box) return;
   const b=RULES.find(x=>x.slot && box.closest(x.box)), rec=b && b.open();
-  if(rec && rec.id) hydratePhotos(rec.id);
+  if(rec && rec.id) photoRetry(rec.id);
 });
+async function photoRetry(id){
+  const ks=[...PHOTO_FAILED].filter(k=>k.startsWith(id+"|")); if(!ks.length) return;
+  if(!navigator.onLine){ toast(netWhy(null), 4000); return; }
+  ks.forEach(k=>{ PHOTO_FAILED.delete(k); photoRepaint(id, k.slice(id.length+1)); });
+  try{ await hydratePhotos(id); }catch(e){}
+  ks.forEach(k=>{ const s=k.slice(id.length+1); if(!PHOTO_LOADING.has(k) && photoOpen(id).some(([,x])=>!(x.photos||{})[s] && (x.serverPhotos||{})[s])){ PHOTO_FAILED.add(k); photoRepaint(id, s); } });
+}
 function photoRepaint(id, slot){ photoOpen(id).forEach(([b])=>b.slot(slot)); }
 
 function paintSlot(key){
@@ -8136,7 +8143,7 @@ function iqcBuildSheet(){
     '</tbody></table>'+
     '<table>'+W(100)+'<tbody>'+
       '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
-      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（这类物料没有对应的大类 / 小类标准）")+'</td></tr>'+
+      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（该类物料无对应的大类 / 小类标准）")+'</td></tr>'+
       '<tr><td>抽样与判定：每个检查项按标准抽检（标准规定抽查数量 5），实际检查数量见下表；'+
         '接收质量限按标准 —— 致命、严重缺陷 0 收 1 退，轻微缺陷 1 收 2 退。</td></tr>'+
     '</tbody></table>'+
@@ -8188,7 +8195,7 @@ function iqcBuildSheet(){
 async function iqcEnsureNo(quiet){
   const rec=IR;
   if(!rec || isGhost(rec) || isViewer() || (rec.iqc.no||"").trim()) return;
-  const id=rec.id;
+  const id=rec.id; let why=null;
   if(SYNC.enabled && navigator.onLine){
     const fromServer=async()=>{
       let a;
@@ -8211,10 +8218,10 @@ async function iqcEnsureNo(quiet){
       if(IR && IR.id===id){ put(IR); $("#iq-no").value=IR.iqc.no; }
       return true;
     };
-    if(await Promise.race([fromServer().catch(()=>false), new Promise(r=>setTimeout(()=>r(false),15000))])) return;
+    if(await Promise.race([fromServer().catch(e=>{ why=e; return false; }), new Promise(r=>setTimeout(()=>r(false),15000))])) return;
   }
   if(!IR || IR.id!==id || (IR.iqc.no||"").trim()) return;
-  if(IR.locked && !isAdmin()){ if(!quiet) toast(tr("报告编号未能生成，请联网后重新打印"), 5000); return; }
+  if(IR.locked && !isAdmin()){ if(!quiet) toast(netFail(L3("报告编号未能生成。","Nomor laporan belum terbentuk.","The report number was not generated."), why || (SYNC.lost==="srv" ? {status:500} : null)), 6000); return; }
   if(quiet) return;
   const d=parseDMY(IR.fields.date) || new Date();
   const ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
@@ -8744,7 +8751,7 @@ function imatRender(){
     (q||cat ? tr("符合")+" "+total+" / "+tr("共")+" "+IQC_MAT.length+" "+tr("项") : tr("共")+" "+IQC_MAT.length+" "+tr("项"))+
     (total>IMAT_CAP ? P_COMMA+tr("显示前")+" "+IMAT_CAP+" "+tr("项，输入搜索可缩小范围") : "");
   $("#imat-table").innerHTML = !IQC_MAT.length
-    ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("还没有导入物料资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
+    ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("尚未导入物料资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
     : !total ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("没有符合条件的物料。"))+'</td></tr></tbody>'
     : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>物料名称</th><th>规格</th></tr></thead><tbody>'+
       shown.map((m,i)=>'<tr><td class="seq">'+(i+1)+'</td><td class="imat-k">'+esc(m[0]||"")+'</td><td class="imat-ca">'+esc(m[1]||"—")+
@@ -9463,7 +9470,7 @@ function pmatRender(){
     (q||ty ? tr("符合")+" "+total+" / "+tr("共")+" "+PMAT.length+" "+tr("个型号") : tr("共")+" "+PMAT.length+" "+tr("个型号"))+
     (total>PMAT_CAP ? P_COMMA+tr("显示前")+" "+PMAT_CAP+" "+tr("项，输入搜索可缩小范围") : "");
   $("#ipmat-table").innerHTML = !PMAT.length
-    ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("还没有导入产品资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
+    ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("尚未导入产品资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
     : !total ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("没有符合条件的型号。"))+'</td></tr></tbody>'
     : '<thead><tr><th class="seq">序号</th><th>型号</th><th>规格</th><th>类型</th></tr></thead><tbody>'+
       shown.map((m,i)=>'<tr><td class="seq">'+(i+1)+'</td><td>'+esc(m[0]||"")+'</td><td>'+esc(m[1]||"—")+'</td><td>'+esc(m[2]||"—")+'</td></tr>').join("")+'</tbody>';
@@ -9569,9 +9576,9 @@ function pmOpen(inp){
   PM_ROWS=pmFilter(inp);
   if(inp.dataset.pm==="ncsup" && !PM_ROWS.length){ p.hidden=true; p.innerHTML=""; return; } 
   if(inp.dataset.pm==="retain" && !RT.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单尚未导入，请在「阻燃检验 → 留样清单」中导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（已划掉的不能再选）"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（已划掉的不可再选）"))+'</div>';
   }else if(/^iqsup/.test(inp.dataset.pm) && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有数据。"))+'</div>';
   }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^(nc|iqsup)/.test(inp.dataset.pm)){
@@ -11207,9 +11214,9 @@ function ipqcCatCheck(cat){
     const seen=new Set();
     for(let i=0;i<a.length;i++){
       const x=a[i]||{}, zh=x.zh, no=at+lv[k]+" "+(i+1)+P_COLON;
-      if(typeof zh!=="string" || !zh.trim()) return no+L3("中文名没填","nama Mandarin kosong","Chinese name is empty");
-      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名字太长","nama terlalu panjang","name is too long");
-      if(k<2 && zh.includes("|")) return no+L3("名字里不能有竖线 |","nama tidak boleh memakai |","the name cannot contain |");
+      if(typeof zh!=="string" || !zh.trim()) return no+L3("请填写中文名","isi nama Mandarin","enter the Chinese name");
+      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名称过长","nama terlalu panjang","name is too long");
+      if(k<2 && zh.includes("|")) return no+L3("名称不能包含竖线 |","nama tidak boleh memakai |","the name cannot contain |");
       if(zh!==zh.trim() || seen.has(zh)) return no+L3("名字重复：","nama ganda: ","duplicate name: ")+zh;
       seen.add(zh);
       const sub=k===0 ? list(x.procs,1,80,zh+" · ") : k===1 ? list(x.defs,2,600,at+zh+" · ") : "";
@@ -11321,10 +11328,10 @@ function ipqcSetTable(k,title,add){
   return '<div class="ipset-h"><h3>'+esc(title)+'</h3><button type="button" class="recbtn" data-ipset-act="add" data-k="'+k+'">＋ '+esc(add)+'</button></div>'+
     '<div class="ipset-w"><table class="iprec-table ipset-t"><thead><tr><th class="seq">'+esc(L3("序号","No.","No."))+'</th><th>'+esc(L3("中文","Mandarin","Chinese"))+'</th><th>'+esc(L3("印尼语","Indonesia","Indonesian"))+'</th><th>'+esc(L3("英语","Inggris","English"))+'</th><th>'+esc(L3("状态","Status","Status"))+'</th><th></th></tr></thead><tbody>'+
     (list.length ? list.map((x,i)=>'<tr data-ipset-row="'+k+'.'+i+'" class="'+(i===cur?"cur ":"")+(x.off?"off":"")+'"><td class="seq">'+(i+1)+'</td><td>'+inp(i,"zh",x.zh,x._k)+'</td><td>'+inp(i,"id",x.id)+'</td><td>'+inp(i,"en",x.en,false,I18N_EN[x.zh]||"")+'</td>'+
-      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点一下重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点一下停用","Klik untuk menonaktifkan","Click to turn off"))
-                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除这一行（还没保存过）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
+      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点击重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点击停用","Klik untuk menonaktifkan","Click to turn off"))
+                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除此行（尚未保存）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
       '<td class="ipset-mv">'+btn(i,"up","↑",L3("上移","Naik","Move up"),!i)+btn(i,"dn","↓",L3("下移","Turun","Move down"),i===list.length-1)+'</td></tr>').join("")
-      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
+      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("暂无内容，请点击右上角新增。","Belum ada isi. Klik tombol tambah di kanan atas.","No entries yet. Use the add button at top right."))+'</td></tr>')+'</tbody></table></div>';
 }
 function ipqcSetRender(){
   const boxes=()=>["#ipset-ws","#ipset-pr","#ipset-df"].map(x=>$(x).querySelector(".ipset-w")), top=boxes().map(b=>b?b.scrollTop:0), was=ipqcSetRender.at||{};
@@ -12462,7 +12469,7 @@ function oqcBuildSheet(){
         '　　检验员：'+esc(f.inspector||"")+'</td></tr></tbody></table>'+
     '<table class="oqsig"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody>'+
       '<tr><td>司机签名：</td><td>船务部：</td></tr></tbody></table>'+
-    '<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>';
+    '<div class="oqfoot">检验项目合格时，在"检验结果"栏打"√"；不合格时打"×"，并在"备注"栏注明原因。</div>';
 }
 window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
 $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
@@ -13610,7 +13617,7 @@ function rtFromXlsx(book, fname){
                   reason:cell(row,"reason"), qty, plan });
   }
   const fm=/(\d{2,4})\s*年\s*(\d{1,2})\s*月/.exec(fname||"");
-  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入"));
+  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名未包含留样月份，请将文件名改为「26年12月份留样筛选结果」的格式后重新导入"));
   let y=+fm[1]; if(y<100) y+=2000;
   const ym=y+"-"+String(+fm[2]).padStart(2,"0");
   return { ym, groups };
@@ -13675,21 +13682,27 @@ async function rtSave(items){
 }
 
 let RT_AT=0; 
+let RT_WHY=""; 
 async function rtPull(){
+  let told=false; const tm=setTimeout(()=>{ told=true; toast(L3("正在读取最新清单…","Memuat daftar terbaru…","Loading the latest list…"), 60000); }, 300);
+  try{ return await rtPullRun(); } finally{ clearTimeout(tm); if(told) $("#toast").classList.remove("on"); }
+}
+async function rtPullRun(){
   const get=()=>dbGet(RT_ID).catch(()=>null), dirty=r=>!!r && (r.updatedAt||0)!==(r.syncedAt||0);
   for(let k=0; k<4; k++){
     if(dirty(await get())){ await Promise.resolve(syncNow()).catch(()=>{}); continue; }
-    let srv; try{ srv=((await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json()).reports||[])[0]; }catch(e){ return false; }
+    let srv; try{ srv=((await (await api("/api/reports?ids="+encodeURIComponent(RT_ID))).json()).reports||[])[0]; }catch(e){ RT_WHY=netWhy(e); return false; }
     const cur=await get(); if(dirty(cur)) continue;
     const at=(cur && cur.updatedAt)||0, use=srv && srv.payload && (srv.updatedAt||0)>=at;
     RT=rtNorm((((use ? srv.payload : cur)||{}).retain||{}).items||[]);
     RT_AT=use ? srv.updatedAt : at;
     return true;
   }
+  RT_WHY=!navigator.onLine || SYNC.lost ? netWhy(SYNC.lost==="srv" ? {status:500} : null) : L3("上一次修改正在上传，请稍后重试。","Perubahan sebelumnya masih diunggah. Coba lagi nanti.","The previous change is still uploading. Please try again later.");
   return false;
 }
 async function rtStrike(id, note){
-  if(!(await rtPull())){ toast(tr("修改留样清单需要联网，请联网后再试")); return false; }
+  if(!(await rtPull())){ toast(L3("留样清单未修改。","Daftar sampel simpan belum diubah. ","The retained sample list was not changed. ")+RT_WHY, 5000); return false; }
   if(!rtFind(id)) return false;
   await rtSave(RT.map(it=>{
     if(it.id!==id) return it;
@@ -13735,7 +13748,7 @@ async function rtRender(wantYm){
     (rows.length<all.length ? rows.length+" / " : "")+all.length+" "+tr("件")+" · "+tr("已测试")+" "+nDone+" · "+tr("已做阻燃")+" "+nFire;
   const tbl=$("#ftret-table");
   if(!all.length){
-    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("还没有导入留样清单。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
+    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("尚未导入留样清单。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
     return;
   }
   if(!rows.length){
@@ -13809,15 +13822,15 @@ $("#ftretpick").addEventListener("change",async e=>{
   try{
     toast(tr("正在读取表格…"));
     const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
-    if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
+    if(!r.groups.length){ toast(tr("表格中未读取到留样数据")); return; }
     await rtLoad(); await rtRefreshUse();
-    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    if(!(await rtPull())){ toast(L3("留样清单未导入。","Daftar sampel simpan belum diimpor. ","The retained sample list was not imported. ")+RT_WHY, 5000); return; }
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
-    if(!m.added && !m.updated){ toast(tr("表里的留样都已在清单中，没有新增或更新")); return; }
+    if(!m.added && !m.updated){ toast(tr("表格中的留样均已在清单中，无新增或更新")); return; }
     const msg=tr("留样月份")+P_COLON+r.ym+P_SEMI+"SKU "+r.groups.length+P_SEMI+tr("件数")+" "+pcs+P_SEMI+tr("新增")+" "+m.added+P_SEMI+tr("更新")+" "+m.updated+(LATIN?". ":"。")+
       tr("已有样品的编号和测试记录不变。");
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
-    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    if(!(await rtPull())){ toast(L3("留样清单未导入。","Daftar sampel simpan belum diimpor. ","The retained sample list was not imported. ")+RT_WHY, 5000); return; }
     await rtSave(rtMerge(r.ym, r.groups).items);
     toast(tr("留样清单已导入")+P_COLON+r.ym+" · "+tr("新增")+" "+m.added+" · "+tr("更新")+" "+m.updated);
     rtRender(r.ym);
@@ -15141,7 +15154,7 @@ async function stAgentPaint(jobs){
           ? L3("Claude 额度已用完，"+stHM(h.until)+" 后继续", "kuota Claude habis, lanjut "+stHM(h.until), "Claude quota used up, resumes at "+stHM(h.until))
           : h.kind==="login" ? tr("Claude 登录已失效") : tr("画图脚本需更新"))
     : on ? tr(a.busy ? "画图服务在线 · 正在绘制" : "画图服务在线")
-    : stuck ? tr("画图服务没有响应")
+    : stuck ? tr("画图服务无响应")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
   const hl=$("#st-hold");
   if(hl){
@@ -15319,7 +15332,7 @@ async function stSubPaint(){
   $("#st-subfile").textContent = items.length===1 ? items[0].file.name+" · "+mb.toFixed(1)+" MB"
     : L3("已选 "+items.length+" 个文件 · ", items.length+" file · ", items.length+" files · ")+mb.toFixed(1)+" MB";
   const okN=states.filter(x=>x.ok).length;
-  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，勾要画的"+(okN<states.length ? "（"+(states.length-okN)+" 款不能交，见后面说明）" : ""));
+  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，请勾选需要画图的"+(okN<states.length ? "（"+(states.length-okN)+" 款无法提交，见后文说明）" : ""));
   const auxOf = it => it.aux.length ? '<span class="stsubhint">'+esc(L3("附表（一起交给画图）：","Lampiran (ikut dikirim): ","Attached sheets (sent along): ")+it.aux.join(LATIN?", ":"、"))+'</span>' : "";
   const nameOf = x => x.label || L3("（型号由画图服务从表里认）","(dibaca oleh layanan gambar)","(read by the drawing service)");
   if(one){
@@ -15834,7 +15847,7 @@ const NCT={
   
   needSum:["处置数量合计要等于不合格数量","Total disposisi harus sama dengan jumlah NG","Disposition total must equal NG qty"],
   needCause:["请选原因分类，写原因和纠正措施","Pilih kategori, isi penyebab & koreksi","Pick a cause category and fill in the cause and fix"],
-  needTag:["请确认已挂不合格标签","Konfirmasi label NG sudah dipasang","Confirm the NG tag is on"], needQty:["请填不合格数量","Isi jumlah NG","Fill in the NG qty"],
+  needTag:["请确认已挂不合格标签","Konfirmasi label NG sudah dipasang","Confirm the NG tag is on"], needQty:["请填写不合格数量","Isi jumlah NG","Fill in the NG qty"],
   isoTag:["已挂红色不合格标签","Label merah NG sudah dipasang","Red NG tag attached"], isoLoc:["隔离位置","Lokasi isolasi","Hold location"],
   loc1:["不合格品区","Area NG","NG area"], loc2:["原位隔离（围栏）","Isolasi di tempat","Fenced in place"], loc3:["退回仓库","Retur ke gudang","Return to warehouse"],
   note:["备注","Catatan","Note"], causeCat:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
@@ -15843,8 +15856,8 @@ const NCT={
   verRes:["验证结果","Hasil verifikasi","Result"], verOk:["有效，关闭","Efektif, tutup","Effective, close"], verNo:["无效，退回第 4 步","Tidak efektif, kembali ke 4","Not effective, back to 4"],
   
   files:["照片和附件","Foto & lampiran","Photos & files"], addPhoto:["拍照 / 照片","Foto","Photo"], addFile:["附件","Lampiran","File"],
-  fileBig:["这个文件 {a} MB，超过 {b} MB 上限，请压缩后再传","File {a} MB melebihi batas {b} MB","This file is {a} MB, over the {b} MB limit; compress it first"],
-  fileFail:["文件处理失败","Gagal memproses file","Could not process the file"], delFile:["删除这个文件？","Hapus file ini?","Delete this file?"], del:["删除","Hapus","Delete"],
+  fileBig:["该文件 {a} MB，超过 {b} MB 上限，请压缩后重新上传","File {a} MB melebihi batas {b} MB. Kompres lalu unggah lagi","This file is {a} MB, over the {b} MB limit. Compress it and upload again"],
+  fileFail:["文件处理失败","Gagal memproses file","Could not process the file"], delFile:["确定删除该文件？","Hapus file ini?","Delete this file?"], del:["删除","Hapus","Delete"],
   
   
   voidMsg:["作废理由：{w}","Alasan batal: {w}","Reason: {w}"], lockedMsg:["已锁定","Terkunci","Locked"],
@@ -15899,24 +15912,24 @@ const NCT={
   needNo:["请填写数夫扣款单号","Isi no. nota di Shufu","Enter the Shufu debit note number"], amtOk:["确认扣款金额 {a}？提交后不能修改。","Konfirmasi nilai potongan {a}? Setelah dikirim tidak bisa diubah.","Confirm a debit of {a}? It cannot be changed after you submit."],
   needLim:["时限不能为空，已恢复默认值","Batas waktu wajib diisi; dikembalikan ke nilai bawaan","The limit cannot be empty; the default was restored"],
   cfgWait:["流程设置尚未加载，请联网后稍候","Pengaturan alur belum dimuat. Sambungkan ke internet dan tunggu sebentar","The workflow settings have not been loaded. Connect to the internet and wait a moment"],
-  cfgMerged:["流程设置已保存，其他管理员刚才的修改已保留","Pengaturan tersimpan; perubahan admin lain tetap dipertahankan","Workflow setup saved; the other admin's recent changes were kept"],
+  cfgMerged:["流程设置已保存，其他管理员的最新修改已保留","Pengaturan tersimpan; perubahan admin lain tetap dipertahankan","Workflow setup saved; the other admin's recent changes were kept"],
   offAcc:["（账号已停用）"," (akun nonaktif)"," (account disabled)"],
-  srcGone:["来源检验记录已删除或尚未下载到本机","Catatan pemeriksaan sumber sudah dihapus atau belum terunduh","The source inspection record was deleted or is not on this device yet"],
+  srcGone:["来源检验记录已删除，或尚未加载到本设备","Catatan pemeriksaan sumber sudah dihapus atau belum dimuat di perangkat ini","The source inspection record was deleted or is not on this device yet"],
   srcOk:["来源记录现已判为合格，请管理员核对后作废","Catatan sumber kini dinilai lolos; admin mohon periksa lalu batalkan","The source record now passes; an admin should check and void this ticket"], srcOkT:["来源已改判合格","Sumber kini lolos","Source now passes"],
-  srcChg:["来源检验记录在开单后改过，内容或数量与本单不同，请打开来源记录核对","Catatan sumber diubah setelah tiket dibuka; isi atau jumlahnya berbeda, mohon cek catatan sumber","The source record was edited after this ticket was opened and no longer matches it; please check it"], srcChgT:["来源已修改","Sumber diubah","Source changed"],
+  srcChg:["来源检验记录在开单后已修改，内容或数量与本单不一致，请打开来源记录核对","Catatan sumber diubah setelah tiket dibuka; isi atau jumlahnya berbeda, mohon cek catatan sumber","The source record was edited after this ticket was opened and no longer matches it; please check it"], srcChgT:["来源已修改","Sumber diubah","Source changed"],
   srcDel:["来源检验记录已删除，请管理员核对本单是否作废","Catatan sumber sudah dihapus; admin mohon periksa apakah tiket ini perlu dibatalkan","The source record was deleted; an admin should check whether to void this ticket"], srcDelT:["来源已删除","Sumber dihapus","Source deleted"],
-  noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
+  noSrcLot:["该单未关联检验记录，系统无法自动统计批次，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
   heldOps:["本设备有 {n} 未上传的操作，请由其本人登录后上传","Di perangkat ini ada tindakan {n} yang belum diunggah; minta yang bersangkutan masuk agar terunggah","This device holds unsent actions by {n}; ask them to sign in so they upload"],
   outDel:["还有 {n} 条删除未经服务器确认，须由您本人在本设备重新登录后完成。","{n} penghapusan belum dikonfirmasi server. Anda sendiri harus masuk kembali di perangkat ini untuk menyelesaikannya.","{n} deletion(s) are not confirmed by the server yet. You need to sign in again on this device to finish them."],
   outSync:["正在上传剩余内容…","Mengunggah data yang tersisa…","Uploading remaining data…"], outLeft:["还有 {n} 条未上传，将保留在本设备，下次在本设备登录时上传，检验记录的记录人仍为您本人。不合格处理单的操作须由您本人重新登录后上传。","{n} data belum diunggah. Data tetap tersimpan di perangkat ini dan akan diunggah saat ada pengguna yang masuk lagi di perangkat ini; pencatatnya tetap Anda. Tindakan pada lembar NG hanya diunggah setelah Anda sendiri masuk kembali.","{n} items have not been uploaded. They will remain on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases will upload only after you sign in again yourself."],
-  outOff:["当前网络不可用，未能退出登录。请联网后重试。","Jaringan tidak tersedia, Anda belum keluar. Coba lagi saat online.","No network connection. You are still signed in. Try again once online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
+  outOff:["未能退出登录。","Anda belum keluar.","You are still signed in."], outBusy:["正在退出登录…","Sedang keluar…","Signing out…"], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
   dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
   dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], 
   dlgReTo:["改派给","Alihkan ke","Reassign to"], why:["理由","Alasan","Reason"], dlgReOk:["确定改派","Alihkan","Reassign"], needWhy:["请写理由","Isi alasan","Give a reason"],
-  noPeople:["读不到账号名单（离线？）","Daftar akun tidak terbaca (offline?)","Could not load the account list (offline?)"],
-  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填车间 / 供应商 / 类型、不合格内容和数量","Isi area/pemasok/jenis, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
+  noPeople:["账号名单加载失败，请稍后重试","Daftar akun gagal dimuat, coba lagi nanti","Could not load the account list. Please try again later"],
+  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填写车间 / 供应商 / 类型、不合格内容和数量","Isi area/pemasok/jenis, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
   noWait:["待编号","Menunggu nomor","Number pending"],
   opened:["已开单 {n}","Tiket {n} dibuat","Opened {n}"],
   setAuto:["判 NG 自动开单","Tiket otomatis dari NG","Open tickets automatically on NG"], setAutoOn:["打开","Aktif","On"],
@@ -15942,10 +15955,10 @@ const NCT={
   a_sup:["供应商评分","Skor pemasok","Supplier score"], sc_rng:["固定按近 3 个月计算，随供应商筛选变化","Selalu 3 bulan terakhir, mengikuti filter pemasok","Always the last 3 months; follows the supplier filter"],
   sc_lots:["来料批次合格","Lot lolos","Lots passed"], sc_ret:["退货","Retur","Returns"], sc_8d:["8D 按时","8D tepat waktu","8D on time"], sc_rep:["重复问题","Masalah berulang","Repeat issues"],
   sc_tot:["总分","Total","Score"], sc_gr:["等级","Peringkat","Grade"], sc_amt:["扣款（参考）","Potongan (info)","Debited (info)"],
-  sc_na:["不评级","Tidak dinilai","Not graded"], sc_naT:["近 3 个月来料不到 5 批，不评级","Kurang dari 5 lot dalam 3 bulan","Fewer than 5 lots in 3 months"],
+  sc_na:["不评级","Tidak dinilai","Not graded"], sc_naT:["近 3 个月来料少于 5 批，不评级","Kurang dari 5 lot dalam 3 bulan terakhir, tidak dinilai","Fewer than 5 lots in the last 3 months, so not graded"],
   sc_x:["次","x","x"],
   sc_grade:["A ≥90 优先供货 · B 70–89 维持 · C 60–69 限期整改 · D <60 淘汰","A ≥90 prioritas · B 70–89 tetap · C 60–69 perbaikan · D <60 dihentikan","A ≥90 preferred · B 70–89 keep · C 60–69 fix by deadline · D <60 drop"],
-  a_none:["还没有数据","Belum ada data","No data yet"], 
+  a_none:["暂无数据","Belum ada data","No data yet"], 
   
   inProg:["处理中 {a}/5","Proses {a}/5","In progress {a}/5"], openT:["打开处理单","Buka tiket","Open ticket"],
   min:["分","mnt","m"], hr:["小时","jam","h"], dd:["天","hari","d"]
@@ -18096,9 +18109,10 @@ $("#logout").addEventListener("click",async()=>{
     const n=await left(), k=dels();
     if((n || k) && !(await uiConfirm([n && ncT("outLeft",{n}), k && ncT("outDel",{n:k})].filter(Boolean).join("\n"),{ok:ncT("outGo"),danger:true}))) return;
   }
-  let out=false;
-  try{ out=(await fetch("/api/logout",{method:"POST",credentials:"same-origin"})).ok; }catch(e){}
-  if(!out){ toast(ncT("outOff"),8000); return; }
+  let out=null;
+  toast(ncT("outBusy"),60000);
+  try{ const r=await fetchFor("/api/logout",{method:"POST"}); if(!r.ok) out=r; }catch(e){ out=e||new Error("net"); }
+  if(out){ toast(netFail(ncT("outOff"),out),8000); return; }
   try{ if(window.caches) await caches.delete(SHELL_CACHE); }catch(e){}
   location.reload();
 });
@@ -18108,11 +18122,12 @@ let ACCT_Q="";
 $("#acq").addEventListener("input",e=>{ ACCT_Q=e.target.value; acctPaintUsers(); const tw=$("#acbody .ac-tw"); if(tw) tw.scrollTop=0; });
 let ACCT_VIEW="", ACCT_USERS=[], ACCT_TEMP=null, ACCT_META={ownerSet:false, meOwner:false}, ACCT_SHOW_OFF=false, ACCT_ROLE_F="";
 async function acctApi(path, body){
-  const r=await fetch(path, body===undefined ? {credentials:"same-origin"} :
-    {method:"POST", credentials:"same-origin", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
-  let j={}; try{ j=await r.json(); }catch(e){}
-  return {r,j};
+  try{
+    return await fetchFor(path, body===undefined ? {} : {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)},
+      async r=>{ let j={}; try{ j=await r.json(); }catch(e){ if(e && e.name==="AbortError") throw e; } return {r,j}; });
+  }catch(e){ return { r:{ok:false,status:0}, j:{}, why:e }; }
 }
+const acctWhy=res=>netWhy(res.r.status ? res.r : res.why);
 function acctClose(){ $("#acctwrap").hidden=true; $("#acbody").innerHTML=""; $("#acbody").classList.remove("ac-ulist"); ACCT_VIEW=""; ACCT_TEMP=null; }
 function acctOpen(view){
   ACCT_VIEW=view; ACCT_TEMP=null; ACCT_SHOW_OFF=false; ACCT_ROLE_F=""; ACCT_Q="";
@@ -18135,10 +18150,9 @@ const acField=(id,label,ac,hint)=>'<div class="ac-f"><label for="'+id+'">'+esc(t
 async function acctPw(){
   const b=$("#acbody");
   b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
-  let me=null;
-  try{ const res=await acctApi("/api/me"); if(res.r.ok) me=res.j.user; }catch(x){}
+  const got=await acctApi("/api/me"), me=got.r.ok ? got.j.user : null;
   if(ACCT_VIEW!=="pw") return;
-  if(!me){ b.innerHTML='<p class="ac-err">'+esc(tr("修改密码需要联网。"))+'</p>'; return; }
+  if(!me){ b.innerHTML='<p class="ac-err">'+esc(got.r.ok ? netWhy({status:500}) : acctWhy(got))+'</p>'; return; }
   const noPw=!me.hasPassword;
   if(noPw) $("#actitle").textContent=tr("设置密码");
   b.innerHTML='<form id="acpwf">'+
@@ -18158,10 +18172,8 @@ async function acctPw(){
     err.textContent="";
     if(q("acnew").value!==q("acnew2").value){ err.textContent=tr("两次输入的新密码不一致。"); return; }
     btn.disabled=true;
-    let res=null;
-    try{ res=await acctApi("/api/password",{old:q("acold") ? q("acold").value : "", new:q("acnew").value}); }catch(x){}
+    const res=await acctApi("/api/password",{old:q("acold") ? q("acold").value : "", new:q("acnew").value});
     btn.disabled=false;
-    if(!res){ err.textContent=tr("修改密码需要联网。"); return; }
     if(res.r.ok){
       b.innerHTML='<p class="ac-ok">'+esc(tr("密码已修改，其他设备需使用新密码重新登录。"))+'</p>'+
         '<div class="ac-row"><button type="button" class="ac-btn" id="acdone">'+esc(tr("完成"))+'</button></div>';
@@ -18170,19 +18182,16 @@ async function acctPw(){
     }
     err.textContent = res.j.error==="bad_password" ? tr("当前密码不正确。")
                     : res.j.error==="weak_password" ? tr("新密码至少 6 位。")
-                    : res.r.status===401 ? tr("登录已过期，请重新登录。")
-                    : tr("密码修改失败，请稍后重试。");
+                    : netFail(L3("密码未修改。","Kata sandi belum diubah.","The password was not changed."), res.r.status ? res.r : res.why);
   });
 }
 
 async function acctUsers(){
   const b=$("#acbody");
   b.innerHTML='<p class="ac-lede">'+esc(tr("正在加载…"))+'</p>';
-  let res=null;
-  try{ res=await acctApi("/api/users"); }catch(x){}
+  const res=await acctApi("/api/users");
   if(ACCT_VIEW!=="users") return;
-  if(!res){ b.innerHTML='<p class="ac-err">'+esc(tr("用户管理需要联网。"))+'</p>'; return; }
-  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(tr("无法读取用户列表。"))+'</p>'; return; }
+  if(!res.r.ok){ b.innerHTML='<p class="ac-err">'+esc(netFail(tr("无法读取用户列表。"), res.r.status ? res.r : res.why))+'</p>'; return; }
   ACCT_USERS=res.j.users||[];
   ACCT_META={ownerSet:!!res.j.ownerSet, meOwner:!!res.j.meOwner};
   acctPaintUsers();
@@ -18192,7 +18201,7 @@ function acctErr(res){
   if(e==="owner") return tr("主管理员账号仅限本人修改");
   if(e==="owner_only") return tr("仅主管理员可调整管理员");
   if(e==="self") return tr("不可修改本人角色");
-  return tr("保存失败，请检查网络后重试。");
+  return netFail(L3("保存失败。","Gagal menyimpan.","Could not save."), res.r.status ? res.r : res.why);
 }
 function acctFmt(t){
   if(!t) return "—";
@@ -18274,10 +18283,9 @@ $("#acbody").addEventListener("change",async e=>{
   const s=e.target.closest("[data-acrole]"); if(!s) return;
   const row=s.closest("tr"), u=ACCT_USERS.find(x=>x.id===row.dataset.uid); if(!u) return;
   const prev=u.role; s.disabled=true;
-  let res=null;
-  try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value}); }catch(x){}
+  const res=await acctApi("/api/users/"+encodeURIComponent(u.id),{role:s.value});
   s.disabled=false;
-  if(!res || !res.r.ok){ s.value=prev; uiAlert(acctErr(res)); return; }
+  if(!res.r.ok){ s.value=prev; uiAlert(acctErr(res)); return; }
   u.role=s.value;
   const f=row.querySelector(".ac-saved"); if(f){ f.hidden=false; setTimeout(()=>{ f.hidden=true; },1600); }
 });
@@ -18293,8 +18301,8 @@ $("#acbody").addEventListener("click",async e=>{
     if(n!==null && !(Number.isInteger(n) && n>=0 && n<=100)){ uiAlert(tr("评分须为 0–100 的整数。")); return; }
     if(n===(u.skill==null?null:Number(u.skill))) return;
     sk.disabled=true;
-    let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{skill:n}); }catch(x){}
-    if(!res || !res.r.ok){ sk.disabled=false; uiAlert(acctErr(res)); return; }
+    const res=await acctApi("/api/users/"+encodeURIComponent(u.id),{skill:n});
+    if(!res.r.ok){ sk.disabled=false; uiAlert(acctErr(res)); return; }
     u.skill=n; acctPaintUsers();
     return;
   }
@@ -18305,8 +18313,8 @@ $("#acbody").addEventListener("click",async e=>{
   if(rb){
     if(!(await uiConfirm(tr("确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。").replace("{n}",nm),{ok:tr("重置密码"),danger:true}))) return;
     rb.disabled=true;
-    let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{}); }catch(x){}
-    if(!res || !res.r.ok){ rb.disabled=false; uiAlert(acctErr(res)); return; }
+    const res=await acctApi("/api/users/"+encodeURIComponent(u.id)+"/reset",{});
+    if(!res.r.ok){ rb.disabled=false; uiAlert(acctErr(res)); return; }
     ACCT_TEMP={name:nm, temp:res.j.temp}; u.must_change=true;
     acctPaintUsers(); 
     return;
@@ -18314,8 +18322,8 @@ $("#acbody").addEventListener("click",async e=>{
   const off=!u.disabled;
   if(off && !(await uiConfirm(tr("确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。").replace("{n}",nm),{ok:tr("停用"),danger:true}))) return;
   ob.disabled=true;
-  let res=null; try{ res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off}); }catch(x){}
-  if(!res || !res.r.ok){ ob.disabled=false; uiAlert(acctErr(res)); return; }
+  const res=await acctApi("/api/users/"+encodeURIComponent(u.id),{disabled:off});
+  if(!res.r.ok){ ob.disabled=false; uiAlert(acctErr(res)); return; }
   u.disabled=off; acctPaintUsers();
 });
 
@@ -18587,7 +18595,7 @@ function askPaintStatus(){
         +(rest.length ? L3("；"+rest.join("、")+" 仍可使用", "; "+rest.join(", ")+" tetap bisa dipakai", "; "+rest.join(", ")+" still available") : "");
     } else { cls="on"; t="问答服务在线"; }
   }
-  else if(askBeatFresh() && AGENT_HUB!==false && ASK.cur && askStuck(askLast(ASK.cur))){ cls="off"; t="问答服务没有响应"; }
+  else if(askBeatFresh() && AGENT_HUB!==false && ASK.cur && askStuck(askLast(ASK.cur))){ cls="off"; t="问答服务无响应"; }
   else { cls="off"; t="问答服务离线"; }
   $("#akst").className="ak-st"+(cls?" "+cls:"");
   $("#aksttx").textContent=cls==="hold" ? t : tr(t);
@@ -18669,7 +18677,7 @@ const askProg = t => (ASK.prog && t && ASK.prog.tid===t.id) ? ASK.prog : null;
 const askLiveMd = s => { s=String(s||""); return ((s.match(/\*\*/g)||[]).length % 2) ? s.replace(/\*\*(?!.*\*\*)/s, "") : s; };
 function askWaitText(t){
   const p=askProg(t);
-  if(askStuck(t)) return tr("问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。");
+  if(askStuck(t)) return tr("问答服务无响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后将自动回答。");
   if(t.st==="running" && !askBeatFresh()) return tr("问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。");
   if(t.st==="queued" && !p && askBusyOther() && Date.now()-(t.at||Date.now()) > ASK_PICKUP_MS)
     return tr("问答服务正在回答其他问题，请稍候")+P_LP+Math.round((Date.now()-t.at)/1000)+" "+tr("秒")+P_RP;
@@ -18711,7 +18719,7 @@ function askDocState(r){
   const k=(r.payload||{}).kdoc||{};
   if(!askDocFile(r)) return { t:tr("文件上传不完整，请删除后重新上传"), cls:"ak-bad" };
   if(k.st==="ok") return { t:tr("已就绪")+" · "+askDocSize(k), cls:"ak-ok" };
-  if(k.st==="empty") return { t:tr("没有可检索的文字（可能是扫描件）"), cls:"ak-bad" };
+  if(k.st==="empty") return { t:tr("未识别到可检索的文字（可能为扫描件）"), cls:"ak-bad" };
   if(k.st==="error") return { t:tr("读取失败"), cls:"ak-bad", tip:k.err||"" };
   return { t:askOnline() ? tr("等待问答服务处理…") : tr("问答服务离线，恢复后处理"), cls:"", wait:true };
 }
@@ -18735,14 +18743,14 @@ async function askLoadDocs(){
 }
 function askRenderKb(body){
   const adm=isAdmin();
-  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(adm ? tr("AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。")
-                                                                  : tr("AI 智能问答只依据系统里的检验数据和这里的资料。资料由管理员上传，点击可打开原文件。"))+'</p>'+
+  const top='<div class="ak-kbtop"><p class="ak-note">'+esc(adm ? tr("AI 智能问答仅依据系统内的检验数据和此处的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件不含文字层，无法检索。")
+                                                                  : tr("AI 智能问答仅依据系统内的检验数据和此处的资料。资料由管理员上传，点击可打开原文件。"))+'</p>'+
     (adm ? '<button type="button" class="ak-up" data-up>'+sideSvg("up")+esc(tr("上传资料"))+'</button>' : '')+'</div>';
   if(!ASK.docs){
     body.innerHTML=top+'<p class="ak-note">'+esc(tr("正在读取…"))+'</p>';
     if(!ASK.docsLoading){
       ASK.docsLoading=true;
-      askLoadDocs().catch(()=>{ ASK.docs=null; if(ASK.view==="kb") body.innerHTML=top+'<p class="ak-note">'+esc(tr("读取失败，请检查网络后重试。"))+'</p>'; })
+      askLoadDocs().catch(e=>{ ASK.docs=null; if(ASK.view==="kb") body.innerHTML=top+'<p class="ak-note">'+esc(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e))+'</p>'; })
         .finally(()=>{ ASK.docsLoading=false; if(ASK.docs && ASK.view==="kb") askRender(); });
     }
     return;
@@ -18754,7 +18762,7 @@ function askRenderKb(body){
       '<small>'+esc((f?askSize(f.size)+" · ":"")+askHM(k.at||r.updatedAt))+' · <span class="'+s.cls+'">'+esc(s.t)+'</span></small></button>'+
       (adm ? '<button type="button" class="ak-ib" data-docdel="'+esc(r.id)+'" title="'+esc(tr("删除"))+'" aria-label="'+esc(tr("删除"))+'">'+sideSvg("trash")+'</button>' : '')+'</div>';
   }).join("");
-  body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("还没有资料。"))+'</p>');
+  body.innerHTML=top+((ups||rows) ? '<div class="ak-hist">'+ups+rows+'</div>' : '<p class="ak-note">'+esc(tr("暂无资料。"))+'</p>');
   askKbPollNext();
 }
 function askKbPollNext(){
@@ -18763,7 +18771,7 @@ function askKbPollNext(){
   ASK.kbPoll=setTimeout(()=>{ if(ASK.view==="kb" && !$("#askwrap").hidden) askRefreshDocs(); }, HUB.open ? 15000 : 4000);
 }
 async function askUpload(f){
-  if(!ASK_DOC_EXT.test(f.name)){ toast(tr("不支持这种文件：")+f.name, 4000); return; }
+  if(!ASK_DOC_EXT.test(f.name)){ toast(tr("不支持该文件格式：")+f.name, 4000); return; }
   if(f.size>ASK_DOC_MAX){ toast(tr("文件超过 30MB：")+f.name, 4000); return; }
   if(!f.size) return;
   const id="kd-"+uid(), now=Date.now(), up={ name:f.name };
@@ -18778,15 +18786,15 @@ async function askUpload(f){
     if(p.status!=="saved") throw new Error(p.status||"upload");
   }catch(err){
     try{ await api("/api/report/"+id,{ method:"DELETE" }); }catch(e2){}
-    toast(tr("上传失败，请检查网络后重试：")+f.name, 4500);
+    toast(f.name+P_COLON+netFail(L3("上传失败。","Gagal diunggah.","Upload failed."),err), 5000);
   }
   ASK.uploading=ASK.uploading.filter(x=>x!==up);
   if(ASK.docs){ askRender(); askRefreshDocs(); } else askRender();
 }
 async function askOpenDoc(id, page){
   let r=(ASK.docs||[]).find(d=>d.id===id);
-  if(!r){ try{ r=await askGet(id); }catch(e){} }
-  if(!r || r.deleted){ toast(tr("这份资料已删除。")); return; }
+  if(!r){ try{ r=await askGet(id); }catch(e){ toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e), 4000); return; } }
+  if(!r || r.deleted){ toast(tr("该资料已删除。")); return; }
   const name=((r.payload||{}).kdoc||{}).name||"file", pdf=/\.pdf$/i.test(name);
   const w = pdf ? window.open("","_blank") : null;
   try{
@@ -18795,7 +18803,7 @@ async function askOpenDoc(id, page){
     if(w) w.location.href=url+(page ? "#page="+page : "");
     else { const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
     setTimeout(()=>URL.revokeObjectURL(url), 120000);
-  }catch(e){ if(w) w.close(); toast(tr("读取失败，请检查网络后重试。")); }
+  }catch(e){ if(w) w.close(); toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e), 4000); }
 }
 function askRenderChat(body){
   const turns=askTurns(ASK.cur);
@@ -18837,12 +18845,12 @@ function askRenderHist(body){
       ASK.listing=true;
       api("/api/index?types=ask&v=2").then(r=>r.json()).then(idx=>{
         ASK.list=(idx.reports||[]).filter(r=>!r.deleted).sort((a,b)=>(b.updated_at||0)-(a.updated_at||0));
-      }).catch(()=>{ ASK.list=null; body.innerHTML='<p class="ak-note">'+esc(tr("读取失败，请检查网络后重试。"))+'</p>'; })
+      }).catch(e=>{ ASK.list=null; body.innerHTML='<p class="ak-note">'+esc(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e))+'</p>'; })
         .finally(()=>{ ASK.listing=false; if(ASK.list && ASK.view==="hist") askRender(); });
     }
     return;
   }
-  if(!ASK.list.length){ body.innerHTML='<p class="ak-note">'+esc(tr("还没有历史对话。"))+'</p>'; return; }
+  if(!ASK.list.length){ body.innerHTML='<p class="ak-note">'+esc(tr("暂无历史对话。"))+'</p>'; return; }
   const day0=new Date(); day0.setHours(0,0,0,0); const t0=day0.getTime();
   const grp=ms => ms>=t0 ? "今天" : ms>=t0-864e5 ? "昨天" : ms>=t0-6*864e5 ? "近 7 天" : "更早";
   let last="";
@@ -18860,8 +18868,8 @@ function askPaintFoot(){
   const block=ASK.busy || askPending(ASK.cur) || !navigator.onLine;
   $("#aksend").disabled = hist || block || !inp.value.trim();
   inp.placeholder = askPending(ASK.cur) ? tr("等这一条回答完再继续提问")
-    : ASK.imgs.length ? tr("请说明要问什么，例如：这个工艺做得对不对")
-    : ASK.files.length ? tr("请说明要问什么，例如：这份文件和系统标准是否一致") : tr("输入问题，按 Enter 发送");
+    : ASK.imgs.length ? tr("请说明需要查询的内容，例如：该工艺是否符合要求")
+    : ASK.files.length ? tr("请说明需要查询的内容，例如：该文件与系统标准是否一致") : tr("输入问题，按 Enter 发送");
 }
 const ASK_IMG_MAX=4;
 const ASK_IMG_EXT=/\.(jpe?g|png|webp|gif|heic|heif|bmp|avif)$/i;
@@ -18880,7 +18888,7 @@ async function askAddDocs(files){
   const imgs=[];
   for(const f of files){
     if(/^image\//.test(f.type||"") || ASK_IMG_EXT.test(f.name||"")){ imgs.push(f); continue; }
-    if(!ASK_DOC_EXT.test(f.name||"")){ toast(tr("不支持这种文件：")+f.name, 4000); continue; }
+    if(!ASK_DOC_EXT.test(f.name||"")){ toast(tr("不支持该文件格式：")+f.name, 4000); continue; }
     if(f.size>ASK_FILE_BYTES){ toast(tr("文件超过 8MB：")+f.name, 4000); continue; }
     if(!f.size) continue;
     if(ASK.files.length>=ASK_FILE_MAX){ toast(tr("每次提问最多附 3 个文件。"), 3500); break; }
@@ -18900,7 +18908,7 @@ function askAttMenu(open){
 async function askAddImgs(files){
   let over=false;
   for(const f of files){
-    if(!/^image\//.test(f.type||"") && !ASK_IMG_EXT.test(f.name||"")){ toast(tr("不支持这种文件：")+f.name, 4000); continue; }
+    if(!/^image\//.test(f.type||"") && !ASK_IMG_EXT.test(f.name||"")){ toast(tr("不支持该文件格式：")+f.name, 4000); continue; }
     if(ASK.imgs.length>=ASK_IMG_MAX){ over=true; break; }
     let blob=null;
     try{ blob=await shrink(f, 1568, 0.85); }catch(e){}
@@ -18937,7 +18945,7 @@ async function askOpenAtt(id, slot, name){
     if(w) w.location.href=url;
     else { const a=document.createElement("a"); a.href=url; a.download=name||"file"; document.body.appendChild(a); a.click(); a.remove(); }
     setTimeout(()=>URL.revokeObjectURL(url), 120000);
-  }catch(e){ if(w) w.close(); toast(tr("读取失败，请检查网络后重试。")); }
+  }catch(e){ if(w) w.close(); toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e), 4000); }
 }
 function askGrow(){ const t=$("#akin"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,140)+"px"; }
 
@@ -18987,7 +18995,7 @@ async function askSend(q, retry){
         try{ const up=await askUpAtts(rec.id, turn.id, imgs, files);
              if(up.imgs.length) turn.imgs=up.imgs;
              if(up.files.length) turn.files=up.files; }
-        catch(e){ if(made){ try{ await api("/api/report/"+encodeURIComponent(rec.id),{ method:"DELETE" }); }catch(e2){} } throw new Error("img"); }
+        catch(e){ if(made){ try{ await api("/api/report/"+encodeURIComponent(rec.id),{ method:"DELETE" }); }catch(e2){} } throw Object.assign(new Error("img"),{ from:e }); }
         turn.at=Date.now();
       }
       rec.payload.ask=rec.payload.ask||{}; rec.payload.ask.turns=askTurns(rec).concat([turn]);
@@ -18997,7 +19005,8 @@ async function askSend(q, retry){
     if(!retry){ $("#akin").value=""; askGrow(); if(att){ ASK.busy=false; askClearImgs(); } }
   }catch(e){
     toast(e && e.message==="clock_skew" ? tr("本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。")
-        : e && e.message==="img" ? tr("图片或文件上传失败，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
+        : e && e.message==="img" ? netFail(L3("图片或文件上传失败。","Gambar atau file gagal diunggah.","The image or file could not be uploaded."), e.from)
+        : netFail(L3("提问发送失败。","Pertanyaan gagal dikirim.","The question could not be sent."), e), 5000);
   }
   ASK.busy=false;
   if(att) askPaintThumbs();
@@ -19037,7 +19046,7 @@ async function askOpenRec(id){
   if(!m){ toast(tr("本设备尚未加载该记录，请联网后稍候再打开。"), 3500); return; }
   const t=m.type||"fqc";
   const own=typeRule(t).openRec;
-  if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
+  if(!own && !moduleById(t)){ toast(tr("该记录无法在此处打开。")); return; }
   if(innerWidth<=720) askClose();
   if(own) return own(id,t);
   snapView(); 
@@ -19162,7 +19171,7 @@ $("#akbody").addEventListener("click",async e=>{
   if(ddel){
     if(!(await uiConfirm(tr("确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。"),{ok:tr("删除"),danger:true}))) return;
     try{ await api("/api/report/"+encodeURIComponent(ddel.dataset.docdel),{ method:"DELETE" }); }
-    catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
+    catch(err){ if(!(err && err.status===404)){ toast(netFail(L3("删除失败。","Gagal menghapus.","Could not delete."),err), 4000); return; } }
     ASK.docs=(ASK.docs||[]).filter(r=>r.id!==ddel.dataset.docdel);
     askRender(); return;
   }
@@ -19170,14 +19179,14 @@ $("#akbody").addEventListener("click",async e=>{
   if(op){
     try{ const r=await askGet(op.dataset.open); if(!r || r.deleted){ ASK.list=null; askRender(); return; }
          ASK.cur=r; ASK.view="chat"; ASK.jump=true; askRender(); askPollStart(); }
-    catch(err){ toast(tr("读取失败，请检查网络后重试。")); }
+    catch(err){ toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),err), 4000); }
     return;
   }
   const del=e.target.closest("[data-del]");
   if(del){
     if(!(await uiConfirm(tr("确定删除这段对话？删除后不可恢复。"),{ok:tr("删除"),danger:true}))) return;
     try{ await api("/api/report/"+encodeURIComponent(del.dataset.del),{ method:"DELETE" }); }
-    catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
+    catch(err){ if(!(err && err.status===404)){ toast(netFail(L3("删除失败。","Gagal menghapus.","Could not delete."),err), 4000); return; } }
     if(ASK.cur && ASK.cur.id===del.dataset.del) ASK.cur=null;
     ASK.list=(ASK.list||[]).filter(r=>r.id!==del.dataset.del);
     askRender();
@@ -20212,7 +20221,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="97cde8c09aca79f3", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="589cfe7f8da1d964", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20283,6 +20292,19 @@ try{ window.__SYNC = SYNC; }catch(e){}
 
 const API_TIMEOUT = 30000, API_TIMEOUT_UPLOAD = 180000;
 const BIG_BODY = 128 * 1024;
+function netWhy(e){
+  if(e && (e.message==="unauthorized" || e.status===401)) return tr("登录已过期，请重新登录。");
+  if(e && e.status===403) return L3("当前账号没有该操作的权限。","Akun ini tidak punya izin untuk tindakan ini.","This account has no permission for this action.");
+  const net=!e || !e.status && (e.name==="TypeError" || e.name==="AbortError" || e.message==="timeout");
+  if(!net) return L3("服务器异常，请稍后重试。","Server mengalami gangguan. Coba lagi nanti.","Server error. Please try again later.");
+  return navigator.onLine ? L3("服务器连接失败，请检查网络后重试。","Koneksi ke server gagal. Periksa jaringan lalu coba lagi.","Server connection failed. Check the network and try again.")
+                          : L3("当前网络不可用，请联网后重试。","Jaringan tidak tersedia. Coba lagi saat online.","No network connection. Try again once online.");
+}
+const netFail=(head, e)=>head+(LANG==="zh" ? "" : " ")+netWhy(e);
+async function fetchFor(path, opts, read){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), API_TIMEOUT);
+  try{ const r=await fetch(path, {credentials:"same-origin", ...opts, signal:ac.signal}); return read ? await read(r) : r; } finally{ clearTimeout(t); }
+}
 async function api(path, opts={}){
   const ac = new AbortController();
   const bytes = opts.body ? (opts.body.size || opts.body.length || 0) : 0;
@@ -20852,12 +20874,12 @@ function reportLost(){
   const lost=LOST; LOST=[];
   if(!lost.length) return;
   const LOST_MSG={
-    locked:"已提交锁定，刚才的修改未保存，需由管理员解除锁定。",
+    locked:"已提交锁定，本次修改未保存，需由管理员解除锁定。",
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
     revived:"已在其他设备上删除，因本设备有未上传的内容，已重新保存。",
     ...Object.assign({}, ...RULES.map(b=>b.lost)),
     ...Object.fromEntries(Object.entries(DEL_SAY).map(([k,f])=>[k,f()])),
-    race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
+    race  :"已被其他人修改，本次修改未保存，当前显示最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
     : LANG==="en" ? a.length+(a.length===1?" record":" records") : a.length+" "+tr("条记录");
@@ -21077,7 +21099,10 @@ async function upClick(){
   if(SYNC.busy && !SYNC.at && UP_TRY!==1) toast(L3("正在下载数据，请稍候。","Sedang mengunduh data, mohon tunggu.","Downloading data. Please wait."));
   if(UP_TRY) return;
   UP_TRY=SYNC.busy && !SYNC.at ? 2 : 1; SYNC.err=null; paintSync();
-  try{ await syncNow(); } finally{ UP_TRY=0; paintSync(); }
+  try{
+    await syncNow();
+    if(SYNC.lost && !SYNC.err && SYNC.enabled) await syncNow();
+  } finally{ UP_TRY=0; paintSync(); }
   if(!SYNC.enabled || SYNC.err==="auth" || WHO_SWAP) return; 
   if(SYNC.pending) toast(upState()[1]); 
   else if(!navigator.onLine) toast(upOffMsg());
@@ -21987,7 +22012,7 @@ const I18N_ID={
   "推理能力最强，速度较慢": "Penalaran paling kuat, lebih lambat",
   "速度最快，适合简单查询": "Paling cepat, cocok untuk pertanyaan sederhana",
   "第三方模型，响应较快": "Model pihak ketiga, respons lebih cepat",
-  "AI 智能问答只依据系统里的检验数据和这里的资料。资料由管理员上传，点击可打开原文件。": "Tanya Jawab AI hanya berdasarkan data pemeriksaan di sistem dan dokumen di sini. Dokumen diunggah oleh admin; klik untuk membuka file aslinya.",
+  "AI 智能问答仅依据系统内的检验数据和此处的资料。资料由管理员上传，点击可打开原文件。": "Tanya Jawab AI hanya berdasarkan data pemeriksaan di sistem dan dokumen di sini. Dokumen diunggah oleh admin; klik untuk membuka file aslinya.",
   "页": "halaman",
   "张表": "sheet",
   "约": "sekitar",
@@ -22001,11 +22026,9 @@ const I18N_ID={
   "回答依据系统检验数据与知识库资料生成，重要数据请核对原记录。": "Jawaban dibuat dari data pemeriksaan sistem dan dokumen basis pengetahuan. Periksa kembali data penting di catatan aslinya.",
   "重试": "Coba lagi",
   "正在读取…": "Sedang memuat…",
-  "读取失败，请检查网络后重试。": "Gagal memuat, periksa koneksi lalu coba lagi.",
-  "还没有历史对话。": "Belum ada riwayat percakapan.",
+  "暂无历史对话。": "Belum ada riwayat percakapan.",
   "（无标题）": "(Tanpa judul)",
   "本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。": "Waktu perangkat ini tidak tepat, pertanyaan belum terkirim. Atur tanggal dan waktu ke otomatis, lalu coba lagi.",
-  "提问没有发出去，请检查网络后重试。": "Pertanyaan tidak terkirim, periksa koneksi lalu coba lagi.",
   "添加图片或文件": "Tambah gambar atau file",
   "图片": "Gambar",
   "文件": "File",
@@ -22014,36 +22037,33 @@ const I18N_ID={
   "文件超过 8MB：": "File lebih dari 8MB: ",
   "每次提问最多附 3 个文件。": "Setiap pertanyaan maksimal 3 file.",
   "当前没有能识别图片的模型。": "Saat ini tidak ada model yang dapat membaca gambar.",
-  "图片或文件上传失败，请检查网络后重试。": "Gambar atau file gagal diunggah, periksa koneksi lalu coba lagi.",
-  "请说明要问什么，例如：这份文件和系统标准是否一致": "Jelaskan pertanyaan Anda, misalnya: apakah file ini sesuai dengan standar di sistem",
+  "请说明需要查询的内容，例如：该文件与系统标准是否一致": "Jelaskan yang ingin Anda tanyakan, misalnya: apakah file ini sesuai dengan standar di sistem",
   "移除图片": "Hapus gambar",
   "附图": "Gambar",
   "不能识别图片": "tidak dapat membaca gambar",
   "所选模型不能识别图片，请换用 Claude 模型。": "Model yang dipilih tidak dapat membaca gambar. Silakan pilih model Claude.",
   "每次提问最多附 4 张图片。": "Setiap pertanyaan maksimal 4 gambar.",
   "无法读取这张图片：": "Gambar ini tidak dapat dibaca: ",
-  "请说明要问什么，例如：这个工艺做得对不对": "Jelaskan pertanyaan Anda, misalnya: apakah proses ini sudah benar",
+  "请说明需要查询的内容，例如：该工艺是否符合要求": "Jelaskan yang ingin Anda tanyakan, misalnya: apakah proses ini memenuhi persyaratan",
   "本设备尚未加载该记录，请联网后稍候再打开。": "Catatan ini belum dimuat di perangkat ini. Sambungkan ke internet, tunggu sebentar, lalu buka lagi.",
-  "这条记录不能在这里打开。": "Catatan ini tidak bisa dibuka di sini.",
+  "该记录无法在此处打开。": "Catatan ini tidak bisa dibuka di sini.",
   "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",
-  "删除失败，请检查网络后重试。": "Gagal menghapus, periksa koneksi lalu coba lagi.",
   "知识库资料": "Dokumen basis pengetahuan",
-  "AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "Tanya data hanya berdasarkan data pemeriksaan di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
+  "AI 智能问答仅依据系统内的检验数据和此处的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件不含文字层，无法检索。": "Tanya data hanya berdasarkan data pemeriksaan di sistem dan dokumen di sini. Mendukung PDF, Word (.docx), Excel, dan file teks, maksimal 30MB per file. Hasil pindaian (scan) tanpa lapisan teks tidak bisa dicari.",
   "上传资料": "Unggah dokumen",
   "正在上传…": "Sedang mengunggah…",
   "打开原文件": "Buka file asli",
   "已就绪": "Siap",
   "段": "bagian",
-  "没有可检索的文字（可能是扫描件）": "Tidak ada teks yang bisa dicari (mungkin hasil pindaian)",
+  "未识别到可检索的文字（可能为扫描件）": "Tidak ada teks yang bisa dicari (mungkin hasil pindaian)",
   "读取失败": "Gagal dibaca",
   "等待问答服务处理…": "Menunggu diproses layanan tanya data…",
   "问答服务离线，恢复后处理": "Layanan tanya data tidak aktif, akan diproses setelah aktif kembali",
   "文件上传不完整，请删除后重新上传": "File tidak terunggah lengkap, hapus lalu unggah ulang",
-  "还没有资料。": "Belum ada dokumen.",
-  "不支持这种文件：": "Jenis file tidak didukung: ",
+  "暂无资料。": "Belum ada dokumen.",
+  "不支持该文件格式：": "Format file tidak didukung: ",
   "文件超过 30MB：": "File lebih dari 30MB: ",
-  "上传失败，请检查网络后重试：": "Gagal mengunggah, periksa koneksi lalu coba lagi: ",
-  "这份资料已删除。": "Dokumen ini sudah dihapus.",
+  "该资料已删除。": "Dokumen ini sudah dihapus.",
   "确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。": "Hapus dokumen ini? Tanya Jawab AI tidak akan memakainya lagi, dan tidak bisa dikembalikan.",
   "用户管理": "Kelola pengguna",
   "修改密码": "Ganti kata sandi",
@@ -22054,14 +22074,11 @@ const I18N_ID={
   "确认新密码": "Konfirmasi kata sandi baru",
   "至少 6 位": "Minimal 6 karakter",
   "两次输入的新密码不一致。": "Kedua kata sandi baru tidak sama.",
-  "修改密码需要联网。": "Perlu internet untuk mengganti kata sandi.",
   "密码已修改，其他设备需使用新密码重新登录。": "Kata sandi sudah diganti. Di perangkat lain, masuk lagi dengan kata sandi baru.",
   "当前密码不正确。": "Kata sandi saat ini salah.",
   "新密码至少 6 位。": "Kata sandi baru minimal 6 karakter.",
   "登录已过期，请重新登录。": "Sesi sudah habis, silakan masuk lagi.",
-  "密码修改失败，请稍后重试。": "Gagal diganti, coba lagi nanti.",
   "正在加载…": "Memuat…",
-  "用户管理需要联网。": "Perlu internet untuk mengelola pengguna.",
   "无法读取用户列表。": "Daftar pengguna tidak bisa dibaca.",
   "本人": "Anda",
   "已停用": "Nonaktif",
@@ -22103,19 +22120,19 @@ const I18N_ID={
   "已做": "Sudah",
   "重复选用": "Dipilih ganda",
   "件数": "Jumlah pcs",
-  "还没有导入留样清单。": "Daftar sampel simpan belum diimpor.",
+  "尚未导入留样清单。": "Daftar sampel simpan belum diimpor.",
   "没有符合条件的留样。": "Tidak ada sampel simpan yang cocok.",
   "导入留样清单？": "Impor daftar sampel simpan?",
   "留样清单已导入": "Daftar sampel simpan sudah diimpor",
-  "表里没有读到留样数据": "Tidak ada data sampel simpan di tabel",
+  "表格中未读取到留样数据": "Tidak ada data sampel simpan di tabel",
   "新增": "Baru",
-  "文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入": "Nama file tidak memuat bulan simpan; ubah nama file seperti 「26年12月份留样筛选结果」 lalu impor lagi",
+  "文件名未包含留样月份，请将文件名改为「26年12月份留样筛选结果」的格式后重新导入": "Nama file tidak memuat bulan simpan. Ubah nama file ke format 「26年12月份留样筛选结果」 lalu impor lagi",
   "更新": "Diperbarui",
   "已有样品的编号和测试记录不变。": "Nomor sampel dan catatan uji yang sudah ada tidak berubah.",
-  "表里的留样都已在清单中，没有新增或更新": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru atau berubah",
+  "表格中的留样均已在清单中，无新增或更新": "Semua sampel di tabel sudah ada di daftar; tidak ada yang baru atau berubah",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header tidak ditemukan (harus ada kolom 「工厂SKU」 dan 「留样原因」)",
-  "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
-  "没有可选的留样（已划掉的不能再选）": "Tidak ada sampel yang bisa dipilih (yang sudah dicoret tidak bisa dipilih lagi)",
+  "留样清单尚未导入，请在「阻燃检验 → 留样清单」中导入": "Daftar sampel simpan belum diimpor; impor di 「Uji Ketahanan Api → Daftar Sampel Simpan」",
+  "没有可选的留样（已划掉的不可再选）": "Tidak ada sampel yang bisa dipilih (yang sudah dicoret tidak bisa dipilih lagi)",
   "常温 180 天": "Suhu ruang 180 hari",
   "常温 90 天": "Suhu ruang 90 hari",
   "常温 60 天": "Suhu ruang 60 hari",
@@ -22254,7 +22271,6 @@ const I18N_ID={
   "检查项目": "Item pemeriksaan",
   "次/min": "kali/menit",
   "15 次/min": "15 kali/menit",
-  "修改留样清单需要联网，请联网后再试": "Mengubah daftar sampel memerlukan koneksi internet, silakan coba lagi setelah terhubung",
   "划掉": "Coret",
   "恢复": "Pulihkan",
   "划掉这件留样": "Coret sampel simpan ini",
@@ -22262,7 +22278,6 @@ const I18N_ID={
   "请填写备注": "Isi keterangan",
   "已划掉": "Dicoret",
   "已恢复": "Dipulihkan",
-  "导入留样清单需要联网，请联网后再试": "Impor daftar sampel memerlukan koneksi internet, silakan coba lagi setelah terhubung",
   "次/min，实测": "kali/menit, aktual",
   "每个阶段可放多张，点空格子添加": "Tiap tahap bisa beberapa foto, klik kotak kosong untuk menambah",
   "测点 1": "Titik 1",
@@ -22324,7 +22339,6 @@ const I18N_ID={
   "暂无注册用户。": "Belum ada yang mendaftar.",
   "按角色筛选": "Saring menurut peran",
   "没有该角色的用户。": "Tidak ada pengguna dengan peran ini.",
-  "保存失败，请检查网络后重试。": "Gagal disimpan, periksa internet lalu coba lagi.",
   "确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。": "Reset kata sandi \"{n}\"? Sesi yang sedang dipakai akan keluar dan harus masuk lagi dengan kata sandi sementara.",
   "确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。": "Nonaktifkan \"{n}\"? Dia langsung keluar dan tidak bisa masuk lagi. Bisa diaktifkan kembali kapan saja.",
   "没有可用的图片文件": "Tidak ada file gambar yang bisa dipakai",
@@ -22342,7 +22356,6 @@ const I18N_ID={
   "已在其他设备上删除，因本设备有未上传的内容，已重新保存。": " sudah dihapus di perangkat lain, tetapi disimpan ulang karena perangkat ini masih memiliki isi yang belum terunggah.",
   "账号权限已改为观察者，未上传的内容保留在本设备，暂不上传": "Akun diubah menjadi Viewer. Isi yang belum terunggah tetap tersimpan di perangkat ini dan belum diunggah",
   "个柜已锁定，不作更新。": "kontainer sudah terkunci dan tidak diperbarui.",
-  "报告编号未能生成，请联网后重新打印": "Nomor laporan gagal dibuat, sambungkan internet lalu cetak ulang",
   "保存失败": "Gagal menyimpan",
   "保存失败，存储空间可能已满": "Gagal menyimpan — penyimpanan mungkin penuh",
   "新报告已建": "Laporan baru dibuat",
@@ -22375,7 +22388,7 @@ const I18N_ID={
   "无法读取表格：": "Tabel tidak terbaca: ",
   "该 JSON 文件为旧格式，请改为导入 Excel 记录表": "Berkas JSON ini berformat lama. Silakan impor lembar catatan Excel.",
   "无法读取文件：不是有效的 xlsx 或 JSON": "File tidak terbaca: bukan xlsx atau JSON yang valid",
-  "文件里没有可导入的记录": "Tidak ada catatan yang bisa diimpor dalam file",
+  "文件中没有可导入的记录": "Tidak ada catatan yang bisa diimpor dalam file",
   "当前筛选下没有记录": "Tidak ada catatan pada filter ini",
   "当前筛选下没有可导出的明细": "Tidak ada rincian yang bisa diekspor pada filter ini",
   "正在生成…": "Membuat…",
@@ -22402,7 +22415,7 @@ const I18N_ID={
   "条历史记录的编号已修复，可正常上传": "catatan lama sudah diperbaiki nomornya dan dapat diunggah",
   "标准表保存失败": "Gagal menyimpan tabel standar",
   "标准表尚未加载，请联网后稍候再修改": "Tabel standar belum dimuat. Sambungkan ke internet dan tunggu sebentar sebelum mengubah",
-  "存储空间不足，没有保存，请清理手机空间": "Penyimpanan penuh, tidak tersimpan. Kosongkan ruang di ponsel",
+  "存储空间不足，保存失败，请清理设备存储空间": "Penyimpanan tidak cukup, gagal menyimpan. Kosongkan ruang penyimpanan perangkat",
   "请先选择品名": "Pilih nama produk dulu",
   "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
   "尚未开放": "belum tersedia",
@@ -22627,20 +22640,13 @@ const I18N_ID={
   "尺寸": "Ukuran",
   "工序": "Section",
   "条记录": "catatan",
-  "已提交锁定，刚才的修改未保存，需由管理员解除锁定。":
-    " sudah dikirim dan dikunci — perubahan Anda barusan TIDAK tersimpan, perlu admin membuka kunci.",
-  "的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。":
-    ": langkah ini sudah diproses orang lain — tindakan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
-  "的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。":
-    ": langkah ini bukan tanggung jawab Anda — tindakan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
-  "的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。":
-    ": penanganan teknik belum selesai sehingga belum bisa ditutup — tindakan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
-  "填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。":
-    ": isian belum lengkap — tindakan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
-  "的操作记录已满，不能再添加评论，刚才的操作未保存。":
-    ": riwayat sudah penuh, komentar tidak bisa ditambah lagi — tindakan Anda barusan TIDAK tersimpan.",
-  "已被其他人修改，刚才的修改未保存，当前显示的是最新版本。":
-    " sudah diubah orang lain — perubahan Anda barusan TIDAK tersimpan, yang tampil sekarang versi terbaru.",
+  "已提交锁定，本次修改未保存，需由管理员解除锁定。": " sudah dikirim dan dikunci. Perubahan Anda tidak tersimpan, admin harus membuka kunci.",
+  "的该步骤已由其他人处理，本次操作未保存，当前显示最新内容。": ": langkah ini sudah diproses orang lain. Tindakan Anda tidak tersimpan, yang tampil adalah versi terbaru.",
+  "的该步骤不由您负责，本次操作未保存，当前显示最新内容。": ": langkah ini bukan tanggung jawab Anda. Tindakan Anda tidak tersimpan, yang tampil adalah versi terbaru.",
+  "的工艺处理尚未完成，无法关闭，本次操作未保存，当前显示最新内容。": ": penanganan teknik belum selesai sehingga belum bisa ditutup. Tindakan Anda tidak tersimpan, yang tampil adalah versi terbaru.",
+  "填写的内容不完整，本次操作未保存，当前显示最新内容。": ": isian belum lengkap. Tindakan Anda tidak tersimpan, yang tampil adalah versi terbaru.",
+  "的操作记录已满，无法继续添加评论，本次操作未保存。": ": riwayat sudah penuh, komentar tidak bisa ditambah lagi. Tindakan Anda tidak tersimpan.",
+  "已被其他人修改，本次修改未保存，当前显示最新版本。": " sudah diubah orang lain. Perubahan Anda tidak tersimpan, yang tampil adalah versi terbaru.",
   "提交并锁定": "Kirim & Kunci",
   "解除锁定": "Buka Kunci",
   "已锁定": "Terkunci",
@@ -23297,9 +23303,9 @@ const I18N_ID={
   "符合": "Sesuai",
   "显示前": "menampilkan",
   "项，输入搜索可缩小范围": "item pertama, ketik kata kunci untuk mempersempit",
-  "还没有导入物料资料。": "Data material belum diimpor.",
-  "还没有导入产品资料。": "Data produk belum diimpor.",
-  "点右上角「导入 Excel 表」导入。": "Klik 「Impor Excel」 di kanan atas untuk mengimpor.",
+  "尚未导入物料资料。": "Data material belum diimpor.",
+  "尚未导入产品资料。": "Data produk belum diimpor.",
+  "请点击右上角「导入 Excel 表」导入。": "Klik 「Impor Excel」 di kanan atas untuk mengimpor.",
   "没有符合条件的物料。": "Tidak ada material yang sesuai.",
   "没有符合条件的型号。": "Tidak ada model yang sesuai.",
   "月度趋势": "Tren Bulanan",
@@ -23323,11 +23329,11 @@ const I18N_ID={
   "没有不合格的检查项。": "Tidak ada item pemeriksaan yang gagal.",
   "没有已提交的批次": "Tidak ada batch yang diserahkan",
   "件": "pcs",
-  "问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。": "Layanan tanya jawab tidak merespons (komputer layanan mungkin sedang tidur atau mati). Pertanyaan sudah disimpan dan akan dijawab otomatis setelah layanan kembali.",
+  "问答服务无响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后将自动回答。": "Layanan tanya jawab tidak merespons (komputer layanan mungkin sedang tidur atau mati). Pertanyaan sudah disimpan dan akan dijawab otomatis setelah layanan kembali.",
   "问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。": "Layanan tanya jawab terputus (komputer layanan mungkin sedang tidur atau mati). Pertanyaan akan dijawab ulang setelah layanan kembali.",
   "问答服务正在回答其他问题，请稍候": "Layanan tanya jawab sedang menjawab pertanyaan lain, mohon tunggu",
-  "画图服务没有响应": "Layanan gambar tidak merespons",
-  "问答服务没有响应": "Layanan tanya jawab tidak merespons",
+  "画图服务无响应": "Layanan gambar tidak merespons",
+  "问答服务无响应": "Layanan tanya jawab tidak merespons",
   "问答服务暂停": "Layanan tanya jawab dijeda",
   "运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。": "Komputer layanan gambar mungkin sedang tidur atau mati. Tugas sudah disimpan dan akan dilanjutkan otomatis setelah layanan kembali.",
   "SPC 控制图": "Peta Kendali SPC",
@@ -23450,7 +23456,7 @@ const I18N_EN={
   "推理能力最强，速度较慢": "Strongest reasoning, slower",
   "速度最快，适合简单查询": "Fastest, good for simple queries",
   "第三方模型，响应较快": "Third-party model, fast response",
-  "AI 智能问答只依据系统里的检验数据和这里的资料。资料由管理员上传，点击可打开原文件。": "AI Q&A uses only the inspection data in the system and the documents here. Documents are uploaded by admins; click to open the original file.",
+  "AI 智能问答仅依据系统内的检验数据和此处的资料。资料由管理员上传，点击可打开原文件。": "AI Q&A uses only the inspection data in the system and the documents here. Documents are uploaded by admins; click to open the original file.",
   "页": "pages",
   "张表": "sheets",
   "约": "about",
@@ -23464,11 +23470,9 @@ const I18N_EN={
   "回答依据系统检验数据与知识库资料生成，重要数据请核对原记录。": "Answers are generated from the system's inspection data and knowledge base documents. Verify important data against the original records.",
   "重试": "Retry",
   "正在读取…": "Loading…",
-  "读取失败，请检查网络后重试。": "Failed to load, check your connection and try again.",
-  "还没有历史对话。": "No chat history yet.",
+  "暂无历史对话。": "No chat history yet.",
   "（无标题）": "(Untitled)",
   "本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。": "The time on this device is incorrect, so the question was not sent. Set the date and time to automatic, then try again.",
-  "提问没有发出去，请检查网络后重试。": "The question was not sent, check your connection and try again.",
   "添加图片或文件": "Add image or file",
   "图片": "Image",
   "文件": "File",
@@ -23477,36 +23481,33 @@ const I18N_EN={
   "文件超过 8MB：": "File over 8MB: ",
   "每次提问最多附 3 个文件。": "Up to 3 files per question.",
   "当前没有能识别图片的模型。": "No model that can read images is available right now.",
-  "图片或文件上传失败，请检查网络后重试。": "Image or file failed to upload, check your connection and try again.",
-  "请说明要问什么，例如：这份文件和系统标准是否一致": "Describe your question, e.g.: does this file match the standard in the system",
+  "请说明需要查询的内容，例如：该文件与系统标准是否一致": "Describe what you want to check, e.g.: does this file match the standard in the system",
   "移除图片": "Remove image",
   "附图": "Image",
   "不能识别图片": "can't read images",
   "所选模型不能识别图片，请换用 Claude 模型。": "The selected model can't read images. Please switch to a Claude model.",
   "每次提问最多附 4 张图片。": "Up to 4 images per question.",
   "无法读取这张图片：": "Can't read this image: ",
-  "请说明要问什么，例如：这个工艺做得对不对": "Describe your question, e.g.: is this process done correctly",
+  "请说明需要查询的内容，例如：该工艺是否符合要求": "Describe what you want to check, e.g.: does this process meet the requirements",
   "本设备尚未加载该记录，请联网后稍候再打开。": "This record has not been loaded on this device. Connect to the internet, wait a moment, then open it again.",
-  "这条记录不能在这里打开。": "This record can't be opened here.",
+  "该记录无法在此处打开。": "This record can't be opened here.",
   "确定删除这段对话？删除后不可恢复。": "Delete this chat? It cannot be recovered.",
-  "删除失败，请检查网络后重试。": "Delete failed, check your connection and try again.",
   "知识库资料": "Knowledge base documents",
-  "AI 智能问答只依据系统里的检验数据和这里的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件没有文字层，无法检索。": "AI Q&A uses only the inspection data in the system and the documents here. Supports PDF, Word (.docx), Excel and text files, up to 30MB each. Scanned files have no text layer and can't be searched.",
+  "AI 智能问答仅依据系统内的检验数据和此处的资料。支持 PDF、Word（.docx）、Excel、文本文件，单个不超过 30MB。扫描件不含文字层，无法检索。": "AI Q&A uses only the inspection data in the system and the documents here. Supports PDF, Word (.docx), Excel and text files, up to 30MB each. Scanned files have no text layer and can't be searched.",
   "上传资料": "Upload document",
   "正在上传…": "Uploading…",
   "打开原文件": "Open original file",
   "已就绪": "Ready",
   "段": "sections",
-  "没有可检索的文字（可能是扫描件）": "No searchable text (may be a scan)",
+  "未识别到可检索的文字（可能为扫描件）": "No searchable text (may be a scan)",
   "读取失败": "Failed to read",
   "等待问答服务处理…": "Waiting for the Q&A service…",
   "问答服务离线，恢复后处理": "Q&A service offline, will be processed once it is back",
   "文件上传不完整，请删除后重新上传": "File was not fully uploaded, delete it and upload again",
-  "还没有资料。": "No documents yet.",
-  "不支持这种文件：": "File type not supported: ",
+  "暂无资料。": "No documents yet.",
+  "不支持该文件格式：": "File format not supported: ",
   "文件超过 30MB：": "File over 30MB: ",
-  "上传失败，请检查网络后重试：": "Upload failed, check your connection and try again: ",
-  "这份资料已删除。": "This document has been deleted.",
+  "该资料已删除。": "This document has been deleted.",
   "确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。": "Delete this document? AI Q&A will no longer use it, and it cannot be recovered.",
   "用户管理": "User management",
   "修改密码": "Change password",
@@ -23517,14 +23518,11 @@ const I18N_EN={
   "确认新密码": "Confirm new password",
   "至少 6 位": "At least 6 characters",
   "两次输入的新密码不一致。": "The two new passwords don't match.",
-  "修改密码需要联网。": "Changing the password requires internet.",
   "密码已修改，其他设备需使用新密码重新登录。": "Password changed. On other devices, sign in again with the new password.",
   "当前密码不正确。": "Current password is incorrect.",
   "新密码至少 6 位。": "New password must be at least 6 characters.",
   "登录已过期，请重新登录。": "Session expired, please sign in again.",
-  "密码修改失败，请稍后重试。": "Password change failed, please try again later.",
   "正在加载…": "Loading…",
-  "用户管理需要联网。": "User management requires internet.",
   "无法读取用户列表。": "Can't load the user list.",
   "本人": "You",
   "已停用": "Deactivated",
@@ -23566,19 +23564,19 @@ const I18N_EN={
   "已做": "Tested",
   "重复选用": "Selected twice",
   "件数": "Pieces",
-  "还没有导入留样清单。": "Retained sample list not imported yet.",
+  "尚未导入留样清单。": "Retained sample list not imported yet.",
   "没有符合条件的留样。": "No matching retained samples.",
   "导入留样清单？": "Import retained sample list?",
   "留样清单已导入": "Retained sample list imported",
-  "表里没有读到留样数据": "No retained sample data found in the sheet",
+  "表格中未读取到留样数据": "No retained sample data found in the sheet",
   "新增": "New",
-  "文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入": "File name has no retention month; rename the file like \"26年12月份留样筛选结果\" and import again",
+  "文件名未包含留样月份，请将文件名改为「26年12月份留样筛选结果」的格式后重新导入": "The file name has no retention month. Rename it in the format \"26年12月份留样筛选结果\" and import again",
   "更新": "Updated",
   "已有样品的编号和测试记录不变。": "Existing sample numbers and test records are unchanged.",
-  "表里的留样都已在清单中，没有新增或更新": "All samples in the sheet are already in the list; nothing new or changed",
+  "表格中的留样均已在清单中，无新增或更新": "All samples in the sheet are already in the list; nothing new or changed",
   "未找到表头（须包含「工厂SKU」「留样原因」两列）": "Header not found (must contain the columns \"工厂SKU\" and \"留样原因\")",
-  "留样清单还没有导入，请在「阻燃检验 → 留样清单」导入": "Retained sample list not imported yet; import it under \"Flammability Test → Retained Sample List\"",
-  "没有可选的留样（已划掉的不能再选）": "No retained samples available (crossed-out samples can't be selected again)",
+  "留样清单尚未导入，请在「阻燃检验 → 留样清单」中导入": "Retained sample list not imported yet; import it under \"Flammability Test → Retained Sample List\"",
+  "没有可选的留样（已划掉的不可再选）": "No retained samples available (crossed-out samples can't be selected again)",
   "常温 180 天": "Room temp 180 days",
   "常温 90 天": "Room temp 90 days",
   "常温 60 天": "Room temp 60 days",
@@ -23717,7 +23715,6 @@ const I18N_EN={
   "检查项目": "Check item",
   "次/min": "cycles/min",
   "15 次/min": "15 cycles/min",
-  "修改留样清单需要联网，请联网后再试": "Changing the retained sample list requires internet, please try again when online",
   "划掉": "Cross out",
   "恢复": "Restore",
   "划掉这件留样": "Cross out this retained sample",
@@ -23725,7 +23722,6 @@ const I18N_EN={
   "请填写备注": "Enter a remark",
   "已划掉": "Crossed out",
   "已恢复": "Restored",
-  "导入留样清单需要联网，请联网后再试": "Importing the retained sample list requires internet, please try again when online",
   "次/min，实测": "cycles/min, measured",
   "每个阶段可放多张，点空格子添加": "Each stage can hold several photos; tap an empty box to add",
   "测点 1": "Point 1",
@@ -23787,7 +23783,6 @@ const I18N_EN={
   "暂无注册用户。": "No registered users yet.",
   "按角色筛选": "Filter by role",
   "没有该角色的用户。": "No users with this role.",
-  "保存失败，请检查网络后重试。": "Save failed, check your connection and try again.",
   "确定重置「{n}」的密码？该用户的当前登录将失效，需使用临时密码重新登录。": "Reset the password for \"{n}\"? Their current sign-in will end and they must sign in again with the temporary password.",
   "确定停用「{n}」？该用户将立即退出且无法登录，之后可重新启用。": "Deactivate \"{n}\"? They will be signed out immediately and can't sign in. You can reactivate them later.",
   "没有可用的图片文件": "No usable image file",
@@ -23805,7 +23800,6 @@ const I18N_EN={
   "已在其他设备上删除，因本设备有未上传的内容，已重新保存。": " was deleted on another device, but has been saved again because this device had content not yet uploaded.",
   "账号权限已改为观察者，未上传的内容保留在本设备，暂不上传": "This account is now a viewer. Content not yet uploaded is kept on this device and will not be uploaded for now",
   "个柜已锁定，不作更新。": "containers are locked and will not be updated.",
-  "报告编号未能生成，请联网后重新打印": "Report number could not be generated. Connect to the internet and print again",
   "保存失败": "Save failed",
   "保存失败，存储空间可能已满": "Save failed — storage may be full",
   "新报告已建": "New report created",
@@ -23838,7 +23832,7 @@ const I18N_EN={
   "无法读取表格：": "Can't read spreadsheet: ",
   "该 JSON 文件为旧格式，请改为导入 Excel 记录表": "This JSON file is in an old format. Please import the Excel record sheet instead.",
   "无法读取文件：不是有效的 xlsx 或 JSON": "Can't read file: not a valid xlsx or JSON",
-  "文件里没有可导入的记录": "No importable records in the file",
+  "文件中没有可导入的记录": "No importable records in the file",
   "当前筛选下没有记录": "No records under the current filter",
   "当前筛选下没有可导出的明细": "No details to export under the current filter",
   "正在生成…": "Generating…",
@@ -23865,7 +23859,7 @@ const I18N_EN={
   "条历史记录的编号已修复，可正常上传": "historical records have been renumbered and can be uploaded",
   "标准表保存失败": "Failed to save standards table",
   "标准表尚未加载，请联网后稍候再修改": "The standards table has not been loaded. Connect to the internet and wait a moment before editing",
-  "存储空间不足，没有保存，请清理手机空间": "Not enough storage, not saved. Free up space on the phone",
+  "存储空间不足，保存失败，请清理设备存储空间": "Not enough storage, so the save failed. Free up storage on this device",
   "请先选择品名": "Select item name first",
   "报告编号须为 8 位：年月日 + 流水号": "Report no. must be 8 digits: date + serial no.",
   "尚未开放": "not available yet",
@@ -24085,13 +24079,13 @@ const I18N_EN={
   "尺寸": "Size",
   "工序": "Process",
   "条记录": "records",
-  "已提交锁定，刚才的修改未保存，需由管理员解除锁定。": " was submitted and locked; your recent changes were NOT saved. An admin must unlock it.",
-  "的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。": ": this step was already handled by someone else; your last action was NOT saved. The latest version is shown now.",
-  "的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。": ": this step is not assigned to you; your last action was NOT saved. The latest version is shown now.",
-  "的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。": ": process engineering is not finished, so it cannot be closed; your last action was NOT saved. The latest version is shown now.",
-  "填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。": ": the form was incomplete; your last action was NOT saved. The latest version is shown now.",
-  "的操作记录已满，不能再添加评论，刚才的操作未保存。": ": the history is full, so no more comments can be added; your last action was NOT saved.",
-  "已被其他人修改，刚才的修改未保存，当前显示的是最新版本。": " was changed by someone else; your recent changes were NOT saved. The latest version is shown now.",
+  "已提交锁定，本次修改未保存，需由管理员解除锁定。": " was submitted and locked. Your changes were not saved. An admin must unlock it.",
+  "的该步骤已由其他人处理，本次操作未保存，当前显示最新内容。": ": this step was already handled by someone else. Your action was not saved. The latest version is shown.",
+  "的该步骤不由您负责，本次操作未保存，当前显示最新内容。": ": this step is not assigned to you. Your action was not saved. The latest version is shown.",
+  "的工艺处理尚未完成，无法关闭，本次操作未保存，当前显示最新内容。": ": process engineering is not finished, so it cannot be closed. Your action was not saved. The latest version is shown.",
+  "填写的内容不完整，本次操作未保存，当前显示最新内容。": ": the form was incomplete. Your action was not saved. The latest version is shown.",
+  "的操作记录已满，无法继续添加评论，本次操作未保存。": ": the history is full, so no more comments can be added. Your action was not saved.",
+  "已被其他人修改，本次修改未保存，当前显示最新版本。": " was changed by someone else. Your changes were not saved. The latest version is shown.",
   "提交并锁定": "Submit & lock",
   "解除锁定": "Unlock",
   "已锁定": "Locked",
@@ -24735,9 +24729,9 @@ const I18N_EN={
   "符合": "Matched",
   "显示前": "showing first",
   "项，输入搜索可缩小范围": "items; type to narrow down",
-  "还没有导入物料资料。": "No material data imported yet.",
-  "还没有导入产品资料。": "No product data imported yet.",
-  "点右上角「导入 Excel 表」导入。": "Click \"Import Excel\" at top right to import.",
+  "尚未导入物料资料。": "No material data imported yet.",
+  "尚未导入产品资料。": "No product data imported yet.",
+  "请点击右上角「导入 Excel 表」导入。": "Click \"Import Excel\" at top right to import.",
   "没有符合条件的物料。": "No matching materials.",
   "没有符合条件的型号。": "No matching models.",
   "月度趋势": "Monthly trend",
@@ -24761,11 +24755,11 @@ const I18N_EN={
   "没有不合格的检查项。": "No NG inspection items.",
   "没有已提交的批次": "No submitted batches",
   "件": "pcs",
-  "问答服务没有响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后自动回答。": "Q&A service not responding (the computer running it may be asleep or off). Your question is saved and will be answered automatically when the service is back.",
+  "问答服务无响应（运行问答服务的电脑可能已休眠或关机）。问题已保存，服务恢复后将自动回答。": "Q&A service not responding (the computer running it may be asleep or off). Your question is saved and will be answered automatically when the service is back.",
   "问答服务已中断（运行问答服务的电脑可能已休眠或关机）。服务恢复后会重新回答。": "Q&A service interrupted (the computer running it may be asleep or off). It will answer again when the service is back.",
   "问答服务正在回答其他问题，请稍候": "Q&A service is answering another question, please wait",
-  "画图服务没有响应": "Drawing service not responding",
-  "问答服务没有响应": "Q&A service not responding",
+  "画图服务无响应": "Drawing service not responding",
+  "问答服务无响应": "Q&A service not responding",
   "问答服务暂停": "Q&A service paused",
   "运行画图服务的电脑可能已休眠或关机。任务已保存，服务恢复后自动继续。": "The computer running the drawing service may be asleep or off. The task is saved and will resume automatically when the service is back.",
   "SPC 控制图": "SPC control chart",
@@ -26335,7 +26329,7 @@ $("#histpick").addEventListener("change",async e=>{
       if(recs && !(data.v>=2) && recs.some(c=>c&&c.f&&c.f.i!=="" && c.f.i!=null)){ toast(tr("该 JSON 文件为旧格式，请改为导入 Excel 记录表"), 7000); return; }
     }catch(err){ toast(tr("无法读取文件：不是有效的 xlsx 或 JSON")); return; }
   }
-  if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }
+  if(!recs||!recs.length){ toast(tr("文件中没有可导入的记录")); return; }
   if(!await uiConfirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
               "· "+tr("已存在的相同批号将被覆盖，重复导入不会产生副本")+"\n"+
               "· "+tr("导入后将上传，并在所有设备上生效")+"\n"+

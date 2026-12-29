@@ -112,7 +112,7 @@ function imatRender(){
     (q||cat ? tr("符合")+" "+total+" / "+tr("共")+" "+IQC_MAT.length+" "+tr("项") : tr("共")+" "+IQC_MAT.length+" "+tr("项"))+
     (total>IMAT_CAP ? P_COMMA+tr("显示前")+" "+IMAT_CAP+" "+tr("项，输入搜索可缩小范围") : "");
   $("#imat-table").innerHTML = !IQC_MAT.length
-    ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("还没有导入物料资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
+    ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("尚未导入物料资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
     : !total ? '<tbody><tr><td class="irec-empty" colspan="5">'+esc(tr("没有符合条件的物料。"))+'</td></tr></tbody>'
     : '<thead><tr><th class="seq">序号</th><th>品号</th><th>类别</th><th>物料名称</th><th>规格</th></tr></thead><tbody>'+
       shown.map((m,i)=>'<tr><td class="seq">'+(i+1)+'</td><td class="imat-k">'+esc(m[0]||"")+'</td><td class="imat-ca">'+esc(m[1]||"—")+
