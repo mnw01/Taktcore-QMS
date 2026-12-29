@@ -364,7 +364,7 @@ function oqcShow(view){
   backLevel("#oback", view==="rec");
   $("#olockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#oacts", view==="rec", view==="entry", "#onew", "#oqe-close");
-  if(view==="rec"){ rangeToday("#orec-date"); orecRender(); }
+  if(view==="rec"){ rangeToday("#orec-date"); liveOpen("#orec"); orecRender(); }
   if(view==="dash") oqdashRender();
   /* 跟成品 fqcShow 同一个理由：记录表点一行跳过了照片，从这里切回录入页要补拉 */
   if(view==="entry" && OR && OR.id) oqcHydrate(OR.id);

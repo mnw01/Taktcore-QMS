@@ -215,6 +215,7 @@ async function ftrecRender(){
     body.appendChild(row);
   });
   tbl.appendChild(body);
+  liveSee("#ftrec");
 }
 ["ftrec-prodtype","ftrec-kind","ftrec-verdict"].forEach(id=>{
   $("#"+id).addEventListener("change",ftrecRender);

@@ -1240,6 +1240,8 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
 #frec-scope,#irec-scope,#orec-scope,#iprec-scope{
   font-size:11.5px;font-weight:400;color:var(--ink-3);margin-left:8px;letter-spacing:0;
 }
+.live-n{margin-left:8px;font-size:11.5px;font-weight:400;color:var(--ink-3);letter-spacing:0}
+.live-n[hidden]{display:none}
 
 .fd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:4px}
 .fd-kpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
@@ -5787,6 +5789,7 @@ boardRules({
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
+  live:[{ view:"#lsheetv", box:"#lab", on:"lab", types:()=>["lab","ncr"], span:()=>rangeSpan("#lrec-range","#lrec-date"), note:"#lrec-scope", draw:()=>labSheetLoad() }],
   row:{ table:"#lrec-table", lock:"#llockbtn", load:id=>labLoad(id), key:()=>"lab" },
   used(rec){
     const l=rec.lab||{}, lv=l.v||{}, lf=l.fat||{}, p=l.rpt||{};
@@ -5836,6 +5839,7 @@ boardRules({
   screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
   list:"#irec",
   fit:["#irec .irec-wrap","#imat .irec-wrap"],
+  live:[{ view:"#irec", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>rangeSpan("#irec-range","#irec-date"), note:"#irec-scope", draw:()=>irecRender() }],
   row:{ table:"#irec-table", lock:"#ilockbtn", load:id=>iqcLoad(id), key:()=>"iqc" },
   used(rec){
     const q=rec.iqc||{};
@@ -5886,6 +5890,7 @@ boardRules({
   boot:metas=>migrateOqcPodi(metas),
   list:"#orec",
   fit:["#orec .orec-wrap"],
+  live:[{ view:"#orec", box:"#oqc", on:"oqc", types:()=>["oqc","ncr"], span:()=>rangeSpan("#orec-range","#orec-date"), note:"#orec-scope", draw:()=>orecRender() }],
   row:{ table:"#orec-table", lock:"#olockbtn", load:id=>oqcLoad(id, true), key:()=>"oqc" },
   used(rec){
     const oo=rec.oqc||{};
@@ -5940,6 +5945,7 @@ boardRules({
   screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
   list:"#iprec",
   fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
+  live:[{ view:"#iprec", box:"#ipqc", on:"ipqc", types:()=>["ipqc","ncr"], span:()=>[$("#iprec-from").value,$("#iprec-to").value], note:"#iprec-scope", draw:()=>iprecRender() }],
   row:{ table:"#iprec-table", lock:"#plockbtn", load:id=>ipqcLoad(id), key:()=>"ipqc" },
   synced(){ ipqcSetWake().catch(()=>{}); },
   used(rec){
@@ -5982,6 +5988,7 @@ boardRules({
   screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, land:m=>{ fqcHead(m); frecShow(true); }, tabs:true } },
   list:"#frec",
   fit:["#frec .frec-wrap"],
+  live:[{ view:"#frec", box:"#mod", on:"fqc", types:()=>["fqc","ncr"], span:()=>rangeSpan("#frec-range","#frec-date"), note:"#frec-scope", draw:()=>frecRender() }],
   row:{ table:"#frec-table", lock:"#lockbtn", load:id=>load(id, true), key:()=>"fqc" },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }
@@ -6025,6 +6032,7 @@ boardRules({
   screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), land:()=>ftShow("rec"), tabs:true } },
   list:"#ftrec",
   fit:["#ftrec .frec-wrap","#ftret .frec-wrap"],
+  live:[{ view:"#ftrec", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","ncr"], span:()=>rangeSpan("#ftrec-range","#ftrec-date"), note:"#ftrec-scope", draw:()=>ftrecRender() }],
   row:{ table:"#ftrec-table", lock:"#ftlockbtn", load:id=>ftLoad(id, true), key:()=>"cfr1633" },
   used(rec){
     const p=(rec.cfr1633||{}).rpt||{};
@@ -6065,6 +6073,7 @@ boardRules({
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
   list:"#rlrec",
   fit:["#rlrec .frec-wrap"],
+  live:[{ view:"#rlrec", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>rangeSpan("#rlrec-range","#rlrec-date"), note:"#rlrec-scope", draw:()=>rlrecRender() }],
   row:{ table:"#rlrec-table", lock:"#rllockbtn", load:id=>rlLoad(id, true), key:()=>RL_KIND },
   used:rec=>rlHasData(rec), 
   async pulled(rec, on, mark){
@@ -7473,7 +7482,7 @@ function fqcShow(view){
   $("#lockbtn").hidden = view!=="form" || isViewer();
   qActsPlace("#facts", view==="rec", view==="form", "#new", "#fe-close");
   backLevel("#back", view==="rec");
-  if(view==="rec"){ rangeToday("#frec-date"); frecRender(); }
+  if(view==="rec"){ rangeToday("#frec-date"); liveOpen("#frec"); frecRender(); }
   if(view==="dash"){ fqcDashDefaultRange(); fqcDashRender(); }
   if(view==="form" && R && R.id) hydratePhotos(R.id);
 }
@@ -7511,6 +7520,7 @@ async function frecRender(){
           '<td><span class="frec-badge '+(bad?"no":"ok")+'">'+(bad?"不合格":"合格")+'</span></td>'+
           '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#frec");
 }
 $("#frecbtn").addEventListener("click",()=>fqcShow("rec"));
 $("#fe-close").addEventListener("click",()=>frecShow(true));
@@ -8662,7 +8672,7 @@ function iqcShow(view){
   qActsPlace("#iqacts", view==="rec", view==="entry", "#inew", "#iqe-close");
   backLevel("#iback", view==="rec");
   $("#ilockbtn").hidden = view!=="entry" || isViewer(); 
-  if(view==="rec"){ rangeToday("#irec-date"); iqcFillCatFilter(); irecRender(); }
+  if(view==="rec"){ rangeToday("#irec-date"); liveOpen("#irec"); iqcFillCatFilter(); irecRender(); }
   if(view==="entry") iqHydrate();
   if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender();
     requestAnimationFrame(()=>{ const c=$("#id-tmode .cur"); if(c){ c.classList.remove("cur"); c.classList.add("cur"); } }); }
@@ -8726,6 +8736,7 @@ async function irecRender(){
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
           '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#irec");
 }
 const IMAT_CAP=500;
 function imatCount(){ const n=$("#imatn"); if(n) n.textContent=IQC_MAT.length?IQC_MAT.length.toLocaleString("en-US"):""; }
@@ -10749,7 +10760,7 @@ function ipqcShow(view){
   backLevel("#pback", view==="rec");
   $("#plockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#pacts", view==="rec", view==="entry", "#pnew", "#ipe-close");
-  if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
+  if(view==="rec"){ iprecDefaultRange(); liveOpen("#iprec"); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
   if(view==="mat") pmatRender();
   if(view==="set"){ if(CATD.dirty) ipqcSetRender(); else ipqcSetReset().catch(()=>{}); } 
@@ -10933,6 +10944,7 @@ async function iprecRender(){
           '<td>'+esc(r.inspector||"—")+'</td>'+
           '<td>'+recStCell(r.id,r.locked,"data-iprpt")+'</td><td>'+recHdCell(r.id,true)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#iprec");
 }
 $("#precbtn").addEventListener("click",()=>ipqcShow("rec"));
 $("#ipe-close").addEventListener("click",()=>ipqcShow("rec"));
@@ -11737,7 +11749,7 @@ function oqcShow(view){
   backLevel("#oback", view==="rec");
   $("#olockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#oacts", view==="rec", view==="entry", "#onew", "#oqe-close");
-  if(view==="rec"){ rangeToday("#orec-date"); orecRender(); }
+  if(view==="rec"){ rangeToday("#orec-date"); liveOpen("#orec"); orecRender(); }
   if(view==="dash") oqdashRender();
   if(view==="entry" && OR && OR.id) oqcHydrate(OR.id);
 }
@@ -12019,6 +12031,7 @@ async function orecRender(){
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
           '<td>'+recStCell(r.id,r.locked,"data-orpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#orec");
 }
 $("#orecbtn").addEventListener("click",()=>oqcShow("rec"));
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));
@@ -12472,6 +12485,7 @@ function isBlankReport(rec){
   if(!rec) return false;
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
   if(rec.locked) return false;
+  if(rec.srvPh>0) return false; 
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }
@@ -13046,7 +13060,7 @@ function ftShow(view){
   backLevel("#ftback", view==="rec");
   $("#ftlockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#ftacts", view==="rec", view==="entry", "#ftnew", "#fte-close");
-  if(view==="rec"){ ftrecDefaultRange(); ftrecRender(); }
+  if(view==="rec"){ ftrecDefaultRange(); liveOpen("#ftrec"); ftrecRender(); }
   if(view==="dash"){ ftDashDefaultRange(); ftdashRender(); }
   if(view==="ret") rtRender();
   if(view==="entry" && FT && FT.id) ftHydrate(FT.id);
@@ -13504,6 +13518,7 @@ async function ftrecRender(){
     body.appendChild(row);
   });
   tbl.appendChild(body);
+  liveSee("#ftrec");
 }
 ["ftrec-prodtype","ftrec-kind","ftrec-verdict"].forEach(id=>{
   $("#"+id).addEventListener("change",ftrecRender);
@@ -14344,7 +14359,7 @@ function rlShow(view){
   $("#rldashbtn").classList.toggle("cur", view==="dash");
   $("#rllockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#rlacts", view==="rec", view==="entry", "#rlnew", "#rle-close");
-  if(view==="rec"){ rlrecDefaultRange(); rlrecRender(); }
+  if(view==="rec"){ rlrecDefaultRange(); liveOpen("#rlrec"); rlrecRender(); }
   if(view==="dash") rldashRender();
   if(view==="entry" && RL && RL.id && SYNC.enabled) hydratePhotos(RL.id);
 }
@@ -14451,6 +14466,7 @@ async function rlrecRender(){
     body.appendChild(row);
   });
   tbl.appendChild(body);
+  liveSee("#rlrec");
 }
 ["rlrec-purpose","rlrec-store","rlrec-verdict"].forEach(id=>$("#"+id).addEventListener("change",rlrecRender));
 rangeWire("#rlrec-range","#rlrec-date",rlrecRender);
@@ -20205,7 +20221,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="8c2a17c24b7aca25", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="589cfe7f8da1d964", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20561,11 +20577,13 @@ function adoptServer(full, base, id){
     id, type: full.type || base.type || "fqc",
     updatedAt: full.updatedAt, syncedAt: full.updatedAt,
     photos: base.photos||{}, photoOps: base.photoOps||{}, photoAt: base.photoAt||{},
-    serverPhotos: photosOf(full.photos), photosChecked: true
+    serverPhotos: full.photos ? photosOf(full.photos) : base.serverPhotos||{}, photosChecked: !!full.photos
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
   const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
+  if(!full.photos){ rec.srvPh=full.ph||0; return rec; }
+  delete rec.srvPh;
   const lost = full.deleted ? [] : photosGone(full.photos,-2);
   if(photoReput(rec, lost).length) scheduleSync(800);
   photoUnfill(rec, rec.serverPhotos);
@@ -20575,20 +20593,20 @@ function adoptServer(full, base, id){
   return rec;
 }
 
-async function pullAll(override){
+async function pullAll(override, live){
   const IDX = override ? { idx:{ reports:override }, commit(){} } : await fetchIndex(!(await metaAll()).length), idx = IDX.idx;
   let pullFailed = false; 
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
 
 
-  const toFetch=[], goneTypes=new Set();
+  const toFetch=[], goneTypes=new Set(); let goneN=0;
   for(const row of (idx.reports||[])){
     const mine=local[row.id];
     if(row.deleted){
       if(delHas(row.id)) delDrop(row.id); 
       if(mine){
-        await recPeerDeleted(row); goneTypes.add(mine.type||"fqc");
+        await recPeerDeleted(row); goneTypes.add(mine.type||"fqc"); goneN++;
         if(RULES.some(b=>b.open && (b.open()||{}).id===row.id && inEntry(b)) && !(await dbGet(row.id).catch(()=>null)))
           toast(L3("当前打开的记录已在其他设备上删除。继续填写将重新保存该记录。","Catatan yang sedang dibuka sudah dihapus di perangkat lain. Bila terus diisi, catatan akan disimpan kembali.","The open record was deleted on another device. If you keep editing, it will be saved again."), 9000);
       }
@@ -20612,21 +20630,23 @@ async function pullAll(override){
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
     const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
-      if(base && (base.updatedAt||0)!==(base.syncedAt||0) || delSkip(row.id,full.updatedAt)) return null; 
+      if(base && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0)) || delSkip(row.id,full.updatedAt)) return null;
       return adoptServer(full, base||{}, row.id);
     }));
     if(rec && R && R.id===rec.id) relabel();
     if(rec) await shown(rec, row.id);
   };
   const pullBatch = async batch=>{
-    if(SYNC_BATCH_OFF){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
+    if(SYNC_BATCH_OFF && !live){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
     let body;
     try{
-      body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
+      if(live){ const b=await liveRows(batch.map(r=>r.id)); body={ reports:b.rows.filter(x=>!x.deleted) }; }
+      else body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
                               {bigReply:true})).json();
       if(!body || !Array.isArray(body.reports)) throw new Error("bad batch reply");
     }catch(e){
       if(e && e.status===401){ pullFailed=true; return; }
+      if(live){ pullFailed=true; return; } 
       if(e && (e.status===404 || e.status===405 || e.status===400)) SYNC_BATCH_OFF=true;
       noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
       return;
@@ -20640,7 +20660,7 @@ async function pullAll(override){
         const g=st.get(full.id);
         g.onsuccess=()=>{
           const base=g.result||{};
-          if(g.result && (base.updatedAt||0)!==(base.syncedAt||0)) return; 
+          if(g.result && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0))) return; 
           try{
             const rec=adoptServer(full, base, full.id);
             st.put(rec); mt.put(metaOf(rec));
@@ -20651,15 +20671,16 @@ async function pullAll(override){
     });
     for(const rec of done) await shown(rec, rec.id);
   };
-  if(toFetch.length<=1 || SYNC_BATCH_OFF){
+  if(toFetch.length<=1 || (SYNC_BATCH_OFF && !live)){
     noteFail(await withPool(toFetch, SYNC_CONCURRENCY, pullOne));
   }else{
     const batches=[];
-    for(let i=0;i<toFetch.length;i+=SYNC_BATCH) batches.push(toFetch.slice(i,i+SYNC_BATCH));
+    const size=live ? LIVE_BATCH : SYNC_BATCH;
+    for(let i=0;i<toFetch.length;i+=size) batches.push(toFetch.slice(i,i+size));
     noteFail(await withPool(batches, SYNC_BATCH_CONC, pullBatch));
   }
   if(!pullFailed) IDX.commit();
-  const result = { failed: pullFailed };
+  const result = { failed: pullFailed, n: toFetch.length+goneN };
   for(let i=0;i<RULES.length;i++) if(RULES[i].redraw) await RULES[i].redraw(marks[i]);
   return result;
 }
@@ -20968,6 +20989,7 @@ async function runSync(){
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
   syncedAll(true);
+  liveAgain();
 }
 function syncedAll(pushed){ RULES.forEach(b=>{ if(b.synced) b.synced(pushed); }); }
 
@@ -21180,6 +21202,123 @@ async function lockSend(rec, pre){
   toast(tr("已提交")+(n ? L3("，还有 "+n+" 张照片正在上传",", "+n+" foto masih diunggah",", "+n+(n===1?" photo":" photos")+" still uploading") : ""), n?5000:2600);
 }
 function lockRepaint(id){ LOCK_VIEW.forEach((v,root)=>{ if(v.rec && v.rec.id===id && openRecs().includes(v.rec)) paintLockUI(v.rec, root, v.btn, v.bar); }); }
+
+const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true };
+
+const LIVE_MOD=16777213; 
+const LIVE_BATCH=300; 
+const LIVE_WM_KEY="qc-live-wm";
+let LIVE_WM={}; try{ LIVE_WM=JSON.parse(localStorage.getItem(LIVE_WM_KEY)||"{}")||{}; }catch(e){}
+
+function liveIso(s){
+  const m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(String(s==null?"":s).trim());
+  if(!m || +m[2]<1 || +m[2]>12 || +m[1]<1 || +m[1]>31) return "";
+  return toIso(new Date(+m[3],+m[2]-1,+m[1]));
+}
+const toIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function liveDays(m){
+  if(m.type!=="lab") return [liveIso(m[typeRule(m.type).day||"date"])];
+  const t=liveIso(m.testDate), y=/^(\d\d)(\d\d)(\d\d)$/.exec(m.ymd||"");
+  return [y ? liveIso(y[3]+"/"+y[2]+"/20"+y[1]) : t, t];
+}
+const liveIn=(m,from,to)=>(!from && !to) || liveDays(m).some(d=>!d || (d>=(from||"0000") && d<=(to||"9999")));
+async function liveMine(types, from, to){
+  const T=new Set(types);
+  return (await metaAll()).filter(m=>T.has(m.type||"fqc") && (m.syncedAt||0)>0 && liveIn(m,from,to));
+}
+const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
+
+const liveReady=()=>SYNC.enabled && !whoSwapped();
+const liveWhy=e=>!navigator.onLine ? "offline" : e && e.status ? "srv" : "net";
+const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+  : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
+async function liveLoad(types, from, to){
+  if(!liveReady()) return { ok:false, why:"off", n:0 };
+  if(!navigator.onLine) return { ok:false, why:"offline", n:0 };
+  const q="/api/list?types="+types.join(",")+(from?"&from="+from:"")+(to?"&to="+to:"");
+  let n=0;
+  try{
+    let mine=await liveMine(types,from,to), same=false, now=0;
+    const since=mine.length ? Math.min(...types.map(t=>LIVE_WM[t]||0)) : 0;
+    if(since){
+      const r=await (await api(q+"&since="+since)).json(); now=r.now;
+      n+=await livePull(r.rows);
+      mine=await liveMine(types,from,to);
+      same=mine.length===r.n && liveSum(mine,m=>m.syncedAt)===r.sum;
+    }
+    if(!same){
+      const r=await (await api(q,{bigReply:true})).json(); now=now||r.now;
+      const has=new Set(r.rows.map(x=>x[0]));
+      n+=await livePull(r.rows, mine.filter(m=>!has.has(m.id)).map(m=>m.id));
+    }
+    if(now){ types.forEach(t=>{ LIVE_WM[t]=Math.max(LIVE_WM[t]||0, now-60000); }); try{ localStorage.setItem(LIVE_WM_KEY, JSON.stringify(LIVE_WM)); }catch(e){} }
+    return { ok:true, n };
+  }catch(e){
+    if(!(e && e.message==="unauthorized")) console.error("liveLoad", e);
+    return { ok:false, why:liveWhy(e), n };
+  }
+}
+async function livePull(rows, gone){
+  const list=(rows||[]).map(r=>({ id:r[0], type:r[1], updated_at:r[2], deleted:r[3] }));
+  for(let i=0;gone && i<gone.length;i+=LIVE_BATCH){
+    const r=await liveRows(gone.slice(i,i+LIVE_BATCH));
+    r.rows.forEach(x=>list.push({ id:x.id, type:x.type, updated_at:x.updatedAt, deleted:x.deleted?1:0 }));
+  }
+  if(!list.length) return 0;
+  const r=await pullAll(list, true);
+  if(r.failed) throw new Error("pull failed");
+  if(r.n) await liveAfter();
+  return r.n;
+}
+const liveRows=async ids=>(await api("/api/rows",{ method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ids}), bigReply:true })).json();
+async function liveAfter(){
+  await refreshPending();
+  if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
+  syncedAll();
+}
+
+const LIVE_VIEWS={}; RULES.forEach(b=>(b.live||[]).forEach(v=>{ LIVE_VIEWS[v.view]=v; }));
+const LIVE_AT={}; 
+const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
+function liveOpen(view){ liveOf(view).due=true; }
+function liveSee(view){
+  const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
+  const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
+  if(s.key!==key || s.due){
+    if(s.key!==key) s.why="";
+    s.key=key; s.due=false; s.busy=true;
+    const n=++s.seq;
+    liveLoad(types,from,to).then(async r=>{
+      if(n!==s.seq) return; 
+      s.busy=false; s.why=r.ok ? "" : r.why;
+      if((r.n || s.wait) && !$(view).hidden && !$(v.box).hidden){ s.wait=false; await v.draw(); } else if(s.due) liveSee(view); else liveNote(view);
+    }).catch(e=>console.error("liveSee",e));
+  }
+  liveNote(view);
+}
+function liveAgain(){
+  for(const view in LIVE_VIEWS){
+    const v=LIVE_VIEWS[view], s=liveOf(view);
+    if(v.once || $(view).hidden || $(v.box).hidden) continue;
+    s.due=true; if(!s.busy) liveSee(view); 
+  }
+}
+function liveNote(view){
+  const v=LIVE_VIEWS[view], s=liveOf(view), at=$(v.note); if(!at) return;
+  let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
+  const none=s.busy && !$(view).querySelector("tbody [data-row]"); if(none) s.wait=true; 
+  n.textContent = none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
+  n.hidden=!n.textContent;
+  if(none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; }); 
+}
+function rangeSpan(rangeSel, dateSel){
+  const range=($(rangeSel)||{}).value||"month", d=parseDMY(fromDateInput(($(dateSel)||{}).value||"")) || parseDMY(today());
+  if(range==="all") return ["",""];
+  if(range==="day") return [toIso(d),toIso(d)];
+  if(range==="month") return [toIso(new Date(d.getFullYear(),d.getMonth(),1)), toIso(new Date(d.getFullYear(),d.getMonth()+1,0))];
+  const w=labRangeOf(range,d);
+  return [w.from?toIso(w.from):"", w.to?toIso(new Date(w.to.getFullYear(),w.to.getMonth(),w.to.getDate()-1)):""];
+}
 const DEL_KEY="qc-del-wait";
 let DEL_RAW=null, DEL_MAP={};
 function delAll(){
@@ -25577,7 +25716,7 @@ function labToggle(view,open){
 
 async function labOpenSheet(){
   labShow("sheet");
-  rangeToday("#lrec-date");
+  rangeToday("#lrec-date"); liveOpen("#lsheetv");
   await labSheetLoad();
   labRecScrollToCur();
 }
@@ -25623,6 +25762,7 @@ async function labSheetLoad(){
   LAB_SHEET=recs;
   labFillRecModels(metas);
   labRenderRec();
+  liveSee("#lsheetv");
 }
 function labRecRecords(full){
   const model=$("#lrec-model").value;

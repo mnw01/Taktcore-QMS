@@ -1,0 +1,145 @@
+/* ── 直接读服务器（用户 2026-12-29：「都改成直接读」）─────────────────────────────────────
+   打开记录表、换月份、收到通知、切回页面时，都去问服务器这一段现在有哪几条。先把本机有的画出来，
+   服务器回来了再换成服务器的样子，不用干等；本机改了还没传上去的，一直合在一起显示。
+   没网、服务器没响应时画本机的，并写明「仅显示本机记录」。
+
+   怎么保证看到的就是服务器上的：/api/list 每次都带回这一段的条数和校验和（各条改动时间取余数相加）。
+   本机算一遍，一样 = 一条不多、一条不少、每条都是同一版；不一样就把这一段的编号全部要来，逐条对：
+   少的、旧的取回来，本机有而服务器没有的单独问一遍 —— 删掉了就从本机去掉，日期改到别的月份就换成新的。
+   判定、统计照旧由页面按同一套规则算，这里只管「有哪几条、是不是最新」。 */
+
+/* 开关：哪个板块出问题，把那一项改成 false，重新发布，就回到「等同步」的老办法，不动数据 */
+const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true };
+
+const LIVE_MOD=16777213;      /* 跟 direct-read.js 的 SUM_MOD 一样 */
+const LIVE_BATCH=300;         /* 一次取多少条完整内容，服务器上限 500 */
+/* 每种类型上次跟服务器对到什么时候（服务器的钟，往前退一分钟）。只用来少传一点：记错了校验和会对不上，照样会全部重问 */
+const LIVE_WM_KEY="qc-live-wm";
+let LIVE_WM={}; try{ LIVE_WM=JSON.parse(localStorage.getItem(LIVE_WM_KEY)||"{}")||{}; }catch(e){}
+
+/* 日/月/年 → 年-月-日，认不出是空的。跟服务器的式子（direct-read.js 的 DMY）同一个认法：
+   这里只用来算校验和，两边对不上也只是多问一次，不会显示错 */
+function liveIso(s){
+  const m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(String(s==null?"":s).trim());
+  if(!m || +m[2]<1 || +m[2]>12 || +m[1]<1 || +m[1]>31) return "";
+  return toIso(new Date(+m[3],+m[2]-1,+m[1]));
+}
+const toIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+/* 这条记录算在哪几天：实验室按批号日期、首页又按测试日期，两个都算 */
+function liveDays(m){
+  if(m.type!=="lab") return [liveIso(m[typeRule(m.type).day||"date"])];
+  const t=liveIso(m.testDate), y=/^(\d\d)(\d\d)(\d\d)$/.exec(m.ymd||"");
+  return [y ? liveIso(y[3]+"/"+y[2]+"/20"+y[1]) : t, t];
+}
+const liveIn=(m,from,to)=>(!from && !to) || liveDays(m).some(d=>!d || (d>=(from||"0000") && d<=(to||"9999")));
+/* 本机这一段里服务器收过的那几条：[索引行…]。版本看 syncedAt（本机又改了没传的，服务器上还是那一版） */
+async function liveMine(types, from, to){
+  const T=new Set(types);
+  return (await metaAll()).filter(m=>T.has(m.type||"fqc") && (m.syncedAt||0)>0 && liveIn(m,from,to));
+}
+const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
+
+const liveReady=()=>SYNC.enabled && !whoSwapped();
+const liveWhy=e=>!navigator.onLine ? "offline" : e && e.status ? "srv" : "net";
+/* 仅显示 / 仅搜索本机记录的原因 */
+const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+  : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
+/* 把这一段跟服务器对齐。返回 { ok, n 动了几条, why 没成的原因 "offline" 没网 | "net" 没有回复 | "srv" 服务器报错 } */
+async function liveLoad(types, from, to){
+  if(!liveReady()) return { ok:false, why:"off", n:0 };
+  if(!navigator.onLine) return { ok:false, why:"offline", n:0 };
+  const q="/api/list?types="+types.join(",")+(from?"&from="+from:"")+(to?"&to="+to:"");
+  let n=0;
+  try{
+    let mine=await liveMine(types,from,to), same=false, now=0;
+    /* 本机这一段是空的就直接要全部；有的先只问变化，一般一次就对上 */
+    const since=mine.length ? Math.min(...types.map(t=>LIVE_WM[t]||0)) : 0;
+    if(since){
+      const r=await (await api(q+"&since="+since)).json(); now=r.now;
+      n+=await livePull(r.rows);
+      mine=await liveMine(types,from,to);
+      same=mine.length===r.n && liveSum(mine,m=>m.syncedAt)===r.sum;
+    }
+    if(!same){
+      const r=await (await api(q,{bigReply:true})).json(); now=now||r.now;
+      const has=new Set(r.rows.map(x=>x[0]));
+      n+=await livePull(r.rows, mine.filter(m=>!has.has(m.id)).map(m=>m.id));
+    }
+    if(now){ types.forEach(t=>{ LIVE_WM[t]=Math.max(LIVE_WM[t]||0, now-60000); }); try{ localStorage.setItem(LIVE_WM_KEY, JSON.stringify(LIVE_WM)); }catch(e){} }
+    return { ok:true, n };
+  }catch(e){
+    if(!(e && e.message==="unauthorized")) console.error("liveLoad", e);
+    return { ok:false, why:liveWhy(e), n };
+  }
+}
+/* rows = 服务器说有的（[编号, 类型, 改动时间, 删没删]），gone = 本机有、服务器这一段里没有的编号。
+   取内容、合并、处理删除都走 pullAll 那一套：本机有没传的改动就不覆盖 */
+async function livePull(rows, gone){
+  const list=(rows||[]).map(r=>({ id:r[0], type:r[1], updated_at:r[2], deleted:r[3] }));
+  for(let i=0;gone && i<gone.length;i+=LIVE_BATCH){
+    const r=await liveRows(gone.slice(i,i+LIVE_BATCH));
+    r.rows.forEach(x=>list.push({ id:x.id, type:x.type, updated_at:x.updatedAt, deleted:x.deleted?1:0 }));
+    /* missing：服务器上从来没有过这个编号（比如数据库恢复到了从前）。本机可能是最后一份，留着不动 */
+  }
+  if(!list.length) return 0;
+  const r=await pullAll(list, true);
+  if(r.failed) throw new Error("pull failed");
+  if(r.n) await liveAfter();
+  return r.n;
+}
+const liveRows=async ids=>(await api("/api/rows",{ method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ids}), bigReply:true })).json();
+/* 有记录换过了，跟收到通知拉完一样：待上传的数、侧边栏角标、处理单跟着算 */
+async function liveAfter(){
+  await refreshPending();
+  if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
+  syncedAll();
+}
+
+/* ── 哪一屏要读哪一段（板块规则里的 live）─────────────────────────────
+   画表的函数画完调一次 liveSee：范围换了、或者这一屏重新打开过，就去问服务器；只是改了筛选字不问。 */
+const LIVE_VIEWS={}; RULES.forEach(b=>(b.live||[]).forEach(v=>{ LIVE_VIEWS[v.view]=v; }));
+const LIVE_AT={};      /* 屏 → { key 问的是哪一段, due 要重新问, busy, why, seq } */
+const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
+/* 这一屏刚打开：下次画完一定问一次 */
+function liveOpen(view){ liveOf(view).due=true; }
+function liveSee(view){
+  const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
+  const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
+  if(s.key!==key || s.due){
+    if(s.key!==key) s.why="";
+    s.key=key; s.due=false; s.busy=true;
+    const n=++s.seq;
+    liveLoad(types,from,to).then(async r=>{
+      if(n!==s.seq) return;      /* 等的时候又换了范围，以后一次为准 */
+      s.busy=false; s.why=r.ok ? "" : r.why;
+      if((r.n || s.wait) && !$(view).hidden && !$(v.box).hidden){ s.wait=false; await v.draw(); } else if(s.due) liveSee(view); else liveNote(view);
+    }).catch(e=>console.error("liveSee",e));
+  }
+  liveNote(view);
+}
+/* 定时、断线重连、切回页面、点云朵：露着的那一屏再问一次（一轮同步结束时调） */
+function liveAgain(){
+  for(const view in LIVE_VIEWS){
+    const v=LIVE_VIEWS[view], s=liveOf(view);
+    if(v.once || $(view).hidden || $(v.box).hidden) continue;
+    s.due=true; if(!s.busy) liveSee(view);      /* 正在问的等它回来马上再问一次：问完之后的新改动不能漏 */
+  }
+}
+/* 标题旁边说明看的是不是服务器上的。表是空的、还在等服务器时写「正在读取」，不能写「没有记录」 */
+function liveNote(view){
+  const v=LIVE_VIEWS[view], s=liveOf(view), at=$(v.note); if(!at) return;
+  let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
+  const none=s.busy && !$(view).querySelector("tbody [data-row]"); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
+  n.textContent = none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
+  n.hidden=!n.textContent;
+  if(none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */
+}
+/* 「范围 + 日期」两个框选的是哪一段：[从, 到]，都是空的 = 全部。算法跟 rangeFilter 一样 */
+function rangeSpan(rangeSel, dateSel){
+  const range=($(rangeSel)||{}).value||"month", d=parseDMY(fromDateInput(($(dateSel)||{}).value||"")) || parseDMY(today());
+  if(range==="all") return ["",""];
+  if(range==="day") return [toIso(d),toIso(d)];
+  if(range==="month") return [toIso(new Date(d.getFullYear(),d.getMonth(),1)), toIso(new Date(d.getFullYear(),d.getMonth()+1,0))];
+  const w=labRangeOf(range,d);
+  return [w.from?toIso(w.from):"", w.to?toIso(new Date(w.to.getFullYear(),w.to.getMonth(),w.to.getDate()-1)):""];
+}

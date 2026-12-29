@@ -1422,6 +1422,49 @@ console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2
   const old = readFrontend().match(/"[^"\n]*(时间快了|时间偏快|时间不准[^确]|时间比服务器)[^"\n]*"/g); ok("界面上只说「本设备时间不准确」，不说快了、慢了", !old, String(old));
 }
 
+console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）—");
+{
+  /* 真的服务端接口 + 真的页面代码，中间的网络换成直接调用；本机库换成一个 Map */
+  const { apiList, apiRows, SUM_MOD } = await import("./qc-worker/src/direct-read.js");
+  const { schemaSQL } = await import("./qc-worker/load-schema.mjs"); const { DatabaseSync } = await import("node:sqlite");
+  const d = new DatabaseSync(":memory:"); d.exec(schemaSQL());
+  const env = { DB: { prepare(sql) { const m = (a) => ({ first() { return d.prepare(sql).all(...a)[0] || null; }, all() { return { results: d.prepare(sql).all(...a) }; } }); return { bind: (...a) => m(a), ...m([]) }; } } };
+  const put = (id, type, at, fields, o = {}) => d.prepare("INSERT OR REPLACE INTO reports (id,type,updated_at,deleted,payload,srv_at) VALUES (?,?,?,?,?,?)").run(id, type, at, o.del ? 1 : 0, JSON.stringify({ fields, ...(o.lab ? { lab: o.lab } : {}) }), o.srv ?? at);
+  const a = src.indexOf("const LIVE_ON="), b = src.indexOf("/* ── 哪一屏要读哪一段"), r0 = src.indexOf("function rangeSpan("), r1 = src.indexOf("\n}\n", r0) + 2, p0 = src.indexOf("function parseDMY("), p1 = src.indexOf("\n}\n", p0) + 2, l0 = src.indexOf("function labRangeOf("), l1 = src.indexOf("\n}\n", l0) + 2;
+  const log = [], local = new Map(), DAY = { fqc: "inspDate", lab: "testDate", cfr1633: "testDate", comprec: "testDate", rollus: "testDate", rolleu: "testDate" };
+  const cx = vm.createContext({ Date, Math, Map, Set, Number, String, Object, JSON, Promise, Error, console, localStorage: { getItem: () => null, setItem() {} }, navigator: { onLine: true }, SYNC: { enabled: true }, whoSwapped: () => false,
+    typeRule: (t) => ({ day: DAY[t] }), metaAll: async () => [...local.values()], refreshPending: async () => {}, sideNgRefresh: async () => {}, syncedAll() {}, $: (q) => cx.dom[q] || null, dom: {},
+    today: () => "29/12/2026", fromDateInput: (v) => (v ? v.split("-").reverse().join("/") : ""),
+    api: async (u, o = {}) => { log.push(u.replace(/since=\d+/, "since")); if (cx.dead) throw new Error("timeout"); const url = new URL("http://x" + u); return url.pathname === "/api/rows" ? apiRows(new Request(url, { method: "POST", body: o.body }), env) : apiList(env, url); },
+    /* 照 pullAll 的规矩：本机有没传的不覆盖，删了的去掉，旧的换掉 */
+    pullAll: async (rows) => { let n = 0; for (const r of rows) { const m = local.get(r.id); if (r.deleted) { if (m) { local.delete(r.id); n++; } continue; } if (m && (m.updatedAt !== m.syncedAt || r.updated_at <= m.updatedAt)) continue;
+      const v = d.prepare("SELECT * FROM reports WHERE id=?").get(r.id), p = JSON.parse(v.payload); local.set(r.id, { id: r.id, type: v.type, updatedAt: v.updated_at, syncedAt: v.updated_at, ...p.fields, ...(p.lab ? { ymd: String(p.lab.ymd || "") } : {}) }); n++; } return { n }; } });
+  vm.runInContext(src.slice(a, b) + src.slice(r0, r1) + src.slice(p0, p1) + src.slice(l0, l1), cx);
+  const load = async (t, f, e) => { log.length = 0; return vm.runInContext(`liveLoad(${JSON.stringify(t)},${JSON.stringify(f || "")},${JSON.stringify(e || "")})`, cx); };
+  const same = (t, f, e) => { const S = d.prepare(`SELECT id,updated_at FROM reports WHERE deleted=0 AND type='${t}' AND (day='' OR day BETWEEN ? AND ?) ORDER BY id`).all(f || "", e || "9999").map((x) => x.id + x.updated_at).join(); const L = [...local.values()].filter((m) => m.type === t && vm.runInContext("liveIn", cx)(m, f, e)).sort((x, y) => (x.id < y.id ? -1 : 1)).map((m) => m.id + m.updatedAt).join(); return S === L; };
+
+  ok("页面和服务器用同一个取余数，开关覆盖每个有记录表的板块", vm.runInContext("LIVE_MOD", cx) === SUM_MOD && ["fqc", "iqc", "ipqc", "oqc", "lab", "cfr1633", "roll"].every((k) => vm.runInContext(`LIVE_ON[${JSON.stringify(k)}]`, cx) === true));
+  const now = Date.now() - 1e6; let k = 0;
+  for (const [t, f] of [["fqc", "inspDate"], ["iqc", "date"], ["cfr1633", "testDate"]]) for (const v of ["01/12/2026", "31/12/2026", "30/11/2026", "", "1/12/2026", "31/02/2026", "10/13/2026", "00/12/2026", " 05/12/2026 "]) put(t + (++k), t, now + k, { [f]: v });
+  for (const [y, v] of [["261205", "07/12/2026"], ["261130", "02/12/2026"], ["", "09/12/2026"], ["ABC", "09/11/2026"], ["261305", "10/12/2026"], ["261101", ""]]) put("lab" + (++k), "lab", now + k, { testDate: v }, { lab: { ymd: y } });
+  for (const t of ["fqc", "iqc", "cfr1633", "lab"]) await load([t]);
+  const days = d.prepare("SELECT id,type,day,day2 FROM reports").all().filter((r) => { const c = vm.runInContext("liveDays", cx)(local.get(r.id)); return c[0] !== r.day || (r.type === "lab" && c[1] !== r.day2); });
+  ok("每条记录算在哪一天：页面跟服务器一致（没日期、格式不对、二月三十一日也一样）", local.size === k && !days.length, JSON.stringify(days.slice(0, 3)));
+
+  await load(["iqc"], "2026-12-01", "2026-12-31"); ok("没有变化：只问一次，不重新下载", log.length === 1 && /since/.test(log[0]), log.join(" "));
+  put("iqcN", "iqc", now + 900, { date: "12/12/2026" }, { srv: Date.now() }); let r = await load(["iqc"], "2026-12-01", "2026-12-31"); ok("别人新建：取回来", r.ok && r.n === 1 && local.has("iqcN") && same("iqc", "2026-12-01", "2026-12-31"));
+  put("iqcN", "iqc", now + 901, { date: "12/11/2026" }, { srv: 0 }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("日期改到上个月、而且增量漏掉了：校验和对不上，照样发现", local.get("iqcN").date === "12/11/2026" && same("iqc", "2026-12-01", "2026-12-31"));
+  put("iqcN", "iqc", now + 902, {}, { del: 1, srv: 0 }); await load(["iqc"], "2026-11-01", "2026-11-30"); ok("别人删了、增量也漏了：本机跟着去掉", !local.has("iqcN") && same("iqc", "2026-11-01", "2026-11-30"));
+  local.set("mine", { id: "mine", type: "iqc", updatedAt: 5, syncedAt: 0, date: "03/12/2026" }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("本机新建还没传的：留着，也不会每次都重新要一遍", local.has("mine") && log.length === 1, log.join(" "));
+  const e = [...local.values()].find((m) => m.type === "iqc" && m.date === "01/12/2026"); Object.assign(e, { updatedAt: now + 5000, po: "本机改的" }); put(e.id, "iqc", now + 950, { date: "01/12/2026" }, { srv: Date.now() }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("本机改了没传的：服务器有新版也不覆盖", local.get(e.id).po === "本机改的");
+  local.set("ghost", { id: "ghost", type: "iqc", updatedAt: 5, syncedAt: 5, date: "04/12/2026" }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("服务器上从来没有的编号（数据库恢复过）：本机可能是最后一份，不删", local.has("ghost")); local.delete("ghost");
+  cx.dead = true; r = await load(["iqc"]); ok("服务器没响应、没网：说得出原因，本机的不动", !r.ok && r.why === "net" && local.size > 5); cx.navigator.onLine = false; r = await load(["iqc"]); ok("  没网时不发请求", r.why === "offline" && !log.length); cx.dead = false; cx.navigator.onLine = true;
+
+  const span = (g, dt) => { cx.dom = { "#r": { value: g }, "#d": { value: dt } }; return vm.runInContext("rangeSpan('#r','#d')", cx).join("~"); };
+  ok("范围下拉换成日期：当天、当月、近几个月、全部", span("day", "2026-12-05") === "2026-12-05~2026-12-05" && span("month", "2028-02-10") === "2028-02-01~2028-02-29" && span("1", "2026-12-05") === "2026-11-01~2026-11-30" && span("3", "2026-01-31") === "2025-10-01~2025-12-31" && span("all", "") === "~" && span("month", "") === "2026-12-01~2026-12-31",
+    [span("1", "2026-12-05"), span("3", "2026-01-31")].join(" "));
+}
+
 console.log("\n— 删除以服务器确认为准（2026-12-29）—");
 {
   const code = src.slice(src.indexOf('const DEL_KEY="qc-del-wait";'), src.indexOf("window.addEventListener(\"storage\",e=>{ if(e.key===DEL_KEY)"));

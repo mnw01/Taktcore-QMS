@@ -48,6 +48,7 @@ async function iprecRender(){
           /* 制程没有「判定」列，开了处理单的「处理」列就有内容 */
           '<td>'+recStCell(r.id,r.locked,"data-iprpt")+'</td><td>'+recHdCell(r.id,true)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#iprec");
 }
 $("#precbtn").addEventListener("click",()=>ipqcShow("rec"));
 $("#ipe-close").addEventListener("click",()=>ipqcShow("rec"));

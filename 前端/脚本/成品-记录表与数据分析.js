@@ -11,7 +11,7 @@ function fqcShow(view){
   $("#lockbtn").hidden = view!=="form" || isViewer();
   qActsPlace("#facts", view==="rec", view==="form", "#new", "#fe-close");
   backLevel("#back", view==="rec");
-  if(view==="rec"){ rangeToday("#frec-date"); frecRender(); }
+  if(view==="rec"){ rangeToday("#frec-date"); liveOpen("#frec"); frecRender(); }
   if(view==="dash"){ fqcDashDefaultRange(); fqcDashRender(); }
   /* 补拉照片：记录表里点一行是 load(id,true)，跳过了照片。要是接着从这里切回
      录入页（而不是走「查看」），格子会一直空着 —— 这里补上。
@@ -58,6 +58,7 @@ async function frecRender(){
           '<td><span class="frec-badge '+(bad?"no":"ok")+'">'+(bad?"不合格":"合格")+'</span></td>'+
           '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#frec");
 }
 $("#frecbtn").addEventListener("click",()=>fqcShow("rec"));
 /* 录入页右上角的 ✕：回记录表（2026-10-08 用户要的：记录表 / 数据分析页的 ✕ 去掉，改放在录入页） */

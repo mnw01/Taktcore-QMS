@@ -31,6 +31,7 @@ async function orecRender(){
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
           '<td>'+recStCell(r.id,r.locked,"data-orpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#orec");
 }
 $("#orecbtn").addEventListener("click",()=>oqcShow("rec"));
 $("#oqe-close").addEventListener("click",()=>oqcShow("rec"));

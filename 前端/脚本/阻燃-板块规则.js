@@ -35,6 +35,7 @@ boardRules({
   screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), land:()=>ftShow("rec"), tabs:true } },
   list:"#ftrec",
   fit:["#ftrec .frec-wrap","#ftret .frec-wrap"],
+  live:[{ view:"#ftrec", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","ncr"], span:()=>rangeSpan("#ftrec-range","#ftrec-date"), note:"#ftrec-scope", draw:()=>ftrecRender() }],
   row:{ table:"#ftrec-table", lock:"#ftlockbtn", load:id=>ftLoad(id, true), key:()=>"cfr1633" },
   /* 报告信息格（cfr1633.rpt）是人填的，只填了这些也不是空记录 */
   used(rec){

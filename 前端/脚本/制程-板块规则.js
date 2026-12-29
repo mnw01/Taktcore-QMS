@@ -47,6 +47,7 @@ boardRules({
   screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
   list:"#iprec",
   fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
+  live:[{ view:"#iprec", box:"#ipqc", on:"ipqc", types:()=>["ipqc","ncr"], span:()=>[$("#iprec-from").value,$("#iprec-to").value], note:"#iprec-scope", draw:()=>iprecRender() }],
   row:{ table:"#iprec-table", lock:"#plockbtn", load:id=>ipqcLoad(id), key:()=>"ipqc" },
   synced(){ ipqcSetWake().catch(()=>{}); },
   /* 检查数量或任意一条不良明细，都说明这条记录真的被用过 */

@@ -20,7 +20,7 @@ function iqcShow(view){
      不 await，晚一拍填好列表对已经渲染出来的表格没有影响。 */
   backLevel("#iback", view==="rec");
   $("#ilockbtn").hidden = view!=="entry" || isViewer();   /* 提交的是"当前这批"，别的屏上没有；记录表上点选了哪条由 wireRowMark 管 */
-  if(view==="rec"){ rangeToday("#irec-date"); iqcFillCatFilter(); irecRender(); }
+  if(view==="rec"){ rangeToday("#irec-date"); liveOpen("#irec"); iqcFillCatFilter(); irecRender(); }
   if(view==="entry") iqHydrate();
   if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender();
     /* 合格率 / 批次那个分段控件开机时藏着，滑块量不到宽度；显示出来后补一次定位 */
@@ -96,6 +96,7 @@ async function irecRender(){
             (r.override?'<span class="recmark">人工改判</span>':'')+'</td>'+
           '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
+  liveSee("#irec");
 }
 /* 物料资料页：搜品号 / 名称 / 规格，按类别筛；几千行不一次画完，最多画 IMAT_CAP 行 */
 const IMAT_CAP=500;

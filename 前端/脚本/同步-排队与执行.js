@@ -224,6 +224,7 @@ async function runSync(){
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
   syncedAll(true);
+  liveAgain();
 }
 /* 同步或收到通知拉完以后，各板块自己还要做的（板块规则里的 synced）。pushed = 这一轮也推过本机的改动 */
 function syncedAll(pushed){ RULES.forEach(b=>{ if(b.synced) b.synced(pushed); }); }

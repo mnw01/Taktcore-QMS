@@ -248,6 +248,9 @@ table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody 
 #frec-scope,#irec-scope,#orec-scope,#iprec-scope{
   font-size:11.5px;font-weight:400;color:var(--ink-3);margin-left:8px;letter-spacing:0;
 }
+/* 没网、服务器没响应、正在读：标题旁边那一小句（见「同步-直接读取」） */
+.live-n{margin-left:8px;font-size:11.5px;font-weight:400;color:var(--ink-3);letter-spacing:0}
+.live-n[hidden]{display:none}
 
 /* 成品检验数据分析——KPI 卡片和月度趋势条，跟实验室看板的 .lkpi/.qc-bar 一个
    样子，类名不同（.fd- 前缀）：fqc 不在 check-isolation.js 的隔离名单里，
