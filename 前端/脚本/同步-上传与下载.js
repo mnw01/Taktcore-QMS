@@ -1,44 +1,6 @@
-/* ── 同步范围：所有角色都同步全部板块（用户 2026-12-18 定：「开放全部同步，不分角色，QC 不再只同步
-   进过的，取消 7 天时间限制」）。
-   原来（2026-08 起）QC 只拉近 7 天点进去过的板块，为的是省现场手机的流量；现在有了增量同步
-   （见下面 since=）和通知通道，平常每轮只拉改动过的那几条，全量只在打开页面 / 每 6 小时 / 本机没数据时跑，
-   成本已经不是问题。新设备第一次全量约 1.1 万条、12 MB 左右（2026-12-18 实测）。
-   不带 types= 的全量索引本来就不含问答记录（ask / kdoc），见 worker.js apiIndex。 */
-/* 配置记录：一直随全量同步，这里只是列出来给首页统计等处排除用 */
+/* 配置记录：每一轮都核对（见「同步-直接读取」的 liveBase），这里只是列出来给首页统计等处排除用。
+   所有角色都读全部板块（用户 2026-12-18 定：「开放全部同步，不分角色」）；问答记录、资料不在这里，由问答面板自己读 */
 const CFG_TYPES=typesWith("notReport");      /* 见各板块规则 */
-/* 索引请求的几个参数（拼在下面 fetchIndex 里）：
-     v=2    —— 「照片索引不用发了」。每条记录的照片行由 /api/report/:id 自带
-     since= —— 增量，见下 */
-/* ── 增量同步（用户 2026-11-27）────────────────────────────────────────
-   原来每一轮都把这台设备同步的板块的**整个**索引拉一遍（管理员那份上万行），记录越多越重。
-   现在只拉「上次以后服务器收到过的」：带 since = 上次服务器给的时间（往前退 WM_OVERLAP 重叠）。
-   判据是服务器收到的时间（srv_at，见迁移 0006），**不是**记录自己的 updatedAt —— 那是设备的钟，
-   离线录的记录有网才推上来、带的是当初的旧时间，按它筛会被永远漏掉。
-
-   水位（上次同步到服务器的哪个时刻）记在 localStorage，一个数（2026-12-18 前按角色 / 板块分开存，
-   所有角色同步全部板块以后不用再分；旧格式读出来不是数，当 0 处理 = 走一次全量）。只在**这一轮该拉的记录
-   全部拉成功**之后才往前挪（pullAll 末尾 commit）—— 拉到一半断网的话水位不动，下一轮从原处再来，
-   不会因为水位跑到前面而漏掉中间那几条。
-
-   全量照旧保留，三种情况走全量：这个页面打开后的第一轮（等于原来每分钟一次的自愈，现在每次打开做一次）、
-   距上次全量超过 SYNC_FULL_EVERY、本机一条记录都没有（新设备 / 清过数据）。服务端是老版本（回包里没有 now）就不记水位，等于跟原来一样每轮全量。
-   pullAll 不依赖「完整列表」（只处理回来的行，没有「本地有、列表里没有就删」），所以增量不改变任何语义。 */
-const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
-let SYNC_LAST_FULL=0;
-function wmLoad(){ try{ return Number(localStorage.getItem(SYNC_WM_KEY))||0; }catch(e){ return 0; } }
-function wmSave(t){ try{ localStorage.setItem(SYNC_WM_KEY, String(t)); }catch(e){} }
-/* 返回 { idx:{reports}, commit() }：commit 在这一轮全部拉成功之后调，才把水位记下来 */
-async function fetchIndex(localEmpty){
-  const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
-  const since = full ? 0 : wm;
-  /* 对时：收到响应头就记下时间，不等内容下载完。等了多久取两种计时里大的那个：performance 不受人改时间影响，
-     Date 在设备睡过去那段也走 */
-  const p0=performance.now(), w0=Date.now(), r=await api("/api/index?v=2"+(since ? "&since="+since : ""), {bigReply:!since}),
-        got=Date.now(), took=Math.max(performance.now()-p0, got-w0), idx=await r.json();
-  clockCheck(idx.now, got, took);
-  RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
-  return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
-}
 try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
 
 /* fetch 本身没有超时。仓库 Wi-Fi 掉一半（连着但发不出去）、或者撞上要登录的
@@ -51,7 +13,7 @@ try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
    大件给足时间：8MB 的 PDF 在仓库那种网速下 30 秒根本传不完（180 秒对应约
    370 kbit/s 上行，对争抢中的车间 Wi-Fi 是个保守的地板），一刀切会把本来能成的
    上传掐死。小件 30 秒够：最大的那件是管理员那份未过滤索引 461KB，30 秒只需要
-   约 126 kbit/s（2026-12-18 起 QC 也拉这份不过滤的索引，见 fetchIndex）。
+   约 126 kbit/s（这是当年的索引；2026-12-29 起不再下载）。
    「大件」按字节数认，不按 body 的类型 —— 见下面 BIG_BODY。
    signal 放在 ...opts 后面：调用方万一自带一个，也不能把超时顶掉。 */
 const API_TIMEOUT = 30000, API_TIMEOUT_UPLOAD = 180000;
@@ -171,14 +133,6 @@ async function withPool(items, limit, fn){
    只影响**首次同步**：日常一次就拉几条，Math.min(limit, items.length) 决定
    实际只开几个 worker，6 和 10 没区别。 */
 const SYNC_CONCURRENCY = 10;
-/* 首次同步的批量拉取：一批几条、同时几批。
-   50 跟服务端 REPORTS_BATCH 对齐（D1 一条查询最多 100 个绑定参数，留一半余量），
-   别单改一边 —— 客户端调大了服务端会回 400，整批退回逐条，等于白改。
-   同时 3 批：一批的回包比单条大几十倍，并排太多在车间 wifi 上容易一起超时；
-   3 批 = 150 条在路上，已经是原来逐条 10 并发的 15 倍。 */
-const SYNC_BATCH = 50, SYNC_BATCH_CONC = 3;
-let SYNC_BATCH_OFF = false;   /* 服务端没有批量接口（老版本）时置上，本会话不再试 */
-
 /* `lab` carries a batch's readings, `std` the shared 品号标准表 — both are plain
    JSON and the server stores the payload opaquely, so they ride along as-is.
    Undefined keys are dropped by JSON.stringify, so an fqc report is unchanged. */
@@ -606,28 +560,20 @@ function adoptServer(full, base, id){
   return rec;
 }
 
-/* 直接读服务器（live）走的也是这里：override 是那一段的编号，内容从 /api/rows 一次取几百条 */
-async function pullAll(override, live){
-  /* 索引给长超时（bigReply：响应头仍 30 秒，body 可以下到 180 秒，见 api()）。管理员那份不带 types，
-     2026-11-14 已经 9,497 行、1.3MB 原文 / 316KB 压缩，用户电脑实测 2.5~3.5 秒；手机弱网、再赶上
-     线路绕到欧洲机房（实测 colo=MRS），30 秒下不完就整轮报「同步失败」，下一轮又从头下。 */
-  /* 增量：只拿上次以后服务器收到过的（见 fetchIndex）。本机一条都没有就走全量 */
-  /* override：通知通道推来的那几条（{id, updated_at, deleted}），只拉它们，不读索引、不动水位 */
-  const IDX = override ? { idx:{ reports:override }, commit(){} } : await fetchIndex(!(await metaAll()).length), idx = IDX.idx;
-  let pullFailed = false;   /* 这一轮有记录没拉成：水位不挪，下一轮从原处再来 */
-  /* 本地索引在拿到服务端索引**之后**再读（跟原来一样）：拉索引那几秒里人新建 / 改的记录也要算进来 */
+/* 按编号把服务器上的几条取到本机：rows = [{ id, type, updated_at, deleted }]。通知通道推来的、直接读服务器
+   发现不一样的，都走这里；合并、删除、重画的规矩只有这一份。内容一次取几百条（liveRows），只有一条时单独取。
+   2026-12-29 起页面不再下载整份索引、也不做增量同步，要取哪几条由「同步-直接读取」决定 */
+async function pullAll(rows){
+  let pullFailed = false;   /* 这一轮有记录没拉成：告诉调用的那边 */
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
-
-  /* 照片索引不再从 /api/index 拿（带 v=2 之后服务端就不发了）——
-     每条记录的照片行由下面 /api/report/:id 的响应自带，同一份数据，而且更新鲜。 */
 
   /* deletions are local-only (no network round trip), so they stay a plain
      loop; only the "go fetch this report's full body" half benefits from
      pooling, and pulling it out first also means labRefreshList() below can
      run once for the whole batch instead of once per stale lab row */
   const toFetch=[], goneTypes=new Set(); let goneN=0;
-  for(const row of (idx.reports||[])){
+  for(const row of rows){
     const mine=local[row.id];
     if(row.deleted){
       /* 六个板块对「别人删了我正开着的这条」反应必须一致。原来只有成品会
@@ -676,8 +622,7 @@ async function pullAll(override, live){
     const on = o => !!o && o.id===rowId && !savePending(rowId);
     for(let i=0;i<RULES.length;i++) if(RULES[i].pulled) await RULES[i].pulled(rec, on, marks[i]);
   };
-  /* 逐条拉：原来的做法，一条一个请求。现在是**后备**：只有一条要拉时直接走它
-     （平时 60 秒一轮多半就 0~几条，行为跟以前一模一样），批量那条路失败时也退回它。 */
+  /* 只有一条要取时单独取（带照片清单） */
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
@@ -689,39 +634,21 @@ async function pullAll(override, live){
     if(rec && R && R.id===rec.id) relabel();
     if(rec) await shown(rec, row.id);
   };
-  /* 批量拉：/api/reports?ids= 一次 SYNC_BATCH 条。首次同步要拉上千条，原来一条
-     一个请求，时间几乎全耗在往返上（实验室 1,500 条 = 1,500 次往返）。
+  /* 几条以上一批一批取（/api/rows，不带照片清单，打开那条时再问）。
 
-     写本地也是**一批一个事务**：读旧记录、合并、写回都在同一个 readwrite 事务里，
-     原子的。顺带堵了逐条那条路上的一个小窗口：拉的这几秒里人要是改了这条
-     （本地 updatedAt≠syncedAt），就**不覆盖**，留给下一轮推上去 —— 跟 toFetch 那条
+     写本地是**一批一个事务**：读旧记录、合并、写回都在同一个 readwrite 事务里，原子的。
+     取的这几秒里人要是改了这条（本地 updatedAt≠syncedAt），就**不覆盖**，留给下一轮推上去 —— 跟 toFetch 那条
      「手上有没推的改动就别拿服务端的」是同一个判据，只是在写入那一刻再验一遍。
-
-     任何一批出错（老版本服务端没有这个接口、超时、半路断网）就整批退回逐条拉，
-     最差跟以前一样慢，不会拉不下来。401 例外：那是登录过期，逐条也一样过不去 ——
-     api() 已经把 SYNC.err 置成 "auth"，跟逐条那条路一样交给它去报，这里直接收手。 */
+     取不到就记一笔、收手：几百条不能退回一条一条要，留给下一次。 */
   const pullBatch = async batch=>{
-    /* 前面几批已经确认服务端没有批量接口了，后面的别再白问一次 */
-    if(SYNC_BATCH_OFF && !live){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
-    let body;
-    try{
-      if(live){ const b=await liveRows(batch.map(r=>r.id)); body={ reports:b.rows.filter(x=>!x.deleted) }; }
-      else body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
-                              {bigReply:true})).json();
-      if(!body || !Array.isArray(body.reports)) throw new Error("bad batch reply");
-    }catch(e){
-      if(e && e.status===401){ pullFailed=true; return; }
-      /* 404/405/400 = 服务端还是老版本（没有这个路由），这个会话里别再试了 */
-      if(live){ pullFailed=true; return; }      /* 几百条不能退回一条一条要，留给下一次 */
-      if(e && (e.status===404 || e.status===405 || e.status===400)) SYNC_BATCH_OFF=true;
-      noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
-      return;
-    }
+    let list;
+    try{ list=(await liveRows(batch.map(r=>r.id))).rows.filter(x=>!x.deleted); }
+    catch(e){ pullFailed=true; return; }
     const done=[];
     await saveFlush();
     await tx([STORE,META],"readwrite", t=>{
       const st=t.objectStore(STORE), mt=t.objectStore(META);
-      body.reports.forEach(full=>{
+      list.forEach(full=>{
         if(!full || !full.id) return;
         const g=st.get(full.id);
         g.onsuccess=()=>{
@@ -740,16 +667,12 @@ async function pullAll(override, live){
     });
     for(const rec of done) await shown(rec, rec.id);
   };
-  if(toFetch.length<=1 || (SYNC_BATCH_OFF && !live)){
-    noteFail(await withPool(toFetch, SYNC_CONCURRENCY, pullOne));
-  }else{
+  if(toFetch.length<=1) noteFail(await withPool(toFetch, 1, pullOne));
+  else{
     const batches=[];
-    const size=live ? LIVE_BATCH : SYNC_BATCH;
-    for(let i=0;i<toFetch.length;i+=size) batches.push(toFetch.slice(i,i+size));
-    noteFail(await withPool(batches, SYNC_BATCH_CONC, pullBatch));
+    for(let i=0;i<toFetch.length;i+=LIVE_BATCH) batches.push(toFetch.slice(i,i+LIVE_BATCH));
+    noteFail(await withPool(batches, 3, pullBatch));      /* 同时三批：再多在车间 Wi-Fi 上容易一起超时 */
   }
-  /* 该拉的全拉成了才记水位（增量同步）。有一条没成就不记，下一轮从原处再拉一遍，宁可多读几行 */
-  if(!pullFailed) IDX.commit();
   const result = { failed: pullFailed, n: toFetch.length+goneN };
   for(let i=0;i<RULES.length;i++) if(RULES[i].redraw) await RULES[i].redraw(marks[i]);
   /* ⚠ 到记录表为止，**数据分析看板一律不刷**。这是有意的，别"顺手补上" ——

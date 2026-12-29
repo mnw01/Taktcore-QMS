@@ -3,11 +3,11 @@ const ncCfgNorm=NCF.cfgNorm;
 const ncClone=o=>JSON.parse(JSON.stringify(o));
 /* 流程设置页改的是副本（NC_CFG_ED），点「保存」才生效；NC_CFG_BASE = 开始改的时候那一版，保存时用来看自己改了哪几项 */
 let NC_CFG_ED=null, NC_CFG_BASE=null;
-let NC_CFG_READY=false;      /* 本机的流程设置靠得住：有内容，或者全量同步过、确实还没人设过 */
+let NC_CFG_READY=false;      /* 本机的流程设置靠得住：有内容，或者跟服务器核对过、确实还没人设过 */
 async function ncCfgLoad(){
   let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
   NCCFG=ncCfgNorm(r && r.ncrcfg);
-  NC_CFG_READY = r ? !!r.ncrcfg : (!SYNC.enabled || SYNC_LAST_FULL>0);
+  NC_CFG_READY = r ? !!r.ncrcfg : (!SYNC.enabled || !!SYNC.at);
   return NCCFG;
 }
 function ncCfgEdit(){

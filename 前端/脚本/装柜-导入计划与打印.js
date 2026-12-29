@@ -115,6 +115,7 @@ $("#oqplanpick").addEventListener("change",async e=>{
   try{ plans=oqcPlanFromXlsx(await readXlsx(await file.arrayBuffer())); }
   catch(err){ toast(tr("读取失败：")+(err&&err.message||err)); return; }
   if(!plans.length){ toast(tr("未读取到柜数据")); return; }
+  await liveNeed(["oqc"]);      /* 哪些柜已经有了，以服务器为准 */
   const existing={};
   try{ (await metaAll()).filter(m=>m.type==="oqc").forEach(m=>{ existing[m.id]=m; }); }catch(e){}
   /* 已提交锁定的柜不动，要改先解除锁定 */

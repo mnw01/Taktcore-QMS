@@ -843,7 +843,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const mk = (o = {}) => {
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
     const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
-      db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, SYNC_LAST_FULL: 1, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
+      db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, LIVE_SEEDED: true, NC_GONE: new Set(), ncAskGone: () => {}, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
       who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
       IQC_ITEMS: [{ k: "s", zh: "尺寸" }, { k: "ap", zh: "外观" }], IQC: 0,
@@ -1388,21 +1388,21 @@ console.log("\n— 点顶栏的上传状态：每种状态点了都有反应（2
 console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2026-12-29）—");
 {
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j); };
-  const code = cut("const CLOCK_TOL=", "function reportLost(){") + cut("async function fetchIndex(", "try{ window.__SYNC");
+  const code = cut("const CLOCK_TOL=", "function reportLost(){") + cut("async function liveAsk(", "\n}\n") + "\n}\n";
   const MIN = 60e3, SRV = 1_800_000_000_000;
   /* off = 本机比服务器快多少；up / proc / down = 去程、服务器查库、下载内容各花多久 */
   const mkC = (off, up = 200, down = 300, proc = 100) => {
     const o = { off, up, down, proc, real: SRV, urls: [], said: [], tip: { textContent: "", on: false } };
-    const cx = vm.createContext({ Math, String, Number, Promise, RULES: [], SYNC_LAST_FULL: 0, SYNC_FULL_EVERY: 6 * 3600e3, WM_OVERLAP: 60000, wmLoad: () => 0, wmSave() {}, L3: (z) => z,
+    const cx = vm.createContext({ Math, String, Number, Promise, RULES: [], L3: (z) => z,
       Date: { now: () => o.real + o.off }, performance: { now: () => o.real - SRV + 5000 },
       $: () => ({ get textContent() { return o.tip.textContent; }, classList: { remove: () => { o.tip.on = false; } } }), toast: (m) => { o.said.push(m); o.tip = { textContent: m, on: true }; },
       api: async (p) => { o.urls.push(p); o.real += o.up; const now = o.real; o.real += o.proc; return { json: async () => { o.real += o.down; return { reports: [], now }; } }; } });
     vm.runInContext(code + ";globalThis.S=()=>CLOCK_BAD; globalThis.held=()=>{CLOCK_BAD=CLOCK_HELD=true;};", cx);
-    o.round = async () => { await cx.fetchIndex(false); cx.clockTell(); return cx.S(); }; o.cx = cx; return o;
+    o.round = async () => { await cx.liveAsk("/api/list"); cx.clockTell(); return cx.S(); }; o.cx = cx; return o;
   };
   const say = "本设备时间不准确，请将日期和时间设为自动。";
   let o = mkC(6 * MIN); ok("快 6 分钟：提示", (await o.round()) && o.said.join() === say, o.said.join());
-  ok("  再同步几轮不重复弹，不另外发请求", (await o.round()) && (await o.round()) && o.said.length === 1 && o.urls.length === 3 && o.urls.every((p) => p.startsWith("/api/index?")), o.urls.join());
+  ok("  再同步几轮不重复弹，不另外发请求", (await o.round()) && (await o.round()) && o.said.length === 1 && o.urls.length === 3 && o.urls.every((p) => p.startsWith("/api/list")), o.urls.join());
   o.off = 0; ok("  更正后下一轮消失，开着的提示一起收起", !(await o.round()) && !o.tip.on && o.said.length === 1);
   o = mkC(-6 * MIN); ok("慢 6 分钟：同一句提示", (await o.round()) && o.said.join() === say, o.said.join());
   o = mkC(-6 * MIN, 200, 170e3); ok("  内容下载了将近 3 分钟：慢 6 分钟照样查得出", await o.round());
@@ -1425,7 +1425,7 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
   const put = (id, type, at, fields, o = {}) => d.prepare("INSERT OR REPLACE INTO reports (id,type,updated_at,deleted,payload,srv_at) VALUES (?,?,?,?,?,?)").run(id, type, at, o.del ? 1 : 0, JSON.stringify({ fields, ...(o.lab ? { lab: o.lab } : {}) }), o.srv ?? at);
   const a = src.indexOf("const LIVE_ON="), b = src.indexOf("/* ── 哪一屏要读哪一段"), r0 = src.indexOf("function rangeSpan("), r1 = src.indexOf("\n}\n", r0) + 2, p0 = src.indexOf("function parseDMY("), p1 = src.indexOf("\n}\n", p0) + 2, l0 = src.indexOf("function labRangeOf("), l1 = src.indexOf("\n}\n", l0) + 2;
   const log = [], local = new Map(), DAY = { fqc: "inspDate", lab: "testDate", cfr1633: "testDate", comprec: "testDate", rollus: "testDate", rolleu: "testDate" };
-  const cx = vm.createContext({ Date, Math, Map, Set, Number, String, Object, JSON, Promise, Error, console, localStorage: { getItem: () => null, setItem() {} }, navigator: { onLine: true }, SYNC: { enabled: true }, whoSwapped: () => false,
+  const cx = vm.createContext({ Date, Math, Map, Set, Number, String, Object, JSON, Promise, Error, console, setTimeout, performance, clockCheck() {}, RULES: [], localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, navigator: { onLine: true }, SYNC: { enabled: true }, whoSwapped: () => false,
     typeRule: (t) => ({ day: DAY[t] }), metaAll: async () => [...local.values()], refreshPending: async () => {}, sideNgRefresh: async () => {}, syncedAll() {}, $: (q) => cx.dom[q] || null, dom: {},
     today: () => "29/12/2026", fromDateInput: (v) => (v ? v.split("-").reverse().join("/") : ""),
     api: async (u, o = {}) => { log.push(u.replace(/since=\d+/, "since")); if (cx.dead) throw new Error("timeout"); const url = new URL("http://x" + u); return url.pathname === "/api/rows" ? apiRows(new Request(url, { method: "POST", body: o.body }), env) : apiList(env, url); },
@@ -1453,6 +1453,10 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
   local.set("ghost", { id: "ghost", type: "iqc", updatedAt: 5, syncedAt: 5, date: "04/12/2026" }); await load(["iqc"], "2026-12-01", "2026-12-31"); ok("服务器上从来没有的编号（数据库恢复过）：本机可能是最后一份，不删", local.has("ghost")); local.delete("ghost");
   cx.dead = true; r = await load(["iqc"]); ok("服务器没响应、没网：说得出原因，本机的不动", !r.ok && r.why === "net" && local.size > 5); cx.navigator.onLine = false; r = await load(["iqc"]); ok("  没网时不发请求", r.why === "offline" && !log.length); cx.dead = false; cx.navigator.onLine = true;
 
+  /* 第 6 步：网页不再拉整份索引 */
+  { const rt = await import("./qc-worker/src/record-types.js"), want = [...rt.SYNC_TYPES].filter((t) => !rt.PRIVATE_TYPES.has(t)).sort().join();
+    const mine = [...new Set(vm.runInNewContext(rulesSrc + ";RULES.flatMap(b=>Object.keys(b.types||{}))", {}))].sort().join(); ok("每一轮核对的类型 = 服务器认的全部类型（漏一类，那个板块别的设备改了就看不到）", mine === want, mine + "\n" + want);
+    const idx = [...src.matchAll(/["'`]\/api\/index[^"'`]*/g)].map((m) => m[0]); ok("网页不再下载整份索引（只剩问答面板读自己的两类）", idx.length === 2 && idx.every((u) => /types=(kdoc|ask)&/.test(u)) && !/fetchIndex|SYNC_WM_KEY|SYNC_FULL_EVERY/.test(src), idx.join()); }
   /* 搜索：服务器粗挑的一定不能比页面自己的规则少 */
   { const { apiFind } = await import("./qc-worker/src/direct-read.js"), f0 = src.indexOf("async function liveFind("), f1 = src.indexOf("\n}\n", f0) + 2, h0 = src.indexOf("const ckNorm="), h1 = src.indexOf("function ckPages(", h0), q0 = src.indexOf("const ckParts="), q1 = src.indexOf("\n", q0);
     const oldApi = cx.api; Object.assign(cx, { CFG_TYPES: [], typeName: (t) => ({ iqc: "来料检验", fqc: "成品检验" })[t] || t, tr: (z) => z, LIVE_HOME: () => ["fqc", "iqc"], adoptServer: (f) => ({ id: f.id, type: f.type, ...f.payload.fields }), metaOf: (r) => r, api: async (u) => apiFind(env, new URL("http://x" + u)) });

@@ -211,8 +211,9 @@ function lockMissing(list, more){
    没人填过编号的，默认编号在本机已经有别的记录用了就换下一个。编号在两个时候定下来存进记录：打印没提交的、提交那一下。
    存的时候记着是从哪个默认编号来的（noOf）：之后改了日期 / 批号，默认编号变了，这个就作废、跟着新的走。
    **已经提交的重印不换号**：换了跟发出去的纸对不上。
-   只看索引里的 rptNo（见两个板块规则的 index）；两台设备都没网时仍可能同号，那种只能人工改。 */
+   先跟服务器对一遍这一类，再看索引里的 rptNo（见两个板块规则的 index）；两台设备都没网时仍可能同号，那种只能人工改。 */
 async function rptNoUsed(rec){
+  await liveNeed([rec.type]);
   return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
 }
 /* 记录里存着的编号还算不算数 */

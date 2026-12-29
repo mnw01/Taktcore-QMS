@@ -25,12 +25,12 @@ const HUB={ ws:null, open:false, retry:0, timer:0, ping:0 };
    2026-12-02 由 5 分钟改 10 分钟（用户 11-27 定「跑几天没问题兜底改成 10 分钟」，跑了 5 天后确认）。 */
 const HUB_POLL_MS = 10*60*1000;
 const hubWanted = () => !document.hidden;
-/* 这台设备同步哪些类型（跟 fetchIndex 一致）：除问答记录外全部（2026-12-18 起不分角色） */
+/* 这台设备读哪些类型（跟 liveAll 一致）：除问答记录外全部（2026-12-18 起不分角色） */
 const hubInScope = t => t!=="ask" && t!=="kdoc";
 /* 收到通知后 1.5 秒内的攒成一批处理：连着存好几条、批量导入一百条，都只拉一两次。
    通知里带着记录编号和这一版的 updatedAt（row），所以**只按编号拉那几条**，不读索引；
    拉的时候走的是 pullAll 同一套判断（本机有没推上去的修改就不覆盖）。
-   不带 row 的（刚连上要补、通知里缺时间）走一次增量同步。正在同步的话等它跑完再来。 */
+   不带 row 的（刚连上要补、通知里缺时间）走一轮核对（liveBase）。正在同步的话等它跑完再来。 */
 let HUB_SYNC_T=0, HUB_FULL=false;
 const HUB_ROWS=new Map();
 function hubSyncSoon(row){
@@ -40,13 +40,13 @@ function hubSyncSoon(row){
     HUB_SYNC_T=0;
     if(syncInflight){ try{ await syncInflight; }catch(e){} }
     if(syncInflight){ hubSyncSoon(); return; }            /* 等的时候又有一轮开了：再排一次 */
-    if(HUB_FULL){ HUB_FULL=false; HUB_ROWS.clear(); syncNow(); return; }   /* 增量同步会把这几条一起带上 */
+    if(HUB_FULL){ HUB_FULL=false; HUB_ROWS.clear(); syncNow(); return; }   /* 这一轮核对会把这几条一起带上 */
     const rows=[...HUB_ROWS.values()]; HUB_ROWS.clear();
     if(!rows.length || !SYNC.enabled || !navigator.onLine) return;
     syncInflight = pullPushed(rows).finally(()=>{ syncInflight=null; });
   }, 1500);
 }
-/* 只拉推来的那几条，拉完跟一轮同步一样把屏幕交代清楚。拉失败（断网）就排一次增量同步兜底 */
+/* 只拉推来的那几条，拉完跟一轮同步一样把屏幕交代清楚。拉失败（断网）就排一轮核对兜底 */
 async function pullPushed(rows){
   let r=null;
   try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }

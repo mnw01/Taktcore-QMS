@@ -31,7 +31,7 @@ const NAMES = ["parseDMY", "fmtD", "slashDate", "lnum", "r2", "ymdToday", "FAT_H
   "CHECKS", "FQC_ITEM_KEYS", "missingText", "PHOTOS_1", "PHOTOS_2",
   "ROLL_SPEC", "CR_ST", "rlNum", "rlAvg", "rlR2", "rlTxt", "rlGrid", "rlHard", "crCalc", "crPct", "crLow", "rlOver", "rlItems", "rlVerdictAuto", "rlVerdict",
   "rptNoUsed", "rptNoOf", "rptNoEnsure", "rptNoSave", "rptNoWarn", "matDiffAsk"];
-const cx = vm.createContext({ console, setTimeout, structuredClone, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, LAB_STD: [], LR: null, R: null, metas: [], said: [], asked: [], answer: true,
+const cx = vm.createContext({ console, setTimeout, liveNeed: async () => {}, structuredClone, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, LAB_STD: [], LR: null, R: null, metas: [], said: [], asked: [], answer: true,
   isGhost: () => false, isViewer: () => false, recStamp: () => Date.now(), saveSoon() {}, scheduleSync() {}, labSave() {}, labPaintRpt() {}, toast: (m) => cx.said.push(m), metaAll: async () => cx.metas, uiConfirm: async (m, o) => { cx.asked.push([m, o]); return cx.answer; } });
 for (const n of NAMES) vm.runInContext(cut(n), cx);
 
