@@ -28,6 +28,7 @@
        name(t) icon(t,sw)  不在「公共-板块清单」里的，叫什么、用哪个图标
        label(f)      「最近的报告」里显示的名字，不写就是 itemNo · po
        title(m)      搜索结果的标题由哪几项拼成，不写就跟 label 一样
+       rpt:{ of(r), base(r), next(no), paint() }  报告编号存在哪、默认编号、重了的下一个、重画编号（见 rptNoEnsure）
        viewer:true   观察者的个人账号也能填、能传（别的类型观察者一条都不推，见 runSync）
        openRec(id,t) 从搜索、问答里打开这一条，不在「公共-板块清单」里的必写
        find(m)       搜索结果整条自己写：{ name, title, day, st 状态, extra 补充说明, vals, more 另外也能搜到的字 }
@@ -53,7 +54,7 @@
        bar()         标签还没画的先画出来
        noTab(x)      标签 x 现在用不上，不写就看它藏没藏起来
      } },
-     badge:"#…"      顶栏的同步徽标
+     badge:"#…"      顶栏的上传状态（云图标）
      reopen(rec)     开着的那条在本机库里换过了（另一个标签页存的、服务端盖下来的）：重读重画。不写就不跟
      synced(pushed)  每次同步、或收到通知拉完之后做一次。pushed = 这一轮也推过本机的改动
      clock(now)      读索引时服务器现在几点

@@ -28,7 +28,7 @@
 
   /* 选择器写成 :root:not(dark) :is(...)，特异性跟原来那几段 token 一样高，靠「在后面」赢 ——
      只写 #home 的话，页面打上 data-theme="light" 时会被原来的 :root[data-theme="light"] 那段盖回去 */
-  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root:not([data-theme="dark"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
     --ink:#18181b; --ink-2:#525252; --ink-3:#737373;
     --hairline:#e9e9e9;
     --card:#ffffff; --card-line:rgba(10,10,10,.1); --th-line:#e3e3e3;
@@ -46,7 +46,7 @@
      悬停反而变黑一块，一并提到 #3a3936 —— 浅色是悬停略深，深色对应的是略亮。
      板块里那些早年写死的冷灰深色值也一并换成了同亮度的暖灰。 */
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+    :root:not([data-theme="light"]) :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
       --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
       --hairline:#34332f;
       --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
@@ -55,7 +55,7 @@
       --sh-1:none;
     }
   }
-  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#updbar){
+  :root[data-theme="dark"] :is(#home,#lab,#iqc,#ipqc,#oqc,#cfr1633,#roll,#struct,#pmpop,#fdash,.bar,.qacts,.qlocknote,.prtfoot,.frec-card,.hcorner,#lockbar,#sidenav,#acctwrap,#askwrap,#uidlg,#ncr,#ncrdlg,#cmdk,#uplist,#updbar){
     --ink:#e3e1d9; --ink-2:#bcbab1; --ink-3:#8e8c85;
     --hairline:#34332f;
     --card:#30302e; --card-line:#3e3d39; --th-line:#3e3d39;
@@ -144,6 +144,8 @@
   h2:has(> .qacts){display:flex;align-items:center;gap:10px}
   /* 标题后面的「已提交 日期 时间」（见 lockNote）；成品是整张单据、没有卡片标题，放单据左上角，跟右边按钮同一行 */
   :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote{font-size:12.5px;font-weight:500;line-height:1.4;letter-spacing:0;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote.wait{color:var(--flag)}      /* 提交了、服务器还没收到 */
+  :is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote.busy{color:var(--ink-3)}
   #mod #s1 > .qlocknote{position:absolute;top:19px;left:10mm}
   h2:has(> .plx):has(> .qacts){padding-right:40px}
   /* 录入页标题栏：按钮组跟右上角关闭 ✕ 拉开一点（用户 2026-12-04：「X 关闭和按钮离的太近了」，原来只隔 10px）。

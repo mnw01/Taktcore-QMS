@@ -168,8 +168,8 @@ function paintLock(){ paintLockUI(R, ".wrap", "#lockbtn", "#lockbar"); }
 lockGate(".wrap", ()=>!!(R && R.locked));
 $("#lockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(R, missingText(), ()=>R))) return;
-  await save();
-  paintLock();
+  const rec=R, saved=save(); lockSend(rec);
+  paintLock(); await saved;
   if(!$("#frec").hidden) await frecRender();
 });
 
@@ -273,20 +273,19 @@ $("#new").addEventListener("click",async()=>{
 });
 $("#del").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(R);
+  const del=await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(rowNext("fqc",mine)); }
   else { fqcNone(); await refreshList(); }   /* 删的是最后一份：不再补一份空白 */
   /* 留在记录表上删的话得把表重画，不然删掉那行还杵在那儿，要刷新页面才没。
      来料/制程/装柜三个板块本来就有这一行，成品漏了。 */
   if(!$("#frec").hidden) await frecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#back").addEventListener("click",()=>{
   if($("#frec").hidden) fqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 (()=>{
   const b=$("#hdsync"), tip=$("#hdsynctip"); if(!b||!tip) return;
   let timer=0, longed=false, hideT=0;
@@ -304,7 +303,7 @@ $("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
   b.addEventListener("contextmenu",e=>e.preventDefault());   /* 长按别弹系统菜单 */
   b.addEventListener("click",e=>{
     if(longed){ e.preventDefault(); longed=false; return; }
-    SYNC.err=null; syncNow();
+    upClick().catch(e=>console.error("upClick",e));
   });
 })();
 $("#prt").addEventListener("click",()=>window.print());

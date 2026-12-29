@@ -314,7 +314,7 @@ function oqcMissing(rec){
 }
 $("#olockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(OR, OR && !OR.locked ? oqcMissing(OR) : "", ()=>OR))) return;
-  oqcSave();
+  oqcSave(); lockSend(OR);
   paintLockUI(OR, "#oqcv", "#olockbtn", "#olockbar");
 });
 /* 照片是打开记录之后才从 R2 拉的。每张拉回来就地画那一格 —— hydratePhotos 的
@@ -427,7 +427,6 @@ $("#oback").addEventListener("click",()=>{
   if($("#orec").hidden) oqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#osync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#onew").addEventListener("click",async()=>{
   /* 新柜**只带今天的装柜日期**（oqcBlank() 给的），别的不带 —— 跟另外四个
      板块同一个规矩。
@@ -444,13 +443,13 @@ $("#onew").addEventListener("click",async()=>{
 $("#odel").addEventListener("click",async()=>{
   if(!OR) return;
   if(!(await uiConfirm(tr("确定删除该柜记录？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(OR);
+  const del=await deleteEverywhere(OR);
   const mine=(await metaAll()).filter(m=>m.type==="oqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await oqcLoad(rowNext("oqc",mine));
   else oqcNone();   /* 删的是最后一条：同样不自动补一条空柜 */
   if(!$("#orec").hidden) await orecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#oq-date").addEventListener("change",e=>{ OR.fields.date=fromDateInput(e.target.value); oqcSave(); });
 [["oq-container","container"],["oq-seal","seal"],["oq-carrier","carrier"],

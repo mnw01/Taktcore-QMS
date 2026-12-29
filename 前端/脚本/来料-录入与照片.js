@@ -152,7 +152,7 @@ $("#ilockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(IR, IR && !IR.locked ? iqcMissing(IR) : "", ()=>IR))) return;
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
-  if(IR.locked) await iqcEnsureNo(true);      /* 锁定时编好报告编号，见 iqcEnsureNo */
+  if(IR.locked) lockSend(IR, iqcEnsureNo(true));      /* 锁定时编好报告编号，见 iqcEnsureNo */
 });
 /* 本机一条来料批次都没有：垫一份不入库的空白，停在记录表（见 GHOST） */
 function iqcNone(){
@@ -335,7 +335,6 @@ $("#iback").addEventListener("click",()=>{
   if($("#irec").hidden) iqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#isync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#inew").addEventListener("click",async()=>{
   /* 新批次**只带今天的进料日期**（iqcBlank() 给的），别的一格都不带
      （2026-08-31 改，五个板块统一成这个规矩）。
@@ -355,13 +354,13 @@ $("#inew").addEventListener("click",async()=>{
 $("#idel").addEventListener("click",async()=>{
   if(!IR) return;
   if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(IR);
+  const del=await deleteEverywhere(IR);
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await iqcLoad(rowNext("iqc",mine));
   else iqcNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#irec").hidden) await irecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 /* meta 行用 itemNo/po（iqcSave 把 品号/供应商 镜像过去的），整条记录用
    fields.code/supplier —— 两边都兜住（手机底部操作栏上「选中的是哪一批」用它） */

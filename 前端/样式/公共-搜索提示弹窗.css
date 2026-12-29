@@ -5,27 +5,27 @@
    · 弹窗 / 提示的开合用 @starting-style + transition-behavior:allow-discrete：脚本里照旧直接改
      hidden / open，状态立刻生效（updSafe、Esc 那些判断不受影响），浏览器不认就没有动画，不影响使用。 */
 @media screen{
-  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+  :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#uplist,#updbar){
     --dl-line:rgba(10,10,10,.1);--dl-mask:rgba(12,16,22,.5);
     --dl-sh:0 0 0 1px rgba(0,0,0,.05),0 0 10px 2px rgba(0,0,0,.03),0 44px 52px -10px rgba(0,0,0,.18)}
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#updbar){
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#ntcwrap,#acctwrap,#cmdk,#uplist,#updbar){
     --dl-line:#3e3d39;--dl-mask:rgba(0,0,0,.6);--dl-sh:0 0 0 1px #3e3d39,0 24px 48px -8px rgba(0,0,0,.6)}
 
   /* 深色下 --sunk 跟卡片底色几乎一样：搜索选中的一行、「取消」「稍后」看不出来 */
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#uplist,#updbar){--sunk:#3a3936;--seg-bg:#45443f}
 
   /* ── 对话框：靠上，标题栏 + 细线 + 右上角关闭，底部按钮靠右；从上方滑下来 ── */
-  #uidlg,#ncrdlg,#cmdk{position:fixed;inset-block:0;margin:28px auto auto;opacity:0}      /* 位置写死：不支持 overlay 过渡的浏览器一关就退出最顶层，不写会先跳到页面底部 */
+  #uidlg,#ncrdlg,#cmdk,#uplist{position:fixed;inset-block:0;margin:28px auto auto;opacity:0}      /* 位置写死：不支持 overlay 过渡的浏览器一关就退出最顶层，不写会先跳到页面底部 */
   #uidlg,#ncrdlg{transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
-  #uidlg[open],#ncrdlg[open],#cmdk[open]{opacity:1}
-  #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
-  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk)::backdrop{background:rgba(0,0,0,.6)}
-  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:1}
+  #uidlg[open],#ncrdlg[open],#cmdk[open],#uplist[open]{opacity:1}
+  #uidlg::backdrop,#ncrdlg::backdrop,#cmdk::backdrop,#uplist::backdrop{background:rgba(12,16,22,.5);opacity:0;transition:opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  :root[data-theme="dark"] :is(#uidlg,#ncrdlg,#cmdk,#uplist)::backdrop{background:rgba(0,0,0,.6)}
+  #uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop,#uplist[open]::backdrop{opacity:1}
   #uidlg .ud-box,#ncrdlg .nc-dbox{transform:translateY(-28px);transition:transform .2s ease-out}
   #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:none}
-  #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]){pointer-events:none}   /* 收起的那 0.2 秒点不到 */
+  #uidlg:not([open]),#ncrdlg:not([open]),#cmdk:not([open]),#uplist:not([open]){pointer-events:none}   /* 收起的那 0.2 秒点不到 */
   @starting-style{
-    #uidlg[open],#ncrdlg[open],#cmdk[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop{opacity:0}
+    #uidlg[open],#ncrdlg[open],#cmdk[open],#uplist[open],#uidlg[open]::backdrop,#ncrdlg[open]::backdrop,#cmdk[open]::backdrop,#uplist[open]::backdrop{opacity:0}
     #uidlg[open] .ud-box,#ncrdlg[open] .nc-dbox{transform:translateY(-28px)}
   }
   #uidlg .ud-box{display:block;position:relative;width:min(480px,calc(100vw - 30px));padding:0;border:0;border-radius:12px;box-shadow:var(--dl-sh);overflow:hidden}
@@ -149,6 +149,33 @@
   #cmdk .ck-row:has(+ .ck-more){scroll-margin-bottom:36px}      /* 用方向键走到最后一条时一起露出来 */
   #cmdk .ck-no{padding:22px 8px;text-align:center;font-size:14px;color:var(--ink-3)}
 
+  /* ── 待上传清单（2026-12-29，点顶栏那颗云打开）── 外框、标题栏跟确认框一样，行跟搜索结果一样 */
+  #uplist{width:min(480px,calc(100vw - 30px));max-width:none;padding:0;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--dl-sh);overflow:hidden}
+  #uplist{transform:translateY(-28px);transition:transform .2s ease-out,opacity .15s linear,display .2s allow-discrete,overlay .2s allow-discrete}
+  #uplist[open]{transform:none}
+  #uplist .up-box{display:flex;flex-direction:column;max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px)}
+  #uplist h3{margin:0;padding:12px 48px 12px 16px;font-size:15px;font-weight:600;line-height:1.5;border-bottom:1px solid var(--dl-line)}
+  #uplist .up-x{position:absolute;top:9px;right:10px;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ink-3);font:inherit;font-size:14px;line-height:1;cursor:pointer}
+  #uplist .up-x:hover{background:var(--sunk);color:var(--ink)}
+  #uplist p{margin:0;padding:12px 16px 6px;font-size:13px;line-height:1.6;color:var(--ink-2)}
+  #uplist .up-list{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 6px;scrollbar-width:thin}
+  #uplist .up-row{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink-2);font:inherit;font-size:14px;line-height:1.45;text-align:left}
+  #uplist button.up-row{cursor:pointer}
+  #uplist button.up-row:hover{background:var(--sunk)}
+  #uplist .ck-ic{flex:0 0 16px;height:20px;display:grid;place-items:center;color:var(--ink-3)}
+  #uplist .ck-ic svg{width:16px;height:16px}
+  #uplist .up-tx{flex:1 1 0;min-width:0;display:block}
+  #uplist .up-tx b{display:block;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+  #uplist .up-tx small{display:block;font-size:13px;color:var(--ink-3)}
+  #uplist .up-tx em{display:block;font-style:normal;font-size:13px;color:var(--fail)}
+  #uplist .up-tx em.soft{color:var(--ink-3)}
+  #uplist .up-n{flex:none;max-width:42%;font-size:13px;color:var(--ink-3);text-align:right}
+  #uplist .up-more{padding:8px 10px 4px;text-align:center;font-size:13px;color:var(--ink-3)}
+  #uplist .up-acts{display:flex;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--dl-line)}
+  #uplist .up-acts:has(.up-go[hidden]){display:none}
+  #uplist .up-go{height:32px;min-width:64px;padding:0 14px;border:0;border-radius:var(--r-ctl);background:var(--accent-fill);color:var(--accent-on);font:inherit;font-size:13.5px;cursor:pointer}
+  #uplist .up-go:disabled{opacity:.5;cursor:default}
+
   /* ── 切换板块：选中的底色滑过去（sideMark），内容等记录表画好再整块淡入（swWatch）── */
   #sidenav .sn-body{position:relative;isolation:isolate}
   #sidenav .sn-ind{position:absolute;z-index:-1;left:0;top:0;border-radius:8px;background:var(--sunk);pointer-events:none}
@@ -160,6 +187,7 @@
   /* ── 手机 ── */
   @media (max-width:760px){
     #cmdk{margin-top:8px;width:calc(100vw - 16px)}
+    #uplist .up-go{height:40px;flex:1 1 0}
     #cmdk .ck-row{min-height:44px}
     #sidenav .sn-find kbd{display:none}
     #ntcwrap,#acctwrap{padding:8px}

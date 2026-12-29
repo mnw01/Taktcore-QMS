@@ -68,40 +68,7 @@ function isBlankReport(rec){
   return true;
 }
 
-/* dbDelete() only touches IndexedDB. A report the server already has a copy
-   of comes right back on the next pull if the server side isn't told too —
-   this is what made a manually-deleted lab batch "come back on its own". Both
-   the fqc and lab toolbar's Delete buttons route through here so neither can
-   forget the server half again. Best-effort: if we're offline or the request
-   fails, still delete locally — the button is a direct user action and
-   shouldn't block on connectivity, it's just possible (rare — only when
-   offline right at delete time) it reappears once sync resumes, same as any
-   edit made while offline. cleanupBlanks() below deletes the same way but
-   deliberately does NOT fall back to a local-only delete on failure — it's a
-   silent background sweep, not a user action, so a network hiccup should
-   retry next launch rather than risk quietly resurrecting a report. */
-const REC_GONE=new Set();      /* 本次打开删掉的记录：正在上传的那一轮传完后要在服务器上也删掉，见 pushOne */
-async function deleteEverywhere(rec){
-  /* 版本以库里的为准（2026-12-23）：刚新建、已经传上去的记录，屏幕上那份还不知道自己传过，
-     按它判断就只删了本机，过一会儿又从服务器回来 */
-  saveDrop(rec.id);
-  const cur=await dbGet(rec.id).catch(()=>null) || {};
-  const synced=Math.max(rec.syncedAt||0, cur.syncedAt||0), at=Math.max(rec.updatedAt||0, cur.updatedAt||0);
-  REC_GONE.add(rec.id);
-  if(synced>0 && SYNC.enabled && navigator.onLine){
-    /* 带上手里这一版（2026-12-19）：服务器那份在这之后被别人改过就不删，回 409。
-       本机照删 —— 下次同步别人那版会回来，这比把别人刚填的内容删掉强。 */
-    try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
-           headers:{"x-updated-at":String(at)}}); }
-    catch(e){
-      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，同步后会回来"));
-      /* 其它 offline/server hiccup — proceed with local delete anyway */
-    }
-  }
-  await dbDelete(rec.id);
-  rowUnpick(rec.id);
-}
-
+/* 人点的删除在「同步-删除待确认」：服务器确认了才算删掉。下面只是自动清理空白记录 */
 async function cleanupBlanks(){
   /* 只在本次打开的同步**完全成功**之后清（2026-12-19）。判空用的是本机副本：同步失败
      或有推不上去的记录时，本机那份可能是旧的 —— 别人已经在另一台设备上填好了，这里还

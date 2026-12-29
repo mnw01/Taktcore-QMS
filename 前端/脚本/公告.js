@@ -44,7 +44,7 @@ async function noticeEdit(fn){
     }catch(e){ /* 还没发过公告（404）、没网：用本机的 */ }
     await noticeLoad();
   }
-  await noticeSave(fn(NOTICES));
+  return noticeSave(fn(NOTICES));
 }
 async function noticeSave(list){
   const rec={ id:NOTICE_ID, type:"notice", updatedAt:Date.now(),
@@ -56,8 +56,8 @@ async function noticeSave(list){
     const had=((old||{}).notice||[]).map(n=>n.id), keep=old && old.updatedAt!==old.syncedAt ? old.ntcNew||[] : [];
     rec.ntcNew=list.map(n=>n.id).filter(id=>keep.includes(id) || !had.includes(id));
   }catch(e){}
-  try{ await dbPut(rec); NOTICES=list; scheduleSync(300); }
-  catch(e){ toast(tr("公告保存失败")); }
+  try{ await dbPut(rec); NOTICES=list; scheduleSync(300); return true; }
+  catch(e){ toast(tr("公告保存失败")); return false; }
 }
 /* 角标：0 条就藏起来，有几条显示几条。超过 99 收成 99+ —— 三位数会把
    胶囊撑得比按钮还宽，而且「到底 100 还是 132」对看的人没有区别。 */

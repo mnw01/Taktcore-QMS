@@ -37,7 +37,6 @@ $("#lback").addEventListener("click",()=>{
   if(LAB_VIEW!=="sheet") labOpenSheet();      /* 记录表要重拉数据，不能只切 hidden */
   else location.hash="#/";
 });
-$("#lsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#lnew").addEventListener("click",async()=>{
   /* 品号**不带过来** —— 一批一个品号，抄上一批的话下拉里已经填着 2570，
      人扫一眼以为选过了就往下做，错的品号会一路带到判定和报告上。留空让它
@@ -71,7 +70,7 @@ $("#lnew").addEventListener("click",async()=>{
 $("#ldel").addEventListener("click",async()=>{
   if(!LR) return;
   if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(LR);
+  const del=await deleteEverywhere(LR);
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await labLoad(rowNext("lab",mine));
@@ -85,7 +84,7 @@ $("#ldel").addEventListener("click",async()=>{
   if(!$("#lsheetv").hidden) await labSheetLoad();
   else if(isGhost(LR)) await labOpenSheet();   /* 删光了，没有可留的录入页 */
   else labShow("entry");
-  toast(tr("已删除"));
+  delTell(del);
 });
 
 /* head fields */

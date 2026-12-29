@@ -13,7 +13,8 @@ boardRules({
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,
       day:"testDate",
       ngOf:metas=>labNgOf(metas),      /* 判定要拿标准表算，索引行里没有 */
-      title:m=>[m.model||m.itemNo, m.po||m.ymd]
+      title:m=>[m.model||m.itemNo, m.po||m.ymd],
+      rpt:{ of:r=>(r.lab||{}).rpt||{}, base:r=>labRptNoDefault(r.lab||{}), next:no=>labRptNoNext(no), paint:()=>labPaintRpt() }
     },
     labstd:{ notReport:true }      /* 品号标准表 */
   },
@@ -26,7 +27,7 @@ boardRules({
   screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
   async boot(metas){
     const n=await migrateLabIds(metas);
-    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以同步了"));
+    if(n) toast(n+" "+tr("条历史记录的编号已修复，可正常上传"));
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
