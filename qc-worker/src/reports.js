@@ -6,6 +6,7 @@ import { SYNC_TYPES, ASK_TYPE, askVisible, isConfigRecord, NCR_TYPE } from "./re
 import { apiPutNcr } from "./ncr.js";
 import { PHOTO_GONE } from "./photos.js";
 import { hubNotify } from "./hub.js";
+import { SKILL_TYPES } from "./users.js";
 import { CATALOG_ID, CATALOG_TYPE, catalogBase, catalogGate, lostProc } from "./ipqc-catalog.js";
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
@@ -155,7 +156,7 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
 
   // 同一句里把 locked 一起取出来 —— 多一个字段，不多读一行
   const cur = await env.DB.prepare(
-    `SELECT updated_at, locked, created_by, deleted,
+    `SELECT updated_at, locked, created_by, updated_by, deleted,
        (SELECT group_concat(slot) FROM photos p WHERE p.report_id=reports.id AND p.deleted=1 AND p.size=?) AS gone
        FROM reports WHERE id=?`).bind(PHOTO_GONE, id).first();
 
@@ -163,6 +164,11 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
      覆盖了"QC 不能自己解锁"。**这不是安全加固，是功能必需** —— 少了它，
      一台没同步到锁状态的设备照样能改，而且 last-write-wins 会让它赢。 */
   if (cur && cur.locked && role !== "admin") {
+    /* 就是他自己刚提交的这一版：上次已经收下了，只是回包没到（断网）。照样回 saved，不然检验员会看到
+       「已提交锁定，刚才的修改未保存」，其实一个字没丢（2026-12-29） */
+    if (!cur.deleted && Number(cur.updated_at) === updatedAt && String(cur.updated_by || "") === String(who || "")) {
+      return json({ status: "saved", updatedAt });
+    }
     return json({ error: "locked", need: "admin",
                   serverUpdatedAt: Number(cur.updated_at) }, 403);
   }
@@ -191,6 +197,23 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
 
   if (cur && Number(cur.updated_at) > updatedAt) {
     return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
+  }
+  /* base = 这台设备改之前手上是哪一版（2026-12-29）。两种情况要求它就是库里现在这版，不然不收、回 stale：
+     · 管理员写一条**已锁定**的记录：他手上可能是锁定之前的旧副本，时间却更晚，收下就把检验员提交的内容和锁一起冲掉。
+       库里那版本来就是他自己写的除外（上次的回包丢了又接着改）；
+     · 公告：整份清单一条记录，拿旧清单发新公告会冲掉别人刚发的。
+     没带 base 的（没刷新的旧页面、重新导入的）照旧只比时间。 */
+  const base = Number(body.base) || 0, isNotice = type === "notice";
+  const baseBad = (c) => base > 0 && !!c && !c.deleted && Number(c.updated_at) !== base && Number(c.updated_at) !== updatedAt &&
+    (isNotice || (!!c.locked && String(c.updated_by || "") !== String(who || "")));
+  if (baseBad(cur)) return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
+  /* 换人登录后才传上来的新检验记录：created_by 记填写的那个人（客户端报的，要真有这个账号、没停用才认），
+     updated_by 照记这次登录的人，两个都查得到 */
+  let maker = String(who || "");      /* 只认检验记录：问答、画图任务不能记到别人名下 */
+  const author = String(body.author || "").trim();
+  if (!cur && SKILL_TYPES.includes(type) && author && author !== maker && !maker.startsWith("@")) {
+    const a = await env.DB.prepare("SELECT username FROM users WHERE uname_key=? AND disabled=0").bind(author.toLowerCase()).first();
+    if (a) maker = String(a.username);
   }
 
   /* 旧页面把新加的工序清空了：补回去，版本加 1 毫秒，那台设备下一轮同步就会把补好的拉回去 */
@@ -222,7 +245,8 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
        updated_at=excluded.updated_at, deleted=0,
        locked=excluded.locked, payload=excluded.payload,
        updated_by=excluded.updated_by, srv_at=excluded.srv_at
-     WHERE reports.updated_at <= excluded.updated_at AND (reports.locked = 0 OR ? = 1)${isCat ? " AND reports.updated_at IN (?, ?)" : ""}`
+     WHERE reports.updated_at <= excluded.updated_at AND (reports.locked = 0 OR ? = 1)
+       AND (? = 0 OR reports.deleted = 1 OR reports.updated_at IN (?, ?) OR (? = 0 AND (reports.locked = 0 OR reports.updated_by = ?)))${isCat ? " AND reports.updated_at IN (?, ?)" : ""}`
   ).bind(
     id, type,
     String(f.itemNo || "").trim(),
@@ -230,8 +254,9 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
     updatedAt,
     locked,
     JSON.stringify(payload),
-    String(who || ""), Date.now(), String(who || ""), Date.now(),
+    maker, Date.now(), String(who || ""), Date.now(),
     role === "admin" ? 1 : 0,
+    base, base, updatedAt, isNotice ? 1 : 0, String(who || ""),      /* 跟上面 baseBad 同一条规则，写入那一刻再验一次 */
     ...(isCat ? [catalogBase(payload.ipqccat), updatedAt] : [])
   ).run();
   /* 只认明确的 0：D1 的 run() 一定带 meta.changes（官方文档），万一哪天没有，按原来的「写成了」走，别把每次保存都判成输 */

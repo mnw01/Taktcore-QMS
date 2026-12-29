@@ -26,6 +26,26 @@ async function noticeLoad(){
   /* 新的排前面 */
   NOTICES.sort((a,b)=>(b.at||0)-(a.at||0));
 }
+/* 发 / 删公告：先取服务器最新的清单，在它上面改 —— 拿本机旧清单改，会把别人刚发的冲掉（2026-12-29）。
+   没网就在本机的上面改；两边撞上时服务端不收旧版本的（见 reports.js 的 base），新发的并进去再传（见 pushOne）。
+   ntcNew：这台设备发了、还没确认传上去的公告编号，只存本机 */
+const noticeOwn = rec => (rec.notice||[]).filter(n=>(rec.ntcNew||[]).includes(n.id));
+async function noticeEdit(fn){
+  if(SYNC.enabled && navigator.onLine){
+    try{
+      const full=await (await api("/api/report/"+NOTICE_ID)).json(), srv=(full.payload||{}).notice;
+      if(!full.deleted && Array.isArray(srv)) await recQueue(NOTICE_ID, ()=>recSwap(NOTICE_ID, mine=>{
+        const at=(mine&&mine.syncedAt)||0;
+        if(mine && (full.updatedAt||0)<=at) return null;
+        /* 本机有还没传上去的新公告：并进来 */
+        const add=mine && mine.updatedAt!==at ? noticeOwn(mine).filter(n=>!srv.some(x=>x.id===n.id)) : [];
+        const r=adoptServer(full, mine||{}, NOTICE_ID); r.notice=add.concat(srv); if(add.length) r.ntcNew=add.map(n=>n.id); return r;
+      }));
+    }catch(e){ /* 还没发过公告（404）、没网：用本机的 */ }
+    await noticeLoad();
+  }
+  await noticeSave(fn(NOTICES));
+}
 async function noticeSave(list){
   const rec={ id:NOTICE_ID, type:"notice", updatedAt:Date.now(),
               fields:{}, notice:list, syncedAt:0, photoOps:{}, serverPhotos:{},
@@ -33,6 +53,8 @@ async function noticeSave(list){
   try{
     const old=await dbGet(NOTICE_ID);
     if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); }
+    const had=((old||{}).notice||[]).map(n=>n.id), keep=old && old.updatedAt!==old.syncedAt ? old.ntcNew||[] : [];
+    rec.ntcNew=list.map(n=>n.id).filter(id=>keep.includes(id) || !had.includes(id));
   }catch(e){}
   try{ await dbPut(rec); NOTICES=list; scheduleSync(300); }
   catch(e){ toast(tr("公告保存失败")); }

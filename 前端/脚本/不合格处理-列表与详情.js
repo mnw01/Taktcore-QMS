@@ -53,7 +53,8 @@ function ncElCell(t){
 }
 const ncSrcTag=t=>'<span class="nc-tag'+(t.src==="iqc"?' nc-blue':'')+'">'+esc(ncT("src_"+(NCT["src_"+t.src]?t.src:"other")))+'</span>';
 const ncOkSrc=t=>/^(open|qclosed)$/.test(t.status) && !!t.srcId && NC_SRC_OK.has(t.srcId);
-const ncOkTag=t=>ncOkSrc(t) ? ' <span class="nc-tag nc-blue">'+esc(ncT("srcOkT"))+'</span>' : '';
+const ncSrcChg=t=>/^(open|qclosed)$/.test(t.status) && !!t.auto && !ncOkSrc(t) && NC_SRC_CHG.get(t.srcId) || "";
+const ncOkTag=t=>ncOkSrc(t) || ncSrcChg(t) ? ' <span class="nc-tag nc-blue">'+esc(ncT(ncOkSrc(t) ? "srcOkT" : ncSrcChg(t)==="gone" ? "srcDelT" : "srcChgT"))+'</span>' : '';
 const ncSevTag=t=>t.sev==="major" ? '<span class="nc-tag nc-red">'+esc(ncT("sev_major"))+'</span>' : '';
 function ncOwnerHtml(t){
   const o=ncCurOwner(t); if(!o) return "—";
@@ -387,7 +388,7 @@ function ncDetHtml(){
     '<div class="nc-det"><div class="nc-col">'+
       '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(ncNo(t))+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?ncProcTx(t):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
         '<span class="nc-pills">'+ncSrcTag(t)+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?'<span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+pill+'</span></div>'+
-        (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+(ncOkSrc(t)?'<p class="nc-banner">'+esc(ncT("srcOk"))+'</p>':'')+
+        (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+(ncOkSrc(t)||ncSrcChg(t)?'<p class="nc-banner">'+esc(ncT(ncOkSrc(t)?"srcOk":ncSrcChg(t)==="gone"?"srcDel":"srcChg"))+'</p>':'')+
         ncStepper(t)+'</section>'+
       ncStepPanel(t)+ncLanesCard(t)+
     '</div><div class="nc-col">'+

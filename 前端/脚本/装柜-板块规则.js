@@ -43,6 +43,7 @@ boardRules({
     const oo=rec.oqc||{};
     return !!((oo.override||"").trim() ||      /* 人工改判 */
       Object.keys(oo.checks||{}).some(k=>(oo.checks[k]||{}).r||(oo.checks[k]||{}).note) ||
+      (oo.goods||[]).some(g=>g.man && ["sku","plan","po","inv","kecil"].some(k=>String(g[k]||"").trim())) ||      /* 手动加的货物行 */
       (oo.goods||[]).some(g=>String(g.actual||"").trim()||String(g.order||"").trim()||String(g.remark||"").trim()) ||
       String(oo.remark||"").trim() || String(oo.opinion||"").trim());
   },

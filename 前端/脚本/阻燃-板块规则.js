@@ -16,6 +16,7 @@ boardRules({
         m.inspector=(f.inspector||"").trim();
         m.ftVerdict=ftVerdict(r);
         m.ftKind=ftKindOf(r);
+        m.rptNo=rptNoOf((r.cfr1633||{}).rpt,ftRptNoDefault(r))||(r.locked?ftRptNoDefault(r):"");   /* 查重号用，见 rptNoEnsure */
         m.retainId=(f.retainId||"").trim();   /* 留样清单靠它算「这件做过什么」 */
       },
       auto:["testDate","itemNo","po"], photos:true,

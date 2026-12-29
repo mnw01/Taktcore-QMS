@@ -137,6 +137,7 @@ const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
 async function runSync(){
   if(!navigator.onLine){ paintSync(); return; }
+  if(whoSwapped()) return;      /* 另一个窗口换了人登录：不能拿他的名义传这边的 */
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
     const rows = await metaAll();

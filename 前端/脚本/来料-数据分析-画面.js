@@ -49,12 +49,12 @@ async function idashRender(){
     ||'<div class="iqan-empty">'+esc(tr(a.items.length?"没有不合格的检查项。":"没有数据。"))+'</div>';
   /* 按类别：条长 = 占全部批次的比例；右边写批次和合格率 */
   $("#id-cats").innerHTML=a.byCat.slice().sort((x,y)=>y.n-x.n).map(c=>iqRow(c.k,'<b>'+c.n+'</b><em>'+pctS(c.n,a.batches)+'%</em>',pct(c.n,a.batches),"",
-      esc(tr("合格率"))+' '+pctS(c.n-c.bad,c.n)+'%')).join("")
+      esc(tr("合格率"))+' '+(c.judged ? pctS(c.judged-c.bad,c.judged)+'%' : '—'))).join("")
     ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
   /* 按供应商：条长 = 合格率；有问题的写出主要问题 */
   $("#id-suppliers").innerHTML=a.bySupplier.map(sp=>{
       const ng=[...sp.ng.entries()].sort((x,y)=>y[1]-x[1]).slice(0,3).map(e=>tr(e[0])).join(P_LIST);
-      return iqRow(sp.k,'<b>'+pctS(sp.n-sp.bad,sp.n)+'%</b><em>'+sp.n+' '+esc(tr("批"))+'</em>',pct(sp.n-sp.bad,sp.n),sp.bad?"iqwarn":"",
+      return iqRow(sp.k,'<b>'+(sp.judged ? pctS(sp.judged-sp.bad,sp.judged)+'%' : '—')+'</b><em>'+sp.n+' '+esc(tr("批"))+'</em>',sp.judged ? pct(sp.judged-sp.bad,sp.judged) : 0,sp.bad?"iqwarn":"",
         sp.bad ? esc(tr("不合格"))+' '+sp.bad+' '+esc(tr("批"))+(ng?' · '+esc(ng):'') : '');
     }).join("")
     ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';

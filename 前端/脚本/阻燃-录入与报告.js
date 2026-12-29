@@ -33,9 +33,15 @@ function ftNorm(rec){
 const FT_KIND_DEF="留样观察";
 const ftKindOf = rec => ((rec.cfr1633||{}).rpt||{}).kind || FT_KIND_DEF;
 
+/* 观察记录里的五格判定（施焰方式、监测时长、燃烧现象、自熄时间、试样烧穿），值是人选的「合格 / 不合格」 */
+const FT_OBS_J=[["flameJ","施焰方式"],["monJ","监测时长"],["phenJ","燃烧现象"],["selfJ","自熄时间"],["burnJ","试样烧穿"]];
+const ftObsBad = rec => { const p=(rec.cfr1633||{}).rpt||{}; return FT_OBS_J.filter(([k])=>p[k]==="不合格").map(x=>x[1]); };
+/* 观察项有一项不合格就是不合格（报告上的合格判定 ①②），两个数值没超标也一样（2026-12-29 审查第 1 条）。
+   改这里要同步改 tools/struct-agent/qa.mjs 的 ftVerdict */
 function ftVerdict(rec){
   const f=rec.fields||{};
   const phrr=lnum(f.phrr), thr=lnum(f.thr);
+  if(ftObsBad(rec).length) return "不合格";
   if(phrr==null && thr==null) return "";
   if(phrr!=null && phrr>200) return "不合格";
   if(thr!=null && thr>15) return "不合格";
@@ -105,6 +111,16 @@ function ftPaintVerdict(){
   const ve=$("#ft-verdict");
   ve.textContent=v?(v==="合格"?tr("合格"):tr("不合格")):"—";
   ve.className="ftverdict"+(v==="合格"?" pass":v==="不合格"?" fail":"");
+  const w=$("#ft-concl-warn"), t=ftConclWarn(FT); w.textContent=t; w.hidden=!t;
+}
+/* 结论人工选过、又跟现在的自动判定相反：说出来（多半是选完结论又改了数据，2026-12-29） */
+const FT_CONCL_OF={"合格":"通过","不合格":"不通过"};
+const ftConclManual = rec => { const c=((rec.cfr1633||{}).rpt||{}).concl; return c && c!==FT_CONCL_OF[ftVerdict(rec)] ? c : ""; };
+function ftConclWarn(rec){
+  const c=ftConclManual(rec), v=ftVerdict(rec); if(!c || !v) return "";
+  return L3("结论人工选了「"+c+"」，按测试数据应为「"+FT_CONCL_OF[v]+"」，请核对。",
+    "Kesimpulan dipilih manual: "+(c==="通过"?"Lulus":"Tidak lulus")+". Menurut data uji: "+(v==="合格"?"Lulus":"Tidak lulus")+". Mohon diperiksa.",
+    "Conclusion was set manually to "+(c==="通过"?"Pass":"Fail")+", but the test data gives "+(v==="合格"?"Pass":"Fail")+". Please check.");
 }
 
 /* ── 报告信息 ──────────────────────────────────────────────────────
@@ -116,10 +132,13 @@ document.querySelectorAll('#ftrpt select[data-ftr$="J"]').forEach(sel=>{
   sel.innerHTML=FT_JUDGE.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join("");
 });
 /* 报告编号默认「测试日期 YYMMDD + 01」，跟实验室报告编号同一个格式 */
-function ftRptNoDefault(){
-  const t=parseDMY((FT&&FT.fields.testDate)||"")||new Date(), p=n=>String(n).padStart(2,"0");
+function ftRptNoDefault(rec){
+  const t=parseDMY((((rec||FT)||{}).fields||{}).testDate||"")||new Date(), p=n=>String(n).padStart(2,"0");
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
+/* 默认编号同一天都是 01：打印、提交时本机已有同号的就顺延，存进记录（2026-12-29） */
+const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
+  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
 /* 样品规格按 SKU 从产品基础资料带：那边「规格」一列线上 1078 条全是「宽*长*高cm」
    （如 152*203*30cm），模板是「长 × 宽 × 高」，所以第二个数是长、第一个是宽。
    对不上就留空让人填。 */
@@ -143,7 +162,7 @@ function ftRptDefaults(){
 const FT_SRC_BY_KIND={"研发筛选":"研发打样","首件确认":"量产首件","留样观察":"留样"};
 function ftRpt(){
   const d=ftRptDefaults(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{};
-  Object.keys(p).forEach(k=>{ if(p[k]!=null) d[k]=p[k]; });
+  Object.keys(p).forEach(k=>{ if(p[k]!=null && k!=="noOf" && (k!=="no" || rptNoOf(p,d.no))) d[k]=p[k]; });
   if(p.source==null && FT_SRC_BY_KIND[d.kind]) d.source=FT_SRC_BY_KIND[d.kind];
   return d;
 }
@@ -179,6 +198,7 @@ const ftRptEdit=e=>{
   FT.cfr1633.rpt[el.dataset.ftr]=el.value;
   /* 换了测试类别：样品来源回到该类别的默认（之前手填的也换掉），立刻重画那一格 */
   if(el.dataset.ftr==="kind"){ delete FT.cfr1633.rpt.source; ftPaintRpt(); }
+  ftPaintVerdict();      /* 观察项判定、结论一改，上面的综合判定跟着变 */
   ftSave();
 };
 /* 听整个录入页：测试类别在「测试信息」里也有一格 */
@@ -260,7 +280,7 @@ function ftBuildSheet(){
   '<table class="fb">'+W(1900,8000)+'<tbody>'+
     '<tr><td class="fcat" colspan="2">四、结 论 与 声 明</td></tr>'+
     '<tr><td class="k">'+kt.lbl+'</td><td>'+ck(concl==="通过",kt.ok)+'　'+
-      ck(concl==="不通过",kt.ng)+'</td></tr>'+
+      ck(concl==="不通过",kt.ng)+(ftConclManual(FT)?'　（人工判定）':'')+'</td></tr>'+
   '</tbody></table>'+
   '<p class="decl"><b>重要声明：</b>'+kt.decl+'</p>'+
   '<table class="fsig">'+W(3168,3169,3563)+'<tbody><tr>'+
@@ -281,8 +301,9 @@ function ftFitSheet(){
 }
 /* 打印时文件名（存 PDF 时浏览器拿 document.title 当默认文件名） */
 let FT_TITLE_BEFORE_PRINT="";
-$("#ftrpt-print").addEventListener("click",()=>{
-  if(!FT) return;
+$("#ftrpt-print").addEventListener("click",async()=>{
+  const rec=FT; if(!rec) return;
+  await ftEnsureNo(rec); if(FT!==rec) return;
   ftBuildSheet(); ftFitSheet();
   FT_TITLE_BEFORE_PRINT=document.title;
   document.title="1633阻燃测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");

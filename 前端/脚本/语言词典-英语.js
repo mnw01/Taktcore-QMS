@@ -1254,6 +1254,7 @@ const I18N_EN={
   "燃烧时间平均 (min)": "Burn time avg (min)",
   "仅 PHRR 超标": "PHRR over limit only",
   "仅 THR 超标": "THR over limit only",
+  "仅观察项不合格": "Observation NG only",
   "两项都超标": "Both over limit",
   "条未判定（PHRR / THR 未填全）": "records without result (PHRR / THR incomplete)",
   "条的燃烧时间无法识别分钟数，未计入": "records excluded: burn time not readable as minutes",

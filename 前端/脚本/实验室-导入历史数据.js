@@ -126,6 +126,8 @@ async function migrateOqcPodi(pre){
   return n;
 }
 
+/* 一批的数据内容，比较重导前后有没有变 */
+const histSig=r=>{ const l=r.lab||{}, f=l.fat||{}; return JSON.stringify([r.fields.itemNo,r.fields.po,r.fields.testDate,l.model,l.ymd,l.seq,l.line,LAB_ITEMS.map(it=>(l.v||{})[it.k]),f.on?[f.at,f.h,f.i]:0,l.xlsVerdict||null]); };
 /* ── 导入历史（旧记录表 .xlsx，或转好的 .json） ───────────────────── */
 $("#ld-import").addEventListener("click",()=>$("#histpick").click());
 $("#histpick").addEventListener("change",async e=>{
@@ -157,20 +159,29 @@ $("#histpick").addEventListener("change",async e=>{
   toast(tr("导入中…"));
   let n=0;
   for(const c of recs){
-    const rec=labBlank();
-    rec.id=histId(c);
-    const t=parseDMY(c.d);
-    rec.updatedAt=(t?t.getTime():Date.now())+(n%1000);
-    rec.syncedAt=0;
-    rec.fields={ itemNo:c.m||"", po:c.b||"", testDate:c.d||"", note:"" };
+    /* 已经导过的（更正后重导）：在原来那条上换数据，照片、备注、改判、锁定留着；改动时间用现在，
+       别的设备才会来取（原来一律用测试日期，新旧两次时间一样，别的设备一直是旧数，2026-12-29） */
+    const id=histId(c), t=parseDMY(c.d);
+    await saveFlush(id);
+    const old=await dbGet(id).catch(()=>null), was=old && histSig(old);
+    const rec=old || labBlank();
+    if(old){ rec.lab=Object.assign(labBlank().lab, old.lab); rec.lab.v={}; rec.lab.fat={on:false,at:1,h:"",i:""}; }
+    else{ rec.id=id; rec.updatedAt=(t?t.getTime():Date.now())+(n%1000); rec.syncedAt=0; }
+    rec.fields=Object.assign({note:""}, rec.fields, { itemNo:c.m||"", po:c.b||"", testDate:c.d||"" });
     rec.lab.model=c.m||""; rec.lab.ymd=c.ymd||""; rec.lab.seq=c.seq||""; rec.lab.line=c.line||"";
     LAB_ITEMS.forEach(it=>{
       rec.lab.v[it.k]=(c.v&&c.v[it.k]?c.v[it.k]:["","",""]).map(x=>x===""||x==null?"":String(x));
     });
     if(c.f) rec.lab.fat={on:true,at:c.f.at|0,h:c.f.h===""?"":String(c.f.h),i:c.f.i===""?"":String(c.f.i)};
     rec.lab.xlsVerdict=c.xls||null;    /* what the spreadsheet said — reference only */
+    if(old){
+      if(histSig(rec)===was){ n++; continue; }      /* 一样的不重写、不重传 */
+      if(rec.locked && !isAdmin()) continue;
+      rec.updatedAt=recStamp(rec);
+    }
     try{ await dbPut(rec); n++; }catch(err){ break; }
   }
+  if(LR && !isGhost(LR)) await recReopen(LR.id);
   LAB_CACHE=null; LAB_SHEET=null;
   toast(n+" "+tr("批已导入"));
   await labRefreshList();

@@ -16,6 +16,18 @@ async function pmLoad(){
   PMAT=(rec && Array.isArray(rec.mat)) ? rec.mat : [];
   pmReindex();
 }
+/* 导入前给人看清楚这次会改掉什么：导错文件会整份覆盖所有人的下拉选项（2026-12-29）。来料物料资料也用它 */
+async function matDiffAsk(olds, news){
+  if(!olds.length) return true;
+  const by=new Map(olds.map(m=>[m[0],m])), now=new Set(news.map(m=>m[0]));
+  const add=news.filter(m=>!by.has(m[0])).length, gone=olds.filter(m=>!now.has(m[0])).length;
+  const chg=news.filter(m=>{ const o=by.get(m[0]); return o && m.slice(1).some((v,i)=>String(v||"")!==String(o[i+1]||"")); }).length;
+  const half=gone>olds.length/2;
+  return uiConfirm(L3("现有 "+olds.length+" 项，表格中有 "+news.length+" 项。\n新增 "+add+" 项，内容变化 "+chg+" 项，移除 "+gone+" 项。"+(half?"\n一半以上的现有项目会被移除，请核对是否选错文件。":""),
+      "Data sekarang "+olds.length+", di file "+news.length+".\nDitambah "+add+", berubah "+chg+", dihapus "+gone+"."+(half?"\nLebih dari separuh data sekarang akan hilang. Periksa apakah file sudah benar.":""),
+      "Currently "+olds.length+" items, "+news.length+" in the file.\n"+add+" added, "+chg+" changed, "+gone+" removed."+(half?"\nMore than half of the current items would be removed. Check that this is the right file.":"")),
+    {title:L3("确定用该表格覆盖？","Timpa dengan file ini?","Replace with this file?"), ok:tr("导入"), danger:half});
+}
 async function pmSave(list){
   const rec={ id:PM_ID, type:"ipqcmat", updatedAt:Date.now(),
               fields:{}, mat:list, syncedAt:0, photoOps:{}, serverPhotos:{},
@@ -94,6 +106,7 @@ $("#ipmatpick").addEventListener("change",async e=>{
   try{
     const list=pmFromXlsx(await readXlsx(await file.arrayBuffer()));
     if(!list.length){ toast(tr("未读取到型号数据")); return; }
+    if(!(await matDiffAsk(PMAT, list))) return;
     await pmSave(list);
     const withT=list.filter(m=>m[2]).length;
     toast(tr("产品基础资料已更新，共")+" "+list.length+" "+tr("个型号")+(withT?P_LP+withT+" "+tr("个带类型")+P_RP:""));

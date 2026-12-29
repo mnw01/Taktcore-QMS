@@ -53,7 +53,10 @@ self.addEventListener("fetch", function (e) {
     const slow = new Promise(function (ok) { timer = setTimeout(ok, WAIT_MS); })
       .then(cached).then(function (hit) { return hit || net; });
     try {
-      return await Promise.race([net, slow]);
+      const res = await Promise.race([net, slow]);
+      /* 服务器出错（5xx）：有存着的页面就用它，照样能录入（2026-12-29） */
+      if (res && res.status >= 500) return (await cached()) || res;
+      return res;
     } catch (err) {
       const hit = await cached();
       if (hit) return hit;

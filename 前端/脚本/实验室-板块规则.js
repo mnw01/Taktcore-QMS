@@ -7,6 +7,7 @@ boardRules({
       index(m,r){
         m.ymd=String((r.lab||{}).ymd||"");
         m.model=(r.lab||{}).model||"";
+        const l=r.lab||{}; m.rptNo=rptNoOf(l.rpt,labRptNoDefault(l))||(r.locked?labRptNoDefault(l):"");   /* 查重号用，见 rptNoEnsure */
       },
       /* itemNo = 品号、po = 批号（labSave）。批号的 ymd/line/seq 是从上一批带过来的，证明不了人用过 */
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,
@@ -30,16 +31,24 @@ boardRules({
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
   row:{ table:"#lrec-table", lock:"#llockbtn", load:id=>labLoad(id), key:()=>"lab" },
-  /* a lab batch keeps its numbers outside `fields`; any reading protects it */
+  /* a lab batch keeps its numbers outside `fields`; any reading protects it.
+     品号要人选（新批次不带上一批的），选了、填了报告信息、人工改判过，都不是空记录（2026-12-29 审查第 7 条） */
   used(rec){
-    const lv=(rec.lab||{}).v||{}, lf=(rec.lab||{}).fat||{};
+    const l=rec.lab||{}, lv=l.v||{}, lf=l.fat||{}, p=l.rpt||{};
+    if([l.model,l.override,l.why].concat(Object.values(p)).some(x=>String(x==null?"":x).trim())) return true;
     return Object.keys(lv).some(k=>(lv[k]||[]).some(x=>String(x==null?"":x).trim())) ||
            !!(String(lf.h||"").trim() || String(lf.i||"").trim());
   },
   async pulled(rec, on, mark){
+    /* 标准表不管停在哪一屏都换上：首页的不合格数也按它算（2026-12-29） */
+    if(rec.id===LAB_STD_ID){
+      if(!Array.isArray(rec.std)) return;
+      LAB_STD=rec.std; LAB_STD_SEEDED=false; LAB_STD_DIRTY=false;
+      if(!$("#lab").hidden && LR) labPaintAll();
+      return;
+    }
     if($("#lab").hidden) return;
-    if(rec.id===LAB_STD_ID && Array.isArray(rec.std)){ LAB_STD=rec.std; LAB_STD_SEEDED=false; LAB_STD_DIRTY=false; labPaintAll(); }
-    else if(on(LR)){ await labLoad(rec.id); mark.list=true; }
+    if(on(LR)){ await labLoad(rec.id); mark.list=true; }
     else if(rec.type==="lab") mark.list=true;
   },
   async redraw(mark){

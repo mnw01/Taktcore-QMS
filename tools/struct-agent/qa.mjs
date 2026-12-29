@@ -20,7 +20,7 @@ import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { makeSql, SQL_TOOL } from "./qa-mcp.mjs";
+import { makeSqlProc, SQL_TOOL } from "./qa-mcp.mjs";
 import { VIEWS, retainRow } from "./qa-stats.mjs";
 import { makeNap } from "./hub.mjs";
 
@@ -72,8 +72,9 @@ const DEFAULT_MODELS = [
     rules: "8. 回答要简短：先用一两句话给出结论；明细只列回答问题必需的，表格最多 10 行，记录链接最多 5 条；" +
            "统计口径用一句话说明，不另外展开解释，也不要把查询用的 SQL、表名、字段名写进回答。" },
 ];
-const SCHEMA = 3;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26；
-                       3：测试三个板块算 day / verdict / payload._calc、加留样清单表 retain，2026-12-18） */
+const SCHEMA = 4;   /* 副本表结构改了就加 1，旧副本整个删掉重建（2：加谁建 / 谁改 / 谁删，2026-11-26；
+                       3：测试三个板块算 day / verdict / payload._calc、加留样清单表 retain，2026-12-18；
+                       4：阻燃观察项、实验室空标准、滚压没测完整的判定口径改了，要重算，2026-12-29） */
 
 /* ── 判定（照抄前端，改了那边要一起改）────────────────────────────── */
 const lnum = (v) => { if (v === "" || v == null) return null; const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
@@ -103,7 +104,9 @@ function rlGrid(type, r, pre) {
   /* 美标：变化量 = 三段后 − 测试前（下降为负）；欧标：高度损失 = h₀ − h₁（下降为正） */
   const dif = (x, y) => (x == null || y == null ? null : eu ? x - y : y - x);
   const dA = dif(avg[a], avg[z]);
-  return { avg, chgAvg: dA, pctAvg: dA == null || !avg[a] ? null : (dA / avg[a]) * 100 };
+  /* full：首末两个阶段每个测点都有数。没填齐只显示平均、不判定 */
+  const full = [a, z].every((s) => val[s].every((x) => x != null));
+  return { avg, full, chgAvg: dA, pctAvg: dA == null || !avg[a] ? null : (dA / avg[a]) * 100 };
 }
 function rlHard(r) {
   const H0 = lnum(r.H_0), H1 = lnum(r.H_1), S0 = lnum(r.Hs_0), S1 = lnum(r.Hs_1);
@@ -111,20 +114,22 @@ function rlHard(r) {
   return { H0, H1, S0, S1, dH, pH: dH == null || !H0 ? null : (dH / H0) * 100, dS };
 }
 function crCalc(r) {
-  const H0 = lnum(r.H_0), avg = {}, rate = {};
+  const H0 = lnum(r.H_0), avg = {}, rate = {}, full = {};
   CR_ST.slice(1).forEach(([s]) => {
-    const a = rlAvg(Array.from({ length: 8 }, (_, i) => lnum(r["H_" + s + "_" + i])));
+    const v = Array.from({ length: 8 }, (_, i) => lnum(r["H_" + s + "_" + i])), a = rlAvg(v);
+    full[s] = v.every((x) => x != null);
     avg[s] = a; rate[s] = a == null || !H0 ? null : (a / H0) * 100;
   });
   const f25 = lnum(r.f25_1), f65 = lnum(r.f65_1);
-  return { H0, avg, rate, sf: f25 && f65 != null ? f65 / f25 : null };
+  return { H0, avg, rate, full, sf: f25 && f65 != null ? f65 / f25 : null };
 }
+const rlOver = (v, l) => r2(v) > l;   /* 按显示的两位小数比，跟网页 rlOver 一样 */
 function rlItems(type, r) {
   const lim = (k) => lnum(r[k]), out = [], eu = type === "rolleu";
   const fin = (k, auto) => (r[k] === "OK" || r[k] === "NG" ? r[k] : auto);
   if (type === "comprec") {
-    const v = crCalc(r).rate["72h"], l = lim("lim_rec");
-    const a = l != null && v != null ? (Math.round(v * 10) / 10 < l ? "NG" : "OK") : "";   /* 按显示的一位小数比，跟网页 crLow 一样 */
+    const c = crCalc(r), v = c.rate["72h"], l = lim("lim_rec");
+    const a = l != null && v != null && c.full["72h"] ? (Math.round(v * 10) / 10 < l ? "NG" : "OK") : "";   /* 按显示的一位小数比，跟网页 crLow 一样 */
     return [{ k: "j_r", name: "72 小时恢复率", allow: "≥ " + (r.lim_rec || "") + " %", act: v == null ? null : rr(v), unit: "%", fin: fin("j_r", a) }];
   }
   const h = rlGrid(type, r, "h");
@@ -132,20 +137,20 @@ function rlItems(type, r) {
   const lossPct = h && h.pctAvg != null ? (eu ? h.pctAvg : -h.pctAvg) : null;
   const lm = lim("lim_hmm"), lp = lim("lim_hpct");
   let aH = "";
-  if ((lm != null || lp != null) && loss != null) aH = (lm != null && loss > lm) || (lp != null && lossPct != null && lossPct > lp) ? "NG" : "OK";
+  if ((lm != null || lp != null) && loss != null && h.full) aH = (lm != null && rlOver(loss, lm)) || (lp != null && lossPct != null && rlOver(lossPct, lp)) ? "NG" : "OK";
   out.push({ k: "j_h", name: "高度损失", allow: "≤ " + (r.lim_hmm || "") + " cm 或 ≤ " + (r.lim_hpct || "") + " %",
     act: loss == null ? null : rr(loss), act_pct: rr(lossPct), unit: "cm", fin: fin("j_h", aH) });
   if (!eu) {
     const s = rlGrid(type, r, "s"), v = s && s.pctAvg != null ? Math.abs(s.pctAvg) : null, l = lim("lim_s");
     out.push({ k: "j_s", name: "压入量变化", allow: "≤ " + (r.lim_s || "") + " %", act: rr(v), unit: "%",
-      fin: fin("j_s", l != null && v != null ? (v > l ? "NG" : "OK") : "") });
+      fin: fin("j_s", l != null && v != null && s.full ? (rlOver(v, l) ? "NG" : "OK") : "") });
   } else {
     const hd = rlHard(r), v = hd.pH != null ? Math.abs(hd.pH) : null, l = lim("lim_s");
     out.push({ k: "j_s", name: "硬度值变化", allow: "≤ " + (r.lim_s || "") + " %", act: rr(v), unit: "%",
-      fin: fin("j_s", l != null && v != null ? (v > l ? "NG" : "OK") : "") });
+      fin: fin("j_s", l != null && v != null ? (rlOver(v, l) ? "NG" : "OK") : "") });
     const w = hd.dS != null ? Math.abs(hd.dS) : null, l2 = lim("lim_hs");
     out.push({ k: "j_hs", name: "软硬等级变化", allow: "≤ " + (r.lim_hs || "") + " 级", act: rr(w), unit: "级",
-      fin: fin("j_hs", l2 != null && w != null ? (w > l2 ? "NG" : "OK") : "") });
+      fin: fin("j_hs", l2 != null && w != null ? (rlOver(w, l2) ? "NG" : "OK") : "") });
   }
   out.push({ k: "j_ap", name: "外观", allow: "无破损、无开线、无弹簧外露", act: String(r.ap || "").trim() || null, unit: "", fin: fin("j_ap", "") });
   return out;
@@ -202,8 +207,11 @@ function oqcAuto(p) {
   if (!vals.length) return "";
   return vals.some((v) => v === "ng") ? "reject" : "accept";
 }
-function ftVerdict(f) {
+/* rpt：报告上的五个观察项，有一项选了不合格就是不合格 */
+const FT_OBS = ["flameJ", "monJ", "phenJ", "selfJ", "burnJ"];
+function ftVerdict(f, rpt) {
   const phrr = lnum(f.phrr), thr = lnum(f.thr);
+  if (FT_OBS.some((k) => (rpt || {})[k] === "不合格")) return "不合格";
   if (phrr == null && thr == null) return "";
   if (phrr != null && phrr > 200) return "不合格";
   if (thr != null && thr > 15) return "不合格";
@@ -213,8 +221,10 @@ function ftVerdict(f) {
 function labJudge(lab, std) {
   const s = std.find((x) => x.m === lab.model) || null;
   const b = s && {
-    den: { lo: r2(s.d * 0.95), hi: r2(s.d * 1.05) }, hard: { lo: s.h - 5, hi: s.h + 5 },
-    reb: s.rb == null ? null : { lo: s.rb, hi: null }, ifd: { lo: r2(s.p * 0.9), hi: r2(s.p * 1.1) }, cs: { lo: null, hi: s.cs },
+    /* 标准表里留空的 = 不测此项，不判 */
+    den: s.d == null ? null : { lo: r2(s.d * 0.95), hi: r2(s.d * 1.05) }, hard: s.h == null ? null : { lo: s.h - 5, hi: s.h + 5 },
+    reb: s.rb == null ? null : { lo: s.rb, hi: null }, ifd: s.p == null ? null : { lo: r2(s.p * 0.9), hi: r2(s.p * 1.1) },
+    cs: s.cs == null ? null : { lo: null, hi: s.cs },
   };
   const fh = s && s.fh != null ? s.fh : 6, fi = s && s.fi != null ? s.fi : 35;
   const judge = (bb, v) => { const n = lnum(v); if (n == null) return ""; if (!bb) return "na";
@@ -226,9 +236,9 @@ function labJudge(lab, std) {
     if (f.on && f.at === i) {
       if (lnum(f.h) != null) { any = true; if (lnum(f.h) > fh) bad = true; }
       const n = lnum(f.i), base = lnum((v.ifd || [])[i]);
-      if (n != null) { any = true; if (base && n / base * 100 > fi) bad = true; }
+      if (n != null) { if (base || !b) any = true; if (base && n / base * 100 > fi) bad = true; }
     }
-    if (!b) return any ? "-" : "";
+    if (!b) return bad ? "不合格" : any ? "-" : "";
     return any ? (bad ? "不合格" : "合格") : "";
   };
   const all = [0, 1, 2].map(one);
@@ -242,7 +252,7 @@ export function derive(type, p, std) {   /* 导出给 qa-stats-test.mjs */
   else if (type === "oqc") {
     v = AR[(p.oqc || {}).override || oqcAuto(p)] || "待判定";
     ng = ((p.oqc || {}).goods || []).filter((g) => { const a = lnum(g.plan), b = lnum(g.actual); return a != null && b != null && a !== b; }).length;
-  } else if (type === "cfr1633") v = AR[(p.cfr1633 || {}).override] || ftVerdict(f) || "待判定";
+  } else if (type === "cfr1633") v = AR[(p.cfr1633 || {}).override] || ftVerdict(f, (p.cfr1633 || {}).rpt) || "待判定";
   else if (type === "lab") { const j = (p.lab || {}).override || labJudge(p.lab || {}, std); v = j === "-" ? "" : (AR[j] || "待判定"); }
   else if (type === "ipqc") ng = ((p.ipqc || {}).defects || []).reduce((s, d) => s + (lnum(d.n) || 0), 0);
   else if (type === "rollus" || type === "rolleu" || type === "comprec") {
@@ -756,12 +766,12 @@ export function makeQa(ctx) {
           const ids = calls.map((c, k) => c.id || "call_" + turn + "_" + k);
           msgs.push({ role: "assistant", content: text || "", ...(reasoning ? { reasoning_content: reasoning } : {}),
                       tool_calls: calls.map((c, k) => ({ id: ids[k], type: "function", function: { name: c.name, arguments: c.args || "{}" } })) });
-          calls.forEach((c, k) => {
+          for (const [k, c] of calls.entries()) {
             queries++;
             let a = {}; try { a = JSON.parse(c.args || "{}"); } catch (_) {}
-            const r = c.name === tool.name ? sql(a.query) : { err: "没有这个工具：" + c.name };
+            const r = c.name === tool.name ? await sql(a.query) : { err: "没有这个工具：" + c.name };
             msgs.push({ role: "tool", tool_call_id: ids[k], content: r.err || r.text });
-          });
+          }
           if (onProgress) onProgress({ text: "", queries });   /* 查询前那段过渡话不留，跟 Claude 那条一样 */
           continue;
         }
@@ -864,7 +874,7 @@ export function makeQa(ctx) {
   /* 报给页面的（心跳里）：只有编号、名字、「只给管理员」和能不能看图片，密钥、接口地址不出这台电脑。
      页面见到 vision 这个字段（不管真假）才显示附图按钮 —— 老版本服务没有这个字段，附了图也看不到 */
   const modelList = () => models().map((m) => ({ id: m.id, label: m.label, vision: m.vision, ...(m.adminOnly ? { adminOnly: true } : {}) }));
-  const sqlFn = makeSql(DBF);
+  const sqlFn = makeSqlProc(DBF);
   /* 提问附图：一次最多带几张给模型（这一问的 + 之前几问的，取最近的） */
   const MAX_IMG = 8;
   /* 提问附文件：抽出来的字每份最多带多少、一问合计最多带多少（中文一字约 1 token，合计约 6 万 token） */
@@ -1002,6 +1012,26 @@ export function makeQa(ctx) {
   const patchDoc = (id, fn) => patchRec(id, "kdoc", (p) => { p.kdoc = p.kdoc || {}; return fn(p.kdoc); });
   const findTurn = (p, tid) => p.ask.turns.find((t) => t.id === tid);
 
+  /* 答案写不回去（断网、服务器出错，重试完还不行）：先存在本机 unsent/，以后每一轮接着写，直到写成功（2026-12-29）。
+     原来写失败答案就没了，页面一直显示「正在查询」，要等 20 分钟才重新答一遍 */
+  const UNSENT = path.join(QDIR, "unsent");
+  const unsentFiles = () => { try { return fs.readdirSync(UNSENT).filter((f) => f.endsWith(".json")); } catch (_) { return []; } };
+  const isUnsent = (id, tid) => unsentFiles().some((f) => { const x = readJson(path.join(UNSENT, f)); return x && x.id === id && x.tid === tid; });
+  const writeAnswer = ({ id, tid, patch }) => patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x || x.st === "done") return false; Object.assign(x, patch); });
+  function keepAnswer(o) {
+    fs.mkdirSync(UNSENT, { recursive: true });
+    fs.writeFileSync(path.join(UNSENT, Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".json"), JSON.stringify(o));
+  }
+  async function sendUnsent() {
+    for (const f of unsentFiles()) {
+      const fp = path.join(UNSENT, f), o = readJson(fp);
+      /* 一条写不回去不能挡住别的，也不能挡住新提问：断网、服务器出错的留着下一轮再试，服务器明确不收的放弃 */
+      try { if (o && o.id && o.tid) { await writeAnswer(o); log("问答：", o.id, "之前没写回去的答案已补上"); } }
+      catch (e) { const s = Number(e.status) || 0; log("问答：", o.id, "答案还是没写回去：", String(e.message || e).slice(0, 160)); if (!(s >= 400 && s < 500 && s !== 408 && s !== 429)) continue; }
+      fs.rmSync(fp, { force: true });
+    }
+  }
+
   const seen = new Map();   /* id → 上次看过的 updatedAt */
   let first = true;
   async function scan() {
@@ -1022,6 +1052,7 @@ export function makeQa(ctx) {
         if (rec.deleted) continue;
         const t = lastTurn(rec);
         /* 上次领走了没答完就停了的（重启、崩溃）：重新答 */
+        if (t && isUnsent(rec.id, t.id)) continue;      /* 已经答完、只差写回去 */
         if (t && (t.st === "queued" || (t.st === "running" && (first || Date.now() - (t.t0 || 0) > 20 * 60e3)))) todo.push({ rec, t, ...(by.get(rec.id) || {}) });
         else seen.set(rec.id, rec.updatedAt);
       }
@@ -1069,10 +1100,11 @@ export function makeQa(ctx) {
                          Array.isArray(cur.files) ? cur.files.filter((f) => f && okSlot(f.slot)) : [], loadImg); }
     catch (e) { res = { err: "问答服务出错：" + String(e.message || e).slice(0, 200) }; }
     clearTimeout(ptimer);
-    await patchAsk(id, (p) => { const x = findTurn(p, tid); if (!x) return false;
-      Object.assign(x, res.err ? { st: "failed", err: res.err, a: "" } : { st: "done", a: res.text, err: "", asOf: res.asOf || 0 },
+    const ans = { id, tid, patch: { ...(res.err ? { st: "failed", err: res.err, a: "" } : { st: "done", a: res.text, err: "", asOf: res.asOf || 0 }),
                     /* 实际用的模型（页面传来的编号不认识时退回默认那个，这里写的是真正用的） */
-                    res.modelLabel ? { modelUsed: res.model, modelLabel: res.modelLabel } : {}, { t1: Date.now() }); });
+                    ...(res.modelLabel ? { modelUsed: res.model, modelLabel: res.modelLabel } : {}), t1: Date.now() } };
+    try { await writeAnswer(ans); }
+    catch (e) { keepAnswer(ans); log("问答：", id, "答案没写回去，先存本机，稍后补：", String(e.message || e).slice(0, 160)); return; }
     log("问答：", id, res.err ? "失败：" + res.err : "已回答");
   }
   /* 同时答几题：config.json 的 qaConcurrency（默认 3，1～6；每次现读，改了不用重启）。
@@ -1089,6 +1121,7 @@ export function makeQa(ctx) {
     refreshMirror(true).catch((e) => log("问答：数据副本更新出错：", (e.message || e).toString().slice(0, 200)));
     for (;;) {
       try {
+        await sendUnsent();
         const todo = await scan();
         for (const x of todo) {
           if (active.size >= cap()) break;          /* 没位置了：剩下的下一轮再领（没记成看过，会再扫到） */

@@ -70,7 +70,7 @@ async function irecRender(){
   /* 先按范围切掉大头，再走其它筛选 —— 日期框是这个窗口的锚点，不是独立条件 */
   rows = rangeFilter("#irec-range","#irec-date",rows,r=>r.date);
   if(verdict) rows=rows.filter(r=>(r.verdict||"")===verdict);
-  if(code) rows=rows.filter(r=>irecHas(r.itemNo,code));
+  if(code) rows=rows.filter(r=>irecHas(r.itemNo,code)||irecHas(r.name,code));      /* 框上写的是品号 / 品名 */
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
   IQ_SUPS["iqsup-rec"]=iqSupList(rows);
   rows=rows.filter(r=>supOk(r.po));
@@ -133,6 +133,7 @@ $("#irec-clear").addEventListener("click",()=>{
 });
 $("#irec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rpt]"); if(!b) return;
+  if(!(await recHere(b.dataset.rpt, irecRender))) return;
   await iqcLoad(b.dataset.rpt);
   irecShow(false);
 });

@@ -34,7 +34,7 @@ boardRules({
     /* 人工改判本身就是"人动过这条记录"，不能被空记录清理端走 */
     if((q.override||"").trim()) return true;
     /* 结论 / 反馈（2026-12-11）是人写的，写了就不是空记录 */
-    if(String(q.fb||"").trim()) return true;
+    if(String(q.fb||"").trim() || String(q.no||"").trim()) return true;      /* 报告编号填了也算（2026-12-29） */
     /* an iqc batch keeps its checklist outside `fields` too — any item switched
        on, or any value typed into one, means the inspector actually worked it */
     const its=q.items||{};

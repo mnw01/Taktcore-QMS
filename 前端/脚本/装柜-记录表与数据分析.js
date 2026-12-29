@@ -134,11 +134,15 @@ async function oqcDashAgg(rangeO){
   return out;
 }
 
+/* 连着改两次筛选，先开始的那次后读完：只画最后一次的（同来料 IQ_DASH_SEQ，2026-12-29） */
+let OQ_DASH_SEQ=0;
 async function oqdashRender(){
+  const seq=++OQ_DASH_SEQ;
   qWait("#oqd-months");
   rangeToday("#oqd-date");
   $("#oqd-kpis").innerHTML='<div class="oqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await oqcDashAgg();
+  if(seq!==OQ_DASH_SEQ) return;
   const judged=a.ok+a.no;
   const kpi=(n,t,c)=>'<div class="oqan-kpi'+(c?" "+c:"")+'"><div class="n">'+n+'</div><div class="t">'+esc(tr(t))+'</div></div>';
   $("#oqd-kpis").innerHTML=
@@ -153,6 +157,7 @@ async function oqdashRender(){
   /* 月度合格率：条的**总宽**按当月柜数占最大月的比例，条**内部**按合格/不合格
      分段 —— 跟实验室那张一个读法，不然两个板块的同名图表读法不一样。 */
   const a12=await oqcDashAgg("t12");
+  if(seq!==OQ_DASH_SEQ) return;
   qTrendDraw($("#oqd-months"), q12(a12.byMonth, dashAnchor("#oqd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("柜"));
   qMixDraw($("#oqd-mix"), [["合格", a.ok, "ok"], ["不合格", a.no, "no"], ["未判定", Math.max(0,a.n-a.ok-a.no), "na"]], tr("柜"));
   oqDayDraw($("#oqd-day"), a);
@@ -311,6 +316,7 @@ $("#orec-clear").addEventListener("click",()=>{
 });
 $("#orec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-orpt]"); if(!b) return;
+  if(!(await recHere(b.dataset.orpt, orecRender))) return;
   await oqcLoad(b.dataset.orpt);
   oqcShow("entry");
 });

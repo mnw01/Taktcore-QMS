@@ -130,8 +130,9 @@ const ncKEsc=(t,k)=>ncEsc(ncCell(t,k)) || (/^a[123]$/.test(k) && ncEsc(ncStep4(t
 function ncIsMineCell(t,key){
   const me=ME(); if(!me) return false;
   const c=ncCell(t,key); if(!c) return false;
-  const finder=ROLE==="qc" && (!t.by || !t.by.u || t.by.u===me);
-  if(ncAnyQc(t,key)) return finder || (ROLE==="qc" && c.who===me);
+  /* 开单的不是检验员（管理员手动开的，by.x）：没有「发现人」可等，检验员的步骤所有 QC 都看得到（2026-12-29） */
+  const b=t.by||{}, finder=ROLE==="qc" && (!b.u || !!b.x || b.u===me || b.u===(NCCFG||{}).mgr);
+  if(ncAnyQc(t,key)) return finder || (ROLE==="qc" && c.who===me) || (NCCFG.mgr===me && ncKEsc(t,key));      /* 超时升级后品质负责人也要看得到 */
   if(key==="s2" && ncNoOwner(c) && finder) return true;      /* 隔离标识没设负责人：发现人自己做 */
   if(key!=="s2" && ncNoOwner(c)) return isAdmin() || (NCCFG.mgr===me && ncKEsc(t,key));      /* 别的步骤没设负责人：等管理员处理；升级后品质负责人也算（由他改派给人） */
   if(c.who===me) return true;
@@ -148,8 +149,7 @@ function ncCanCell(t,key){
   if(key[0]==="s" && (+key[1]!==t.cur || ncLaneDrivenStep(t,+key[1]))) return false;
   if(isAdmin()) return true;
   const me=ME();
-  if(ncAnyQc(t,key)) return ROLE==="qc";
-  if(key==="a4") return ROLE==="qc";
+  if(ncAnyQc(t,key) || key==="a4") return ROLE==="qc" || (!!me && NCCFG.mgr===me && ncKEsc(t,key));      /* 显示「已升级给品质负责人」的，他就要能做 */
   if(ncNoOwner(c) && key!=="s2") return false;      /* 隔离以外的步骤没设负责人：只有管理员（上面已放行） */
   if(me && (c.who===me || c.dep===me)) return true;
   if(me && NCCFG.mgr===me && ncKEsc(t,key)) return true;
@@ -166,7 +166,7 @@ function ncCanFile(t,key){
   /* 2026-12-21 用户选「收紧」：QC 只能动 QC 步骤的附件，别人那一步只有那一步的负责人 / 代理人 / 品质负责人能动
      （服务端 ncrGatePhoto 同一套规则） */
   const me=ME();
-  if(ncAnyQc(t,key) || key==="a4") return ROLE==="qc";
+  if(ncAnyQc(t,key) || key==="a4") return ROLE==="qc" || (!!me && NCCFG.mgr===me && ncKEsc(t,key));
   if(ncNoOwner(c) && key!=="s2") return false;
   if(me && (c.who===me || c.dep===me || NCCFG.mgr===me)) return true;
   return ncNoOwner(c) && ROLE==="qc";

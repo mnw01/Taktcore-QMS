@@ -68,6 +68,10 @@ function oqcPlanFromXlsx(book){
   const byC=new Map();
   for(let rn=hr+1; rn<sheet.length; rn++){
     const row=sheet[rn]; if(!row) continue;
+    /* 换了柜，上一柜带下来的封条号和 PO 先清掉：这一柜没填就留空，不套用上一柜的（2026-12-29 审查第 4 条）。
+       PO 也清：线上 1,400 多个柜没有一个 PO 跨两个柜的 */
+    const nc=get(row,"container");
+    if(nc && nc!==carry.container){ carry.seal=""; carry.po=""; }
     ["po","container","seal"].forEach(k=>{ const v=get(row,k); if(v) carry[k]=v; });
     const sku=get(row,"sku");
     if(!sku || !carry.container) continue;
@@ -121,6 +125,7 @@ $("#oqplanpick").addEventListener("change",async e=>{
       (nLock?tr("其中")+" "+nLock+" "+tr("个柜已锁定，不作更新。")+"\n":"")+
       "\n"+tr("导入后将同步到所有设备。确定导入？"), {ok:tr("导入")})) return;
   let added=0, updated=0;
+  const sealDiff=[];
   await saveFlush();
   for(const p of plans){
     const id=oqcId(p.container);
@@ -132,7 +137,9 @@ $("#oqplanpick").addEventListener("change",async e=>{
       oqcNorm(rec);
       rec.oqc.goods=oqcGoodsMerge(rec.oqc.goods, p.goods);
       rec.fields.container=p.container;
-      if(p.seal) rec.fields.seal=p.seal;
+      /* 封条号已经填了的不盖：多半是检验员照实物改过的。跟计划表不一样的数出来，导完说一声 */
+      const seal=String(rec.fields.seal||"").trim();
+      if(!seal) rec.fields.seal=p.seal||""; else if(p.seal && p.seal!==seal) sealDiff.push(p.container);
       /* podi 要在 goods 换过之后再算——柜选择器、记录表第一列、报告标题都读它 */
       rec.fields.podi=oqcPodi(rec);
       rec.fields.itemNo=p.container; rec.fields.po=rec.fields.podi||"";
@@ -152,7 +159,11 @@ $("#oqplanpick").addEventListener("change",async e=>{
   if(OR){ const again=await dbGet(OR.id); if(again){ OR=oqcNorm(again); oqcPaintAll(); } }
   if(!$("#orec").hidden) await orecRender();
   scheduleSync(300);
-  toast(tr("导入完成：新建")+" "+added+" "+tr("个柜，更新")+" "+updated+" "+tr("个柜"));
+  toast(tr("导入完成：新建")+" "+added+" "+tr("个柜，更新")+" "+updated+" "+tr("个柜")+
+    (sealDiff.length ? L3("；"+sealDiff.length+" 个柜的封条号与计划表不同，保留原有："+sealDiff.slice(0,5).join("、"),
+      "; nomor seal "+sealDiff.length+" kontainer berbeda dari file, yang lama dipertahankan: "+sealDiff.slice(0,5).join(", "),
+      "; seal no. differs from the plan for "+sealDiff.length+" container(s), existing value kept: "+sealDiff.slice(0,5).join(", ")) : ""),
+    sealDiff.length ? 9000 : undefined);
 });
 
 /* ── 装柜检验：打印（装柜检验记录 / 提货清单） ────────────────────────
@@ -185,7 +196,9 @@ function oqcBuildSheet(){
   o.goods.forEach(g=>{ plan+=lnum(g.plan)||0; act+=lnum(g.actual)||0; });
   const tick=r=>r==="ok"?"√":r==="ng"?"×":"";
   const shot=g=>{
-    let n=0; for(let i=0;i<o.pn[g.k];i++) if(OR.photos[OQ_SLOT(g.k,i)]) n++;
+    /* 还没下载到本机的也算：按服务器的清单数，减去待删的（2026-12-29） */
+    const sp=OR.serverPhotos||{}, op=OR.photoOps||{};
+    let n=0; for(let i=0;i<o.pn[g.k];i++){ const s=OQ_SLOT(g.k,i); if(OR.photos[s] || (sp[s] && op[s]!=="del")) n++; }
     return (n?"√":"□")+" "+g.zh+"（"+n+" 张）";
   };
   /* 标题按货物明细里的 PO/DI 自动拼，例如「PO-柜9128-CG 装柜检验记录（提货清单）」；
@@ -227,5 +240,7 @@ function oqcBuildSheet(){
       '<tr><td>司机签名：</td><td>船务部：</td></tr></tbody></table>'+
     '<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>';
 }
+/* 从浏览器菜单 / Ctrl+P 打印也按当前这一柜重新生成（2026-12-29） */
+window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
 $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
 

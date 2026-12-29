@@ -72,6 +72,19 @@ async function ncLoadAll(){
   const labs=ms.filter(m=>m.type==="lab"); if(labs.length) await labNgOf([]).catch(()=>{});      /* 只为把标准表读进来 */
   const labOk=new Set(labs.length&&LAB_STD.length&&!LAB_STD_SEEDED ? (await dbGetMany(labs.map(m=>m.id)).catch(()=>[])).filter(r=>r&&labVerdict(r)==="合格").map(r=>r.id) : []);      /* 要明确判了合格才算；没有标准、没有数据的不算 */
   NC_SRC_OK=new Set(ms.filter(m=>m.type==="lab" ? labOk.has(m.id) : m.type==="ipqc" ? ncNum(m.qty)>0 && !metaIsNg(m) : m.type==="cfr1633" ? m.ftVerdict==="合格" : m.verdict==="accept").map(m=>m.id));
+  /* 自动开的单，来源记录后来改了数量 / 内容，或者删掉了（2026-12-29）。跟开单时抄过来的那几样比；手动开的人自己改过文字，不比。
+     删掉的要等跟服务器同步过才算：本机没有也可能只是还没下载 */
+  NC_SRC_CHG=new Map();
+  for(const r of NC_ALL){
+    const t=r.ncr; if(!t.auto || !t.srcId || !/^(open|qclosed)$/.test(t.status)) continue;
+    const src=by.has(t.srcId) ? await dbGet(t.srcId).catch(()=>null) : null;
+    if(!src){ if(!by.has(t.srcId) && SYNC.at && !SYNC.err) NC_SRC_CHG.set(t.srcId,"gone"); continue; }
+    if(!src.locked) continue;      /* 解锁了正在改，等重新提交再比 */
+    /* 开单时间就是来源当时的提交时间：没重新提交、之后也没改过的不比 —— 判定标准、文字写法变了，算出来的内容会不一样，不算来源改过 */
+    if(src.locked===t.at && (src.updatedAt||0)-src.locked<60000) continue;
+    const now=ncSrcInfo(src);
+    if(["model","def","lot"].some(k=>String(now[k]||"").trim()!==String(t[k]||"").trim())) NC_SRC_CHG.set(t.srcId,"chg");
+  }
   ncIndex();
   return NC_ALL;
 }
@@ -210,7 +223,7 @@ function ncSrcInfo(rec){
     /* 不合格内容 = 三块样里超标的项目；数量交给第 2 步填 */
     const L=rec.lab||{}, b=labBounds(L.model), fat=L.fat||{};
     const bad=LAB_ITEMS.filter(it=>b && LAB_POS.some((p,i)=>judgeVal(b[it.k],((L.v||{})[it.k]||[])[i])==="no")).map(it=>it.zh);
-    if(b && fat.on){
+    if(fat.on){
       const p=fatIfdPct(fat.i,((L.v||{}).ifd||[])[fat.at]);
       if((lnum(fat.h)!=null && lnum(fat.h)>fatHMaxOf(L.model)) || (lnum(fat.i)!=null && p!=null && p>fatIfdMaxOf(L.model))) bad.push("疲劳测试");
     }
@@ -228,7 +241,7 @@ function ncSrcInfo(rec){
     /* 阻燃：按床垫类型归；不合格内容 = 超标的那几个数（限值同 ftVerdict） */
     const p=lnum(f.phrr), h=lnum(f.thr), pt=(f.productType||"").trim();
     return { src:"cfr1633", where:pt, proc:"", model:[(f.sku||"").trim(),(f.videoNo||"").trim()].filter(Boolean).join(" · "),
-             def:[p!=null&&p>200?"PHRR "+f.phrr+" kW（≤ 200）":"", h!=null&&h>15?"THR "+f.thr+" MJ（≤ 15）":""].filter(Boolean).join("；") || "阻燃测试 NG", qty:0, lot:"", by };
+             def:[p!=null&&p>200?"PHRR "+f.phrr+" kW（≤ 200）":"", h!=null&&h>15?"THR "+f.thr+" MJ（≤ 15）":""].concat(ftObsBad(rec)).filter(Boolean).join("；") || "阻燃测试 NG", qty:0, lot:"", by };
   }
   /* 成品：判了拒收的检查项（中文那半）当不合格内容；数量交给第 2 步的检验员填 */
   const ng=FQC_ITEM_KEYS.filter(k=>(rec.checks||{})[k]==="reject");

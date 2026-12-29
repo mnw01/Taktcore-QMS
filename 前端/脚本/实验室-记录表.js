@@ -52,7 +52,7 @@ function labBatchDate(r){
    都认不出日期）的批在任何范围里都留下 —— 跟另外五张表一样，见 rangeFilter 上面那段 */
 function labInWindow(t){
   const range=$("#lrec-range").value;
-  const d=parseDMY(fromDateInput($("#lrec-date").value));
+  const d=parseDMY(fromDateInput($("#lrec-date").value)) || parseDMY(today());      /* 清空了按今天算，见 rangeFilter */
   if(range==="all") return true;
   if(!t) return true;
   if(range==="day"&&d) return t.getTime()===d.getTime();
@@ -72,6 +72,7 @@ let LAB_SHEET=null, LAB_SHEET_SEQ=0;
    连着改两次范围时，先发的那次后回来不能盖掉后发的 —— 用序号认最后一次。 */
 async function labSheetLoad(){
   const seq=++LAB_SHEET_SEQ;
+  if(document.activeElement!==$("#lrec-date")) rangeToday("#lrec-date");      /* 跟着今天，见 rangeFilter */
   if(!LAB_SHEET) $("#lrec-table").innerHTML='<tbody class="ld"><tr><td>读取中…</td></tr></tbody>';
   let metas=[]; try{ metas=(await metaAll()).filter(m=>m.type==="lab"); }catch(e){}
   /* 老索引（META_VER 7 之前建的）没有 ymd，一律读进来，交给 labRecRecords 按完整记录筛 */
@@ -201,7 +202,7 @@ $("#lsheetbtn").addEventListener("click",labToggle("sheet",labOpenSheet));
 $("#le-close").addEventListener("click",()=>labOpenSheet());
 ["lrec-model","lrec-verdict"].forEach(id=>$("#"+id).addEventListener("change",labRenderRec));
 $("#lrec-range").addEventListener("change",labSheetLoad);
-$("#lrec-date").addEventListener("change",()=>{ RANGE_TOUCHED["#lrec-date"]=true; labSheetLoad(); });
+$("#lrec-date").addEventListener("change",()=>{ const v=$("#lrec-date").value; RANGE_TOUCHED["#lrec-date"]= !!v && v!==toDateInput(today()); labSheetLoad(); });
 /* 清除筛选：回到打开记录表时的默认窗口（当月 + 今天 + 全部品号），不是清空 ——
    跟另外四张记录表一个口径。rangeToday 的第二个参数是 force：用户手改过日期
    之后 RANGE_TOUCHED 会一直挡着自动回今天，点了这个按钮就该连那个也一起复位。 */
@@ -217,6 +218,7 @@ $("#lrec-clear").addEventListener("click",()=>{
    底下还有「出检验报告」按钮，那才是出报告的入口。 */
 $("#lrec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rpt]"); if(!b) return;
+  if(!(await recHere(b.dataset.rpt, labSheetLoad))) return;
   await labLoad(b.dataset.rpt);
   labShow("entry");
 });

@@ -96,10 +96,10 @@ function metaOf(r){
 /* report and its index row are written in ONE transaction so they cannot drift */
 const dbPut = r => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).put(r); t.objectStore(META).put(metaOf(r));
-});
+}).then(x=>{ tabTell(r); return x; });
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
-});
+}).then(()=>{ tabTell({id}); });
 /* ── 保存（各板块共用，2026-12-23）──────────────────────────────────
    改一下等 400~500ms 再写库。原来每个板块各写一份，计时器到点时存的是「那一刻开着的那条」——
    改完（或提交并锁定后）马上切到另一条，存下来的是新开的这条，刚才的改动就没了。
@@ -113,6 +113,7 @@ function saveSoon(rec, ms, after){
   const p=SAVE_PEND.get(rec.id) || { ver:0, tries:0, done:[] };
   clearTimeout(p.timer);
   p.rec=rec; p.after=after; p.ver++; p.tries=0;
+  if(WHO) rec.who=WHO.username; else delete rec.who;      /* 谁在这台设备上改的，只存本机；换人登录后才上传的靠它记对人 */
   SAVE_PEND.set(rec.id, p);
   return new Promise(res=>{ p.done.push(res); p.timer=setTimeout(()=>saveRun(rec.id), ms); });
 }
@@ -154,8 +155,17 @@ function recStamp(rec){
 }
 /* 同一个浏览器开了两个标签页：一边存了，另一边开着同一条的跟着重读，不然它再一存就把这边的盖掉 */
 let TAB_CH=null;
-try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); }; } }catch(e){}
+try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); tabRedraw(); }; } }catch(e){}
 function tabTell(rec){ try{ if(TAB_CH) TAB_CH.postMessage({id:rec.id}); }catch(e){} }
+/* 两个窗口共用一份本机数据：那边新建、修改、删除了，这边收到服务器通知时本机已经是新的，不会再重画 ——
+   露着的记录表和首页在这里跟着画（2026-12-29）。攒一下再画，那边连着打字不会每次都画 */
+let TAB_DRAW=0;
+function tabRedraw(){
+  if(TAB_DRAW) return;
+  TAB_DRAW=setTimeout(async()=>{ TAB_DRAW=0;
+    try{ for(const b of RULES) if(b.redraw && b.box && !$(b.box).hidden) await b.redraw({list:true}); await refreshHomeIfVisible(); refreshPending(); }catch(e){ console.error("tabRedraw", e); }
+  }, 600);
+}
 /* 现在开着、库里换过了要跟着重读的那几条（板块规则里写了 reopen 的；处理单不在内，它自己跟，见 ncAfterSync） */
 const reopenRecs = () => RULES.map(b=>b.reopen && b.open()).filter(Boolean);
 async function recCatchUp(id){
@@ -192,7 +202,7 @@ window.addEventListener("pagehide",()=>{ saveFlush(); });
    **以后改 metaOf 里任何一处推导，就把 META_VER 加 1。** 开机对不上就整表
    重算一遍，不用再写一次性回填。重算只写索引、不碰记录本身，也不动
    updatedAt/syncedAt，所以不会引起任何同步。 */
-const META_VER = 14;   /* 14: 阻燃的 meta 加了 ftKind（测试类别）／13: 压缩恢复测试的 meta 加了 cr（各阶段恢复率、压陷比、存放条件、允许值，数据分析）／12: 流程设置（ncrcfg）的 meta 加了 cfg（内容在不在）／11: 不合格处理单（ncr）的 meta 加了 nc（单号、来源、状态）／10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
+const META_VER = 15;   /* 15: 阻燃的判定算上观察项，阻燃 / 实验室的 meta 加了 rptNo（报告编号）／14: 阻燃的 meta 加了 ftKind（测试类别）／13: 压缩恢复测试的 meta 加了 cr（各阶段恢复率、压陷比、存放条件、允许值，数据分析）／12: 流程设置（ncrcfg）的 meta 加了 cfg（内容在不在）／11: 不合格处理单（ncr）的 meta 加了 nc（单号、来源、状态）／10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
 const META_VER_KEY = "qc-meta-ver";
 
 /* 只重写索引行，不重写记录 —— 记录里带着照片 Blob，1400 条全 put 一遍又慢

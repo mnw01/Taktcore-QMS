@@ -21,7 +21,7 @@ const actorIsOwner = (env, auth) => !!(auth && auth.user) && isOwnerName(env, au
    近 30 天检验份数（jobs30）现算：按 created_by = 用户名数六个检验板块和三个测试板块（SKILL_TYPES）里没删的记录，只做参考。 */
 /* 新注册（用户名密码 / Google）的账号默认能力评分 100（用户 2026-12-17「新注册的进去默认是100分」） */
 export const NEW_SKILL = 100;
-const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633", "rollus", "rolleu", "comprec"];
+export const SKILL_TYPES = ["iqc", "ipqc", "fqc", "oqc", "lab", "cfr1633", "rollus", "rolleu", "comprec"];
 const JOBS_WINDOW_MS = 30 * 24 * 3600 * 1000;
 export async function apiListUsers(env, auth) {
   const rows = (await env.DB.prepare(

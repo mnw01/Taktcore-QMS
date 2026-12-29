@@ -260,7 +260,17 @@ function ipqcPaintAll(){
 }
 lockGate("#ipqcv", ()=>!!(PR && PR.locked));
 $("#plockbtn").addEventListener("click",async()=>{
-  if(!(await lockAsk(PR, "", ()=>PR))) return;
+  if(PR && !PR.locked){
+    /* 不良数合计比检查数还多，合格率会变负数：拦住（2026-12-29） */
+    const bad=ipqcBad(PR), qty=lnum(PR.fields.qty);
+    if(qty!=null && bad>qty){
+      toast(L3("不良数量合计 "+ipn(bad)+"，超过检查数量 "+ipn(qty)+"，请核对后再提交。","Jumlah NG "+ipn(bad)+" melebihi jumlah periksa "+ipn(qty)+". Periksa dulu sebelum submit.",
+        "Defect total "+ipn(bad)+" exceeds the inspected quantity "+ipn(qty)+". Please check before submitting."), 8000);
+      return;
+    }
+  }
+  if(!(await lockAsk(PR, PR && !PR.locked ? lockMissing([[PR.fields.date,"日期","Tanggal","Date"],[PR.fields.ws,"车间","Bengkel","Workshop"],[PR.fields.proc,"工序","Proses","Process"],
+      [PR.fields.qty,"检查数量","Jumlah periksa","Inspected qty"],[PR.fields.inspector,"检验员","Inspektor","Inspector"]]) : "", ()=>PR))) return;
   ipqcSave();
   paintLockUI(PR, "#ipqcv", "#plockbtn", "#plockbar");
 });

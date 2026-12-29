@@ -141,8 +141,15 @@ function iqcPaintAll(){
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
 }
 lockGate("#iqcv", ()=>!!(IR && IR.locked));
+/* 提交时列出没填的（允许提交，2026-12-29） */
+function iqcMissing(rec){
+  const f=rec.fields||{}, on=IQC_ITEMS.some(it=>((rec.iqc.items||{})[it.k]||{}).on);
+  return lockMissing([[f.date,"日期","Tanggal","Date"],[f.supplier,"供应商","Supplier","Supplier"],[(f.code||"")+(f.name||""),"品号 / 品名","Kode / nama barang","Item code / name"],
+      [f.qty,"进料数量","Jumlah masuk","Incoming qty"],[f.inspector,"检验员","Inspektor","Inspector"]],
+    on ? [] : [L3("没有勾选任何检查项，结论为「待检查」。","Belum ada item pemeriksaan yang dicentang, hasilnya \"belum diperiksa\".","No check item is ticked, so the result stays \"not inspected\".")]);
+}
 $("#ilockbtn").addEventListener("click",async()=>{
-  if(!(await lockAsk(IR, "", ()=>IR))) return;
+  if(!(await lockAsk(IR, IR && !IR.locked ? iqcMissing(IR) : "", ()=>IR))) return;
   iqcSave();
   paintLockUI(IR, "#iqcv", "#ilockbtn", "#ilockbar");
   if(IR.locked) await iqcEnsureNo(true);      /* 锁定时编好报告编号，见 iqcEnsureNo */
@@ -376,9 +383,20 @@ $("#iq-date").addEventListener("change",e=>{ IR.fields.date=fromDateInput(e.targ
 $("#iq-no").addEventListener("input",e=>{ IR.iqc.no=e.target.value.trim(); iqcSave(); });
 $("#iq-std").addEventListener("change",e=>{ IR.iqc.stdk=e.target.value; iqcPaintStdHints(); iqcSave(); });
 $("#iq-code").addEventListener("input",e=>{
-  IR.fields.code=e.target.value; iqcSave();
+  iqcCodeSwap(e.target.value); iqcSave();
   iqcSuggShow(iqcMatSearch(e.target.value));
 });
+/* 手动改品号：原品号自动带出来的类别 / 名称 / 规格 / 单位没人改过的清掉，新品号在资料里的重新带（2026-12-29）。
+   人自己改过、跟资料不一样的不动 */
+function iqcCodeSwap(code){
+  const f=IR.fields, was=IQC_MAT_BY_CODE[String(f.code||"").trim()], now=IQC_MAT_BY_CODE[String(code||"").trim()];
+  f.code=code; if(was===now) return;
+  ["cat","name","spec","unit"].forEach((k,i)=>{
+    if(was && was[i+1] && f[k]===was[i+1]) f[k]="";
+    if(now && !String(f[k]||"").trim()) f[k]=now[i+1]||"";
+  });
+  iqcPaintHead(); iqcPaintStd();
+}
 $("#iq-code").addEventListener("focus",e=>{ if(e.target.value.trim()) iqcSuggShow(iqcMatSearch(e.target.value)); });
 $("#iq-sugg").addEventListener("mousedown",e=>{     /* mousedown beats the input's blur */
   const row=e.target.closest("[data-code]"); if(!row) return;

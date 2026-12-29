@@ -1649,6 +1649,9 @@ console.log("\n— 离线打开：/sw.js 和缓存脚本的行为 —");
     ok("断网 → 打开存着的那份", (await t.nav("https://qc.example.com/")) === "APP");
     ok("/api/* 不接管", (await t.nav("https://qc.example.com/api/index", "cors")) === "没接管");
     ok("照片不接管", (await t.nav("https://qc.example.com/api/photo/a/b.jpg", "no-cors")) === "没接管");
+    t.st.net = () => new Response("ERR", { status: 502 });
+    ok("服务器出错（502）→ 打开存着的那份，也不把它删掉", (await t.nav("https://qc.example.com/")) === "APP" && t.store.get("/") === "APP");
+    { const t2 = mkSW(); t2.st.net = t.st.net; ok("  没存过的照实显示错误页", (await t2.nav("https://qc.example.com/")) === "ERR"); }
     t.st.net = gate;
     ok("会话过期（网络回口令页）→ 显示口令页", (await t.nav("https://qc.example.com/")) === "GATE");
     ok("  并且删掉存着的那份", !t.store.has("/") && t.st.deleted === 1);
@@ -2086,6 +2089,10 @@ console.log("\n— 首页天气 /api/wx（机场实测 + BMKG + Open-Meteo）—
   ok("METAR 现象：雷暴 / 阵雨 / 附近雷暴不算本站 / 多云",
      metarWmo("TSRA") === 95 && metarWmo("-SHRA") === 80 && metarWmo("VCTS", "BKN") === 2 && metarWmo("", "OVC") === 3);
 
+  /* 把「现在」固定到当天雅加达时间中午：下面的预报是现在前后各 20 分钟两格，半夜 0 点前后跑会分到两天，
+     当天最高最低少一格，测试就红、发布被拦（2026-12-29） */
+  const realNow = Date.now, noon = Math.floor(realNow() / 86400e3) * 86400e3 + 5 * 3600e3, t00 = realNow();
+  Date.now = () => noon + (realNow() - t00);
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (u) => {
     const s = String(u.url || u);
@@ -2126,7 +2133,7 @@ console.log("\n— 首页天气 /api/wx（机场实测 + BMKG + Open-Meteo）—
     sv.at -= 5 * 3600e3; r2.m.set("__wx/bmkg.json", JSON.stringify(sv));
     wj = await (await (await iso(4))({ PHOTOS: r2 })).json();
     ok("上一份也超过 6 小时 → 不用，最低最高退回 Open-Meteo", wj.src.hilo !== "bmkg" && bmkgHits === 3);
-  } finally { globalThis.fetch = realFetch; }
+  } finally { globalThis.fetch = realFetch; Date.now = realNow; }
 }
 
 console.log("\n— 版本闸：两台设备同时推同一条、照片比新旧（2026-12-05 架构检查第 1、2 项）—");
@@ -2466,6 +2473,42 @@ console.log("\n— 制程工序设置（ipqccat，2026-12-28）—");
   db.prepare("UPDATE reports SET id='__cat_off' WHERE id='__ipqccat'").run(); await rec(QC, "oldp3", T, { ws: "枕头车间", proc: "灌装(A)", qty: "1" }); await rec(QC, "oldp3", T + 1, { ws: "枕头车间", proc: "", qty: "1" }); ok("  没存过工序设置：跟原来一样", await got("oldp3") === "枕头车间||1||" + (T + 1), await got("oldp3")); db.prepare("UPDATE reports SET id='__ipqccat' WHERE id='__cat_off'").run();
   const put2 = (type, id) => hit("/api/report/" + id, { method: "PUT", headers: AD, body: JSON.stringify({ type, updatedAt: Date.now(), payload: { fields: {} } }) });
   ok("管理员也不能换个类型写这条，或把这个类型写到别的编号", (await put2("fqc", "__ipqccat")).status === 403 && (await put(AD, good, "catx2")).status === 403);
+}
+
+console.log("\n— 48 条审查后修的（2026-12-29）—");
+{
+  const J = { "content-type": "application/json" }, ck = async (r) => { const c = await acctCookie(env, r), n = "acct" + acctN + r; return { h: { ...J, cookie: c }, n }; };
+  const Q1 = await ck("qc"), Q2 = await ck("qc"), AD = await ck("admin"), T = Date.now() - 600000;
+  const put = async (w, id, at, o = {}, type = "fqc") => { const r = await hit("/api/report/" + id, { method: "PUT", headers: w.h, body: JSON.stringify({ type, updatedAt: at, payload: { fields: { itemNo: o.v || "v" + at }, locked: o.lock || 0, ...(o.p || {}) }, ...(o.base ? { base: o.base } : {}), ...(o.author ? { author: o.author } : {}) }) }); return { code: r.status, ...(await r.json()) }; };
+  const row = (id) => { const r = db.prepare("SELECT * FROM reports WHERE id=?").get(id); return { ...r, p: JSON.parse(r.payload) }; };
+
+  await put(Q1, "a48-1", T); await put(Q1, "a48-1", T + 10, { lock: T + 10 });
+  ok("提交成功、回包丢了，同一个人原样再传：回 saved，不说「已锁定」", (await put(Q1, "a48-1", T + 10, { lock: T + 10 })).status === "saved");
+  ok("  别的检验员、或者改过内容再传：照旧拒绝", (await put(Q2, "a48-1", T + 10, { lock: T + 10 })).code === 403 && (await put(Q1, "a48-1", T + 20, { lock: T + 20 })).code === 403);
+  let r = await put(AD, "a48-1", T + 5000, { v: "旧副本", base: T });
+  ok("管理员拿着锁定之前的旧副本来存：不收，检验员提交的内容和锁都在", r.status === "stale" && row("a48-1").p.fields.itemNo === "v" + (T + 10) && row("a48-1").locked > 0, JSON.stringify(r));
+  ok("  管理员在最新那版上改：照收", (await put(AD, "a48-1", T + 6000, { v: "改过", base: T + 10, lock: T + 10 })).status === "saved" && row("a48-1").p.fields.itemNo === "改过");
+  ok("  自己上一版的回包丢了、又接着改：照收", (await put(AD, "a48-1", T + 7000, { v: "再改", base: T + 10, lock: T + 10 })).status === "saved");
+  await put(Q1, "a48-2", T); await put(Q1, "a48-2", T + 10);
+  ok("没锁定的记录：不看基于哪一版，照旧后写的算数", (await put(Q2, "a48-2", T + 20, { base: T })).status === "saved");
+  ok("没刷新的旧页面不带基于哪一版：照收", (await put(AD, "a48-1", T + 8000, { lock: T + 10 })).status === "saved");
+  r = await put(Q2, "a48-3", T, { author: Q1.n }); const m = row("a48-3");
+  ok("换人登录后补传：建单人记填写的人，修改人记登录的人", r.status === "saved" && m.created_by === Q1.n && m.updated_by === Q2.n, JSON.stringify([m.created_by, m.updated_by]));
+  await put(Q2, "a48-4", T, { author: "没有这个人" }); ok("  报了个不存在的账号：记登录的人", row("a48-4").created_by === Q2.n);
+  await put(Q2, "a48-5", T, { author: Q1.n, p: { structjob: { status: "pending" } } }, "structjob"); ok("  画图任务、问答不认：不能记到别人名下", row("a48-5").created_by === Q2.n);
+
+  const N = (at, list, base) => put(AD, "__notice", at, { p: { notice: list }, base }, "notice"), nt = db.prepare("SELECT updated_at FROM reports WHERE id='__notice'").get(), n0 = Math.max(T, nt ? Number(nt.updated_at) + 1 : 0);
+  await N(n0, [{ id: "n1" }]); await N(n0 + 10, [{ id: "n2" }, { id: "n1" }], n0);
+  r = await N(n0 + 20, [{ id: "n3" }, { id: "n1" }], n0); ok("两个人同时发公告：后到的不收、回去合并再发，前一条不会被冲掉", r.status === "stale" && row("__notice").p.notice.length === 2, JSON.stringify(r));
+
+  const { n: U } = await ck("qc"), login = (p) => hit("/api/login", { method: "POST", headers: J, body: JSON.stringify({ username: U, password: p }) }).then((x) => x.status);
+  const many = await Promise.all(Array.from({ length: 12 }, (_, i) => login("猜" + i)));
+  ok("同时猜 12 次密码：最多 5 次有机会，其余直接拒绝，账号锁住", many.filter((x) => x === 401).length <= 5 && many.includes(429) && (await login("pass-" + U)) === 429, many.join());
+  db.prepare("UPDATE users SET fails=4, lock_until=0 WHERE username=?").run(U);
+  ok("  错过 4 次之后输对：能登录，次数清零", (await login("pass-" + U)) === 200 && db.prepare("SELECT fails+lock_until s FROM users WHERE username=?").get(U).s === 0);
+
+  const pp = await (await hit("/api/people", { headers: Q1.h })).json(), of = (n) => (pp.people || pp.users || pp).find((x) => x.u === n);
+  ok("人员名单：还是只有用户名和名字，不给角色", of(Q1.n) && !("role" in of(AD.n)), JSON.stringify(of(AD.n)));
 }
 
 console.log("\n— missing server config —");

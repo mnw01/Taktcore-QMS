@@ -174,17 +174,17 @@ function labRenderStd(){
     '<th>回弹≥</th><th>40%抗压</th><th>抗压范围</th><th>压缩≤</th>'+
     '<th>疲劳厚度减少%</th><th>疲劳抗压硬度减少%</th>'+(ro?'':'<th></th>')+'</tr></thead>'+
     '<tbody>'+LAB_STD.map((s,i)=>{
-      const b=labBounds(s.m);
+      const b=labBounds(s.m), rg=x=>x ? x.lo+' ~ '+x.hi : '—';
       return '<tr data-i="'+i+'"><td class="seq">'+(i+1)+'</td>'+
         cell("m",s.m,"",false)+
-        cell("d",s.d,"",true)+
-        '<td class="drv">'+b.den.lo+' ~ '+b.den.hi+'</td>'+
-        cell("h",s.h,"",true)+
-        '<td class="drv">'+b.hard.lo+' ~ '+b.hard.hi+'</td>'+
+        cell("d",s.d,"—",true)+
+        '<td class="drv">'+rg(b.den)+'</td>'+
+        cell("h",s.h,"—",true)+
+        '<td class="drv">'+rg(b.hard)+'</td>'+
         cell("rb",s.rb,"—",true)+
-        cell("p",s.p,"",true)+
-        '<td class="drv">'+b.ifd.lo+' ~ '+b.ifd.hi+'</td>'+
-        cell("cs",s.cs,"",true)+
+        cell("p",s.p,"—",true)+
+        '<td class="drv">'+rg(b.ifd)+'</td>'+
+        cell("cs",s.cs,"—",true)+
         /* 留空不是"不测"（这两个不像 rb 那样有品号真的不测的情况），是"没有
            为这个品号单独设，用全局默认"——占位符就是那个默认值，跟输入框里
            真填了同样的数字看起来一样，但语义不同：真填了就算这个品号覆盖过。 */
@@ -213,13 +213,9 @@ $("#lstdt").addEventListener("input",e=>{
   const i=+inp.closest("tr").dataset.i, k=inp.dataset.s;
   LAB_STD_DIRTY=true;
   LAB_STD[i][k] = (k==="m") ? inp.value.trim()
-                : (inp.value.trim()==="" ? null : parseFloat(inp.value));
-  /* rb: blank genuinely means "don't test this on this model". fh/fi: blank
-     means "use the global default (see fatHMaxOf/fatIfdMaxOf)", which also
-     has to stay null rather than get coerced to 0 — a 0% threshold would
-     fail every single fatigue reading. Every other field really is a "no
-     value entered yet" 0. */
-  if(k!=="m" && k!=="rb" && k!=="fh" && k!=="fi" && LAB_STD[i][k]==null) LAB_STD[i][k]=0;
+                : lnum(inp.value);      /* 跟录入页同一种读法，「6,5」是 6.5 */
+  /* 留空一律存 null：密度 / 硬度 / 回弹 / 抗压 / 压缩 = 这个品号不测此项、不判；
+     疲劳两项 = 用通用限值（fatHMaxOf / fatIfdMaxOf）。不能存成 0，0 会让读数全判不合格 */
 });
 $("#lstdt").addEventListener("change",()=>labRenderStd());
 $("#lstdt").addEventListener("click",async e=>{
@@ -245,7 +241,7 @@ function labCSV(recs,month){
         row.push(b&&b[it.k] ? b[it.k].std : "-", r.lab.v[it.k][i]||"");
       });
       const ifdN=lnum(r.lab.v.ifd[i]);
-      row.push(s?r2(s.p/9.81):"-", ifdN==null?"":r2(ifdN/9.81));
+      row.push(s&&s.p!=null?r2(s.p/9.81):"-", ifdN==null?"":r2(ifdN/9.81));
       const fat=r.lab.fat;
       const onThis = fat.on && fat.at===i;
       const fatIfdPctVal = onThis ? fatIfdPct(fat.i,(r.lab.v.ifd||[])[i]) : null;
