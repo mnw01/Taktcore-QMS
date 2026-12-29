@@ -177,7 +177,9 @@ function lockNote(root, ts, adm, st){
   else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
-/* 问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。
+/* 提交时间用 recStamp，不直接用设备时间：设备时间偏慢时，别人刚存过的那一版反而比它晚，会被当成服务器已经收到了
+   这次提交，断网也写「已提交」（recSent 按它比，2026-12-29 审查）。
+   问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。
    statSel 是工具栏那条"还差…"，用来在确认框里提醒一句：
    **没填完只提示、不硬拦** —— 硬拦会逼人乱填凑数。 */
 async function lockAsk(rec, missing, cur, later){
@@ -188,7 +190,7 @@ async function lockAsk(rec, missing, cur, later){
                          {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
     if(cur && cur()!==rec) return false;      /* 等确认的时候同步换了对象：当取消，见 uiDialog 那段注释 */
     if(later) return "lock";      /* 确认了，锁由外面上（要先定报告编号，见 rptNoLock） */
-    rec.locked=Date.now();
+    rec.locked=recStamp(rec);
     return true;
   }
   if(!isAdmin()) return false;
@@ -279,7 +281,7 @@ async function rptNoLock(rec, cur, save){
     const rpt=R0.of(r), base=R0.base(r);
     if(got && got.no && got.base===base && !rptNoOf(rpt,base)){ rpt.no=got.no; rpt.noOf=base; auto=true; }
     if(SYNC.enabled && rpt.noOf) rptChkSet(id, auto ? { a:1, ...(got.sure ? {} : { w:1 }) } : {});
-    r.locked=Date.now(); return did=true;
+    r.locked=recStamp(r); return did=true;
   };
   let o=live();
   if(o){ if(!put(o)) return null; save(); }

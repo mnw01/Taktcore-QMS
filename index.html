@@ -7364,7 +7364,7 @@ async function lockAsk(rec, missing, cur, later){
                          {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
     if(cur && cur()!==rec) return false; 
     if(later) return "lock"; 
-    rec.locked=Date.now();
+    rec.locked=recStamp(rec);
     return true;
   }
   if(!isAdmin()) return false;
@@ -7434,7 +7434,7 @@ async function rptNoLock(rec, cur, save){
     const rpt=R0.of(r), base=R0.base(r);
     if(got && got.no && got.base===base && !rptNoOf(rpt,base)){ rpt.no=got.no; rpt.noOf=base; auto=true; }
     if(SYNC.enabled && rpt.noOf) rptChkSet(id, auto ? { a:1, ...(got.sure ? {} : { w:1 }) } : {});
-    r.locked=Date.now(); return did=true;
+    r.locked=recStamp(r); return did=true;
   };
   let o=live();
   if(o){ if(!put(o)) return null; save(); }
@@ -20373,7 +20373,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="ef53266aa818a32e", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="3ac45571d57acba6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
