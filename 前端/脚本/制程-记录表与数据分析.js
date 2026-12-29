@@ -282,7 +282,7 @@ async function ipSpcRender(){
   if(seq!==host._seq) return;
   const from=$("#ipd-from").value, to=$("#ipd-to").value, shift=$("#ipd-shift").value;
   const sel=$("#ipd-spc-grp");
-  const ipWsT = w => tPair(w, ipqcWsOf(w).id);
+  const ipWsT = w => { const x=ipqcWsOf(w); return ipPair([w,x.id,x.en]); };
   const keep=sel.value;   /* 每次重画选项，切换语言后跟着变 */
   sel.innerHTML=IPQC_WS.map(ws=>ws.procs.map(p=>'<option value="'+esc(ws.zh+"|"+p[0])+'">'+esc(ipWsT(ws.zh)+" · "+tProc(ws.zh,p[0]))+'</option>').join("")).join("");
   sel.value=keep;

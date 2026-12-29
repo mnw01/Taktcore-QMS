@@ -5,8 +5,7 @@
    顶满时卡片底都离屏幕底约 5px（实验室原来就是这样）；记录表、物料 / 产品资料、标准表都算（用户：「标准表物料成品资料也要」）。最少 300px，跟 CSS 的 min-height 一样。
    手机上照旧用 CSS（底部还有提交条，整页本来就要滚）。卡片尺寸变了（切页面、行数变、筛选栏折行）
    和窗口缩放时重算；算出来一样就不写，免得 ResizeObserver 来回触发。 */
-const REC_WRAPS=["#frec .frec-wrap","#ftrec .frec-wrap","#ftret .frec-wrap","#rlrec .frec-wrap","#strec .frec-wrap","#stjobs .frec-wrap","#irec .irec-wrap","#imat .irec-wrap",
-                 "#iprec .iprec-wrap","#ipmat .iprec-wrap","#orec .orec-wrap","#lrec-wrap","#lstd .lstdwrap","#ncr .nc-lw"];
+const REC_WRAPS=RULES.flatMap(b=>b.fit||[]);      /* 各板块规则里的 fit */
 const REC_GAP=4;   /* 上面取整会多出约 1px，实际留空 5px，跟实验室原来一样 */
 function recFit(){
   const wide=innerWidth>760;

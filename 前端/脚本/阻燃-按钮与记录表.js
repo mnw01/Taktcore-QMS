@@ -5,9 +5,7 @@ function ftNone(){
 }
 async function enterCfr1633(recordId){
   CURRENT="cfr1633";
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true;
-  $("#cfr1633").hidden=false;
+  showBox("#cfr1633");
   if(recordId) unghost(FT);
   ftShow(recordId?"entry":"rec");
   document.title=tr("荣升家居 · 16 CFR 1633 阻燃检验");

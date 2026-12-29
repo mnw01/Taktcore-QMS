@@ -52,11 +52,7 @@ function reportLost(){
     locked:"已提交锁定，刚才的修改未保存，需由管理员解除锁定。",
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
     revived:"已在其他设备上删除，因本设备有未上传的内容，已重新保存。",
-    nctaken:"的这一步已由其他人处理，刚才的操作未保存，当前显示的是最新内容。",
-    ncno  :"的这一步不由您负责，刚才的操作未保存，当前显示的是最新内容。",
-    nceng :"的工艺处理尚未完成，不能关闭，刚才的操作未保存，当前显示的是最新内容。",
-    ncbad :"填写的内容不完整，刚才的操作未保存，当前显示的是最新内容。",
-    ncfull:"的操作记录已满，不能再添加评论，刚才的操作未保存。",
+    ...Object.assign({}, ...RULES.map(b=>b.lost)),
     race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
@@ -135,6 +131,10 @@ async function moveMaybe(){
   }finally{ moveBusy=false; }
 }
 
+/* 本机改过、还没传上去的（m = 索引行） */
+const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
+/* 现在登录的人能不能传这一类：观察者只能传板块规则里写了 viewer 的，而且要是个人账号，原因见 runSync 里那段 */
+const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
 async function runSync(){
   if(!navigator.onLine){ paintSync(); return; }
   SYNC.busy=true; SYNC.err=null; paintSync();
@@ -151,9 +151,7 @@ async function runSync(){
        观察者本来也没有什么可推的（能写的入口全关了），直接不进这一段。 */
     /* 例外（2026-12-21）：个人观察者账号（采购 / 仓库 / 财务）能填不合格处理单，服务端给处理单开了口子
        （worker.js viewerNcrWrite），所以这一种照推。共用观察者口令登进来的（没有 WHO）照旧一条不推。 */
-    const dirty = isViewer()
-      ? (WHO ? rows.filter(m=>m.type==="ncr" && ((m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending)) : [])
-      : rows.filter(m=>(m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending);
+    const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
     for(const m of dirty){
       /* The server rejects ids outside SAFE_ID with 400. A rejected push used
@@ -211,13 +209,13 @@ async function runSync(){
   reportLost();
   reportClockSkew();   /* 设备时钟不准的话，在这儿当场告诉拿着它的人 */
   await refreshPending();
-  if(!$("#mod").hidden) relabel();
   /* 不在首页时侧边栏角标也得跟着同步更新（在首页的话 renderHeat 会再算一遍，序号挡掉旧的） */
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
-  /* 不合格处理：判 NG 自动开单、来料效果验证数批、侧边栏角标、开着的处理单跟上（见 ncAfterSync） */
-  ncAfterSync(true).catch(e=>console.error("ncAfterSync", e));
+  syncedAll(true);
 }
+/* 同步或收到通知拉完以后，各板块自己还要做的（板块规则里的 synced）。pushed = 这一轮也推过本机的改动 */
+function syncedAll(pushed){ RULES.forEach(b=>{ if(b.synced) b.synced(pushed); }); }
 
 /* Any completed sync redraws the home screen — it may have pulled reports from
    another device, and the periodic pass has no other way to surface them. */
@@ -244,13 +242,13 @@ async function refreshHomeIfVisible(){
 async function refreshPending(){
   try{
     const rows=await metaAll();
-    SYNC.pending = rows.filter(m=>(m.updatedAt||0)!==(m.syncedAt||0) || m.photoPending).length;
+    SYNC.pending = rows.filter(unsent).length;
   }catch(e){ /* 读不出来就保持原来的数，别显示成「已同步」 */ }
   paintSync();
 }
 
 function paintSync(){
-  [$("#sync"),$("#lsync"),$("#isync"),$("#osync"),$("#psync"),$("#ftsync"),$("#rlsync"),$("#stsync"),$("#ncsync")].forEach(n=>n&&paintSyncInto(n));
+  RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) paintSyncInto(n); });
   paintHomeSync();
 }
 /* 首页顶栏那颗点：判断跟 paintSyncInto 一模一样（含先后顺序），只是把文字收进提示里、

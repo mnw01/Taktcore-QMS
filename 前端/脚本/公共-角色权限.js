@@ -34,7 +34,7 @@ const isViewer = () => ROLE==="viewer";
    QC和观察者不显示这些按钮」）：标签不再藏，藏的是「+ 新增品号」「保存」；表格里的输入框和 ✕
    由 labRenderStd 按角色决定画不画，服务端 labstd 本来就只收管理员写的（ADMIN_TYPES） */
 const ADMIN_ONLY=["#del","#ldel","#idel","#odel","#pdel","#ftdel","#rldel",
-                  "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn",
+                  "#lstd-add","#lstd-close","#ld-import","#imatbtn","#pmatbtn","#oimpbtn","#psettab",
                   /* 装柜「+ 新柜」也只给管理员（用户 2026-11-16）：柜都由管理员
                      「导入计划表」建好、同步到各台，QC 在记录表里点开导入的柜填就行；
                      小工老是乱按「新柜」，冒出一堆空柜。 */

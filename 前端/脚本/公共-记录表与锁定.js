@@ -295,12 +295,7 @@ function wireRowMark(sel, loadRec, lockSel, keyOf, curOf){
    成品和装柜的记录带照片，载入时会从 R2 拉图。点行只是在挑、不是要看图，一行行
    点过去会连着拉一串，所以第二个参数传 true 跳过（真要看图点「查看」，或者切到
    录入页时 fqcShow/oqcShow 会补拉）。另外三个板块没有照片，不用这个参数。 */
-wireRowMark("#frec-table",  id=>load(id, true),     "#lockbtn", ()=>"fqc", ()=>R);
-wireRowMark("#irec-table",  id=>iqcLoad(id),        "#ilockbtn", ()=>"iqc", ()=>IR);
-wireRowMark("#iprec-table", id=>ipqcLoad(id),       "#plockbtn", ()=>"ipqc", ()=>PR);
-wireRowMark("#orec-table",  id=>oqcLoad(id, true),  "#olockbtn", ()=>"oqc", ()=>OR);
-wireRowMark("#lrec-table",  id=>labLoad(id),        "#llockbtn", ()=>"lab", ()=>LR);
-wireRowMark("#ftrec-table", id=>ftLoad(id, true),   "#ftlockbtn", ()=>"cfr1633", ()=>FT);
+RULES.forEach(b=>{ const r=b.row; if(r) wireRowMark(r.table, r.load, r.lock, r.key, b.open); });
 
 /* 鼠标划过时整批一起亮。只有实验室要走 JS：**它一批三行**，纯 CSS 的
    `tr:hover` 只会亮鼠标底下那一条，三行里亮中间一条看着像错位。

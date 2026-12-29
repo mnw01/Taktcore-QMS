@@ -81,13 +81,13 @@ const cut = (name) => {
 /* 各板块的索引字段写在 xx-板块规则.js 里，metaOf 读它 */
 const rulesSrc = src.slice(src.indexOf("const RULES=[]"), src.indexOf("/* ── tiny helpers ─────────────────────────────────────────────────── */"));
 const NAMES = ["metaOf", "lnum", "r2", "parseDMY", "fmtD", "toDateInput", "fromDateInput", "labRangeOf", "iqcNormItem", "iqcBlankRow", "iqcBlankItem", "iqcNum", "iqcUnit", "IQC_SPC", "iqcSpcSum", "iqcAutoVerdict", "iqcVerdict",
-  "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "FT_KIND_DEF", "ftKindOf", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "IPQC_NG_PCT", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
+  "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "FT_KIND_DEF", "ftKindOf", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
   "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
   "SPC_RULES", "spcWindow", "spcAt", "spcMean", "spcIMR", "spcLaney", "spcPExact", "spcRules", "spcCpk", "spcDec", "fqSpcRender", "iqSpcRender", "ipSpcRender", "ftSpcRender", "labSpcRender", "IPQC_WS",
   "NC_H", "NC_DEF_NONE", "ncDefKey", "ncSupScores", "pmSize3", "rtTypeNorm", "rtSizeNorm", "rtPm", "rtNorm", "rtSpec", "rtYm", "rtRefreshUse", "rtFireUses", "RT_HAD", "rtOff", "rtGone", "RT_BURN", "rtTypeZh", "rtRender"];
 function page(recs) {
   const els = {}, el = (s) => els[s] || (els[s] = { value: "", hidden: false, innerHTML: "", options: [{ value: "" }], textContent: "", classList: { toggle() {} } });
-  const c = vm.createContext({ console, $: el, SV: {}, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, esc: (s) => String(s), P_COLON: "：", P_COMMA: "，", P_LP: "（", P_RP: "）", P_LIST: "、", tShift: (s) => s, tProc: (_, p) => p, tPair: (w) => w, ipqcWsOf: () => ({}), ipn: String,
+  const c = vm.createContext({ console, $: el, SV: {}, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, esc: (s) => String(s), P_COLON: "：", P_COMMA: "，", P_LP: "（", P_RP: "）", P_LIST: "、", tShift: (s) => s, tProc: (_, p) => p, tPair: (w) => w, ipPair: (r) => r[0], ipqcWsOf: () => ({}), ipn: String,
     spcSv: (s) => c.SV[s], spcSetSv: (s, v) => { c.SV[s] = v; }, spcEmpty: () => { c.OUT = null; }, spcDraw: (_, o) => { c.OUT = o; }, spcStats: (a) => Object.fromEntries(a.map((x) => [x[0], x[1]])), spcExtNote: (w) => { c.WIN = w; return ""; }, spcFew: () => "", spcTipDate: () => "", spcCpkCls: () => "",
     dashAnchor: () => c.ANCHOR, metaAll: async () => c.METAS, rtLoad: async () => {}, isAdmin: () => false, recDateTxt: (s) => s, oqcVerdict: () => "", rlGrid: () => null, rlHard: () => ({}),
     ROLL_SPEC: { rollus: { zh: "美标滚压测试" }, rolleu: { zh: "欧标滚压测试" }, comprec: { zh: "压缩恢复测试" } }, ANCHOR: null, OUT: null });

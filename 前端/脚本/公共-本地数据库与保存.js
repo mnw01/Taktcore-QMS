@@ -156,8 +156,11 @@ function recStamp(rec){
 let TAB_CH=null;
 try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); }; } }catch(e){}
 function tabTell(rec){ try{ if(TAB_CH) TAB_CH.postMessage({id:rec.id}); }catch(e){} }
+/* 现在开着、库里换过了要跟着重读的那几条（板块规则里写了 reopen 的；处理单不在内，它自己跟，见 ncAfterSync） */
+const reopenRecs = () => RULES.map(b=>b.reopen && b.open()).filter(Boolean);
 async function recCatchUp(id){
-  const o=[R,LR,IR,PR,OR,FT,RL].find(x=>x && x.id===id);
+  if(id===IPQC_CAT_ID) return ipqcCatCatch();      /* 工序设置没有「正开着的那条」，换的是全站的选项 */
+  const o=reopenRecs().find(x=>x.id===id);
   if(!o || savePending(id)) return;
   const m=await tx(META,"readonly", t=>t.objectStore(META).get(id));
   if(m && (m.updatedAt||0)>(o.updatedAt||0)) await recReopen(id);
@@ -167,18 +170,12 @@ async function recReopen(id){
   if(savePending(id)) return;
   const rec=await dbGet(id);
   if(!rec || savePending(id)) return;
-  if(R && R.id===id){ R=rec; relabel(); paintAll(); }
-  if(!$("#lab").hidden  && LR && LR.id===id) await labLoad(id);
-  if(!$("#iqc").hidden  && IR && IR.id===id) await iqcLoad(id);
-  if(!$("#ipqc").hidden && PR && PR.id===id) await ipqcLoad(id);
-  if(!$("#oqc").hidden  && OR && OR.id===id) await oqcLoad(id);
-  if(!$("#cfr1633").hidden && FT && FT.id===id) await ftLoad(id);
-  if(!$("#roll").hidden && RL && RL.id===id) await rlLoad(id);
+  for(const b of RULES) if(b.reopen && (b.open()||{}).id===id) await b.reopen(rec);
 }
 /* 切到后台 / 关页面：等不到计时器了，马上写 */
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden) saveFlush();
-  else [R,LR,IR,PR,OR,FT,RL].forEach(o=>{ if(o && o.id) recCatchUp(o.id).catch(()=>{}); });
+  else{ reopenRecs().forEach(o=>{ if(o.id) recCatchUp(o.id).catch(()=>{}); }); ipqcCatCatch().catch(()=>{}); }
 });
 window.addEventListener("pagehide",()=>{ saveFlush(); });
 /* ── meta 索引的版本 ──────────────────────────────────────────────────

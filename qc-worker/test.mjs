@@ -2290,7 +2290,7 @@ console.log("\n— 版本闸：两台设备同时推同一条、照片比新旧�
 console.log("\n— 换域名（2026-12-20，prestova.app）—");
 {
   const { readFileSync } = await import("node:fs");
-  const wsrc = readFileSync(new URL("./src/worker.js", import.meta.url), "utf8");
+  const wsrc = readFileSync(new URL("./src/login-page.js", import.meta.url), "utf8");
   const fsrc = readFrontend();
   const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
   const wFrom = /const MOVE_FROM = "([^"]+)"/.exec(wsrc), wTo = /const MOVE_TO = "([^"]+)"/.exec(wsrc);
@@ -2430,6 +2430,51 @@ console.log("\n— 来料报告编号补编 / 自动清理空记录（2026-12-23
   ok("  记录恢复并锁定之后，人原来要删的那格记成人删的", /p2:x-1/.test(await sz()), JSON.stringify([lk, await sz()]));
   await put("bl-2", NW - 9000, { fields: {} }); await del("bl-2", NW - 9000);
   ok("  人删的不受影响：更早的改动盖不回来", (await put("bl-2", NW - 5000, { fields: { po: "x" } })).status === "stale");
+}
+
+console.log("\n— 制程工序设置（ipqccat，2026-12-28）—");
+{
+  const J = { "content-type": "application/json" }, AD = { cookie: await acctCookie(env, "admin"), ...J }, QC = { cookie: await acctCookie(env, "qc"), ...J };
+  const good = { ws: [{ zh: "枕头车间", id: "Bantal", en: "", off: 0, procs: [{ zh: "灌装", id: "", en: "", off: 0, defs: [{ zh: "克重不足", id: "", en: "", off: 0 }] }] }] };
+  const put = (h, cat, id = "__ipqccat", at = Date.now()) => hit("/api/report/" + id, { method: "PUT", headers: h, body: JSON.stringify({ type: "ipqccat", updatedAt: at, payload: { fields: {}, ...(cat === undefined ? {} : { ipqccat: cat }) } }) });
+  const q = await put(QC, good); ok("检验员改不了工序设置", q.status === 403 && (await q.json()).need === "admin");
+  ok("  换个编号也不行", (await put(QC, good, "catx1")).status === 403);
+  const t0 = Date.now(), a = await put(AD, good, "__ipqccat", t0); ok("管理员能存", a.status === 200 && (await a.json()).status === "saved");
+  const e = await put(AD, undefined); ok("旧页面推上来的空壳不收，原来那份还在", e.status === 403 && (await e.json()).reason === "ipqccat_bad" && (await (await hit("/api/report/__ipqccat", { headers: QC })).json()).payload.ipqccat.ws[0].zh === "枕头车间");
+  ok("  全部停用的不收", (await put(AD, { ws: [{ ...good.ws[0], off: 1 }] })).status === 403);
+  const ix = (await (await hit("/api/index?v=2&types=ipqccat&since=" + (t0 - 5000), { headers: QC })).json()).reports;
+  ok("别的设备增量同步拉得到", ix.length === 1 && ix[0].id === "__ipqccat", JSON.stringify(ix));
+  ok("谁都删不掉", (await hit("/api/report/__ipqccat", { method: "DELETE", headers: AD })).status === 403);
+  /* 整份覆盖式保存：要说明从哪一版改起（base），对不上不收 —— 不然后传的把先存的整份盖掉（2026-12-28 自查） */
+  const cp = () => JSON.parse(JSON.stringify(good)), ws = (zh) => ({ ...cp().ws[0], zh }), now = async () => { const r = await (await hit("/api/report/__ipqccat", { headers: QC })).json(); return { at: r.updatedAt, ws: r.payload.ipqccat.ws.map((w) => w.zh).join() }; };
+  const st = async (r) => (await r.json()).status, v1 = (await now()).at;
+  ok("不说从哪一版改起的不收", await st(await put(AD, { ws: [ws("枕头车间"), ws("甲")] }, "__ipqccat", v1 + 5)) === "stale");
+  ok("对得上版本：能加车间", await st(await put(AD, { ws: [ws("枕头车间"), ws("甲")], base: v1 }, "__ipqccat", v1 + 10)) === "saved" && (await now()).ws === "枕头车间,甲");
+  ok("  同一次保存再传一遍（回包丢了）照收", await st(await put(AD, { ws: [ws("枕头车间"), ws("甲")], base: v1 }, "__ipqccat", v1 + 10)) === "saved");
+  ok("拿旧版改的后传，不收，先存的还在", await st(await put(AD, { ws: [ws("枕头车间"), ws("乙")], base: v1 }, "__ipqccat", v1 + 20)) === "stale" && (await now()).ws === "枕头车间,甲");
+  const less = await put(AD, { ws: [ws("枕头车间"), ws("改名")], base: v1 + 10 }, "__ipqccat", v1 + 30); ok("存过的中文名少一个就不收（改名、删除）", less.status === 403 && (await less.json()).reason === "ipqccat_names");
+  const d2 = cp(); d2.ws[0].procs[0].defs = []; d2.ws.push(ws("甲")); d2.base = v1 + 10; ok("  不良描述也一样", (await put(AD, d2, "__ipqccat", v1 + 30)).status === 403);
+  /* 两个人同时存：查完版本到写入之间隔着一次数据库往返，要用会延迟的库才测得到写入那一句的版本条件 */
+  const lag = (ms) => new Promise((r) => setTimeout(r, ms)), slow = (sql, a) => { const x = env.DB.prepare(sql).bind(...a), w = (k) => async () => { await lag(3); return x[k](); }; return { run: w("run"), first: w("first"), all: w("all") }; };
+  const envL = { ...env, DB: { prepare: (sql) => ({ bind: (...a) => slow(sql, a), ...slow(sql, []) }) } };
+  const two = await Promise.all(["丙", "丁"].map((n, i) => worker.fetch(new Request("https://qc.example.com/api/report/__ipqccat", { method: "PUT", headers: AD, body: JSON.stringify({ type: "ipqccat", updatedAt: v1 + 40 + i, payload: { fields: {}, ipqccat: { ws: [ws("枕头车间"), ws("甲"), ws(n)], base: v1 + 10 } } }) }), envL).then(st)));
+  const won = ["丙", "丁"][two.indexOf("saved")]; ok("两个人同时存，只收一个，存下的就是收下的那份", two.filter((x) => x === "saved").length === 1 && two.includes("stale") && (await now()).ws === "枕头车间,甲," + won, two.join() + " " + (await now()).ws);
+  /* 只差空格、全角半角、大小写的新名字 */
+  const like = async (zh, where) => { const v = await now(), c = JSON.parse(JSON.stringify((await (await hit("/api/report/__ipqccat", { headers: QC })).json()).payload.ipqccat)); where(c, zh); c.base = v.at; const r = await put(AD, c, "__ipqccat", v.at + 1); return r.status === 403 ? (await r.json()).reason : (await r.json()).status; };
+  const aw = (c, zh) => c.ws.push(ws(zh)), ap = (c, zh) => c.ws[0].procs.push({ zh, id: "", en: "", off: 0, defs: [] }), adf = (c, zh) => c.ws[0].procs[0].defs.push({ zh, id: "", en: "", off: 0 });
+  ok("新名字跟已有的只差空格、零宽字符：不收", await like("枕头 车间", aw) === "ipqccat_like" && await like("枕头车间\u200b", aw) === "ipqccat_like" && await like("克 重不足", adf) === "ipqccat_like");
+  ok("  真是新的照收；之后只差全角半角、大小写的不收", await like("灌装(A)", ap) === "saved" && await like("灌装（a）", ap) === "ipqccat_like" && await like("灌装(B)", ap) === "saved");
+  /* 没刷新的旧页面把新加的工序清空 */
+  const rec = (h, id, at, fields) => hit("/api/report/" + id, { method: "PUT", headers: h, body: JSON.stringify({ type: "ipqc", updatedAt: at, payload: { fields: { itemNo: fields.ws, po: fields.proc, ...fields }, ipqc: { defects: [] } } }) }), got = async (id) => { const r = await (await hit("/api/report/" + id, { headers: QC })).json(), row = db.prepare("SELECT po FROM reports WHERE id=?").get(id); return [r.payload.fields.ws, r.payload.fields.proc, r.payload.fields.qty, row.po, r.updatedAt].join("|"); };
+  const T = Date.now() - 60000; await rec(QC, "oldp", T, { ws: "枕头车间", proc: "灌装(A)", qty: "10" });
+  const o1 = await (await rec(QC, "oldp", T + 100, { ws: "枕头车间", proc: "", qty: "11" })).json();
+  ok("旧页面清空了新加的工序：改的数量收下，工序补回去，版本加 1", o1.status === "saved" && o1.updatedAt === T + 101 && await got("oldp") === "枕头车间|灌装(A)|11|灌装(A)|" + (T + 101), await got("oldp"));
+  ok("  同一次再传一遍（回包丢了）：回 stale，去拉补好的那份", await st(await rec(QC, "oldp", T + 100, { ws: "枕头车间", proc: "", qty: "11" })) === "stale");
+  await rec(QC, "oldp4", T, { ws: "枕头车间", proc: "灌装", qty: "1" }); await rec(QC, "oldp4", T + 200, { ws: "甲", proc: "", qty: "11" }); ok("  换了车间（那边也有同名工序）、工序还没选：照存空的", await got("oldp4") === "甲||11||" + (T + 200), await got("oldp4"));
+  await rec(QC, "oldp2", T, { ws: "枕头车间", proc: "设置里没有的", qty: "1" }); await rec(QC, "oldp2", T + 1, { ws: "枕头车间", proc: "", qty: "1" }); ok("  设置里没有的工序不管", (await got("oldp2")).startsWith("枕头车间||1||"));
+  db.prepare("UPDATE reports SET id='__cat_off' WHERE id='__ipqccat'").run(); await rec(QC, "oldp3", T, { ws: "枕头车间", proc: "灌装(A)", qty: "1" }); await rec(QC, "oldp3", T + 1, { ws: "枕头车间", proc: "", qty: "1" }); ok("  没存过工序设置：跟原来一样", await got("oldp3") === "枕头车间||1||" + (T + 1), await got("oldp3")); db.prepare("UPDATE reports SET id='__ipqccat' WHERE id='__cat_off'").run();
+  const put2 = (type, id) => hit("/api/report/" + id, { method: "PUT", headers: AD, body: JSON.stringify({ type, updatedAt: Date.now(), payload: { fields: {} } }) });
+  ok("管理员也不能换个类型写这条，或把这个类型写到别的编号", (await put2("fqc", "__ipqccat")).status === 403 && (await put(AD, good, "catx2")).status === 403);
 }
 
 console.log("\n— missing server config —");

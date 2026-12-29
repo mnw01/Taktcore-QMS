@@ -15,42 +15,13 @@ applyRole();
 (function preRoute(){
   const h=(location.hash||"").replace(/^#\/?/,"").trim();
   const m=moduleById(h);
-  if(m && m.ready && m.id==="lab"){
-    CURRENT="lab";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#iqc").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#lab").hidden=false;
-    labShow("sheet");
-  }else if(m && m.ready && m.id==="iqc"){
-    CURRENT="iqc";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#iqc").hidden=false;
-    irecShow(true);
-  }else if(m && m.ready && m.id==="ipqc"){
-    CURRENT="ipqc";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#iqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=true; $("#ipqc").hidden=false;
-    ipqcShow("rec");
-  }else if(m && m.ready && m.id==="oqc"){
-    CURRENT="oqc";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#oqc").hidden=false;
-    oqcShow("rec");
-  }else if(m && m.ready && m.id==="cfr1633"){
-    CURRENT="cfr1633";
-    $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-    $("#iqc").hidden=true; $("#ipqc").hidden=true; $("#oqc").hidden=true; $("#cfr1633").hidden=false;
-    ftShow("rec");
-  }else if(m && m.ready){
+  if(m && m.ready){
     CURRENT=m.id;
-    $("#modname").textContent=m.zh;
-    const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
-    $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#mod").hidden=false;
-    frecShow(true);
+    showBox(SCREENS[m.id].box);
+    SCREENS[m.id].land(m);
   }else{
     renderCards([]); renderRecent([]); renderHeat([], {skel:true});
-    $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true;
-    $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#home").hidden=false;
+    showBox("#home");
   }
 })();
 
@@ -72,11 +43,7 @@ applyRole();
      几千条记录时每次都是全表读） */
   let metaRows=null;
   try{ metaRows=await ensureMeta(); }catch(e){ /* storage unavailable — route still works */ }
-  const fixed=await migrateLabIds(metaRows);
-  if(fixed) toast(fixed+" "+tr("条历史记录已修复编号，现在可以同步了"));
-  await migrateOqcPodi(metaRows);
-  /* 处理单先从本机读一遍：记录表的处理情况、侧边栏角标不用等第一轮同步，离线打开也有 */
-  ncLoadAll().then(sideSafeRender).catch(()=>{});
+  for(const b of RULES) if(b.boot) await b.boot(metaRows);
   sideNgRefresh().catch(()=>{});   /* 侧边栏不合格角标：不管停在哪一屏都要有 */
   langReveal(route(true));
   refreshPending();

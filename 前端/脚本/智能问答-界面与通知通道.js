@@ -52,11 +52,9 @@ async function pullPushed(rows){
   try{ r=await pullAll(rows); }catch(e){ r={ failed:true }; }
   if(r && r.failed) scheduleSync(3000);
   await refreshPending();
-  if(!$("#mod").hidden) relabel();
   if($("#home") && $("#home").hidden) sideNgRefresh().catch(()=>{});
   await refreshHomeIfVisible();
-  /* 不合格处理：判 NG 自动开单、来料效果验证数批、侧边栏角标、开着的处理单跟上（见 ncAfterSync） */
-  ncAfterSync().catch(e=>console.error("ncAfterSync", e));
+  syncedAll();
 }
 function hubEnsure(){
   if(!hubWanted() || HUB.ws || HUB.timer || !navigator.onLine) return;
@@ -101,7 +99,7 @@ function hubOn(m){
   }
   /* 照片单独补传 / 删了：正开着这条的话重新拿照片清单（hydratePhotos 10 秒内只问一次，先把那个记号清掉） */
   if(m.kind==="photo"){
-    if([R,OR,FT,IR,LR,RL,NC].some(x=>x && x.id===m.id)){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
+    if(photoOpen(m.id).length){ PHOTO_LIST_AT.delete(m.id); hydratePhotos(m.id).catch(()=>{}); }
     return;
   }
   if(m.kind!=="changed") return;

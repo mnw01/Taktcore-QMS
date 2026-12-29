@@ -134,7 +134,7 @@ function langReveal(opened){
   const at=window.QC_LANG_AT, t0=performance.now(); let open=false;
   Promise.resolve(opened).catch(()=>{}).then(()=>{ open=true; });      /* 打开板块的最后一步会滚回顶部，等它走完再还原位置 */
   const step=()=>{
-    const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden);
+    const root=BOXES.map(x=>$(x)).find(e=>e && !e.hidden);
     const ok=open && root && !root.classList.contains("sw-wait") && (root.id==="home" ? !$("#hheat").classList.contains("hh-wait") && !root.classList.contains("hd-wait") : swReady(root));
     if(!ok && performance.now()-t0<2500){ setTimeout(step,30); return; }
     /* 页面已经提前露出来（超过 3 秒）、人又动过的，就不再替他滚 */

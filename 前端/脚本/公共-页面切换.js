@@ -1,3 +1,6 @@
+/* 首页和各板块的页面，一次只露出一个 */
+const BOXES=["#home",...new Set(RULES.map(b=>b.box).filter(Boolean))];
+function showBox(box){ BOXES.forEach(s=>{ $(s).hidden = s!==box; }); }
 async function showHome(){
   DASH_DREW=false;   /* 进首页时曲线流式画一次（跟数据分析每次打开都画一样）；60 秒自动刷新不重播 */
   /* 从别的板块切回来：日历里还是上次画好的样子，首页一露出来就整张可见，等带数据那次重画时
@@ -5,9 +8,7 @@ async function showHome(){
   { const hh=$("#hheat"); if(hh){ hh.classList.remove("hh-anim"); hh.classList.add("hh-wait"); } }
   /* 近一年曲线和卡片小折线同理：上次画好的先藏起来，renderDash 带数据那次换上新图、播入场时再露出 */
   $("#home").classList.add("hd-wait");
-  $("#mod").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
-  $("#struct").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;
-  $("#home").hidden=false;
+  showBox("#home");
   if(UPD_NEW) setTimeout(updOffer, 0);   /* 回到首页 = 手上没有开着的记录，正好换新版 */
   paintLangSw();
   document.title=tr("荣升家居 · 品质管理系统");
@@ -33,45 +34,12 @@ async function showHome(){
 }
 async function enterModule(id,reportId){
   const m=moduleById(id); if(!m || !m.ready) return showHome();
-  $("#struct").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;   /* 各 enterXxx 只认得检验板块，结构图、滚压测试、不合格处理在这里统一收起 */
+  /* 结构图、滚压测试、不合格处理先收起，再 sideSync：这一下全都藏着，页面回到顶部；
+     只靠后面的 showBox，从这几页的问答里打开记录会停在原来滚到的位置 */
+  for(const k in SCREENS) if(SCREENS[k].go) $(SCREENS[k].box).hidden=true;
   sideSync(id);
   rowReset(id);
-  /* the lab and iqc keep their own screens: neither is a photo sheet */
-  if(id==="lab") return enterLab(reportId);
-  if(id==="iqc") return enterIqc(reportId);
-  if(id==="oqc") return enterOqc(reportId);
-  if(id==="ipqc") return enterIpqc(reportId);
-  if(id==="cfr1633") return enterCfr1633(reportId);
-  CURRENT=id; MOD_SHOWN=id;
-  $("#modname").textContent = m.zh;   /* 顶栏 = 侧边栏名字；reportZh 只给 A4 抬头和打印文件名 */
-  const cap=$("#s1 .head h2 .cn"); if(cap) cap.textContent="/ "+m.reportZh;
-  $("#home").hidden=true; $("#lab").hidden=true; $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true;
-  $("#mod").hidden=false;
-  /* Land on the 记录表, NOT on whatever report happens to be newest. Dropping
-     straight into an editable form was how a finished report from days ago (or,
-     once sync pulls a colleague's edit down, someone else's in-progress report
-     — "newest" is by updatedAt, which counts pulled rows) could get typed over
-     by someone who thought they were on a blank form. The overwrite then syncs
-     up and wins by last-write-wins, so there is no copy left to recover.
-     Landing on the list makes picking a record — or hitting "+ New" — a
-     deliberate act. Coming in WITH a reportId (home screen's 最近的报告) does
-     mean "open this one", so that goes straight to the form.
-
-     This has to run BEFORE the first await: deciding the view after the record
-     loads means the form paints first and visibly flashes before the list
-     replaces it. */
-  if(reportId) unghost(R);
-  frecShow(!reportId);
-  await pmLoad();                          /* 品名建议要用产品基础资料 */
-  try{
-    if(reportId){ await load(reportId); scheduleSync(300); return; }   /* load() 自己会拉照片 */
-    const mine=ofModule(await metaAll(),id);
-    if(mine.length){ await load(rowNext("fqc",mine)); }
-    /* the blank made for an empty database lands after the list above already
-       rendered, so re-render to include it */
-    else fqcNone();
-    scheduleSync(300);
-  }catch(e){ fqcNone(); }
+  return SCREENS[id].enter(reportId);
 }
 /* 切到别的板块再回来，停在原来那一屏（用户 2026-11-26：看明细 / 看图时点到别的板块，
    回来又是记录表，要重新点进去）。离开时记下每个板块停在哪：
@@ -83,17 +51,13 @@ async function enterModule(id,reportId){
 const LAST_VIEW={};
 function snapView(){
   const y=window.scrollY||0, title=document.title;
-  const put=(k,v)=>{ if(v) LAST_VIEW[k]=Object.assign({ y, title }, v); else delete LAST_VIEW[k]; };
-  if(!$("#struct").hidden)
-    put("struct", !$("#stview").hidden && ST ? { view:"view", id:ST.id, list:ST_LIST, lang:ST_LANG, fmt:ST_FMT }
-                : ST_LIST==="jobs" ? { view:"jobs", list:"jobs" } : null);
-  else if(!$("#lab").hidden)     put("lab",     LAB_VIEW==="entry" && LR ? { view:"entry", id:LR.id } : null);
-  else if(!$("#iqc").hidden)     put("iqc",     !$("#iqcv").hidden && IR ? { view:"entry", id:IR.id } : null);
-  else if(!$("#ipqc").hidden)    put("ipqc",    !$("#ipqcv").hidden && PR ? { view:"entry", id:PR.id } : null);
-  else if(!$("#oqc").hidden)     put("oqc",     !$("#oqcv").hidden && OR ? { view:"entry", id:OR.id } : null);
-  else if(!$("#cfr1633").hidden) put("cfr1633", !$("#ftentryv").hidden && FT ? { view:"entry", id:FT.id } : null);
-  else if(!$("#roll").hidden)    put(RL_KIND,   !$("#rlentryv").hidden && RL ? { view:"entry", id:RL.id } : null);
-  else if(!$("#mod").hidden && CURRENT) put(CURRENT, !$(".wrap").hidden && R ? { view:"entry", id:R.id } : null);
+  for(const k in SCREENS){
+    const s=SCREENS[k];
+    if($(s.box).hidden || (s.on && !s.on()) || !(s.snap || s.view)) continue;
+    const r=s.cur(), v=s.snap ? s.snap() : !$(s.view).hidden && r ? { view:"entry", id:r.id } : null;
+    if(v) LAST_VIEW[k]=Object.assign({ y, title }, v); else delete LAST_VIEW[k];
+    return;
+  }
 }
 /* 还原滚动：照片 / 图是后到的，页面会慢慢变高，等两帧再滚，滚不到底就滚到能滚的最下面 */
 function viewRestoreScroll(back){
@@ -104,33 +68,22 @@ function viewRestoreScroll(back){
    页面也还停在那一屏 → 只把板块显示出来、滚动当场还原，不重新读、不重画（重画会把照片 / 图重新解码一遍，
    滚动也要等画完才跳过去，就是那一闪）。被改过才走完整的打开。
    离开期间同步不刷看不见的板块（runSync 里的 shown() 只管开着的那个），所以靠 updatedAt 判断有没有变。 */
-const VIEW_BOX={
-  struct:  { box:"#struct",  view:"#stview",    cur:()=>ST },
-  lab:     { box:"#lab",     view:"#lab .lwrap", cur:()=>LR },
-  iqc:     { box:"#iqc",     view:"#iqcv",      cur:()=>IR },
-  ipqc:    { box:"#ipqc",    view:"#ipqcv",     cur:()=>PR },
-  oqc:     { box:"#oqc",     view:"#oqcv",      cur:()=>OR },
-  cfr1633: { box:"#cfr1633", view:"#ftentryv",  cur:()=>FT },
-  rollus:  { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="rollus" ? RL : null },
-  rolleu:  { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="rolleu" ? RL : null },
-  comprec: { box:"#roll",    view:"#rlentryv",  cur:()=>RL && RL.type==="comprec" ? RL : null },
-};
-let MOD_SHOWN=null;          /* #mod 现在画的是哪个板块（成品等几个板块共用 #mod） */
 function viewResume(key, back, row){
-  const v=VIEW_BOX[key] || { box:"#mod", view:".wrap", cur:()=>R, mod:true };
-  if(v.mod && MOD_SHOWN!==key) return false;
+  const v=SCREENS[key];
+  if(!v || (v.ready && !v.ready())) return false;
   if(back.id){
     const c=v.cur();
     if(!c || c.id!==back.id || !row || (row.updatedAt||0)!==(c.updatedAt||0)) return false;
   }
-  if($(back.id ? v.view : "#stjobv").hidden) return false;
-  ["#home","#mod","#lab","#iqc","#oqc","#ipqc","#cfr1633","#roll","#struct","#ncr"].forEach(s=>{ $(s).hidden = s!==v.box; });
-  if(key!=="struct") CURRENT=key;
+  const at=back.id ? v.view : v.alt;
+  if(!at || $(at).hidden) return false;
+  showBox(v.box);
+  if(!v.keepCur) CURRENT=key;
   sideSync(key);
   if(back.title) document.title=back.title;
   window.scrollTo(0, back.y||0);
   paintSync(); scheduleSync(300);
-  if(key==="struct") stRender().catch(()=>{});
+  if(v.resumed) v.resumed();
   return true;
 }
 async function route(first){
@@ -150,9 +103,8 @@ async function route(first){
     else if(viewResume(h, back, r)) return;
   }
   if(!first) window.scrollTo(0,0);      /* 换页回到最上面；回到原来那条记录的走上面 viewResume，滚动位置照旧还原 */
-  if(h==="struct") return enterStruct(back);   /* 不是检验板块，不在 MODULES 里 */
-  if(ROLL_SPEC[h]) return enterRoll(h, back);   /* 测试：滚压测试，同上不在 MODULES 里 */
-  if(h==="ncr") return enterNcr();               /* 不合格处理，同上 */
+  const s=SCREENS[h];
+  if(s && s.go) return s.go(h, back);      /* 不在 MODULES 里的：结构示意图、滚压测试、不合格处理 */
   const m=moduleById(h);
   if(!(m && m.ready)) return showHome();
   const rid = back && back.view==="entry" ? back.id : null;

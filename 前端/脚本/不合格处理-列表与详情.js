@@ -68,7 +68,7 @@ function ncFiltered(){
     if(NC_F.mine){ if(!ncMine(t)) return false; }
     else if(NC_F.st!=="all" && t.status!==NC_F.st) return false;
     if(NC_F.step && String(t.cur)!==NC_F.step) return false;
-    if(q && ![t.no,t.model,t.def,t.where,t.proc].concat(LANG==="zh"?[]:[ncDefTx(t),tr(t.where||""),tr(t.proc||"")]).join(" ").toLowerCase().includes(q)) return false;
+    if(q && ![t.no,t.model,t.def,t.where,t.proc].concat(LANG==="zh"?[]:[ncDefTx(t),tr(t.where||""),tr(t.proc||""),ncProcTx(t)]).join(" ").toLowerCase().includes(q)) return false;
     return true;
   }).sort((a,b)=>{
     const rk=x=>({open:0,qclosed:1,closed:2,void:3})[x.ncr.status]||0;
@@ -83,13 +83,13 @@ function ncListHtml(){
   const tbl='<div class="nc-tw nc-lw"><table class="nc-t"><thead><tr><th class="nc-seq">'+esc(ncT("th_seq"))+'</th><th>'+esc(ncT("th_id"))+'</th><th>'+esc(ncT("th_where"))+'</th><th>'+esc(ncT("th_model"))+'</th><th>'+esc(ncT("th_def"))+'</th><th class="nc-num">'+esc(ncT("th_qty"))+'</th><th>'+esc(ncT("th_prog"))+'</th><th>'+esc(ncT("th_el"))+'</th><th>'+esc(ncT("th_who"))+'</th></tr></thead><tbody>'+
     (rows.length ? rows.map((r,i)=>{ const t=r.ncr;
       return '<tr class="nc-row'+(ncTLate(t)?' nc-rlate':'')+(NC_MARK===r.id?' nc-cur':'')+'" data-row="'+esc(r.id)+'"><td class="nc-seq">'+(i+1)+'</td><td><span class="nc-id">'+esc(ncNo(t))+(ncMine(t)?' <span class="nc-me" title="'+esc(ncT("kMine"))+'"></span>':'')+'</span><span class="nc-sub">'+ncSrcTag(t)+' '+ncFmtT(t.at)+'</span></td>'+
-        '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?tr(t.proc):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
+        '<td>'+esc(t.where?tr(t.where):"—")+'<span class="nc-sub">'+esc(t.proc?ncProcTx(t):"")+'</span></td><td>'+esc(t.model||"—")+'</td>'+
         '<td class="nc-def">'+esc(ncDefTx(t)||"—")+' '+ncSevTag(t)+ncOkTag(t)+(t.status==="open"&&ncTEsc(t)?' <span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+'</td>'+
         '<td class="nc-num">'+(t.qty||"—")+'</td><td>'+ncMini(t)+'</td><td>'+ncElCell(t)+'</td><td>'+ncOwnerHtml(t)+'</td></tr>'; }).join("")
       : '<tr><td colspan="9" class="nc-empty">'+esc(ncT("empty"))+'</td></tr>')+'</tbody></table></div>';
   const cards='<div class="nc-cards">'+(rows.length ? rows.map((r,i)=>{ const t=r.ncr;
     return '<button type="button" class="nc-mc'+(ncTLate(t)?' nc-rlate':'')+'" data-ncopen="'+esc(r.id)+'"><span class="nc-mtop"><span class="nc-seq">'+(i+1)+'</span><span class="nc-id">'+esc(ncNo(t))+(ncMine(t)?' <span class="nc-me"></span>':'')+'</span>'+ncSrcTag(t)+ncSevTag(t)+ncElCell(t)+'</span>'+
-      '<span class="nc-mdf">'+esc(ncDefTx(t)||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+ncOkTag(t)+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
+      '<span class="nc-mdf">'+esc(ncDefTx(t)||"—")+(t.qty?' · '+t.qty+' '+esc(ncT("pcs")):'')+ncOkTag(t)+'</span><span class="nc-mmeta">'+esc([t.where?tr(t.where):"",t.proc?ncProcTx(t):"",t.model].filter(Boolean).join(" · "))+'</span>'+ncMini(t)+'</button>'; }).join("")
     : '<div class="nc-card nc-empty">'+esc(ncT("empty"))+'</div>')+'</div>';
   const canNew=isAdmin()||ROLE==="qc";
   return '<div class="nc-wrap nc-lwrap">'+
@@ -377,7 +377,7 @@ function ncDetHtml(){
   const src=t.srcId ? '<button type="button" class="nc-link" data-ncsrc-open="'+esc(t.srcId)+'"><span class="nc-lic">'+ncSvg("link",1.6)+'</span><span><b>'+esc(ncT("linked"))+'</b><small>'+esc(tr((moduleById(t.srcType)||{}).zh||t.srcType||""))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>' : '';
   const nx=ncNextOf(NC.id), go=(id,no,k)=>'<div class="nc-gap"></div><button type="button" class="nc-link" data-ncopen="'+esc(id)+'"><span class="nc-lic">'+ncSvg("ncr",1.6)+'</span><span><b>'+esc(no)+'</b><small>'+esc(ncT(k))+'</small></span><span class="nc-go">'+esc(ncT("openRec"))+' →</span></button>';
   const rel=(t.prev?go(t.prev,ncNoOf(t.prev,t.prevNo),"prevT"):"")+(nx?go(nx.id,ncNo(nx.ncr),"nextT"):"");
-  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],[NC_KIND[t.src]?"f_type":"f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?tr(t.proc):""],["f_model",t.model],["f_def",ncDefTx(t)],
+  const kv=[["f_src",ncT("src_"+(NCT["src_"+t.src]?t.src:"other"))],[NC_KIND[t.src]?"f_type":"f_where",t.where?tr(t.where):"—"],["f_proc",t.proc?ncProcTx(t):""],["f_model",t.model],["f_def",ncDefTx(t)],
             ["f_qty",(t.qty||"—")+""],NC_LOT[t.lot]?["f_chk",ncT(NC_LOT[t.lot])]:["f_lot",t.lot],["sev",ncT(t.sev==="major"?"sev_major":"sev_minor")],["f_by",t.by&&t.by.n||ncName(t.by&&t.by.u)],["f_found",ncFmtT(t.at)]].filter(x=>x[1]);
   const dispCard = t.disp ? '<section class="nc-card"><h3>'+esc(ncT("dispT"))+'</h3><div class="nc-bars2">'+["rework","conc","ret","scrap"].map(k=>{
       const v=t.disp[k]||0, w=t.qty?Math.round(v/t.qty*100):0;
@@ -385,7 +385,7 @@ function ncDetHtml(){
       (t.claim?'<div class="nc-br nc-brw"><span class="nc-bk">'+esc(ncT("claim"))+'</span><span class="nc-bv">'+esc(ncUsd(t.claim))+'</span></div>':'')+'</div></section>' : '';
   return '<div class="nc-wrap">'+
     '<div class="nc-det"><div class="nc-col">'+
-      '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(ncNo(t))+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?tr(t.proc):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
+      '<section class="nc-card nc-top"><button type="button" class="plx" data-ncact="back" title="'+esc(ncT("close"))+'" aria-label="'+esc(ncT("close"))+'">✕</button><div class="nc-hd"><span class="nc-tile">'+ncSvg("ncr",1.6)+'</span><span class="nc-tt"><b>'+esc(ncNo(t))+'</b><span>'+esc([t.where?tr(t.where):"",t.proc?ncProcTx(t):"",ncDefTx(t)].filter(Boolean).join(" · "))+'</span></span>'+
         '<span class="nc-pills">'+ncSrcTag(t)+ncSevTag(t)+(t.status==="open"&&ncTEsc(t)?'<span class="nc-tag nc-red">'+ncSvg("tri",2)+esc(ncT("escTag"))+'</span>':'')+pill+'</span></div>'+
         (banner?'<p class="nc-banner">'+esc(banner)+'</p>':'')+(NC.locked&&t.status!=="void"&&t.status!=="closed"?'<p class="nc-banner">'+esc(ncT("lockedMsg"))+'</p>':'')+(ncOkSrc(t)?'<p class="nc-banner">'+esc(ncT("srcOk"))+'</p>':'')+
         ncStepper(t)+'</section>'+

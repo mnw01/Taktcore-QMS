@@ -178,7 +178,7 @@ function photoUnfill(rec, sp){
 /* 跟着记录一起被删、后来记录又恢复了的那几格：手上有就重传，返回重新排队的格子（2026-12-23）。
    观察者传不上去，处理单的附件由服务端管，都不排 */
 function photoReput(rec, slots){
-  if(isViewer() || rec.type==="ncr" || CFG_TYPES.indexOf(rec.type)>=0) return [];
+  if(isViewer() || CFG_TYPES.indexOf(rec.type)>=0) return [];
   return (slots||[]).filter(s=>{
     if(!(rec.photos||{})[s] || (rec.photoOps||{})[s]) return false;
     rec.photoOps=rec.photoOps||{}; photoFillSet(rec,s); if(rec.photoAt) delete rec.photoAt[s];

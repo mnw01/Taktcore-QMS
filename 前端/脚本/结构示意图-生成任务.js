@@ -579,9 +579,7 @@ $("#st-jobdel").addEventListener("click",async()=>{
 
 async function enterStruct(back){
   setTimeout(hubEnsure, 0);   /* 通知通道：任务状态一变（生成中 / 待确认 / 发布）马上同步，不等 60 秒那一轮 */
-  $("#home").hidden=true; $("#mod").hidden=true; $("#lab").hidden=true;
-  $("#iqc").hidden=true; $("#oqc").hidden=true; $("#ipqc").hidden=true; $("#cfr1633").hidden=true; $("#roll").hidden=true; $("#ncr").hidden=true;
-  $("#struct").hidden=false;
+  showBox("#struct");
   document.title=tr("荣升家居 · 结构示意图");
   sideSync("struct");
   $("#stup").hidden=!isAdmin();

@@ -327,5 +327,7 @@ const ncSum=a=>+a.reduce((x,y)=>x+ncNum(y),0).toFixed(6), ncEq=(a,b)=>Math.abs(a
 /* 不合格内容按当前语言显示（存的、导出的还是中文原文）：一项一项查译文，后面的件数、备注照抄；查不到的是人写的话，原样 */
 const ncDefOne=p=>{ const m=/^([\s\S]*?)( ×\d+(?:\.\d+)?|（[\s\S]*）| …)?$/.exec(p.trim()), a=m[1].trim(), b=m[2]||""; return tr(a)+(LATIN ? b.replace(/^（([\s\S]*)）$/,(x,y)=>" ("+tr(y)+")") : b); };
 const ncDefTr=s=>LANG==="zh"||!s ? String(s||"") : (String(s).match(/(?:（[^）]*）|[^；])+/g)||[]).map(p=>p.split("\n").map(ncDefOne).join("\n")).join(LATIN?"; ":"；");
+/* 工序：先按车间查；地点不是制程车间的（发泡实验室、手动填的）查词典 */
+const ncProcTx=t=>{ const p=t.proc||"", s=tProc(t.where,p); return s===p ? tr(p) : s; };
 const ncDefTx=t=>ncDefTr(t.def);
 

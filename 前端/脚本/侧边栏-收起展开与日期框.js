@@ -80,7 +80,7 @@ function sidePlay(a,b){
     o.btns.forEach((q,j)=>{ const t=n.btns[j]; if(t) go(q.b,{transform:"translate("+(q.x-t.x)+"px,"+(q.y-t.y)+"px)"},{transform:"none"}); }); });
 }
 function sideToggle(){
-  const root=SW_ROOTS.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
+  const root=BOXES.map(x=>$(x)).find(e=>e && !e.hidden), H=document.documentElement;
   const swap=()=>{ const a=sideSnap(); SIDE_RUN.splice(0).forEach(x=>x.cancel()); sideRender(); return [a,sideSnap()]; };      /* 连点两次：从眼前的位置接着走，先停掉上一次，不然量到的终点是半路 */
   const late=()=>setTimeout(()=>{ try{ heatWidthChanged(); }catch(e){} }, 260);
   if(!H.animate || matchMedia("(prefers-reduced-motion:reduce)").matches){ sideRender(); late(); return; }

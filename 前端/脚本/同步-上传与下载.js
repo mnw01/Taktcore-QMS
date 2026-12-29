@@ -33,7 +33,7 @@ async function fetchIndex(localEmpty){
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
   const since = full ? 0 : wm;
   const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
-  ncSinceFix(idx.now);
+  RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
   return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
 try{ window.__SYNC = SYNC; }catch(e){}   /* read-only handle for diagnostics */
@@ -225,25 +225,9 @@ async function pushOne(rec){
   /* lostWhy / adoptApplied 要留到结尾：报给用户的那句「你刚才的改动没有保存」
      得等对完账、确认服务端那份**真的**盖下去了才能说。 */
   let adopted=null, lostWhy="race", adoptApplied=false;
-  let ncRes=null;      /* 处理单：服务端执行完操作回来的整张单 */
-  /* 处理单：只发自己做的操作，别人的（共用平板换了人登录）留在本机等他本人；他加的 / 删的文件这一轮也不碰。
-     时间：手机的钟快过几天、后来校准了，当时做的操作还带着将来的时间，服务端会一直拒收 —— 按现在的时间发 */
-  let ncSend=[], ncSent=new Set(); const ncHold=new Set(), ncT0=Date.now();
-  if(rec.type==="ncr"){
-    const ops=rec.ncOps||[], other=ops.filter(o=>!ncOpMine(o));
-    other.forEach(o=>{ NC_HELD.add(o.n||ncName(o.u)); if(o.slot) ncHold.add(o.slot); });
-    if(!ncMayPush(rec)){
-      if(rec.ncBy!=null){ NC_HELD.add(((rec.ncr||{}).log||[{}])[0].by||""); return; }
-      /* 自动开的单这台还没传上去，别的设备可能早开了同一张、已经往下走了：观察者不能代传，但要拿到最新的 */
-      let full=null; try{ full=await (await api("/api/report/"+encodeURIComponent(rec.id))).json(); }catch(e){ if(!e || e.status!==404) throw e; }
-      const p=full && !full.deleted && full.payload;
-      if(p && p.ncr){ if(!NCCFG) await ncCfgLoad(); await patchRec(rec.id, cur=>{ ncTakeServer(cur,{ ncr:p.ncr, locked:p.locked||0, updatedAt:full.updatedAt },new Set()); }); }
-      return;
-    }
-    /* 排在别人的操作后面的（同一格先后做的）照发：接不上的由服务端判断。一次最多 400 条，服务端上限 500 */
-    ncSend=ops.filter(ncOpMine).slice(0,400); ncSent=new Set(ncSend.map(o=>o.id));
-    rec.updatedAt=Math.max(Math.min(rec.updatedAt||0,ncT0),(rec.syncedAt||0)+((rec.updatedAt||0)!==(rec.syncedAt||0)?1:0));
-  }
+  /* 这个板块上传另有规矩的（处理单），见「公共-板块规则」的 push；没有就是 null */
+  const rule=typeRule(rec.type), own=rule.push ? await rule.push(rec) : null;
+  if(rule.push && !own) return;
   let photoFail=false, photoLocked=false, delRefused=false, photoStale=false, fillKept=false;
   const dropped=new Set();                /* 补传的这几格，人已经删掉了：本机那张也去掉 */
   const newAt={}, pushedSize={};
@@ -253,12 +237,7 @@ async function pushOne(rec){
   const pushSlot=async slot=>{
     if(goneAt) return;
     const op=rec.photoOps[slot];
-    if(rec.type==="ncr"){
-      /* 别人还没上传的操作带的文件；或者操作已经收下、文件没传完就换了人，而现在这个人动不了那一格 —— 都等本人 */
-      const f=(((ncRes||rec).ncr||{}).files||{})[slot];
-      if(ncHold.has(slot)) return;
-      if(f && f.by && f.by!==ME() && !NCF.may((ncRes||rec).ncr, f.key, ncMe())){ NC_HELD.add(ncName(f.by)); return; }
-    }
+    if(own && own.waits(slot)) return;
     try{
       if(op==="put"){
         const blob=rec.photos[slot];
@@ -371,7 +350,7 @@ async function pushOne(rec){
     });
     if(delRefused || photoStale || fillKept) o.photosChecked=false;
   };
-  const OPEN=()=>[R,OR,FT,IR,LR,RL,PR,NC].filter(o=>o && o.id===rec.id);
+  const OPEN=()=>openRecs().filter(o=>o.id===rec.id);
   const first=new Set();
   const dirty=(rec.updatedAt||0)!==(rec.syncedAt||0);
   try{
@@ -380,9 +359,10 @@ async function pushOne(rec){
      哪几格有照片问服务器，不看本机记的（别的设备拍的、回包丢了的，本机都不知道）。
      要删的排在后面，而且照片都传到了才删：装柜「−」是把后面的照片往前挪一格再收最后一格，
      先删的话，挪过去的那张没传成就两头都没了。
-     这几格还没传成的，锁定也先不上去，下一轮一起。空格子不受影响：锁定以后照样能补传 */
+     这几格还没传成的，锁定也先不上去，下一轮一起。空格子不受影响：锁定以后照样能补传。
+     own：处理单的附件跟着操作走，不照这个顺序 */
   const ops0=Object.keys(rec.photoOps||{});
-  if(dirty && rec.locked && rec.type!=="ncr" && ops0.length){
+  if(dirty && rec.locked && !own && ops0.length){
     let have={}, off=false;
     try{ const f=await (await api("/api/report/"+encodeURIComponent(rec.id))).json(); off=!!f.deleted; if(!off) have=photosOf(f.photos); }
     catch(e){ if(!e || e.status!==404) throw e; }
@@ -395,13 +375,11 @@ async function pushOne(rec){
     }
   }
   if(dirty && ![...first].some(s=>later.has(s))){
-    let res; const pay=payloadOf(rec);
-    if(rec.type==="ncr" && pay.ncr && pay.ncr.at>ncT0) pay.ncr=Object.assign({},pay.ncr,{ at:ncT0 });      /* 还没到服务器的单，登记时间也不能是将来的 */
+    let res; const pay=payloadOf(rec), more=own ? own.body(pay) : null;
     try{
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
-        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
-                              ...(rec.type==="ncr" ? { ops:ncSend.map(({u,ro,...o})=>Object.assign(o,{ at:Math.min(+o.at||0,ncT0) })) } : {}) })
+        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay, ...more })
       })).json();
     }catch(err){
       /* 服务端 403：要么这条已经被管理员锁了、要么 QC 在改基础资料这类
@@ -416,19 +394,8 @@ async function pushOne(rec){
       if(!err || err.status!==403 || roleLost(err)) throw err;
       res = { status:"stale" }; lostWhy="locked";
     }
-    if(res.status==="saved" && res.ncr){
-      ncRes=res; rec.syncedAt=res.updatedAt;
-      if(!NCCFG) await ncCfgLoad();
-      /* 没通过的加文件 / 删文件：下面的照片循环也别再做 */
-      /* 排在别人没上传的操作后面、因此接不上的（前一个人断网做完第 2 步，这个人接着做了第 3 步）：不算没通过，
-         跟文件一起留着，等前面那个传了再发 */
-      const L0=rec.ncOps||[], h0=L0.findIndex(o=>!ncOpMine(o));
-      if(h0>=0){
-        const dep=new Map(L0.slice(h0).filter(o=>ncOpMine(o)&&o.k!=="lots").map(o=>[o.id,o]));
-        res.rejected=(res.rejected||[]).filter(x=>{ const o=dep.get(x.id); if(!o || !/^(no|taken|bad|eng)$/.test(x.why)) return true; ncSent.delete(o.id); if(o.slot) ncHold.add(o.slot); return false; });
-      }
-      const no=new Set((res.rejected||[]).map(x=>x.id));
-      (rec.ncOps||[]).forEach(o=>{ if(no.has(o.id) && (o.k==="file"||o.k==="delf")) delete rec.photoOps[o.slot]; });
+    if(res.status==="saved" && own && await own.saved(res)){
+      /* 板块自己处理完了 */
     }else if(res.status==="saved"){
       rec.syncedAt=rec.updatedAt;
       unDeleted=!!res.revived;
@@ -491,7 +458,7 @@ async function pushOne(rec){
   /* 这一轮什么都没产出就别开读-改-写：clock_skew 分支（注释里写着「什么都不动」）、
      以及只有照片待传而这批全部失败的记录，原来照样走一次 dbGet+dbPut，而 dbGet 读
      的是整条记录连所有照片 Blob —— 装柜一条十几 MB，每 60 秒一次。 */
-  const fresh = (!adopted && !ncRes && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
+  const fresh = (!adopted && !(own && own.done) && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
     ? null
     : await patchRec(rec.id, cur=>{
         /* 「服务端已经收到了」是关于服务端的事实，跟本地这期间有没有被改过无关，所以
@@ -502,7 +469,7 @@ async function pushOne(rec){
            → 下一轮 30 张全部重传，永远不收敛。 */
         cur.syncedAt = rec.syncedAt;
         settle(cur);
-        if(ncRes) ncTakeServer(cur, ncRes, ncSent);
+        if(own && own.done) own.apply(cur);
         /* 只有整份 payload 覆盖才需要对账 —— 那才是会盖掉人改动的那个动作。本地这
            期间改过就别盖，让它下轮带着新内容自己去推（重复推一次是幂等的，丢改动
            不是）。 */
@@ -528,14 +495,14 @@ async function pushOne(rec){
     return;
   }
   /* 传的这一会儿里在本机删掉了（新建完马上删的那种）：服务器上也删掉，不然过一会儿又下回来 */
-  if(!fresh && !adopted && !ncRes && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
+  if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
     await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(rec.updatedAt||0)}}).catch(()=>{});
     return;
   }
   if(fresh) OPEN().forEach(o=>{
     if(o===fresh) return;
     /* 屏幕上那份也要知道传到了哪一版 */
-    if(!adopted && !ncRes && (rec.syncedAt||0)>(o.syncedAt||0)) o.syncedAt=rec.syncedAt;
+    if(!adopted && !(own && own.done) && (rec.syncedAt||0)>(o.syncedAt||0)) o.syncedAt=rec.syncedAt;
     settle(o);
   });
   if(reput && fresh) scheduleSync(800);
@@ -545,15 +512,15 @@ async function pushOne(rec){
      没执行说明本地改动还在、下一轮自己会带着新内容去推，那就什么都不该说。
      照片被锁挡回来是独立的一路 —— 记录那头没报过的时候才补，否则 reportLost 会把
      同一条记录数成两条。 */
-  /* 处理单：没通过的操作说一声（系统自动数批那种不说，人没做过那个动作） */
-  const ncNo = ncRes ? (ncRes.rejected||[]).filter(x=>((rec.ncOps||[]).find(o=>o.id===x.id)||{}).k!=="lots") : [];
-  if(ncNo.length) LOST.push({ id:rec.id, why:({no:"ncno",locked:"locked",eng:"nceng",bad:"ncbad",full:"ncfull"})[["no","locked","eng","bad","full"].find(k=>ncNo.some(x=>x.why===k))] || "nctaken", name:lostName });
-  if(adoptApplied && (rec.type!=="ncr" || ncSend.length)) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
+  /* 板块自己的规矩没通过的说一声（处理单的操作） */
+  const bad = own ? own.refused() : "";
+  if(bad) LOST.push({ id:rec.id, why:bad, name:lostName });
+  if(adoptApplied && (!own || own.edited)) LOST.push({ id:rec.id, why:lostWhy, name:lostName });
   else if(photoLocked) LOST.push({ id:rec.id, why:"locked", name:lostName });
   /* 照片输给了别的设备更新的那张（上面 stale 那两支）：记录那头没报过就报一句「已被其他人修改」，
      并且这条正开着的话马上去把服务器那张下回来 —— 那句话里说了「当前显示的是最新版本」 */
   else if(photoStale) LOST.push({ id:rec.id, why:"race", name:lostName });
-  if((photoStale || fillKept) && fresh && [R,OR,FT,IR,LR,RL,NC].some(x=>x && x.id===rec.id)){
+  if((photoStale || fillKept) && fresh && photoOpen(rec.id).length){
     PHOTO_LIST_AT.delete(rec.id); hydratePhotos(rec.id).catch(()=>{});
   }
   if(photoFail) LOST.push({ id:rec.id, why:"photo", name:lostName });
@@ -594,14 +561,7 @@ function adoptServer(full, base, id){
   /* payloadOf 对没有的板块键写的是 undefined，而 Object.assign 连 undefined 一起
      拷 —— 老版本 payload 里缺的键会把本地已有的抹成空。删掉，别留 undefined。 */
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
-  /* 处理单整张换成服务端那份：没发出去的操作一并作废，跟着它们的文件（单上已经没有这个文件了）也不再传 */
-  if(rec.type==="ncr"){
-    /* 别人的（共用平板换了人登录）不是他本人在场，不能替他作废：留着等他登录 */
-    const keep=(base.ncOps||[]).filter(o=>!ncOpMine(o)), ks=new Set(keep.map(o=>o.slot).filter(Boolean));
-    rec.ncOps=keep; if(keep.length) rec.updatedAt=Math.max(Date.now(),(full.updatedAt||0)+1);
-    const fl=(rec.ncr||{}).files||{};
-    Object.keys(rec.photoOps).forEach(sl=>{ if(!ks.has(sl) && ((rec.photoOps[sl]==="del")===!!fl[sl])) delete rec.photoOps[sl]; });
-  }
+  const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
   /* 别的设备删掉的照片，本地那份也别留着。serverPhotos 已经滤掉墓碑，但 photos
      里是上次下载下来的 blob，原来从不裁剪 —— 那台设备会一直显示一张服务端早就
      没有的照片，永远不自愈（线上 8/22 起累计 18 张墓碑、13 条记录）。
@@ -822,11 +782,10 @@ async function hydratePhotos(id){
       rec.photosChecked = true;
       if(!same || gone.length || lost.length || over) await patchRec(id, cur=>{ cur.serverPhotos=Object.assign({},sp); cur.photosChecked=true; drop(cur); put(cur); });
       /* 正开着的那份内存记录也跟上，不然下失败的格子判不出「服务器上其实有」（paintPhotoWait） */
-      [R,OR,FT,IR,LR,RL,NC].forEach(x=>{ if(x && x.id===id){ x.serverPhotos=Object.assign({},sp); x.photosChecked=true; put(x); drop(x).forEach(s=>photoRepaint(id,s)); } });
+      photoOpen(id).forEach(([,x])=>{ x.serverPhotos=Object.assign({},sp); x.photosChecked=true; put(x); drop(x).forEach(s=>photoRepaint(id,s)); });
       drop(rec); put(rec);
       if(reput) scheduleSync(800);
-      /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
-      if(OR && OR.id===id && oqcFitPn(OR)) oqcPaintPhotos();
+      photoOpen(id).forEach(([b,x])=>{ if(b.photoList) b.photoList(x); });
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
   }
   /* 只看「本地有没有」不够：别的设备把同一格重拍一张，本地那份还在，就永远不会
@@ -866,13 +825,7 @@ async function hydratePhotos(id){
          会留下 photoOps，贴回去就是把人的动作顶掉。落盘那步早就这么判了，这三行
          漏了 —— 结果是库里干净、内存里的 R/OR/FT 被弄脏，人随手再改个字段，
          save() 整条 dbPut 回去就把已删的照片连同 "del" 标记一起写进了库。 */
-      if(R && R.id===id && canPut(R,slot)){ (R.photoAt=R.photoAt||{})[slot]=svAt(slot);  R.photos[slot]=got[slot];  paintSlot(slot); }
-      if(OR && OR.id===id && canPut(OR,slot)){ (OR.photoAt=OR.photoAt||{})[slot]=svAt(slot); OR.photos[slot]=got[slot]; oqcPaintSlot(slot); }
-      if(FT && FT.id===id && canPut(FT,slot)){ (FT.photoAt=FT.photoAt||{})[slot]=svAt(slot); FT.photos[slot]=got[slot]; ftPaintSlot(slot); }
-      if(IR && IR.id===id && canPut(IR,slot)){ (IR.photoAt=IR.photoAt||{})[slot]=svAt(slot); IR.photos[slot]=got[slot]; iqPaintSlot(slot); }
-      if(LR && LR.id===id && canPut(LR,slot)){ (LR.photoAt=LR.photoAt||{})[slot]=svAt(slot); LR.photos[slot]=got[slot]; lphPaintSlot(slot); }
-      if(RL && RL.id===id && canPut(RL,slot)){ (RL.photoAt=RL.photoAt||{})[slot]=svAt(slot); RL.photos[slot]=got[slot]; rlPaintSlot(slot); }
-      if(NC && NC.id===id && canPut(NC,slot)){ (NC.photoAt=NC.photoAt||{})[slot]=svAt(slot); NC.photos[slot]=got[slot]; ncPaintSlot(slot); }
+      photoOpen(id).forEach(([b,x])=>{ if(canPut(x,slot)){ (x.photoAt=x.photoAt||{})[slot]=svAt(slot); x.photos[slot]=got[slot]; b.slot(slot); } });
     }catch(e){ PHOTO_FAILED.add(id+"|"+slot); /* 显示「加载失败，请重试」；下次打开 / 点一下再下 */ }
     finally{ PHOTO_LOADING.delete(id+"|"+slot); photoRepaint(id, slot); }
   }

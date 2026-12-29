@@ -1,4 +1,4 @@
-/* 装柜检验：给建索引、判断空记录、同步用的规则，格式见「公共-板块规则」 */
+/* 装柜检验：给共用代码（索引、空记录、同步、照片、页面切换、首页、搜索）用的规则，格式见「公共-板块规则」 */
 boardRules({
   types:{
     oqc:{
@@ -19,11 +19,23 @@ boardRules({
          实际数量、备注。 */
       auto:["date"],
       copyNo:true,      /* itemNo/po mirror 柜号/封条号, which the plan import fills in before anyone has inspected anything */
-      photos:true
+      photos:true,
+      title:m=>[m.container, m.podi]
     }
   },
   keys:["oqc"],
   open:()=>OR,
+  box:"#oqc",
+  badge:"#osync",
+  async reopen(rec){ if(!$("#oqc").hidden) await oqcLoad(rec.id); },
+  slot:s=>oqcPaintSlot(s),
+  /* 服务器上的照片可能比格数多（见 oqcFitPn），清单一到就把格子补上，不然下载下来也没地方显示 */
+  photoList(rec){ if(oqcFitPn(rec)) oqcPaintPhotos(); },
+  screens:{ oqc:{ view:"#oqcv", enter:id=>enterOqc(id), land:()=>oqcShow("rec"), tabs:true } },
+  boot:metas=>migrateOqcPodi(metas),
+  list:"#orec",
+  fit:["#orec .orec-wrap"],
+  row:{ table:"#orec-table", lock:"#olockbtn", load:id=>oqcLoad(id, true), key:()=>"oqc" },
   /* an oqc container: the goods list comes from the imported plan (not typed),
      so it proves nothing on its own — what counts is a check ticked, a photo,
      or anything typed into the actual/order/remark columns the inspector owns */
