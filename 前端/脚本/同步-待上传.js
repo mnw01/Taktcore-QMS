@@ -48,6 +48,7 @@ function upState(){
   if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
+  if(SYNC.old){ const t=L3("请刷新页面","Muat ulang halaman","Refresh the page"); return ["bad", t, upOldMsg()]; }
   if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
@@ -58,7 +59,8 @@ function upState(){
    有没传的：马上传，同时列出是哪几条。没有：顶栏先写「正在连接服务器…」，查一次服务器，再说结果。等的时候再点不重复查。
    UP_TRY 正在替人查：1 = 查一次，2 = 打开页面后的第一次下载还没完，等它 */
 let UP_TRY=0;
-const upNetMsg=()=>UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
+const upOldMsg=()=>L3("系统版本已变更，请刷新页面。记录仍可正常上传。","Versi sistem telah berubah, muat ulang halaman. Catatan tetap bisa diunggah.","The system version has changed. Refresh the page. Records still upload normally.");
+const upNetMsg=()=>SYNC.old ? upOldMsg() : UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
 async function upClick(){
   if(!SYNC.enabled) return;
   if(SYNC.pending){ SYNC.err=null; if(!upOpen()) toast(upState()[1]); syncSoon(); return; }

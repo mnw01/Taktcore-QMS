@@ -22,7 +22,8 @@ boardRules({
       auto:["testDate","itemNo","po"], photos:true,
       day:"testDate",
       ng:m=>m.ftVerdict==="不合格",
-      title:m=>[m.sku]
+      title:m=>[m.sku],
+      rpt:{ of:r=>{ const c=r.cfr1633=r.cfr1633||{}; return c.rpt=c.rpt||{}; }, base:r=>ftRptNoDefault(r), next:no=>ftRptNoNext(no) }
     },
     retain:{ notReport:true }      /* 留样清单 */
   },
@@ -36,7 +37,8 @@ boardRules({
   list:"#ftrec",
   fit:["#ftrec .frec-wrap","#ftret .frec-wrap"],
   live:[{ view:"#ftrec", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","ncr"], span:()=>rangeSpan("#ftrec-range","#ftrec-date"), note:"#ftrec-scope", draw:()=>ftrecRender() },
-    { view:"#ftdash", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633"], span:()=>["",""], note:"#ftd-scope", draw:()=>ftdashRender(), once:true }],
+    { view:"#ftdash", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633"], span:()=>["",""], note:"#ftd-scope", draw:()=>ftdashRender(), once:true },
+    { view:"#ftret", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","comprec","rollus","rolleu"], span:()=>["",""], note:"#ftret-scope", draw:()=>rtRender().then(()=>liveNote("#ftret")) }],      /* 留样做过哪些测试，要看全部日期 */
   row:{ table:"#ftrec-table", lock:"#ftlockbtn", load:id=>ftLoad(id, true), key:()=>"cfr1633" },
   /* 报告信息格（cfr1633.rpt）是人填的，只填了这些也不是空记录 */
   used(rec){

@@ -89,7 +89,7 @@ $("#ncr").addEventListener("click",async e=>{
   const act=a.dataset.ncact;
   if(act==="back"){ NC_VIEW="list"; NC_SEL=null; await ncLoadAll(); ncRender(); window.scrollTo(0,0); return; }
   if(act==="new"){ ncDlgNew(); return; }
-  if(act==="csv"){ ncCsv(); return; }
+  if(act==="csv"){ if(isAdmin()) liveExport("#ncr", async local=>{ await ncLoadAll(); ncCsv(local); }); return; }
   if(act==="clr"){ NC_F=Object.assign({},NC_F0); ncRender(); return; }
   if(act==="dclr"){ NC_D=Object.assign({},NC_D0); ncRender(); return; }
   if(act==="re"){ ncDlgReassign(); return; }
@@ -186,9 +186,9 @@ $("#ncimgpick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(
 $("#ncfilepick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, false); });
 
 /* 导出明细：当前筛选下的处理单，一张一行 */
-function ncCsv(){
+function ncCsv(local){
   if(!isAdmin()) return;      /* 导出明细只给管理员（用户 2026-12-22） */
-  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")); return; }
+  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")+(local?local.say:""), local?9000:0); return; }
   const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
               ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claimAmt"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
   const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
@@ -197,8 +197,9 @@ function ncCsv(){
   /* 开头是 = + - @ 的文字，Excel 会当公式执行：前面加一个单引号；纯数字不动 */
   const csv=out.map(r=>r.map(c=>{ let v=String(c==null?"":c); if(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v="'"+v; return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n");
   const a=el("a"); a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
-  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+".csv"; document.body.appendChild(a); a.click();
+  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+(local?local.name:"")+".csv"; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  toast(rows.length+" "+tr("条记录")+L3("已导出"," diekspor"," exported")+(local?local.say:""), local?9000:0);
 }
 
 /* ── 别的页面上的入口 ── */

@@ -55,8 +55,8 @@ function labOverallWarn(rec){
     "Overall result on the report is "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
 }
 /* 默认编号 = 批号日期 + 流水号，同一流水号不同机台会同号：打印、提交时重了就加 -2、-3（2026-12-29） */
-const labEnsureNo = (rec,locking) => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
-  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); }, locking);
+const labRptNoNext = no => { const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; };
+const labEnsureNo = rec => rptNoEnsure(rec, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); });
 function labRptSet(k,v){
   if(!LR) return;
   const p=Object.assign({},LR.lab.rpt); delete p[k]; if(k==="no") delete p.noOf;

@@ -8,7 +8,7 @@
    The same HTML also runs with no backend at all (opened as a file, or as the
    Claude artifact). The first failed probe disables sync and hides the badge,
    so those copies behave exactly as before. */
-const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", at:0, pending:0, stuck:0 };
+const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", old:false, at:0, pending:0, stuck:0 };
 /* mirrors the worker's ID_RE — anything else is rejected with 400 and can never sync */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /* 「这份页面根本没有后端」是个**静态事实**，不该从一次网络失败反推。
@@ -106,6 +106,14 @@ async function updReload(){
   if(syncInflight){ try{ await syncInflight; }catch(e){} }
   location.reload();
 }
+/* 服务器退回了旧版，这台还开着新页面（2026-12-29）：查一次版本号，走上面同一套提示；查不到也照样提示刷新。
+   同一个版本号只自动刷新一次，所以刷新后拿到的还是缓存里的新页面，也不会反复刷 */
+async function updOld(){
+  await updCheck(true);
+  if(!UPD_NEW){ UPD_NEW="old"; updOffer(); }
+}
+/* 又对得上了（旧版只是发布途中的一会儿）：收起提示 */
+function updOldEnd(){ SYNC.old=false; if(UPD_NEW==="old"){ UPD_NEW=null; $("#updbar").hidden=true; } }
 $("#updgo").addEventListener("click", updReload);
 $("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });

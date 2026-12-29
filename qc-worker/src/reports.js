@@ -98,7 +98,7 @@ export async function apiGetReport(env, id, role, who) {
    读的行数跟逐条拿完全一样，D1 读行数不增加。
 
    ⚠ 上限 50 不是随手定的：D1 一条查询最多 100 个绑定参数，IN (?,?,…) 一个 id
-   占一个，留一半余量。客户端那边的分批大小（SYNC_BATCH）跟这里对齐。
+   占一个，留一半余量。问答面板读资料也按 50 条一批。
 
    权限跟单条 GET 一样：任何登录角色都能读（观察者也是 GET，不受那道写闸影响）。
    不存在的 id 不报错，放进 missing 里 —— 单条接口回 404，客户端按「这条没了」
@@ -129,6 +129,8 @@ export async function apiGetReports(env, raw, role, who) {
   });
 }
 
+/* 实验室、阻燃的报告编号存在哪（页面自动编的，提交那一下由服务端把最后一关，见 apiPutReport） */
+const RPT_NO = { lab: "$.lab.rpt.no", cfr1633: "$.cfr1633.rpt.no" };
 export async function apiPutReport(request, env, id, role, who, ctx) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
@@ -207,6 +209,11 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
   const baseBad = (c) => base > 0 && !!c && !c.deleted && Number(c.updated_at) !== base && Number(c.updated_at) !== updatedAt &&
     (isNotice || (!!c.locked && String(c.updated_by || "") !== String(who || "")));
   if (baseBad(cur)) return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
+  /* 提交时自动编的报告编号（页面另带 rptNo 才查，2026-12-29）：别的记录已经用了就不收，页面换下一个再传。
+     两台设备几乎同时提交、断网时提交的，各自都看不到对方的，只有这里看得到。人填的、已经印出去的不带，不拦 */
+  if (body.rptNo && RPT_NO[type] && payload.locked && !(cur && cur.locked) &&
+      await env.DB.prepare("SELECT 1 AS x FROM reports WHERE type=? AND deleted=0 AND id<>? AND json_extract(payload,?)=? LIMIT 1")
+        .bind(type, id, RPT_NO[type], String(body.rptNo)).first()) return json({ status: "rptno_used" });
   /* 换人登录后才传上来的新检验记录：created_by 记填写的那个人（客户端报的，要真有这个账号、没停用才认），
      updated_by 照记这次登录的人，两个都查得到 */
   let maker = String(who || "");      /* 只认检验记录：问答、画图任务不能记到别人名下 */

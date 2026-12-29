@@ -82,7 +82,7 @@ let NC_SINCE=(()=>{
   return v||Date.now();
 })();
 /* 这台设备的钟要是慢了几天，起点会落在上线之前、把历史记录也开出单来：第一次同步拿到服务器时间后校准一次。
-   没校准过不自动开单（fetchIndex 每轮都给服务器时间，联网同步一次就有） */
+   没校准过不自动开单（每一轮核对服务器都会给时间，联网一次就有） */
 let NC_SINCE_OK=(()=>{ try{ return !!localStorage.getItem(NC_SINCE_KEY+"-ok"); }catch(e){ return false; } })();
 let NC_SRV_OFF=0;      /* 服务器的钟比这台设备快多少；差 5 分钟以内当作没差 */
 function ncSinceFix(srvNow){

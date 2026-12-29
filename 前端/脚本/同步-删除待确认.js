@@ -109,7 +109,7 @@ async function delSend1(id){
     }
   }
 }
-/* 服务器没删：把那份下回来重新显示。先把这个决定记下来，没下成的下一轮接着下 —— 增量同步不会再提起这一条 */
+/* 服务器没删：把那份下回来重新显示。先把这个决定记下来，没下成的下一轮接着下 —— 每轮的核对不会再提起这一条 */
 async function delBack(id, why){
   delEdit(a=>{ if(a[id]){ a[id]=Object.assign({},a[id],{back:why}); delete a[id].quiet; } });
   const m=delAll()[id]||{};

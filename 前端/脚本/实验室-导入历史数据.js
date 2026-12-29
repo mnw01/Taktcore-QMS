@@ -157,6 +157,7 @@ $("#histpick").addEventListener("change",async e=>{
               "· "+tr("导入后将上传，并在所有设备上生效")+"\n"+
               "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"), {ok:tr("导入")})) return;
   toast(tr("导入中…"));
+  await liveNeed(["lab"]);      /* 哪些批次已经导过，以服务器为准 */
   let n=0;
   for(const c of recs){
     /* 已经导过的（更正后重导）：在原来那条上换数据，照片、备注、改判、锁定留着；改动时间用现在，

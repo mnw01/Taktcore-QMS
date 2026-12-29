@@ -102,11 +102,14 @@ async function ipqcCsv(metas){
 }
 $("#iprec-csv").addEventListener("click",async()=>{
   if(!canExportIpqc()) return;
+  await liveExport("#iprec", ipqcExport);
+});
+async function ipqcExport(local){
   const metas=await iprecRows(true);
-  if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
+  if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")+(local?local.say:""), local?9000:0); return; }
   toast(tr("正在生成…"));
   const { text, lines, used } = await ipqcCsv(metas);
-  if(!lines){ toast(tr("当前筛选下没有可导出的明细")); return; }
+  if(!lines){ toast(tr("当前筛选下没有可导出的明细")+(local?local.say:""), local?9000:0); return; }
   /* 文件名带上筛选条件，导好几份放一个文件夹里也分得清 */
   const from=$("#iprec-from").value, to=$("#iprec-to").value;
   const tag=[(from||to) ? (from||"最早")+"至"+(to||"最新") : "",
@@ -114,11 +117,11 @@ $("#iprec-csv").addEventListener("click",async()=>{
              $("#iprec-ws").value, $("#iprec-proc").value].filter(Boolean).join("-") || "全部";
   const a=el("a");
   a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
-  a.download="制程检验明细-"+tag+".csv";
+  a.download="制程检验明细-"+tag+(local?local.name:"")+".csv";
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-  toast(used+" "+tr("条记录")+" · "+lines+" "+tr("行明细已导出"));
-});
+  toast(used+" "+tr("条记录")+" · "+lines+" "+tr("行明细已导出")+(local?local.say:""), local?9000:0);
+}
 
 $("#iprec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-iprpt]"); if(!b) return;

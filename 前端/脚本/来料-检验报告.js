@@ -204,7 +204,8 @@ async function iqcEnsureNo(quiet){
   const ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
   let max=0;
   try{
-    const day=IR.fields.date||"", same=(await metaAll()).filter(m=>m.type==="iqc" && m.id!==id && (m.date||"")===day);
+    const day=IR.fields.date||"", iso=liveIso(day); if(iso) await liveNeed(["iqc"],iso,iso);
+    const same=(await metaAll()).filter(m=>m.type==="iqc" && m.id!==id && (m.date||"")===day);
     for(const m of same){
       const r=await dbGet(m.id); const no=String(((r||{}).iqc||{}).no||"");
       if(no.startsWith(ymd)){ const k=parseInt(no.slice(ymd.length),10); if(k>max) max=k; }

@@ -115,6 +115,7 @@ $("#oqplanpick").addEventListener("change",async e=>{
   try{ plans=oqcPlanFromXlsx(await readXlsx(await file.arrayBuffer())); }
   catch(err){ toast(tr("读取失败：")+(err&&err.message||err)); return; }
   if(!plans.length){ toast(tr("未读取到柜数据")); return; }
+  await liveNeed(["oqc"]);      /* 哪些柜已经有了，以服务器为准 */
   const existing={};
   try{ (await metaAll()).filter(m=>m.type==="oqc").forEach(m=>{ existing[m.id]=m; }); }catch(e){}
   /* 已提交锁定的柜不动，要改先解除锁定 */
@@ -242,5 +243,18 @@ function oqcBuildSheet(){
 }
 /* 从浏览器菜单 / Ctrl+P 打印也按当前这一柜重新生成（2026-12-29） */
 window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
-$("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
+/* 打印件上写着每组几张照片：刚打开、还在问服务器有哪些照片的，等问完再打（最多 20 秒）；没问到的照打，提醒一句（2026-12-29） */
+let OQ_PRINTING=false;
+$("#oprt").addEventListener("click",async()=>{
+  if(!OR || OQ_PRINTING) return;
+  const id=OR.id, p=PHOTO_ASK.get(id);
+  if(p){
+    OQ_PRINTING=true; toast(L3("正在核对照片张数…","Memeriksa jumlah foto…","Checking the photo count…"));
+    try{ await Promise.race([p, new Promise(r=>setTimeout(r,20000))]); } finally{ OQ_PRINTING=false; }
+    if(!OR || OR.id!==id || $("#oqc").hidden) return;
+  }
+  if(SYNC.enabled && !isGhost(OR) && (OR.syncedAt||0)>0 && !PHOTO_LIST_OK.has(id))
+    toast(L3("照片张数未能与服务器核对，按本设备已知的张数打印。","Jumlah foto belum dicek ke server. Dicetak sesuai jumlah di perangkat ini.","The photo count could not be checked with the server. Printed with the count known on this device."), 7000);
+  oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet"));
+});
 

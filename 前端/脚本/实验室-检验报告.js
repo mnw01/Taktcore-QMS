@@ -3,6 +3,7 @@ const LAB_LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAE3CAMAAAAJ96
 const LAB_LOGO_PRELOAD=new Image(); LAB_LOGO_PRELOAD.src=LAB_LOGO; if(LAB_LOGO_PRELOAD.decode) LAB_LOGO_PRELOAD.decode().catch(()=>{});
 const KINDS=["来料","样品","小批量试产","中批量试产","成品"];
 function labBuildSheet(){
+  rptPrinted(LR);
   const d=labReportDefaults();      /* 没填的格子印默认值，跟屏幕上显示的一样 */
   const b=labBounds(LR.lab.model);
   const box=k=>'<span class="ck"><span class="cbx">'+(d.kind===k?"☑":"☐")+"</span> "+k+"</span>";
@@ -96,7 +97,7 @@ window.addEventListener("beforeprint",()=>{ /* 停在记录表也重新生成：
 $("#lrpt-print").addEventListener("click",async()=>{
   /* 原来「出检验报告」那一步先拦「先选品名」，现在报告区常驻，拦在打印这一步 */
   if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }
-  const rec=LR; await labEnsureNo(rec); if(LR!==rec) return;
+  const rec=LR; if(!(await labEnsureNo(rec)) || LR!==rec) return;
   labBuildSheet(); printAs(["实验室检验报告",labReportDefaults().no,LR.lab.model], $("#lsheet"));
 });
 

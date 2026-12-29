@@ -8,6 +8,8 @@
 const PHOTO_LOADING=new Set();          /* "记录id|槽位"，hydratePhotos 维护 */
 const PHOTO_FAILED=new Set();           /* "记录id|槽位"，这一轮真的下失败了才进来 */
 const PHOTO_LIST_AT=new Map();          /* 记录id -> 上次向服务器要照片清单的时间，hydratePhotos 用 */
+const PHOTO_ASK=new Map();              /* 记录id -> 正在问的那一次（问完，成不成都算完） */
+const PHOTO_LIST_OK=new Set();          /* 这次打开页面以后，跟服务器核对过照片清单的记录 */
 /* 「加载失败」只给**真的下失败过**的格子。原来是「服务器有、本机没有、又不在下载队列里」就判失败
    —— 打开记录那一刻格子先画出来，hydratePhotos 还在等照片清单（2026-11-18 起每次打开都问），
    还没排进队列，于是先闪一下「加载失败，请重试」才变「加载中…」（用户 2026-11-18 在防火看到的）。
@@ -18,6 +20,12 @@ function photoWait(rec, slot){
   if(PHOTO_LOADING.has(k)) return "loading";
   if(PHOTO_FAILED.has(k)) return "missing";
   return (rec.serverPhotos||{})[slot] ? "loading" : "";
+}
+/* 这条记录有哪些照片格（去掉前缀）：本机的，加上服务器有、还没下下来的 —— 加出来的格子没下下来也要占着位置
+   写「加载中 / 加载失败」，打印才数得到（2026-12-29） */
+function photoKeysOf(rec, pre){
+  const sp=Object.keys(rec.serverPhotos||{}).filter(s=>(rec.photoOps||{})[s]!=="del");
+  return new Set(Object.keys(rec.photos||{}).concat(sp).filter(s=>s.startsWith(pre)).map(s=>s.slice(pre.length)));
 }
 function paintPhotoWait(box, rec, slot){
   const st=photoWait(rec, slot);

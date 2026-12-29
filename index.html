@@ -5772,7 +5772,8 @@ boardRules({
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,
       day:"testDate",
       ngOf:metas=>labNgOf(metas), 
-      title:m=>[m.model||m.itemNo, m.po||m.ymd]
+      title:m=>[m.model||m.itemNo, m.po||m.ymd],
+      rpt:{ of:r=>{ const l=r.lab=r.lab||{}; return l.rpt=l.rpt||{}; }, base:r=>labRptNoDefault(r.lab||{}), next:no=>labRptNoNext(no) }
     },
     labstd:{ notReport:true } 
   },
@@ -6024,7 +6025,8 @@ boardRules({
       auto:["testDate","itemNo","po"], photos:true,
       day:"testDate",
       ng:m=>m.ftVerdict==="不合格",
-      title:m=>[m.sku]
+      title:m=>[m.sku],
+      rpt:{ of:r=>{ const c=r.cfr1633=r.cfr1633||{}; return c.rpt=c.rpt||{}; }, base:r=>ftRptNoDefault(r), next:no=>ftRptNoNext(no) }
     },
     retain:{ notReport:true } 
   },
@@ -6038,7 +6040,8 @@ boardRules({
   list:"#ftrec",
   fit:["#ftrec .frec-wrap","#ftret .frec-wrap"],
   live:[{ view:"#ftrec", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","ncr"], span:()=>rangeSpan("#ftrec-range","#ftrec-date"), note:"#ftrec-scope", draw:()=>ftrecRender() },
-    { view:"#ftdash", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633"], span:()=>["",""], note:"#ftd-scope", draw:()=>ftdashRender(), once:true }],
+    { view:"#ftdash", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633"], span:()=>["",""], note:"#ftd-scope", draw:()=>ftdashRender(), once:true },
+    { view:"#ftret", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","comprec","rollus","rolleu"], span:()=>["",""], note:"#ftret-scope", draw:()=>rtRender().then(()=>liveNote("#ftret")) }], 
   row:{ table:"#ftrec-table", lock:"#ftlockbtn", load:id=>ftLoad(id, true), key:()=>"cfr1633" },
   used(rec){
     const p=(rec.cfr1633||{}).rpt||{};
@@ -6716,12 +6719,18 @@ mount($("#grid2"),PHOTOS_2);
 const PHOTO_LOADING=new Set(); 
 const PHOTO_FAILED=new Set(); 
 const PHOTO_LIST_AT=new Map(); 
+const PHOTO_ASK=new Map(); 
+const PHOTO_LIST_OK=new Set(); 
 function photoWait(rec, slot){
   if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
   const k=rec.id+"|"+slot;
   if(PHOTO_LOADING.has(k)) return "loading";
   if(PHOTO_FAILED.has(k)) return "missing";
   return (rec.serverPhotos||{})[slot] ? "loading" : "";
+}
+function photoKeysOf(rec, pre){
+  const sp=Object.keys(rec.serverPhotos||{}).filter(s=>(rec.photoOps||{})[s]!=="del");
+  return new Set(Object.keys(rec.photos||{}).concat(sp).filter(s=>s.startsWith(pre)).map(s=>s.slice(pre.length)));
 }
 function paintPhotoWait(box, rec, slot){
   const st=photoWait(rec, slot);
@@ -7317,7 +7326,8 @@ function lockBarText(ts, adm){
     (adm ? tr("管理员可解除锁定") : tr("需由管理员解除锁定后方可修改"));
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
-  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = on && LOCK_BUSY.has(rec.id); 
+  const num = !!rec && LOCK_NUM.has(rec.id); 
+  const on = num || !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = num || on && LOCK_BUSY.has(rec.id); 
   LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
   const w=$(rootSel);
   if(w){ w.classList.toggle("locked", on || ro); w.classList.toggle("viewonly", ro); }
@@ -7333,7 +7343,7 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
     bar.hidden = on || !ro;
     if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
-  lockNote(w, on ? rec.locked : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
+  lockNote(w, on ? rec.locked||Date.now() : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
 }
 function lockNote(root, ts, adm, st){
   if(!root) return;
@@ -7346,14 +7356,15 @@ function lockNote(root, ts, adm, st){
   else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
-async function lockAsk(rec, missing, cur){
+async function lockAsk(rec, missing, cur, later){
   if(!rec) return false;
   if(!rec.locked){
     const warn = missing ? missing + "\n\n" : "";
     if(!(await uiConfirm(warn+tr("锁定后检验员不可修改，需由管理员解除。"),
                          {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
     if(cur && cur()!==rec) return false; 
-    rec.locked=Date.now();
+    if(later) return "lock"; 
+    rec.locked=recStamp(rec);
     return true;
   }
   if(!isAdmin()) return false;
@@ -7372,26 +7383,113 @@ function lockMissing(list, more){
   const miss=list.filter(x=>!String(x[0]==null?"":x[0]).trim()).map(x=>L3(x[1],x[2],x[3]));
   return [miss.length ? L3("未填写：","Belum diisi: ","Not filled in: ")+miss.join(L3("、",", ",", ")) : ""].concat(more||[]).filter(Boolean).join("\n");
 }
-async function rptNoUsed(rec){
-  return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+const LOCK_NUM=new Set(); 
+const RPT_WAIT_MS=45000; 
+const RPT_CHK_KEY="qc-rptno-chk"; 
+function rptChk(){ try{ return JSON.parse(localStorage.getItem(RPT_CHK_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function rptChkSet(id, v){ const a=rptChk(); if(v) a[id]=v; else delete a[id]; try{ localStorage.setItem(RPT_CHK_KEY, JSON.stringify(a)); }catch(e){} }
+function rptPrinted(rec){ const c=rec && rec.locked && rptChk()[rec.id]; if(c && !c.p) rptChkSet(rec.id, Object.assign(c,{p:1})); }
+const rptTaken = async rec => new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+async function rptNoUsed(rec, ms){
+  let r=null, t=0;
+  if(SYNC.enabled) r=await Promise.race([liveLoad([rec.type]), new Promise(ok=>{ t=setTimeout(ok, ms); })]);
+  clearTimeout(t);
+  return { used:await rptTaken(rec), sure:!SYNC.enabled || !!(r && r.ok) };
 }
 const rptNoOf = (rpt, base) => { const no=((rpt||{}).no||"").trim(); return no && (!rpt.noOf || rpt.noOf===base) ? no : ""; };
-async function rptNoEnsure(rec, rpt, base, next, done, locking){
-  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking) || rptNoOf(rpt,base)) return;
-  const used=await rptNoUsed(rec);
-  let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
-  if(rptNoOf(rpt,base)) return;
-  rpt.no=no; rpt.noOf=base; done();
-  if(no!==base) toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+function rptNoNext(no, used, next){ for(let i=0;i<98 && used.has(no);i++) no=next(no); return no; }
+const rptNoTold = (from, to) => { if(to!==from) toast(L3("报告编号 "+from+" 已被使用，改为 "+to,"Nomor laporan "+from+" sudah dipakai, diganti "+to,"Report no. "+from+" is already used, changed to "+to), 5000); };
+const RPT_BUSY=new Set();
+async function rptNoEnsure(rec, done){
+  const R0=typeRule((rec||{}).type).rpt;
+  if(!rec || isGhost(rec) || isViewer() || rec.locked || rptNoOf(R0.of(rec),R0.base(rec))) return true;
+  if(RPT_BUSY.has(rec.id) || LOCK_NUM.has(rec.id)) return false;
+  RPT_BUSY.add(rec.id);
+  const tip=setTimeout(()=>toast(tr("正在生成报告编号…")), 600);
+  try{
+    const { used }=await rptNoUsed(rec, RPT_WAIT_MS), base=R0.base(rec), rpt=R0.of(rec);
+    if(rec.locked || rptNoOf(rpt,base)) return true;
+    rpt.no=rptNoNext(base, used, R0.next); rpt.noOf=base; done(); rptNoTold(base, rpt.no);
+  } finally{ clearTimeout(tip); RPT_BUSY.delete(rec.id); }
+  return true;
 }
 function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }
+async function rptNoLock(rec, cur, save){
+  const id=rec.id, type=rec.type, R0=typeRule(type).rpt; if(LOCK_NUM.has(id)) return null;
+  let got=null;
+  LOCK_NUM.add(id); lockRepaint(id);
+  const live=()=>{ const o=cur(); return o && o.id===id ? o : null; };
+  try{
+    for(let i=0;i<3;i++){
+      const r=live()||(await dbGet(id))||rec, base=R0.base(r);
+      if(rptNoOf(R0.of(r),base)){ got={ base, no:"", sure:true }; break; }
+      const u=await rptNoUsed(r, RPT_WAIT_MS); got={ base, no:rptNoNext(base, u.used, R0.next), sure:u.sure };
+      if(R0.base(live()||(await dbGet(id))||rec)===base) break; 
+    }
+  } finally{ LOCK_NUM.delete(id); lockRepaint(id); }
+  if(REC_GONE.has(id)) return null; 
+  let auto=false, did=false;
+  const put=r=>{
+    if(r.locked) return false;
+    const rpt=R0.of(r), base=R0.base(r);
+    if(got && got.no && got.base===base && !rptNoOf(rpt,base)){ rpt.no=got.no; rpt.noOf=base; auto=true; }
+    if(SYNC.enabled && rpt.noOf) rptChkSet(id, auto ? { a:1, ...(got.sure ? {} : { w:1 }) } : {});
+    r.locked=recStamp(r); return did=true;
+  };
+  let o=live();
+  if(o){ if(!put(o)) return null; save(); }
+  else{
+    await saveFlush(id);
+    o=await patchRec(id, r=>{ if(put(r)){ r.updatedAt=recStamp(r); if(WHO) r.who=WHO.username; } });
+    if(!o || !did) return null;
+  }
+  if(auto) rptNoTold(got.base, got.no);
+  lockSend(o);
+  return o;
+}
+async function rptNoChange(id, type, used){
+  const R0=typeRule(type).rpt; let from="", to="";
+  await saveFlush(id);
+  const cur=await patchRec(id, r=>{ const rpt=R0.of(r), no=rptNoOf(rpt,R0.base(r)); if(!r.locked || !no || !rpt.noOf || !used.has(no)) return; from=no; to=rpt.no=rptNoNext(no, used, R0.next); r.updatedAt=recStamp(r); });
+  if(!cur || !to) return null;
+  openRecs().forEach(o=>{ if(o.id===id && o!==cur){ R0.of(o).no=to; o.updatedAt=cur.updatedAt; } });
+  RULES.forEach(b=>{ if(b.reopen && b.open && (b.open()||{}).id===id) Promise.resolve(b.reopen(b.open())).catch(()=>{}); });
+  rptNoTold(from, to);
+  return cur;
+}
+async function rptNoRecheck(rows){
+  const chk=rptChk();
+  for(const m of rows){
+    const c=chk[m.id]; if(!c || !c.w || c.p || !unsent(m)) continue;
+    const u=await rptNoUsed(m, RPT_WAIT_MS); if(!u.sure || (rptChk()[m.id]||{}).p) continue;
+    await rptNoChange(m.id, m.type, u.used); rptChkSet(m.id, {a:1});
+  }
+}
+const rptNoAsk = rec => { const c=rec.locked && rptChk()[rec.id], R0=typeRule(rec.type).rpt; return c && c.a && !c.p && R0 ? rptNoOf(R0.of(rec),R0.base(rec)) : ""; };
+async function rptNoAgain(rec){
+  const R0=typeRule(rec.type).rpt, u=await rptNoUsed(rec, RPT_WAIT_MS); u.used.add(R0.of(rec).no);
+  if((rptChk()[rec.id]||{}).p) return;
+  const cur=await rptNoChange(rec.id, rec.type, u.used);
+  if(cur){ Object.assign(R0.of(rec), { no:R0.of(cur).no, noOf:R0.of(cur).noOf }); rec.updatedAt=cur.updatedAt; }
+}
+async function rptNoAfter(){
+  const ids=Object.keys(rptChk()); if(!ids.length) return;
+  const rows=await metaAll();
+  for(const id of ids){
+    const m=rows.find(x=>x.id===id);
+    if(m && (m.updatedAt||0)!==(m.syncedAt||0)) continue;
+    rptChkSet(id, null);
+    if(m && m.rptNo && (await rptTaken(m)).has(m.rptNo))
+      toast(L3("报告编号 "+m.rptNo+" 与其他报告重复，需由管理员解除锁定后更正。","Nomor laporan "+m.rptNo+" sama dengan laporan lain. Admin harus membuka kunci lalu memperbaikinya.","Report no. "+m.rptNo+" is also used by another report. An admin must unlock and correct it."), 12000);
+  }
+}
 async function rptNoWarn(rec, no){
-  no=String(no||"").trim(); if(!no || !(await rptNoUsed(rec)).has(no)) return "";
+  no=String(no||"").trim(); if(!no || !((await rptTaken(rec)).has(no) || (await rptNoUsed(rec, 3000)).used.has(no))) return "";
   return L3("报告编号 "+no+" 与其他记录重复。","Nomor laporan "+no+" sama dengan catatan lain.","Report no. "+no+" is also used by another record.");
 }
 function lockGate(rootSel, isLocked){
   const root=$(rootSel); if(!root) return;
-  const shut = () => isViewer() || isLocked();
+  const shut = () => isViewer() || isLocked() || LOCK_NUM.has(((LOCK_VIEW.get(rootSel)||{}).rec||{}).id);
   ["input","change","click","drop","paste","pmpick"].forEach(t=>root.addEventListener(t,e=>{
     if(!shut()) return;
     if(e.target.closest && e.target.closest("img,[data-lockok]")) return;
@@ -8235,7 +8333,8 @@ async function iqcEnsureNo(quiet){
   const ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
   let max=0;
   try{
-    const day=IR.fields.date||"", same=(await metaAll()).filter(m=>m.type==="iqc" && m.id!==id && (m.date||"")===day);
+    const day=IR.fields.date||"", iso=liveIso(day); if(iso) await liveNeed(["iqc"],iso,iso);
+    const same=(await metaAll()).filter(m=>m.type==="iqc" && m.id!==id && (m.date||"")===day);
     for(const m of same){
       const r=await dbGet(m.id); const no=String(((r||{}).iqc||{}).no||"");
       if(no.startsWith(ymd)){ const k=parseInt(no.slice(ymd.length),10); if(k>max) max=k; }
@@ -8433,7 +8532,7 @@ const IQ_PHOTO_FIXED=["p1","p2"];
 const iqXAt = k => +(String(k).split("_")[1]||0);
 function iqPhotoKeys(){
   if(!IR) return [];
-  const keys=new Set(Object.keys(IR.photos||{}).filter(k=>k.startsWith("iq_")).map(k=>k.slice(3)));
+  const keys=photoKeysOf(IR,"iq_");
   IQ_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const ia=IQ_PHOTO_FIXED.indexOf(a), ib=IQ_PHOTO_FIXED.indexOf(b);
@@ -10998,22 +11097,25 @@ async function ipqcCsv(metas){
 }
 $("#iprec-csv").addEventListener("click",async()=>{
   if(!canExportIpqc()) return;
+  await liveExport("#iprec", ipqcExport);
+});
+async function ipqcExport(local){
   const metas=await iprecRows(true);
-  if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
+  if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")+(local?local.say:""), local?9000:0); return; }
   toast(tr("正在生成…"));
   const { text, lines, used } = await ipqcCsv(metas);
-  if(!lines){ toast(tr("当前筛选下没有可导出的明细")); return; }
+  if(!lines){ toast(tr("当前筛选下没有可导出的明细")+(local?local.say:""), local?9000:0); return; }
   const from=$("#iprec-from").value, to=$("#iprec-to").value;
   const tag=[(from||to) ? (from||"最早")+"至"+(to||"最新") : "",
              $("#iprec-shift").value,
              $("#iprec-ws").value, $("#iprec-proc").value].filter(Boolean).join("-") || "全部";
   const a=el("a");
   a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
-  a.download="制程检验明细-"+tag+".csv";
+  a.download="制程检验明细-"+tag+(local?local.name:"")+".csv";
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-  toast(used+" "+tr("条记录")+" · "+lines+" "+tr("行明细已导出"));
-});
+  toast(used+" "+tr("条记录")+" · "+lines+" "+tr("行明细已导出")+(local?local.say:""), local?9000:0);
+}
 
 $("#iprec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-iprpt]"); if(!b) return;
@@ -12373,6 +12475,7 @@ $("#oqplanpick").addEventListener("change",async e=>{
   try{ plans=oqcPlanFromXlsx(await readXlsx(await file.arrayBuffer())); }
   catch(err){ toast(tr("读取失败：")+(err&&err.message||err)); return; }
   if(!plans.length){ toast(tr("未读取到柜数据")); return; }
+  await liveNeed(["oqc"]); 
   const existing={};
   try{ (await metaAll()).filter(m=>m.type==="oqc").forEach(m=>{ existing[m.id]=m; }); }catch(e){}
   const isLocked=p=>!!(existing[oqcId(p.container)]||{}).locked, nLock=plans.filter(isLocked).length;
@@ -12483,7 +12586,19 @@ function oqcBuildSheet(){
     '<div class="oqfoot">检验项目合格时，在"检验结果"栏打"√"；不合格时打"×"，并在"备注"栏注明原因。</div>';
 }
 window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
-$("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
+let OQ_PRINTING=false;
+$("#oprt").addEventListener("click",async()=>{
+  if(!OR || OQ_PRINTING) return;
+  const id=OR.id, p=PHOTO_ASK.get(id);
+  if(p){
+    OQ_PRINTING=true; toast(L3("正在核对照片张数…","Memeriksa jumlah foto…","Checking the photo count…"));
+    try{ await Promise.race([p, new Promise(r=>setTimeout(r,20000))]); } finally{ OQ_PRINTING=false; }
+    if(!OR || OR.id!==id || $("#oqc").hidden) return;
+  }
+  if(SYNC.enabled && !isGhost(OR) && (OR.syncedAt||0)>0 && !PHOTO_LIST_OK.has(id))
+    toast(L3("照片张数未能与服务器核对，按本设备已知的张数打印。","Jumlah foto belum dicek ke server. Dicetak sesuai jumlah di perangkat ini.","The photo count could not be checked with the server. Printed with the count known on this device."), 7000);
+  oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet"));
+});
 
 const BLANK_TTL = 60*60*1000;
 
@@ -12496,7 +12611,6 @@ function isBlankReport(rec){
   if(!rec) return false;
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
   if(rec.locked) return false;
-  if(rec.srvPh>0) return false; 
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }
@@ -12703,8 +12817,8 @@ function ftRptNoDefault(rec){
   const t=parseDMY((((rec||FT)||{}).fields||{}).testDate||"")||new Date(), p=n=>String(n).padStart(2,"0");
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
-const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
-  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
+const ftRptNoNext = no => no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0");
+const ftEnsureNo = rec => rptNoEnsure(rec, ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); });
 function ftSizeOf(sku){
   const k=String(sku||"").trim(); if(!k) return null;
   const m=PMAT_BY_M[k] || PMAT.find(x=>String(x[0]).trim().toUpperCase()===k.toUpperCase());
@@ -12772,6 +12886,7 @@ const FT_KIND_TXT={
       "产品是否符合 16 CFR 1633，以具备资质的第三方检测机构出具的正式合格报告为准。本表仅作为留样观察的内部记录。" }
 };
 function ftBuildSheet(){
+  rptPrinted(FT);
   const d=ftRpt(), f=FT.fields;
   const E=x=>esc(x==null||x===""?"":String(x));
   const W=(...a)=>{ const t=a.reduce((x,y)=>x+y,0); return '<colgroup>'+a.map(x=>'<col style="width:'+(x/t*100).toFixed(2)+'%">').join('')+'</colgroup>'; };
@@ -12847,7 +12962,7 @@ function ftFitSheet(){
 let FT_TITLE_BEFORE_PRINT="";
 $("#ftrpt-print").addEventListener("click",async()=>{
   const rec=FT; if(!rec) return;
-  await ftEnsureNo(rec); if(FT!==rec) return;
+  if(!(await ftEnsureNo(rec)) || FT!==rec) return;
   ftBuildSheet(); ftFitSheet();
   FT_TITLE_BEFORE_PRINT=document.title;
   document.title="1633阻燃测试报告-"+(ftRpt().no||"")+(FT.fields.sku?"-"+FT.fields.sku:"");
@@ -12860,7 +12975,7 @@ const ftIsRptSlot = sk => sk==="ft_report" || sk.startsWith("ft_rpt");
 const FT_PHOTO_FIXED=["top","side","third"];
 function ftPhotoKeys(){
   if(!FT) return [];
-  const keys=new Set(Object.keys(FT.photos).filter(k=>k.startsWith("ft_")&&!ftIsRptSlot(k)).map(k=>k.slice(3)));
+  const keys=new Set([...photoKeysOf(FT,"ft_")].filter(k=>!ftIsRptSlot("ft_"+k)));
   FT_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const order={top:0,side:1,third:2}; const oa=order[a]??3, ob=order[b]??3;
@@ -12957,7 +13072,7 @@ function ftBuildPhotoGrid(){
 
 function ftRptKeys(){
   if(!FT) return ["report"];
-  const keys=new Set(Object.keys(FT.photos).filter(ftIsRptSlot).map(k=>k.slice(3)));
+  const keys=new Set([...photoKeysOf(FT,"ft_")].filter(k=>ftIsRptSlot("ft_"+k)));
   keys.add("report"); 
   return [...keys].sort((a,b)=> a==="report" ? -1 : b==="report" ? 1 : (a<b?-1:a>b?1:0));
 }
@@ -13073,7 +13188,7 @@ function ftShow(view){
   qActsPlace("#ftacts", view==="rec", view==="entry", "#ftnew", "#fte-close");
   if(view==="rec"){ ftrecDefaultRange(); liveOpen("#ftrec"); ftrecRender(); }
   if(view==="dash"){ ftDashDefaultRange(); liveOpen("#ftdash"); ftdashRender(); }
-  if(view==="ret") rtRender();
+  if(view==="ret"){ liveOpen("#ftret"); rtRender().then(()=>liveSee("#ftret")); }
   if(view==="entry" && FT && FT.id) ftHydrate(FT.id);
 }
 
@@ -13396,10 +13511,8 @@ $("#ftdel").addEventListener("click",async()=>{
   delTell(del);
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
-  const rec=FT;
-  if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
-  ftSave();
-  if(rec.locked) lockSend(rec, ftEnsureNo(rec,true)); 
+  const rec=FT, go=await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT, true); if(!go) return;
+  if(go==="lock"){ if(!(await rptNoLock(rec, ()=>FT, ()=>{ ftPaintRpt(); ftSave(); }))) return; } else ftSave();
   ftPaintLock();
 });
 
@@ -16346,7 +16459,7 @@ let NC_CFG_READY=false;
 async function ncCfgLoad(){
   let r=null; try{ r=await dbGet(NC_CFG_ID); }catch(e){}
   NCCFG=ncCfgNorm(r && r.ncrcfg);
-  NC_CFG_READY = r ? !!r.ncrcfg : (!SYNC.enabled || SYNC_LAST_FULL>0);
+  NC_CFG_READY = r ? !!r.ncrcfg : (!SYNC.enabled || !!SYNC.at);
   return NCCFG;
 }
 function ncCfgEdit(){
@@ -16583,6 +16696,15 @@ function ncTakeServer(cur, res, sent){
   cur.syncedAt=res.updatedAt;
   cur.updatedAt=cur.ncOps.length ? Math.max(Date.now(), res.updatedAt+1) : res.updatedAt;
 }
+const NC_GONE=new Set(), NC_ASKING=new Set(); 
+function ncAskGone(id){
+  if(NC_ASKING.has(id) || !SYNC.enabled || !SYNC.at || !navigator.onLine) return;
+  NC_ASKING.add(id);
+  ncGone(id).then(async gone=>{
+    if(gone){ NC_GONE.add(id); await ncLoadAll(); if(!$("#ncr").hidden && !ncTyping()) ncRender(); }
+    else if(!(await liveFetch(id))) NC_ASKING.delete(id); 
+  }).catch(()=>NC_ASKING.delete(id));
+}
 async function ncLoadAll(){
   let metas=[]; try{ metas=await metaAll(); }catch(e){}
   const ids=metas.filter(m=>m.type==="ncr" && !m.deleted).map(m=>m.id);
@@ -16596,7 +16718,7 @@ async function ncLoadAll(){
   for(const r of NC_ALL){
     const t=r.ncr; if(!t.auto || !t.srcId || !/^(open|qclosed)$/.test(t.status)) continue;
     const src=by.has(t.srcId) ? await dbGet(t.srcId).catch(()=>null) : null;
-    if(!src){ if(!by.has(t.srcId) && SYNC.at && !SYNC.err) NC_SRC_CHG.set(t.srcId,"gone"); continue; }
+    if(!src){ if(NC_GONE.has(t.srcId)) NC_SRC_CHG.set(t.srcId,"gone"); else if(!by.has(t.srcId)) ncAskGone(t.srcId); continue; }
     if(!src.locked) continue; 
     if(src.locked===t.at && (src.updatedAt||0)-src.locked<60000) continue;
     const now=ncSrcInfo(src);
@@ -16770,7 +16892,7 @@ async function ncGone(id){
 }
 const NC_LOT_SIG=new Set();
 async function ncReconcile(){
-  if(NC_RECON || !SYNC.enabled) return;
+  if(NC_RECON || !SYNC.enabled || !LIVE_SEEDED) return; 
   NC_RECON=true;
   try{
     const cfg=await ncCfgLoad(), metas=await metaAll();
@@ -17687,7 +17809,7 @@ $("#ncr").addEventListener("click",async e=>{
   const act=a.dataset.ncact;
   if(act==="back"){ NC_VIEW="list"; NC_SEL=null; await ncLoadAll(); ncRender(); window.scrollTo(0,0); return; }
   if(act==="new"){ ncDlgNew(); return; }
-  if(act==="csv"){ ncCsv(); return; }
+  if(act==="csv"){ if(isAdmin()) liveExport("#ncr", async local=>{ await ncLoadAll(); ncCsv(local); }); return; }
   if(act==="clr"){ NC_F=Object.assign({},NC_F0); ncRender(); return; }
   if(act==="dclr"){ NC_D=Object.assign({},NC_D0); ncRender(); return; }
   if(act==="re"){ ncDlgReassign(); return; }
@@ -17780,9 +17902,9 @@ function ncSubmitStep(){
 $("#ncimgpick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, true); });
 $("#ncfilepick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, false); });
 
-function ncCsv(){
+function ncCsv(local){
   if(!isAdmin()) return; 
-  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")); return; }
+  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")+(local?local.say:""), local?9000:0); return; }
   const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
               ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claimAmt"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
   const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
@@ -17790,8 +17912,9 @@ function ncCsv(){
             ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,ncCats(s4.cat).length?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));
   const csv=out.map(r=>r.map(c=>{ let v=String(c==null?"":c); if(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v="'"+v; return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n");
   const a=el("a"); a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
-  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+".csv"; document.body.appendChild(a); a.click();
+  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+(local?local.name:"")+".csv"; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  toast(rows.length+" "+tr("条记录")+L3("已导出"," diekspor"," exported")+(local?local.say:""), local?9000:0);
 }
 
 function recStCell(id, locked, attr){
@@ -20245,7 +20368,7 @@ $("#hdmods").addEventListener("click",e=>{
 });
 document.addEventListener("pointerdown",e=>{ if(!e.target.closest("#home .spark")) spHide(); });
 
-const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", at:0, pending:0, stuck:0 };
+const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", old:false, at:0, pending:0, stuck:0 };
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const NO_BACKEND = location.protocol==="file:" || location.protocol==="blob:";
 
@@ -20254,7 +20377,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="73d68fdf658356c8", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="9d5b9c08abe94a5f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20303,24 +20426,16 @@ async function updReload(){
   if(syncInflight){ try{ await syncInflight; }catch(e){} }
   location.reload();
 }
+async function updOld(){
+  await updCheck(true);
+  if(!UPD_NEW){ UPD_NEW="old"; updOffer(); }
+}
+function updOldEnd(){ SYNC.old=false; if(UPD_NEW==="old"){ UPD_NEW=null; $("#updbar").hidden=true; } }
 $("#updgo").addEventListener("click", updReload);
 $("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
 
 const CFG_TYPES=typesWith("notReport"); 
-const SYNC_WM_KEY="qc-sync-wm", WM_OVERLAP=60000, SYNC_FULL_EVERY=6*3600e3;
-let SYNC_LAST_FULL=0;
-function wmLoad(){ try{ return Number(localStorage.getItem(SYNC_WM_KEY))||0; }catch(e){ return 0; } }
-function wmSave(t){ try{ localStorage.setItem(SYNC_WM_KEY, String(t)); }catch(e){} }
-async function fetchIndex(localEmpty){
-  const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
-  const since = full ? 0 : wm;
-  const p0=performance.now(), w0=Date.now(), r=await api("/api/index?v=2"+(since ? "&since="+since : ""), {bigReply:!since}),
-        got=Date.now(), took=Math.max(performance.now()-p0, got-w0), idx=await r.json();
-  clockCheck(idx.now, got, took);
-  RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
-  return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
-}
 try{ window.__SYNC = SYNC; }catch(e){} 
 
 const API_TIMEOUT = 30000, API_TIMEOUT_UPLOAD = 180000;
@@ -20356,6 +20471,7 @@ async function api(path, opts={}){
   if(r.status===401){ SYNC.err="auth"; throw new Error("unauthorized"); }
   if(!r.ok){
     const err = new Error("http "+r.status); err.status = r.status;
+    if(r.status===404 && /^\/api\/(list|rows|find)\b/.test(path)) err.old = true;
     if(r.status===403 || r.status===409) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
     throw err;
   }
@@ -20385,9 +20501,6 @@ async function withPool(items, limit, fn){
   return results;
 }
 const SYNC_CONCURRENCY = 10;
-const SYNC_BATCH = 50, SYNC_BATCH_CONC = 3;
-let SYNC_BATCH_OFF = false; 
-
 const PAYLOAD_KEYS=[...new Set(RULES.flatMap(b=>b.keys||[]))];
 
 function payloadOf(r){
@@ -20503,15 +20616,18 @@ async function pushOne(rec){
   }
   if(dirty && ![...first].some(s=>later.has(s))){
     let res; const pay=payloadOf(rec), more=own ? own.body(pay) : null;
-    try{
+    for(let n=0;;n++) try{
+      const rn=n<4 ? rptNoAsk(rec) : ""; 
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
         body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
-          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...more })
+          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...(rn ? { rptNo:rn } : {}), ...more })
       })).json();
+      if(res.status!=="rptno_used") break;
+      await rptNoAgain(rec); Object.assign(pay, payloadOf(rec)); 
     }catch(err){
       if(!err || err.status!==403 || roleLost(err)) throw err;
-      res = { status:"stale" }; lostWhy="locked";
+      res = { status:"stale" }; lostWhy="locked"; break;
     }
     if(res.status==="saved" && own && await own.saved(res)){
     }else if(res.status==="saved"){
@@ -20610,13 +20726,12 @@ function adoptServer(full, base, id){
     id, type: full.type || base.type || "fqc",
     updatedAt: full.updatedAt, syncedAt: full.updatedAt,
     photos: base.photos||{}, photoOps: base.photoOps||{}, photoAt: base.photoAt||{},
-    serverPhotos: full.photos ? photosOf(full.photos) : base.serverPhotos||{}, photosChecked: !!full.photos
+    serverPhotos: photosOf(full.photos), photosChecked: true
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
   const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
-  if(!full.photos){ rec.srvPh=full.ph||0; return rec; }
-  delete rec.srvPh;
+  if(!full.photos) return rec;
   const lost = full.deleted ? [] : photosGone(full.photos,-2);
   if(photoReput(rec, lost).length) scheduleSync(800);
   photoUnfill(rec, rec.serverPhotos);
@@ -20626,15 +20741,13 @@ function adoptServer(full, base, id){
   return rec;
 }
 
-async function pullAll(override, live){
-  const IDX = override ? { idx:{ reports:override }, commit(){} } : await fetchIndex(!(await metaAll()).length), idx = IDX.idx;
+async function pullAll(rows){
   let pullFailed = false; 
   const local = {};
   (await metaAll()).forEach(m=>{ local[m.id]=m; });
 
-
   const toFetch=[], goneTypes=new Set(); let goneN=0;
-  for(const row of (idx.reports||[])){
+  for(const row of rows){
     const mine=local[row.id];
     if(row.deleted){
       if(delHas(row.id)) delDrop(row.id); 
@@ -20670,25 +20783,14 @@ async function pullAll(override, live){
     if(rec) await shown(rec, row.id);
   };
   const pullBatch = async batch=>{
-    if(SYNC_BATCH_OFF && !live){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
-    let body;
-    try{
-      if(live){ const b=await liveRows(batch.map(r=>r.id)); body={ reports:b.rows.filter(x=>!x.deleted) }; }
-      else body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
-                              {bigReply:true})).json();
-      if(!body || !Array.isArray(body.reports)) throw new Error("bad batch reply");
-    }catch(e){
-      if(e && e.status===401){ pullFailed=true; return; }
-      if(live){ pullFailed=true; return; } 
-      if(e && (e.status===404 || e.status===405 || e.status===400)) SYNC_BATCH_OFF=true;
-      noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
-      return;
-    }
+    let list;
+    try{ list=(await liveRows(batch.map(r=>r.id))).rows.filter(x=>!x.deleted); }
+    catch(e){ pullFailed=true; return; }
     const done=[];
     await saveFlush();
     await tx([STORE,META],"readwrite", t=>{
       const st=t.objectStore(STORE), mt=t.objectStore(META);
-      body.reports.forEach(full=>{
+      list.forEach(full=>{
         if(!full || !full.id || delSkip(full.id,full.updatedAt)) return;
         const g=st.get(full.id);
         g.onsuccess=()=>{
@@ -20704,15 +20806,12 @@ async function pullAll(override, live){
     });
     for(const rec of done) await shown(rec, rec.id);
   };
-  if(toFetch.length<=1 || (SYNC_BATCH_OFF && !live)){
-    noteFail(await withPool(toFetch, SYNC_CONCURRENCY, pullOne));
-  }else{
+  if(toFetch.length<=1) noteFail(await withPool(toFetch, 1, pullOne));
+  else{
     const batches=[];
-    const size=live ? LIVE_BATCH : SYNC_BATCH;
-    for(let i=0;i<toFetch.length;i+=size) batches.push(toFetch.slice(i,i+size));
-    noteFail(await withPool(batches, SYNC_BATCH_CONC, pullBatch));
+    for(let i=0;i<toFetch.length;i+=LIVE_BATCH) batches.push(toFetch.slice(i,i+LIVE_BATCH));
+    noteFail(await withPool(batches, 3, pullBatch)); 
   }
-  if(!pullFailed) IDX.commit();
   const result = { failed: pullFailed, n: toFetch.length+goneN };
   for(let i=0;i<RULES.length;i++) if(RULES[i].redraw) await RULES[i].redraw(marks[i]);
   return result;
@@ -20727,9 +20826,11 @@ async function hydratePhotos(id){
   const rec = await dbGet(id); if(!rec) return;
   const fresh = PHOTO_LIST_AT.get(id), now = Date.now();
   if(!rec.photosChecked || !fresh || now-fresh>10000){
+    let done; const asking=new Promise(r=>{ done=r; }); PHOTO_ASK.set(id, asking);
     try{
       PHOTO_LIST_AT.set(id, now);
       const full = await (await api("/api/report/"+encodeURIComponent(id))).json();
+      PHOTO_LIST_OK.add(id);
       const sp = photosOf(full.photos);
       const same = rec.photosChecked && JSON.stringify(sp)===JSON.stringify(rec.serverPhotos||{});
       const at0 = Object.assign({}, rec.photoAt);
@@ -20751,6 +20852,7 @@ async function hydratePhotos(id){
       if(reput) scheduleSync(800);
       photoOpen(id).forEach(([b,x])=>{ if(b.photoList) b.photoList(x); });
     }catch(e){  }
+    finally{ if(PHOTO_ASK.get(id)===asking) PHOTO_ASK.delete(id); done(); }
   }
   const svAt = s => ((rec.serverPhotos[s]||{}).updatedAt)||0;
   const held = rec.photoAt||{};
@@ -20862,22 +20964,30 @@ async function cleanupOldPhotos(force){
     });
   }catch(e){ return null; }
 
-  let photos=0, bytes=0, reports=0;
+  const srv=new Map();
+  try{ for(let i=0;i<ids.length;i+=LIVE_BATCH) (await liveRows(ids.slice(i,i+LIVE_BATCH))).rows.forEach(r=>{ if(!r.deleted && r.photos) srv.set(r.id, r.photos); }); }
+  catch(e){ try{ localStorage.setItem(PHOTO_CLEAN_KEY, String(last||now)); }catch(err){} }
+
+  let photos=0, bytes=0, reports=0, reput=0;
   for(const id of ids){
+    if(!srv.has(id)) continue;
+    const have=photosOf(srv.get(id)), lost=photosGone(srv.get(id),-2);
     let n=0; const seen=photoOpenedAll();
     try{ await recSwap(id, cur=>{
     if(!cur || !photoCleanable(cur, Date.now(), seen)) return null;
+    const again=photoReput(cur, lost).length; reput+=again;
     Object.keys(cur.photos||{}).forEach(s=>{
-      if(!cur.photos[s] || !photoOnServer(cur, s)) return;
+      if(!cur.photos[s] || (cur.photoOps||{})[s] || !have[s] || ((cur.photoAt||{})[s]||0)>have[s].updatedAt) return;
       bytes += cur.photos[s].size||0;
       delete cur.photos[s];
       if(cur.photoAt) delete cur.photoAt[s];
       n++;
     });
-    if(!n) return null;
+    if(!n && !again) return null;
     cur.photosChecked=false; return cur;
     }); if(n){ photos+=n; reports++; } }catch(e){}
   }
+  if(reput) scheduleSync(800);
   return { reports, photos, bytes };
 }
 
@@ -20975,6 +21085,10 @@ async function moveMaybe(){
 
 const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
+async function srvUp(){
+  try{ return ((await (await api("/api/health")).json())||{}).status==="ok"; }
+  catch(e){ return e && (e.status===404 || e.noBackend) ? false : null; }
+}
 async function runSync(){
   if(!navigator.onLine){ await refreshPending(); return; }
   if(whoSwapped()) return; 
@@ -20982,7 +21096,8 @@ async function runSync(){
   try{
     UP_NEXT.clear();
     await delFlush(); 
-    const rows = await metaAll();
+    let rows = await metaAll();
+    if(Object.keys(rptChk()).length){ await rptNoRecheck(rows); rows=await metaAll(); } 
     let stuck=0;
     const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
@@ -21001,11 +21116,17 @@ async function runSync(){
     UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
     if(SYNC.err==="auth") throw new Error("unauthorized"); 
     SYNC.stuck=stuck;
-    await pullAll();
-    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    await liveBase();
+    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost=""; if(SYNC.old) updOldEnd();
+    await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     const st=(e && e.status) ? String(e.status) : undefined;
-    const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    let noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    if(!NO_BACKEND && SYNC.err!=="auth" && (e && e.old || noBackend && !SYNC.probed)){
+      const up=await srvUp();
+      if(up!==false) noBackend=false;
+      if(e.old && up) SYNC.old=true;
+    }
     if(SYNC.err==="auth"){
       toast(tr("会话已过期，正在重新加载"));
       setTimeout(()=>location.reload(), 1200);
@@ -21013,6 +21134,7 @@ async function runSync(){
       SYNC.enabled=false;
     }else{
       SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
+      if(SYNC.old) updOld().catch(()=>{});
     }
   }
   SYNC.busy=false;
@@ -21117,6 +21239,7 @@ function upState(){
   if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
+  if(SYNC.old){ const t=L3("请刷新页面","Muat ulang halaman","Refresh the page"); return ["bad", t, upOldMsg()]; }
   if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
@@ -21124,7 +21247,8 @@ function upState(){
 }
 
 let UP_TRY=0;
-const upNetMsg=()=>UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
+const upOldMsg=()=>L3("系统版本已变更，请刷新页面。记录仍可正常上传。","Versi sistem telah berubah, muat ulang halaman. Catatan tetap bisa diunggah.","The system version has changed. Refresh the page. Records still upload normally.");
+const upNetMsg=()=>SYNC.old ? upOldMsg() : UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
 async function upClick(){
   if(!SYNC.enabled) return;
   if(SYNC.pending){ SYNC.err=null; if(!upOpen()) toast(upState()[1]); syncSoon(); return; }
@@ -21242,6 +21366,14 @@ const LIVE_MOD=16777213;
 const LIVE_BATCH=300; 
 const LIVE_WM_KEY="qc-live-wm";
 let LIVE_WM={}; try{ LIVE_WM=JSON.parse(localStorage.getItem(LIVE_WM_KEY)||"{}")||{}; }catch(e){}
+const liveWmSave=()=>{ try{ localStorage.setItem(LIVE_WM_KEY, JSON.stringify(LIVE_WM)); }catch(e){} };
+const LIVE_SEED_KEY="qc-live-seed";
+let LIVE_SEEDED=false;
+try{
+  const old=Number(localStorage.getItem("qc-sync-wm"))||0;
+  if(old){ liveAll().forEach(t=>{ LIVE_WM[t]=Math.min(LIVE_WM[t]||old, old); }); liveWmSave(); localStorage.setItem(LIVE_SEED_KEY,"1"); localStorage.removeItem("qc-sync-wm"); }
+  LIVE_SEEDED=localStorage.getItem(LIVE_SEED_KEY)==="1";
+}catch(e){}
 
 function liveIso(s){
   const m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(String(s==null?"":s).trim());
@@ -21257,39 +21389,49 @@ function liveDays(m){
 const liveIn=(m,from,to)=>(!from && !to) || liveDays(m).some(d=>!d || (d>=(from||"0000") && d<=(to||"9999")));
 async function liveMine(types, from, to){
   const T=new Set(types);
-  return (await metaAll()).filter(m=>T.has(m.type||"fqc") && (m.syncedAt||0)>0 && liveIn(m,from,to));
+  return (await metaAll()).filter(m=>T.has(m.type||"fqc") && (m.syncedAt||0)>0 && liveIn(m,from,to) && !(typeRule(m.type).hollow && typeRule(m.type).hollow(m)));
 }
 const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
 
 const liveReady=()=>SYNC.enabled && !whoSwapped();
-const liveWhy=e=>!navigator.onLine ? "offline" : e && e.status ? "srv" : "net";
-const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+const liveWhy=e=>!navigator.onLine ? "offline" : e && e.old ? "old" : e && e.status ? "srv" : "net";
+const liveOff=(why,zh,id,en)=>why==="off" ? L3(zh,id.charAt(0).toUpperCase()+id.slice(1),en.charAt(0).toUpperCase()+en.slice(1)) : why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
   : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
 async function liveLoad(types, from, to){
   if(!liveReady()) return { ok:false, why:"off", n:0 };
   if(!navigator.onLine) return { ok:false, why:"offline", n:0 };
+  try{ return { ok:true, n:await liveDo(types, from, to) }; }
+  catch(e){
+    if(!(e && e.message==="unauthorized")) console.error("liveLoad", e);
+    return { ok:false, why:liveWhy(e), n:1 }; 
+  }
+}
+async function liveDo(types, from, to){
   const q="/api/list?types="+types.join(",")+(from?"&from="+from:"")+(to?"&to="+to:"");
   let n=0;
-  try{
+  {
     let mine=await liveMine(types,from,to), same=false, now=0;
-    const since=mine.length ? Math.min(...types.map(t=>LIVE_WM[t]||0)) : 0;
+    const wm=Math.min(...types.map(t=>LIVE_WM[t]||0)), since=mine.length ? wm : 0;
     if(since){
-      const r=await (await api(q+"&since="+since)).json(); now=r.now;
+      const r=await liveAsk(q+"&since="+since); now=r.now;
       n+=await livePull(r.rows);
       mine=await liveMine(types,from,to);
       same=mine.length===r.n && liveSum(mine,m=>m.syncedAt)===r.sum;
     }
     if(!same){
-      const r=await (await api(q,{bigReply:true})).json(); now=now||r.now;
+      const r=await liveAsk(q,{bigReply:true}); now=now||r.now;
       const has=new Set(r.rows.map(x=>x[0]));
       n+=await livePull(r.rows, mine.filter(m=>!has.has(m.id)).map(m=>m.id));
     }
-    if(now){ types.forEach(t=>{ LIVE_WM[t]=Math.max(LIVE_WM[t]||0, now-60000); }); try{ localStorage.setItem(LIVE_WM_KEY, JSON.stringify(LIVE_WM)); }catch(e){} }
-    return { ok:true, n };
-  }catch(e){
-    if(!(e && e.message==="unauthorized")) console.error("liveLoad", e);
-    return { ok:false, why:liveWhy(e), n };
+    if(now){ types.forEach(t=>{ if(since || !LIVE_WM[t]) LIVE_WM[t]=Math.max(LIVE_WM[t]||0, now-60000); }); liveWmSave(); }
   }
+  return n;
+}
+async function liveAsk(url, opts){
+  const p0=performance.now(), w0=Date.now(), r=await api(url,opts), got=Date.now(), took=Math.max(performance.now()-p0, got-w0), b=await r.json();
+  clockCheck(b.now, got, took);
+  RULES.forEach(x=>{ if(x.clock) x.clock(b.now); });
+  return b;
 }
 async function livePull(rows, gone){
   const list=(rows||[]).map(r=>({ id:r[0], type:r[1], updated_at:r[2], deleted:r[3] }));
@@ -21298,11 +21440,31 @@ async function livePull(rows, gone){
     r.rows.forEach(x=>list.push({ id:x.id, type:x.type, updated_at:x.updatedAt, deleted:x.deleted?1:0 }));
   }
   if(!list.length) return 0;
-  const r=await pullAll(list, true);
+  const r=await pullAll(list);
   if(r.failed) throw new Error("pull failed");
   if(r.n) await liveAfter();
   return r.n;
 }
+function liveAll(){ return RULES.flatMap(b=>Object.keys(b.types||{})); }
+async function liveBase(){
+  if(!LIVE_SEEDED) return liveSeed();
+  const d=new Date(); d.setDate(d.getDate()-8);
+  return liveDo(liveAll(), toIso(d), "");
+}
+let LIVE_SEEDING=null; const LIVE_PART=[];
+function liveSeed(part){
+  if(part) LIVE_PART.push(part);
+  return LIVE_SEEDING || (LIVE_SEEDING=(async()=>{
+    const n=new Date(), m0=toIso(new Date(n.getFullYear(),n.getMonth(),1)), all=liveAll();
+    await liveDo(all, m0, "");
+    for(const f of LIVE_PART) await f();
+    await liveDo(all, LIVE_VIEWS["#home"].span()[0], "");
+    await livePull((await liveAsk("/api/list?types="+all.join(",")+"&from="+m0+"&since="+(Date.now()-3*864e5))).rows);
+    LIVE_SEEDED=true; try{ localStorage.setItem(LIVE_SEED_KEY,"1"); }catch(e){}
+    return 1;
+  })().finally(()=>{ LIVE_SEEDING=null; LIVE_PART.length=0; }));
+}
+const liveNeed=(types, from, to)=>Promise.race([liveLoad(types, from, to), new Promise(r=>setTimeout(r, 3000))]);
 async function liveFetch(id){
   if(!liveReady() || !navigator.onLine || !SAFE_ID.test(id)) return false;
   try{
@@ -21323,35 +21485,31 @@ const LIVE_VIEWS={}; RULES.forEach(b=>(b.live||[]).forEach(v=>{ LIVE_VIEWS[v.vie
 const LIVE_HOME=()=>RULES.flatMap(b=>Object.keys(b.types||{})).filter(t=>typeRule(t).find || !CFG_TYPES.includes(t));
 LIVE_VIEWS["#home"]={ view:"#home", on:"home", box:"#home", note:"#hdback", types:LIVE_HOME, draw:async()=>{ await refreshHomeIfVisible(); liveNote("#home"); },
   span(){ const n=new Date(), d=new Date(n.getFullYear(), n.getMonth()-DASH_MONTHS, 1), h=heatStart(heatWeeks($("#hheat"))); return [toIso(h<d?h:d), ""]; },
-  none:()=>!(DASH_ROWS||[]).some(m=>LIVE_HOME().includes(m.type||"fqc") && (m.syncedAt||0)>0),
-  first(){ const n=new Date(); return [toIso(new Date(n.getFullYear(),n.getMonth(),1)), toIso(n)]; } };
+  none:()=>!(DASH_ROWS||[]).some(m=>LIVE_HOME().includes(m.type||"fqc") && (m.syncedAt||0)>0), seed:true };
 LIVE_VIEWS["#ncr"]={ view:"#ncr", on:"ncr", box:"#ncr", note:"", types:()=>["ncr"], span:()=>["",""], draw(){} };
 const LIVE_AT={}; 
 const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
-function liveOpen(view){ liveOf(view).due=true; }
+function liveOpen(view){ const s=liveOf(view); s.due=true; s.unread=true; }
 function liveSee(view){
   const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
   const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
   if(v.once && s.why && !s.busy && !s.self) s.due=true;
   if(s.key!==key || s.due){
-    if(s.key!==key) s.why="";
+    const moved=s.key!==key; if(moved){ s.why=""; s.unread=true; }
     s.key=key; s.due=false; s.busy=true;
     const n=++s.seq;
-    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.first && v.none();
+    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.seed && !LIVE_SEEDED;
     const draw=async()=>{ s.self=true; try{ await v.draw(); }finally{ s.self=false; } };
-    clearTimeout(s.slow); s.long=false; if(v.once) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
+    clearTimeout(s.slow); s.long=moved && !v.once; if(!s.long && (v.once || s.unread)) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
     const load=async()=>{
       if(!fresh) return liveLoad(types,from,to);
-      const f=v.first(); let r=await liveLoad(types,f[0],f[1]);
-      if(!r.ok || n!==s.seq) return r;
-      s.part=true; if(shown()) await draw();
-      r=await liveLoad(types,from,to);
-      if(r.ok) await livePull((await (await api("/api/list?types="+types.join(",")+"&from="+f[0]+"&since="+(Date.now()-3*864e5))).json()).rows).catch(e=>console.error("liveSee",e));
-      return r;
+      if(!liveReady() || !navigator.onLine) return liveLoad(types,from,to);
+      try{ await liveSeed(async()=>{ if(n!==s.seq) return; s.part=true; if(shown()) await draw(); }); return { ok:true, n:1 }; }
+      catch(e){ console.error("liveSeed", e); return { ok:false, why:liveWhy(e), n:1 }; }
     };
     load().then(async r=>{
       if(n!==s.seq) return; 
-      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why;
+      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why; if(r.ok) s.unread=false;
       if((r.n || s.wait) && shown()){ s.wait=false; await draw(); } else if(s.due) liveSee(view); else liveNote(view);
     }).catch(e=>console.error("liveSee",e));
   }
@@ -21364,13 +21522,31 @@ function liveAgain(){
     s.due=true; if(!s.busy) liveSee(view); 
   }
 }
+async function liveFirst(view){
+  const v=LIVE_VIEWS[view], s=liveOf(view);
+  if(!SYNC.enabled) return ""; 
+  if(!LIVE_ON[v.on] || !liveReady()) return "off";
+  s.due=true; liveSee(view);
+  while((s.busy || s.due) && !$(view).hidden && !$(v.box).hidden){ await new Promise(r=>setTimeout(r,50)); if(!s.busy) liveSee(view); }
+  return s.busy || s.due ? "off" : s.why;
+}
+let LIVE_EXP=false;
+async function liveExport(view, make){
+  if(LIVE_EXP) return; LIVE_EXP=true;
+  try{
+    toast(L3("正在读取数据，完成后自动导出…","Memuat data, ekspor berjalan otomatis setelah selesai…","Loading data. The export will start automatically…"), 180000);
+    const why=await liveFirst(view);
+    await make(why ? { name:L3("（仅本机记录）"," (perangkat ini saja)"," (this device only)"), say:P_SP+liveOff(why,"导出文件仅包含本机记录。","berkas ekspor hanya berisi catatan di perangkat ini.","the export contains only the records on this device.") } : null);
+  }catch(e){ console.error("liveExport", e); toast(L3("导出失败，请重试。","Ekspor gagal, coba lagi.","Export failed. Please try again.")); }
+  finally{ LIVE_EXP=false; }
+}
 function liveNote(view){
   const v=LIVE_VIEWS[view], s=liveOf(view), at=v.note ? $(v.note) : null; if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
   const none=s.busy && !s.part && !v.once && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true; 
   n.textContent = v.once && s.busy ? (s.long ? L3("正在读取最新数据…","Memuat data terbaru…","Loading the latest data…") : "")
     : s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
-    : none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
+    : none || (s.busy && s.long && !s.why) ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
   if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; }); 
 }
@@ -21863,10 +22039,8 @@ function labPaintAll(){
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
 $("#llockbtn").addEventListener("click",async()=>{
-  const rec=LR;
-  if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
-  labSave();
-  if(rec.locked) lockSend(rec, labEnsureNo(rec,true)); 
+  const rec=LR, go=await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR, true); if(!go) return;
+  if(go==="lock"){ if(!(await rptNoLock(rec, ()=>LR, ()=>{ labPaintRpt(); labSave(); }))) return; } else labSave();
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   if(LAB_VIEW==="sheet" && LAB_SHEET){
     const i=LAB_SHEET.findIndex(r=>r.id===LR.id);
@@ -21931,7 +22105,7 @@ const LPH_FIXED=["p1"];
 const lphXAt = k => +(String(k).split("_")[1]||0);
 function lphPhotoKeys(){
   if(!LR) return [];
-  const keys=new Set(Object.keys(LR.photos||{}).filter(k=>k.startsWith("lb_")).map(k=>k.slice(3)));
+  const keys=photoKeysOf(LR,"lb_");
   LPH_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const ia=LPH_FIXED.indexOf(a), ib=LPH_FIXED.indexOf(b);
@@ -25745,9 +25919,12 @@ function labCSV(recs,month){
 }
 $("#lcsv").addEventListener("click",async()=>{
   if(!isAdmin()) return;
-  if(!LAB_SHEET) await labSheetLoad();
+  await liveExport("#lsheetv", labExport);
+});
+async function labExport(local){
+  while(!(await labSheetLoad())); 
   const recs=labRecRecords(true);
-  if(!recs.length){ toast(tr("当前筛选下没有记录")); return; }
+  if(!recs.length){ toast(tr("当前筛选下没有记录")+(local?local.say:""), local?9000:0); return; }
   const sel=$("#lrec-range").selectedOptions[0];
   const tag=($("#lrec-range").value==="day"   ? fromDateInput($("#lrec-date").value).replace(/\//g,"-") :
              $("#lrec-range").value==="month" ? (fromDateInput($("#lrec-date").value)||"").slice(3).replace(/\//g,"-") :
@@ -25755,11 +25932,11 @@ $("#lcsv").addEventListener("click",async()=>{
             +($("#lrec-model").value?"-"+$("#lrec-model").value:"");
   const blob=new Blob([labCSV(recs)],{type:"text/csv;charset=utf-8"});
   const a=el("a"); a.href=URL.createObjectURL(blob);
-  a.download="海绵物性测试表-"+tag+".csv";
+  a.download="海绵物性测试表-"+tag+(local?local.name:"")+".csv";
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-  toast(recs.length+" "+tr("批")+" · "+recs.length*3+" "+tr("行已导出"));
-});
+  toast(recs.length+" "+tr("批")+" · "+recs.length*3+" "+tr("行已导出")+(local?local.say:""), local?9000:0);
+}
 
 const LAB_VIEWS={
   entry:{ node:null,       btn:null },
@@ -25831,11 +26008,12 @@ async function labSheetLoad(){
   const want=metas.filter(m=>m.ymd===undefined ||
     labInWindow(labBatchDate({lab:{ymd:m.ymd}, fields:{testDate:m.testDate}})));
   let recs=[]; try{ recs=(await dbGetMany(want.map(m=>m.id))).filter(Boolean); }catch(e){}
-  if(seq!==LAB_SHEET_SEQ) return;
+  if(seq!==LAB_SHEET_SEQ) return false;
   LAB_SHEET=recs;
   labFillRecModels(metas);
   labRenderRec();
   liveSee("#lsheetv");
+  return true;
 }
 function labRecRecords(full){
   const model=$("#lrec-model").value;
@@ -26410,6 +26588,7 @@ $("#histpick").addEventListener("change",async e=>{
               "· "+tr("导入后将上传，并在所有设备上生效")+"\n"+
               "· "+tr("原表判定仅作对照保存，判定结果按当前标准表重新计算"), {ok:tr("导入")})) return;
   toast(tr("导入中…"));
+  await liveNeed(["lab"]); 
   let n=0;
   for(const c of recs){
     const id=histId(c), t=parseDMY(c.d);
@@ -26485,8 +26664,8 @@ function labOverallWarn(rec){
     "Penilaian akhir di laporan: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
     "Overall result on the report is "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
 }
-const labEnsureNo = (rec,locking) => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
-  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); }, locking);
+const labRptNoNext = no => { const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; };
+const labEnsureNo = rec => rptNoEnsure(rec, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); });
 function labRptSet(k,v){
   if(!LR) return;
   const p=Object.assign({},LR.lab.rpt); delete p[k]; if(k==="no") delete p.noOf;
@@ -26529,6 +26708,7 @@ const LAB_LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAE3CAMAAAAJ96
 const LAB_LOGO_PRELOAD=new Image(); LAB_LOGO_PRELOAD.src=LAB_LOGO; if(LAB_LOGO_PRELOAD.decode) LAB_LOGO_PRELOAD.decode().catch(()=>{});
 const KINDS=["来料","样品","小批量试产","中批量试产","成品"];
 function labBuildSheet(){
+  rptPrinted(LR);
   const d=labReportDefaults(); 
   const b=labBounds(LR.lab.model);
   const box=k=>'<span class="ck"><span class="cbx">'+(d.kind===k?"☑":"☐")+"</span> "+k+"</span>";
@@ -26615,7 +26795,7 @@ window.addEventListener("beforeprint",()=>{
   if($("#lab").hidden) return; if(LR && LR.lab.model && !isGhost(LR)) labBuildSheet(); else $("#lsheet").innerHTML=""; });
 $("#lrpt-print").addEventListener("click",async()=>{
   if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }
-  const rec=LR; await labEnsureNo(rec); if(LR!==rec) return;
+  const rec=LR; if(!(await labEnsureNo(rec)) || LR!==rec) return;
   labBuildSheet(); printAs(["实验室检验报告",labReportDefaults().no,LR.lab.model], $("#lsheet"));
 });
 

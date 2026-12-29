@@ -3,9 +3,7 @@ let syncTimer=null;
    往后顺延 —— 真正的上限是下面那个 60 秒轮询，不是这个数。
    它管的也不是"存没存住"：本地写盘和「已保存」都在各板块 400ms 的保存防抖里
    完成了，这里只决定云徽标什么时候清。
-   每次开火都跟一次 pullAll，而 /api/index 是全表扫描（没有增量游标），
-   2026-09-03 时库里 2960 条。所以这个数往小调，代价是索引全表读成倍增加，
-   换来的却是别人早看到一点点 —— 而"别人多久看见"由 60 秒轮询决定。
+   每次开火都跟一次核对（liveBase），别人那边靠通知通道马上看到，不用为了快再往小调。
    这个数是"端到端 2.0 秒"倒推出来的：前面串着一层保存防抖，五个板块 400ms，
    所以 1600；成品的是 500ms，它在 save() 里单独传 1500。两处要一起改，
    只动一个就会一快一慢（用户 2026-09-03 要的是填完 2 秒整）。
@@ -14,14 +12,14 @@ function scheduleSync(delay=1600){
   if(!SYNC.enabled) return;
   clearTimeout(syncTimer);
   /* 触发后要置空：切走时那个"有没有待推的同步"判断读的就是它，
-     不置空的话第一次排过之后它永远是真，每次切后台都会白打一枪全量拉取。 */
+     不置空的话第一次排过之后它永远是真，每次切后台都会白跑一轮。 */
   syncTimer=setTimeout(()=>{ syncTimer=null; syncSoon(); }, delay);
 }
 
 /* 推送输掉的记录：本地这次改动已经被服务端那份覆盖掉了。先收集，等这轮同步
    跑完统一报一次 —— 一次输五条就弹五个 toast 是没法看的。 */
 let LOST=[];
-/* 设备时间准不准（用户 2026-12-29：「不管是快了还是慢了都提示本设备时间不准确」）。每轮拉索引时，拿服务器回的
+/* 设备时间准不准（用户 2026-12-29：「不管是快了还是慢了都提示本设备时间不准确」）。每轮核对时，拿服务器回的
    now 跟本机比一次，不另外发请求。快或慢超过 5 分钟（跟服务端 SKEW_TOL 同一个数）就算不准；不说快慢、不说差多少。
    快了的服务端不收，留在本机等校准；慢了的照常上传，只提示。
    CLOCK_BAD  现在不准：顶栏一直写着，校准后下一轮自己消失
@@ -139,6 +137,11 @@ async function moveMaybe(){
 const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 /* 现在登录的人能不能传这一类：观察者只能传板块规则里写了 viewer 的，而且要是个人账号，原因见 runSync 里那段 */
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
+/* 服务器在不在：true 在；false 这个地址根本没有后端（没有这条路由，或者回的不是 JSON）；null 这次没打通，说不准 */
+async function srvUp(){
+  try{ return ((await (await api("/api/health")).json())||{}).status==="ok"; }
+  catch(e){ return e && (e.status===404 || e.noBackend) ? false : null; }
+}
 async function runSync(){
   if(!navigator.onLine){ await refreshPending(); return; }
   if(whoSwapped()) return;      /* 另一个窗口换了人登录：不能拿他的名义传这边的 */
@@ -146,7 +149,8 @@ async function runSync(){
   try{
     UP_NEXT.clear();
     await delFlush();      /* 还没确认的删除先补上，再传、再下载 */
-    const rows = await metaAll();
+    let rows = await metaAll();
+    if(Object.keys(rptChk()).length){ await rptNoRecheck(rows); rows=await metaAll(); }      /* 断网时定的报告编号，上传前再对一遍 */
     let stuck=0;
     /* ⚠ 观察者一条都不推。**这不是省流量，是防丢数据**：
        服务端对 viewer 的任何非 GET 一律 403，而 pushOne 那边把 403 解释成
@@ -178,8 +182,9 @@ async function runSync(){
     UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
     if(SYNC.err==="auth") throw new Error("unauthorized");   /* session gone — the reload handles it */
     SYNC.stuck=stuck;
-    await pullAll();
-    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    await liveBase();
+    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost=""; if(SYNC.old) updOldEnd();
+    await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     /* 三种失败必须分开处理：
          · 401                 —— 会话过期，重载回口令页
@@ -199,12 +204,19 @@ async function runSync(){
          · NO_BACKEND   —— 这份 HTML 被当文件打开（单机副本）
          · 404          —— 宿主根本没有 /api/* 这些路由
          · e.noBackend  —— 响应体不是 JSON（宿主对任何路径都回应用 HTML）
+       后两条还要再问一次 /api/health（每一版服务器都有）：它在，就是服务器退回了旧版，只缺直接读的那几个
+       接口（2026-12-29）。那时照常上传，顶栏照常显示，并提示刷新页面换回旧版的页面。
        其余一律算「后端在，但这次没打通」：超时、门户认证、DNS 解不开、TLS 握手
        失败、500、网关抖一下 —— 徽标点亮报错，下一轮重试。
        原来写的是「没有状态码就算没有后端」（超时单独摘了出去），于是门户认证、
        DNS、握手失败那一整类 —— fetch 抛的都是同一个 TypeError —— 全被误判成没有
        后端。命中窗口正是 !SYNC.probed：车间平板早上打开、网还没稳的那一次。 */
-    const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    let noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    if(!NO_BACKEND && SYNC.err!=="auth" && (e && e.old || noBackend && !SYNC.probed)){
+      const up=await srvUp();
+      if(up!==false) noBackend=false;
+      if(e.old && up) SYNC.old=true;
+    }
     if(SYNC.err==="auth"){
       toast(tr("会话已过期，正在重新加载"));
       setTimeout(()=>location.reload(), 1200);
@@ -214,6 +226,7 @@ async function runSync(){
       /* lost：顶栏照它写，到下一次成功才清。err 每轮一开始就清掉，照它写的话，自动重试的那几十秒顶栏会打勾，像已经连上了。
          srv = 连得上，但服务器回了错误；net = 没有回复 */
       SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
+      if(SYNC.old) updOld().catch(()=>{});
     }
   }
   SYNC.busy=false;
@@ -285,7 +298,7 @@ window.addEventListener("online",()=>{ paintSync(); syncNow(); });
 window.addEventListener("offline",paintSync);
 /* 定时同步（2026-11-27 起是**兜底**）：别人的修改靠通知通道推过来（hubOn → 按编号拉），这一轮管的是推送
    照顾不到的：连接断开期间漏掉的、自己这台没推上去要重试的。所以不能关，只是连着通道时放慢到 HUB_POLL_MS
-   （而且是增量，一次只读几行）；通道连不上（网络拦了 WebSocket、服务端故障）就退回每 60 秒一次。
+   （只问一次「有没有变」，平常几十个字）；通道连不上（网络拦了 WebSocket、服务端故障）就退回每 60 秒一次。
    其余路径照旧：自己的改动保存后约 2 秒推上去（scheduleSync），进板块同步一次，网络重连、点徽标都会同步。 */
 setInterval(()=>{
   if(document.hidden) return;

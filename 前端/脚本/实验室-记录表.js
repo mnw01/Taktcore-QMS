@@ -79,11 +79,12 @@ async function labSheetLoad(){
   const want=metas.filter(m=>m.ymd===undefined ||
     labInWindow(labBatchDate({lab:{ymd:m.ymd}, fields:{testDate:m.testDate}})));
   let recs=[]; try{ recs=(await dbGetMany(want.map(m=>m.id))).filter(Boolean); }catch(e){}
-  if(seq!==LAB_SHEET_SEQ) return;
+  if(seq!==LAB_SHEET_SEQ) return false;
   LAB_SHEET=recs;
   labFillRecModels(metas);
   labRenderRec();
   liveSee("#lsheetv");
+  return true;
 }
 /* `full` skips the 200-batch cap: that cap exists so the table stays quick to
    draw, but an export asked for 全部 should hand over 全部. */

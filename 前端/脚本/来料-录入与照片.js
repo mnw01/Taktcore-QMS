@@ -185,7 +185,7 @@ const IQ_PHOTO_FIXED=["p1","p2"];
 const iqXAt = k => +(String(k).split("_")[1]||0);
 function iqPhotoKeys(){
   if(!IR) return [];
-  const keys=new Set(Object.keys(IR.photos||{}).filter(k=>k.startsWith("iq_")).map(k=>k.slice(3)));
+  const keys=photoKeysOf(IR,"iq_");
   IQ_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const ia=IQ_PHOTO_FIXED.indexOf(a), ib=IQ_PHOTO_FIXED.indexOf(b);

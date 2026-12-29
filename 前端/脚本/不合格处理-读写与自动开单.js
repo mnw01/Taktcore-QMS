@@ -62,6 +62,15 @@ function ncTakeServer(cur, res, sent){
   cur.syncedAt=res.updatedAt;
   cur.updatedAt=cur.ncOps.length ? Math.max(Date.now(), res.updatedAt+1) : res.updatedAt;
 }
+const NC_GONE=new Set(), NC_ASKING=new Set();      /* 问过服务器、来源确实删了的；这次打开已经问过的 */
+function ncAskGone(id){
+  if(NC_ASKING.has(id) || !SYNC.enabled || !SYNC.at || !navigator.onLine) return;
+  NC_ASKING.add(id);
+  ncGone(id).then(async gone=>{
+    if(gone){ NC_GONE.add(id); await ncLoadAll(); if(!$("#ncr").hidden && !ncTyping()) ncRender(); }
+    else if(!(await liveFetch(id))) NC_ASKING.delete(id);      /* 没问成的下次再问 */
+  }).catch(()=>NC_ASKING.delete(id));
+}
 async function ncLoadAll(){
   let metas=[]; try{ metas=await metaAll(); }catch(e){}
   const ids=metas.filter(m=>m.type==="ncr" && !m.deleted).map(m=>m.id);
@@ -73,12 +82,12 @@ async function ncLoadAll(){
   const labOk=new Set(labs.length&&LAB_STD.length&&!LAB_STD_SEEDED ? (await dbGetMany(labs.map(m=>m.id)).catch(()=>[])).filter(r=>r&&labVerdict(r)==="合格").map(r=>r.id) : []);      /* 要明确判了合格才算；没有标准、没有数据的不算 */
   NC_SRC_OK=new Set(ms.filter(m=>m.type==="lab" ? labOk.has(m.id) : m.type==="ipqc" ? ncNum(m.qty)>0 && !metaIsNg(m) : m.type==="cfr1633" ? m.ftVerdict==="合格" : m.verdict==="accept").map(m=>m.id));
   /* 自动开的单，来源记录后来改了数量 / 内容，或者删掉了（2026-12-29）。跟开单时抄过来的那几样比；手动开的人自己改过文字，不比。
-     删掉的要等跟服务器同步过才算：本机没有也可能只是还没下载 */
+     本机没有的去问服务器：真删了才写「已删除」，只是没下载到这台的就取回来（2026-12-29） */
   NC_SRC_CHG=new Map();
   for(const r of NC_ALL){
     const t=r.ncr; if(!t.auto || !t.srcId || !/^(open|qclosed)$/.test(t.status)) continue;
     const src=by.has(t.srcId) ? await dbGet(t.srcId).catch(()=>null) : null;
-    if(!src){ if(!by.has(t.srcId) && SYNC.at && !SYNC.err) NC_SRC_CHG.set(t.srcId,"gone"); continue; }
+    if(!src){ if(NC_GONE.has(t.srcId)) NC_SRC_CHG.set(t.srcId,"gone"); else if(!by.has(t.srcId)) ncAskGone(t.srcId); continue; }
     if(!src.locked) continue;      /* 解锁了正在改，等重新提交再比 */
     /* 开单时间就是来源当时的提交时间：没重新提交、之后也没改过的不比 —— 判定标准、文字写法变了，算出来的内容会不一样，不算来源改过 */
     if(src.locked===t.at && (src.updatedAt||0)-src.locked<60000) continue;
@@ -279,7 +288,7 @@ async function ncGone(id){
 }
 const NC_LOT_SIG=new Set();
 async function ncReconcile(){
-  if(NC_RECON || !SYNC.enabled) return;
+  if(NC_RECON || !SYNC.enabled || !LIVE_SEEDED) return;      /* 近一年的记录还没取全：数批次、开单都可能算错 */
   NC_RECON=true;
   try{
     const cfg=await ncCfgLoad(), metas=await metaAll();

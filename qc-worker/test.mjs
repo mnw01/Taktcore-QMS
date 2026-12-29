@@ -331,6 +331,19 @@ console.log("\n— /api/index?types= 按板块过滤 —");
   ok("注入之后库还在", (await idx("")).length === all.length);
 }
 
+console.log("\n— 自动编的报告编号：提交时服务器再查一次（2026-12-29）—");
+{
+  const put = async (id, type, no, o = {}) => (await (await hit("/api/report/" + id, { method: "PUT", ...auth({ "content-type": "application/json" }),
+    body: JSON.stringify({ type, updatedAt: Date.now(), payload: { fields: {}, locked: 1, [type]: { rpt: { no, noOf: no } } }, rptNo: no, ...o }) })).json()).status;
+  for (const t of ["lab", "cfr1633"]) {
+    ok(t + "：没人用过的收下", (await put(t + "-no1", t, "26122901")) === "saved");
+    ok("  别的记录已经用了：不收，也没写进库", (await put(t + "-no2", t, "26122901")) === "rptno_used" && (await hit("/api/report/" + t + "-no2", auth())).status === 404);
+    ok("  换下一个就收下；自己重传不算重复", (await put(t + "-no2", t, "26122902")) === "saved" && (await put(t + "-no2", t, "26122902")) === "saved");
+    ok("  人填的、已经印出去的（不带 rptNo）照收", (await put(t + "-no3", t, "26122901", { rptNo: undefined })) === "saved");
+  }
+  ok("别的板块不查", (await put("iq-no1", "iqc", "26122901")) === "saved");
+}
+
 console.log("\n— 时钟不准的设备直接拒收（不替它纠正）—");
 {
   /* 时间戳是客户端本地时钟给的。一台时钟快了的设备会把未来时间写进库，
@@ -600,7 +613,8 @@ console.log("\n— 页面直接读服务器：/api/list、/api/rows、/api/find 
   const rows = (x, list) => get(x, "/api/rows", { method: "POST", ...J, body: JSON.stringify({ ids: list }) });
   const ra = (await rows(A, [...ids, "没有-1".replace(/[^\w-]/g, "x"), all.at(-1).id])).b;
   const one = (await get(A, "/api/report/" + ids[3])).b, inn = ra.rows.find((r) => r.id === ids[3]);
-  ok("按编号取多条：内容跟单条接口一样，另给照片张数，没有的列出来", ra.rows.length === 81 && ra.missing.length === 1 && JSON.stringify([inn.payload, inn.updatedAt, inn.type, inn.deleted]) === JSON.stringify([one.payload, one.updatedAt, one.type, one.deleted]) && ra.rows.find((r) => r.id === ids[0]).ph === 1);
+  ok("按编号取多条：内容跟单条接口一样，照片清单一起带，没有的列出来", ra.rows.length === 81 && ra.missing.length === 1 && JSON.stringify([inn.payload, inn.updatedAt, inn.type, inn.deleted]) === JSON.stringify([one.payload, one.updatedAt, one.type, one.deleted]) &&
+     JSON.stringify(ra.rows.find((r) => r.id === ids[0]).photos) === JSON.stringify((await get(A, "/api/report/" + ids[0])).b.photos) && ra.rows.find((r) => r.id === ids[0]).photos.length === 2 && inn.photos.length === 0);
   ok("  删掉的说明已删；空的、超过 500 条、编号不对 → 400", (await rows(A, [A.d.prepare("SELECT id FROM reports WHERE deleted=1").get().id])).b.rows[0].deleted === true &&
      (await rows(A, [])).st === 400 && (await rows(A, Array.from({ length: 501 }, (_, i) => "x" + i))).st === 400 && (await rows(A, ["a b"])).st === 400);
   const envV = { ...A.env, QC_VIEWER_PASSCODE: "look1111" };

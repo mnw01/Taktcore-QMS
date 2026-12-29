@@ -30,8 +30,8 @@ const NAMES = ["parseDMY", "fmtD", "slashDate", "lnum", "r2", "ymdToday", "FAT_H
   "IQC_ITEMS", "iqcAutoVerdict", "iqcVerdict", "iqcMissing", "OQC_CHECKS", "oqcAutoVerdict", "oqcVerdict", "oqcMissing", "ipqcBad", "lockMissing",
   "CHECKS", "FQC_ITEM_KEYS", "missingText", "PHOTOS_1", "PHOTOS_2",
   "ROLL_SPEC", "CR_ST", "rlNum", "rlAvg", "rlR2", "rlTxt", "rlGrid", "rlHard", "crCalc", "crPct", "crLow", "rlOver", "rlItems", "rlVerdictAuto", "rlVerdict",
-  "rptNoUsed", "rptNoOf", "rptNoEnsure", "rptNoSave", "rptNoWarn", "matDiffAsk"];
-const cx = vm.createContext({ console, setTimeout, structuredClone, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, LAB_STD: [], LR: null, R: null, metas: [], said: [], asked: [], answer: true,
+  "rptTaken", "rptNoUsed", "rptNoOf", "rptNoNext", "rptNoTold", "RPT_BUSY", "LOCK_NUM", "rptNoEnsure", "rptNoSave", "rptNoWarn", "matDiffAsk"];
+const cx = vm.createContext({ console, setTimeout, clearTimeout, SYNC: { enabled: false }, RPT_WAIT_MS: 1000, typeRule: () => ({ rpt: cx.RPT }), structuredClone, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, LAB_STD: [], LR: null, R: null, metas: [], said: [], asked: [], answer: true,
   isGhost: () => false, isViewer: () => false, recStamp: () => Date.now(), saveSoon() {}, scheduleSync() {}, labSave() {}, labPaintRpt() {}, toast: (m) => cx.said.push(m), metaAll: async () => cx.metas, uiConfirm: async (m, o) => { cx.asked.push([m, o]); return cx.answer; } });
 for (const n of NAMES) vm.runInContext(cut(n), cx);
 
@@ -143,14 +143,15 @@ same("压缩恢复 少填一点：不判", "comprec", cr("20", { H_72h_7: "" }),
 
 console.log("\n— 报告编号查重 / 资料覆盖前的提示 —");
 {
-  const rec = { id: "r1", type: "lab" }, rpt = {}; cx.metas = [{ id: "r2", type: "lab", rptNo: "26081001" }, { id: "r3", type: "lab", rptNo: "26081001-2" }, { id: "r1", type: "lab", rptNo: "26081001" }, { id: "x", type: "cfr1633", rptNo: "26081001-3" }];
+  const rec = { id: "r1", type: "lab" }; cx.metas = [{ id: "r2", type: "lab", rptNo: "26081001" }, { id: "r3", type: "lab", rptNo: "26081001-2" }, { id: "r1", type: "lab", rptNo: "26081001" }, { id: "x", type: "cfr1633", rptNo: "26081001-3" }];
   const next = (no) => { const m = /^(.*)-(\d+)$/.exec(no); return m ? m[1] + "-" + (+m[2] + 1) : no + "-2"; };
-  await cx.rptNoEnsure(rec, rpt, "26081001", next, () => {}); ok("默认编号被占用：往后找一个没用过的（别的板块不算）", rpt.no === "26081001-3", rpt.no);
-  const r2 = {}; await cx.rptNoEnsure(rec, r2, "26081002", next, () => {}); ok("  没重：打印时就定下来，纸上和系统一致", r2.no === "26081002" && cx.rptNoOf(r2, "26081002") === "26081002");
+  /* 编号存在 rec.rpt、默认编号是 rec.base：真的板块里存在哪、怎么算，由板块规则的 rpt 说 */
+  cx.RPT = { of: (r) => (r.rpt = r.rpt || {}), base: (r) => r.base, next }; const R = (base, o) => ({ ...rec, base, rpt: {}, ...o }), en = async (r) => { await cx.rptNoEnsure(r, () => {}); return r.rpt; };
+  const r1 = await en(R("26081001")); ok("默认编号被占用：往后找一个没用过的（别的板块不算）", r1.no === "26081001-3", r1.no);
+  const r2 = await en(R("26081002")); ok("  没重：打印时就定下来，纸上和系统一致", r2.no === "26081002" && cx.rptNoOf(r2, "26081002") === "26081002");
   ok("  之后改了批号 / 日期：定下的编号作废，跟着新的走", cx.rptNoOf(r2, "26081101") === "" && cx.rptNoOf({ no: "手填" }, "26081101") === "手填");
-  const lk = { id: "r1", type: "lab", locked: 5 }, r4 = {}; await cx.rptNoEnsure(lk, r4, "26081001", next, () => {}); const re = !("no" in r4); await cx.rptNoEnsure(lk, r4, "26081001", next, () => {}, true);
-  ok("  已提交的重印不换号；提交那一下照编", re && r4.no === "26081001-3", JSON.stringify(r4));
-  const r3 = { no: "手填" }; await cx.rptNoEnsure(rec, r3, "26081001", next, () => {}); ok("  手填过的不动，重了只提醒", r3.no === "手填" && !!(await cx.rptNoWarn(rec, "26081001")) && !(await cx.rptNoWarn(rec, "没用过")));
+  const r4 = await en(R("26081001", { locked: 5 })); ok("  已提交的重印不换号（提交那一下照编：见 test-client 的 rptNoLock）", !("no" in r4), JSON.stringify(r4));
+  const r3 = await en(R("26081001", { rpt: { no: "手填" } })); ok("  手填过的不动，重了只提醒", r3.no === "手填" && !!(await cx.rptNoWarn(rec, "26081001")) && !(await cx.rptNoWarn(rec, "没用过")));
   const M = (n) => Array.from({ length: n }, (_, i) => ["M" + i, "s"]); cx.asked = [];
   ok("现在是空的：直接导入", await cx.matDiffAsk([], M(3)) && !cx.asked.length);
   cx.answer = false; ok("会移除一半以上：红色提示，点取消就不导入", !(await cx.matDiffAsk(M(10), M(3))) && cx.asked[0][1].danger === true && /移除 7 项/.test(cx.asked[0][0]), JSON.stringify(cx.asked));

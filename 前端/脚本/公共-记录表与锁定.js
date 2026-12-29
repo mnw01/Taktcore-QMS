@@ -130,7 +130,8 @@ function lockBarText(ts, adm){
     (adm ? tr("管理员可解除锁定") : tr("需由管理员解除锁定后方可修改"));
 }
 function paintLockUI(rec, rootSel, btnSel, barSel){
-  const on = !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = on && LOCK_BUSY.has(rec.id);      /* busy：正在等服务器回复，见 lockSend */
+  const num = !!rec && LOCK_NUM.has(rec.id);      /* 点了提交、正在定编号：先按锁定的样子画，见 rptNoLock */
+  const on = num || !!(rec && rec.locked), adm = isAdmin(), ro = isViewer(), busy = num || on && LOCK_BUSY.has(rec.id);      /* busy：正在等服务器回复，见 lockSend */
   LOCK_VIEW.set(rootSel, { rec, btn:btnSel, bar:barSel });
   /* 观察者一律按锁定态渲染 —— .locked 那套 CSS 已经把「点了会改记录」的控件
      全收掉了，照片还能点开看大图，正是只读要的样子，不用再写一套。
@@ -159,7 +160,7 @@ function paintLockUI(rec, rootSel, btnSel, barSel){
     bar.hidden = on || !ro;
     if(!on && ro) bar.textContent = tr("只读账号：可查看和打印，不可新增或修改。");
   }
-  lockNote(w, on ? rec.locked : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
+  lockNote(w, on ? rec.locked||Date.now() : 0, adm, busy ? "busy" : on && !recSent(rec) ? "wait" : "");
 }
 /* 已提交：第一张卡片标题后面一小段绿字「已提交 日期 时间」，跟记录表的状态列同色（用户 2026-12-27：
    原来卡片上方那条蓝框「换个方式体现或者换个地方」）。原来那句完整说明放在悬停提示里。
@@ -176,17 +177,20 @@ function lockNote(root, ts, adm, st){
   else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
 }
-/* 问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。
+/* 提交时间用 recStamp，不直接用设备时间：设备时间偏慢时，别人刚存过的那一版反而比它晚，会被当成服务器已经收到了
+   这次提交，断网也写「已提交」（recSent 按它比，2026-12-29 审查）。
+   问一句再改 rec.locked，改了返回 true（外面负责 save + 重画）。
    statSel 是工具栏那条"还差…"，用来在确认框里提醒一句：
    **没填完只提示、不硬拦** —— 硬拦会逼人乱填凑数。 */
-async function lockAsk(rec, missing, cur){
+async function lockAsk(rec, missing, cur, later){
   if(!rec) return false;
   if(!rec.locked){
     const warn = missing ? missing + "\n\n" : "";
     if(!(await uiConfirm(warn+tr("锁定后检验员不可修改，需由管理员解除。"),
                          {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
     if(cur && cur()!==rec) return false;      /* 等确认的时候同步换了对象：当取消，见 uiDialog 那段注释 */
-    rec.locked=Date.now();
+    if(later) return "lock";      /* 确认了，锁由外面上（要先定报告编号，见 rptNoLock） */
+    rec.locked=recStamp(rec);
     return true;
   }
   if(!isAdmin()) return false;
@@ -208,29 +212,132 @@ function lockMissing(list, more){
   return [miss.length ? L3("未填写：","Belum diisi: ","Not filled in: ")+miss.join(L3("、",", ",", ")) : ""].concat(more||[]).filter(Boolean).join("\n");
 }
 /* ── 报告编号查重（阻燃、实验室，2026-12-29）──────────────────────────
-   没人填过编号的，默认编号在本机已经有别的记录用了就换下一个。编号在两个时候定下来存进记录：打印没提交的、提交那一下。
+   没人填过编号的，默认编号已经有别的记录用了就换下一个。编号在两个时候定下来存进记录：打印没提交的、提交那一下。
    存的时候记着是从哪个默认编号来的（noOf）：之后改了日期 / 批号，默认编号变了，这个就作废、跟着新的走。
    **已经提交的重印不换号**：换了跟发出去的纸对不上。
-   只看索引里的 rptNo（见两个板块规则的 index）；两台设备都没网时仍可能同号，那种只能人工改。 */
-async function rptNoUsed(rec){
-  return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+   各板块的默认编号和下一个怎么排，写在板块规则的 rpt 里；别的记录用了哪些，看索引里的 rptNo。
+
+   **提交时先定编号，再把锁定和编号一起存、一起传**（2026-12-29 审查）。原来先存锁再查编号，网慢时锁先传上去了，
+   检验员补上来的编号服务器不收，两份报告就成了同一个编号。定编号要先跟服务器对一遍，等的时候写「正在提交…」、不收输入。
+
+   断网、服务器一直没回应的：按本机已有的往下编，照样能提交；联网后**上传之前**再对一遍，重了而且还没打印过的
+   自动换下一个并说明；已经打印过的不换（跟纸对不上），传上去以后提示联系管理员更正。
+   两台设备几乎同时提交、都没看到对方的：服务器收的时候再查一次（body.rptNo），后到的那台换下一个再传。 */
+const LOCK_NUM=new Set();           /* 点了提交、正在定编号的记录（还没锁） */
+const RPT_WAIT_MS=45000;            /* 定编号最多等服务器多久：每个请求 8 秒的网也够问完 */
+const RPT_CHK_KEY="qc-rptno-chk";   /* 编号 → { a:1 提交时自动编的, w:1 还没跟服务器对过, p:1 打印过了 }。只存本机，传上去就去掉 */
+function rptChk(){ try{ return JSON.parse(localStorage.getItem(RPT_CHK_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function rptChkSet(id, v){ const a=rptChk(); if(v) a[id]=v; else delete a[id]; try{ localStorage.setItem(RPT_CHK_KEY, JSON.stringify(a)); }catch(e){} }
+/* 印出来了：还没对过编号的，以后就不能自动换了 */
+function rptPrinted(rec){ const c=rec && rec.locked && rptChk()[rec.id]; if(c && !c.p) rptChkSet(rec.id, Object.assign(c,{p:1})); }
+const rptTaken = async rec => new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+/* 别的记录用了哪些编号。先跟服务器对一遍这一类，最多等 ms；sure = 对上了（没有后端的单机版也算） */
+async function rptNoUsed(rec, ms){
+  let r=null, t=0;
+  if(SYNC.enabled) r=await Promise.race([liveLoad([rec.type]), new Promise(ok=>{ t=setTimeout(ok, ms); })]);
+  clearTimeout(t);
+  return { used:await rptTaken(rec), sure:!SYNC.enabled || !!(r && r.ok) };
 }
 /* 记录里存着的编号还算不算数 */
 const rptNoOf = (rpt, base) => { const no=((rpt||{}).no||"").trim(); return no && (!rpt.noOf || rpt.noOf===base) ? no : ""; };
-/* locking：提交那一下调的 */
-async function rptNoEnsure(rec, rpt, base, next, done, locking){
-  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking) || rptNoOf(rpt,base)) return;
-  const used=await rptNoUsed(rec);
-  let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
-  if(rptNoOf(rpt,base)) return;
-  rpt.no=no; rpt.noOf=base; done();
-  if(no!==base) toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+function rptNoNext(no, used, next){ for(let i=0;i<98 && used.has(no);i++) no=next(no); return no; }
+const rptNoTold = (from, to) => { if(to!==from) toast(L3("报告编号 "+from+" 已被使用，改为 "+to,"Nomor laporan "+from+" sudah dipakai, diganti "+to,"Report no. "+from+" is already used, changed to "+to), 5000); };
+/* 打印没提交的：定下编号存进去。返回 false = 上一次点的还在等，这次不用打 */
+const RPT_BUSY=new Set();
+async function rptNoEnsure(rec, done){
+  const R0=typeRule((rec||{}).type).rpt;
+  if(!rec || isGhost(rec) || isViewer() || rec.locked || rptNoOf(R0.of(rec),R0.base(rec))) return true;
+  if(RPT_BUSY.has(rec.id) || LOCK_NUM.has(rec.id)) return false;
+  RPT_BUSY.add(rec.id);
+  const tip=setTimeout(()=>toast(tr("正在生成报告编号…")), 600);
+  try{
+    const { used }=await rptNoUsed(rec, RPT_WAIT_MS), base=R0.base(rec), rpt=R0.of(rec);
+    if(rec.locked || rptNoOf(rpt,base)) return true;
+    rpt.no=rptNoNext(base, used, R0.next); rpt.noOf=base; done(); rptNoTold(base, rpt.no);
+  } finally{ clearTimeout(tip); RPT_BUSY.delete(rec.id); }
+  return true;
 }
 /* 查重的工夫已经切到别的记录：编号照样存进原来那条 */
 function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }
+/* 提交：定编号 → 锁定和编号一起存 → 传。cur = 屏幕上开着的那条，save = 这个板块的保存。
+   等的时候切到别的记录也照样提交原来那条；删掉了、别人已经提交了的不动。返回提交了的那条 */
+async function rptNoLock(rec, cur, save){
+  const id=rec.id, type=rec.type, R0=typeRule(type).rpt; if(LOCK_NUM.has(id)) return null;
+  let got=null;
+  LOCK_NUM.add(id); lockRepaint(id);
+  const live=()=>{ const o=cur(); return o && o.id===id ? o : null; };
+  try{
+    for(let i=0;i<3;i++){
+      const r=live()||(await dbGet(id))||rec, base=R0.base(r);
+      if(rptNoOf(R0.of(r),base)){ got={ base, no:"", sure:true }; break; }
+      const u=await rptNoUsed(r, RPT_WAIT_MS); got={ base, no:rptNoNext(base, u.used, R0.next), sure:u.sure };
+      if(R0.base(live()||(await dbGet(id))||rec)===base) break;      /* 等的时候别的设备改了日期 / 批号：按新的再来一次 */
+    }
+  } finally{ LOCK_NUM.delete(id); lockRepaint(id); }
+  if(REC_GONE.has(id)) return null;      /* 等的时候删掉了 */
+  let auto=false, did=false;
+  const put=r=>{
+    if(r.locked) return false;
+    const rpt=R0.of(r), base=R0.base(r);
+    if(got && got.no && got.base===base && !rptNoOf(rpt,base)){ rpt.no=got.no; rpt.noOf=base; auto=true; }
+    if(SYNC.enabled && rpt.noOf) rptChkSet(id, auto ? { a:1, ...(got.sure ? {} : { w:1 }) } : {});
+    r.locked=recStamp(r); return did=true;
+  };
+  let o=live();
+  if(o){ if(!put(o)) return null; save(); }
+  else{
+    await saveFlush(id);
+    o=await patchRec(id, r=>{ if(put(r)){ r.updatedAt=recStamp(r); if(WHO) r.who=WHO.username; } });
+    if(!o || !did) return null;
+  }
+  if(auto) rptNoTold(got.base, got.no);
+  lockSend(o);
+  return o;
+}
+/* 已经提交、还没传上去的那条换一个编号：本机库里的和屏幕上的一起换。返回换好的那条，没换返回 null */
+async function rptNoChange(id, type, used){
+  const R0=typeRule(type).rpt; let from="", to="";
+  await saveFlush(id);
+  const cur=await patchRec(id, r=>{ const rpt=R0.of(r), no=rptNoOf(rpt,R0.base(r)); if(!r.locked || !no || !rpt.noOf || !used.has(no)) return; from=no; to=rpt.no=rptNoNext(no, used, R0.next); r.updatedAt=recStamp(r); });
+  if(!cur || !to) return null;
+  openRecs().forEach(o=>{ if(o.id===id && o!==cur){ R0.of(o).no=to; o.updatedAt=cur.updatedAt; } });
+  RULES.forEach(b=>{ if(b.reopen && b.open && (b.open()||{}).id===id) Promise.resolve(b.reopen(b.open())).catch(()=>{}); });
+  rptNoTold(from, to);
+  return cur;
+}
+/* 上传之前：断网时提交的，编号跟服务器对一遍，重了就换（打印过的不换）。对不上服务器的留到下一次 */
+async function rptNoRecheck(rows){
+  const chk=rptChk();
+  for(const m of rows){
+    const c=chk[m.id]; if(!c || !c.w || c.p || !unsent(m)) continue;
+    const u=await rptNoUsed(m, RPT_WAIT_MS); if(!u.sure || (rptChk()[m.id]||{}).p) continue;
+    await rptNoChange(m.id, m.type, u.used); rptChkSet(m.id, {a:1});
+  }
+}
+/* pushOne 用。提交时自动编的号要服务器把最后一关：它说别的记录已经用了，就换下一个再传。
+   rec 是正在传的那份，换了跟着改；已经打印过的不换，照传，之后由 rptNoAfter 提示 */
+const rptNoAsk = rec => { const c=rec.locked && rptChk()[rec.id], R0=typeRule(rec.type).rpt; return c && c.a && !c.p && R0 ? rptNoOf(R0.of(rec),R0.base(rec)) : ""; };
+async function rptNoAgain(rec){
+  const R0=typeRule(rec.type).rpt, u=await rptNoUsed(rec, RPT_WAIT_MS); u.used.add(R0.of(rec).no);
+  if((rptChk()[rec.id]||{}).p) return;
+  const cur=await rptNoChange(rec.id, rec.type, u.used);
+  if(cur){ Object.assign(R0.of(rec), { no:R0.of(cur).no, noOf:R0.of(cur).noOf }); rec.updatedAt=cur.updatedAt; }
+}
+/* 传上去、也看过别人的改动以后：还是重的（几乎同时提交、断网时已经打印）说一声 */
+async function rptNoAfter(){
+  const ids=Object.keys(rptChk()); if(!ids.length) return;
+  const rows=await metaAll();
+  for(const id of ids){
+    const m=rows.find(x=>x.id===id);
+    if(m && (m.updatedAt||0)!==(m.syncedAt||0)) continue;
+    rptChkSet(id, null);
+    if(m && m.rptNo && (await rptTaken(m)).has(m.rptNo))
+      toast(L3("报告编号 "+m.rptNo+" 与其他报告重复，需由管理员解除锁定后更正。","Nomor laporan "+m.rptNo+" sama dengan laporan lain. Admin harus membuka kunci lalu memperbaikinya.","Report no. "+m.rptNo+" is also used by another report. An admin must unlock and correct it."), 12000);
+  }
+}
 /* 人填的编号跟别的记录重了：提交时说一声，不拦 */
 async function rptNoWarn(rec, no){
-  no=String(no||"").trim(); if(!no || !(await rptNoUsed(rec)).has(no)) return "";
+  no=String(no||"").trim(); if(!no || !((await rptTaken(rec)).has(no) || (await rptNoUsed(rec, 3000)).used.has(no))) return "";
   return L3("报告编号 "+no+" 与其他记录重复。","Nomor laporan "+no+" sama dengan catatan lain.","Report no. "+no+" is also used by another record.");
 }
 /* 锁了之后整块录入区不收任何输入 —— **捕获阶段一刀切**。
@@ -242,7 +349,7 @@ async function rptNoWarn(rec, no){
    在闸里认掉，六个板块的调用点一个都不用改。 */
 function lockGate(rootSel, isLocked){
   const root=$(rootSel); if(!root) return;
-  const shut = () => isViewer() || isLocked();
+  const shut = () => isViewer() || isLocked() || LOCK_NUM.has(((LOCK_VIEW.get(rootSel)||{}).rec||{}).id);
   /* pmpick：基础资料 / 留样下拉选中一项时发的事件 —— 浮层挂在 body 上、不归 pointer-events 管，
      Tab 进输入框就能弹出来选，选中会直接改记录（2026-12-18 审查发现），一并拦住 */
   ["input","change","click","drop","paste","pmpick"].forEach(t=>root.addEventListener(t,e=>{
