@@ -366,7 +366,7 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
-    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
+    const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
       isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
       dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
@@ -488,8 +488,8 @@ console.log("\n— pushOne 照片待办 —");
     if (!(o && o.method)) { open.fields.po = "我刚填的"; open.updatedAt = 250; vm.runInContext("saveSoon", x)(open, 400); } });
   ok("收到别人版本时正在填：刚填的先写进库，不被盖掉", store.rec.fields.po === "我刚填的" && store.rec.updatedAt === 250 && !c.LOST.length, JSON.stringify(store.rec.fields));
 
-  store = { rec: dirty({ locked: 0, photoOps: {} }) }; c = await run(store, null, okRep, () => { store.rec = null; }, { gone: ["r1"] });
-  ok("上传途中在本机删掉：服务器上也删掉", c.calls.join() === "PUT report/r1,DELETE report/r1", c.calls.join());
+  store = { rec: dirty({ locked: 0, photoOps: {} }) }; const store0 = store.rec.updatedAt; c = await run(store, null, okRep, () => { store.rec = null; }, { gone: ["r1"] });
+  ok("上传途中在本机删掉：把刚传上去的那一版交给删除那边，服务器上也删掉", c.calls.join() === "PUT report/r1" && c.late.join() === "r1," + store0, JSON.stringify([c.calls, c.late]));
 }
 
 /* 打开记录时核对照片清单 / 收到删除（2026-12-23）：单独删的跟着删，跟着整条记录一起删的重传，分不清的不动 */
@@ -844,7 +844,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
     const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, LIVE_SEEDED: true, NC_GONE: new Set(), ncAskGone: () => {}, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
-      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
+      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), delHas: () => false, delLate() {}, saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
       IQC_ITEMS: [{ k: "s", zh: "尺寸" }, { k: "ap", zh: "外观" }], IQC: 0,
       dbGet: async (id) => db.has(id) ? structuredClone(db.get(id)) : undefined, dbGetMany: async (ids) => ids.map((i) => db.get(i) && structuredClone(db.get(i))), dbPut: async (r) => { db.set(r.id, structuredClone(r)); },
@@ -1317,7 +1317,7 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   const a = src.indexOf("const UP_DIRTY="), b = src.indexOf("/* ── 点顶栏那颗云", a), d = src.indexOf("const LOCK_BUSY=new Set()"), e = src.indexOf("function lockRepaint(id){", d);
   const u0 = src.indexOf("const unsent = "), code = src.slice(u0, src.indexOf("\n", u0)) + "\n" + src.slice(a, b) + src.slice(d, e) + ";function lockRepaint(){}";
   const mkU = () => { const sched = [], cx = vm.createContext({ Date, Math, Map, Set, Promise, String, setTimeout, clearTimeout, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: true }, syncTimer: 0,
-    SYNC: { enabled: true, at: 1, pending: 0, busy: false, err: null }, paintSync() {}, scheduleSync: () => sched.push(1), syncSoon: () => sched.push(2), toast() {}, paintLockUI() {}, openRecs: () => [], UP_TRY: 0, CLOCK_BAD: false, clockMsg: (h) => h ? "因时间没传上去" : "时间不准" });
+    SYNC: { enabled: true, at: 1, pending: 0, busy: false, err: null }, paintSync() {}, scheduleSync: () => sched.push(1), syncSoon: () => sched.push(2), toast() {}, paintLockUI() {}, openRecs: () => [], UP_TRY: 0, dels: [], delRows: () => cx.dels, delAll: () => Object.fromEntries(cx.dels.map((d) => [d.id, d])), delHas: (id) => cx.dels.some((d) => d.id === id), delFails: () => cx.dels.filter((d) => d.bad).length, CLOCK_BAD: false, clockMsg: (h) => h ? "因时间没传上去" : "时间不准" });
     vm.runInContext(code, cx); return { cx, sched, ev: (x) => vm.runInContext(x, cx) }; };
   let u = mkU(); const st = () => u.ev("upState()").slice(0, 2).join("|"), M = (id, o = {}) => ({ id, updatedAt: 5, syncedAt: 5, ...o });
   ok("全部传好：打勾、没有文字", st() === "ok|", st());
@@ -1333,6 +1333,12 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   u.ev("upMark('c',null)"); ok("  删掉的不再算", st() === "ok|", st()); u.cx.SYNC.lost = "net"; ok("  没有待上传、但连接服务器失败：不打勾", st() === "bad|服务器连接失败", st());
   u.cx.CLOCK_BAD = true; ok("  服务器连不通时先说连接失败；连得上、时间不准：一直写着", st() === "bad|服务器连接失败" && (u.cx.SYNC.lost = "", st()) === "bad|本设备时间不准确", st());
   u.cx.m = M("d", { syncedAt: 0 }); u.ev("upMark('d',m)"); ok("  有待上传的先写待上传；更正后恢复打勾", st() === "wait|1 条待上传" && (u.ev("upMark('d',null)"), u.cx.CLOCK_BAD = false, st()) === "ok|", st());
+
+  u = mkU(); u.cx.dels = [{ id: "g" }]; u.ev("upCount([])"); ok("只有等确认的删除：写待删除", st() === "wait|1 条待删除", st());
+  u.cx.navigator.onLine = false; ok("  没网：离线和条数", st() === "off|离线 · 1 条待删除", st()); u.cx.navigator.onLine = true;
+  u.cx.dels = [{ id: "g", bad: 1 }]; ok("  服务器没答应：变红", st() === "bad|1 条删除失败", st());
+  u.cx.m = M("a", { syncedAt: 0 }); u.ev("upMark('a',m)"); ok("  又有待上传的：合起来写待处理，失败的只数失败的", st() === "bad|1 条删除失败" && (u.cx.dels = [{ id: "g" }], st()) === "wait|2 条待处理", st());
+  u.ev("UP_FAIL.set('g','net'); upMark('g',null)"); ok("  本机删掉那一下，不把失败原因清掉；一分钟后照样重试", u.ev("UP_FAIL.get('g')") === "net" && u.ev("UP_DIRTY.clear(); upRetry()") === true);
 
   u = mkU(); const S = (o) => { u.cx.r = { id: "x", ...o }; return u.ev("recSent(r)"); };
   ok("没提交的、服务器上就是这一版的：不用等", S({ locked: 0, updatedAt: 9, syncedAt: 0 }) && S({ locked: 8, updatedAt: 9, syncedAt: 9 }));
@@ -1360,7 +1366,7 @@ console.log("\n— 点顶栏的上传状态：每种状态点了都有反应（2
   const mkK = (o = {}) => {
     const k = { said: [], runs: 0, soon: 0, opened: 0, bar: [] }; let rel = null;
     const S = { enabled: true, at: 1, pending: 0, busy: false, err: null, ...(o.S || {}) }, dlg = { get open() { return false; }, showModal() { k.opened++; } };
-    const cx = vm.createContext({ Date, Math, Map, Set, Promise, String, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: !o.off }, SYNC: S, WHO_SWAP: false, CLOCK_BAD: !!o.clock, clockMsg: () => "时间不准", clockToast: () => k.said.push("时间不准"),
+    const cx = vm.createContext({ Date, Math, Map, Set, Promise, String, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: !o.off }, SYNC: S, WHO_SWAP: false, delRows: () => [], delAll: () => ({}), delHas: () => false, delFails: () => 0, CLOCK_BAD: !!o.clock, clockMsg: () => "时间不准", clockToast: () => k.said.push("时间不准"),
       toast: (m) => k.said.push(m), scheduleSync() {}, syncSoon: () => { k.soon++; }, upRender: async () => {}, $: () => (o.nodlg ? {} : dlg), document: { querySelector: () => (o.modal ? {} : null) }, paintSync: () => k.bar.push(cx.ev("upState()[1]")) });
     let fly = null; cx.ev = (x) => vm.runInContext(x, cx);
     cx.syncNow = () => { if (fly) return fly; k.runs++; S.busy = true; return fly = new Promise((r) => { rel = r; }).then(() => { fly = null; S.busy = false; Object.assign(S, o.end || {}); if (o.then) o.then(cx, S); }); };
@@ -1459,16 +1465,83 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
     const idx = [...src.matchAll(/["'`]\/api\/index[^"'`]*/g)].map((m) => m[0]); ok("网页不再下载整份索引（只剩问答面板读自己的两类）", idx.length === 2 && idx.every((u) => /types=(kdoc|ask)&/.test(u)) && !/fetchIndex|SYNC_WM_KEY|SYNC_FULL_EVERY/.test(src), idx.join()); }
   /* 搜索：服务器粗挑的一定不能比页面自己的规则少 */
   { const { apiFind } = await import("./qc-worker/src/direct-read.js"), f0 = src.indexOf("async function liveFind("), f1 = src.indexOf("\n}\n", f0) + 2, h0 = src.indexOf("const ckNorm="), h1 = src.indexOf("function ckPages(", h0), q0 = src.indexOf("const ckParts="), q1 = src.indexOf("\n", q0);
-    const oldApi = cx.api; Object.assign(cx, { CFG_TYPES: [], typeName: (t) => ({ iqc: "来料检验", fqc: "成品检验" })[t] || t, tr: (z) => z, LIVE_HOME: () => ["fqc", "iqc"], adoptServer: (f) => ({ id: f.id, type: f.type, ...f.payload.fields }), metaOf: (r) => r, api: async (u) => apiFind(env, new URL("http://x" + u)) });
+    const oldApi = cx.api; Object.assign(cx, { CFG_TYPES: [], typeName: (t) => ({ iqc: "来料检验", fqc: "成品检验" })[t] || t, tr: (z) => z, delSkip: (id) => cx.gone === id, LIVE_HOME: () => ["fqc", "iqc"], adoptServer: (f) => ({ id: f.id, type: f.type, ...f.payload.fields }), metaOf: (r) => r, api: async (u) => apiFind(env, new URL("http://x" + u)) });
     vm.runInContext(src.slice(f0, f1) + src.slice(h0, h1) + src.slice(q0, q1), cx);
     put("s1", "iqc", now + 2000, { date: "03/12/2026", supplier: 'A"厂\\', po: "N-100" }); put("s2", "fqc", now + 2001, { inspDate: "03/12/2026", itemNo: "N-1001" }); put("s3", "iqc", now + 2002, { date: "04/12/2026", po: "n-100" }, { del: 1 });
     const F = async (q) => { cx.q = q; return ((await vm.runInContext("liveFind(ckParts(ckNorm(q)))", cx)).rows || []).map((x) => x.id).filter((x) => /^s\d/.test(x)).sort().join(); };
     ok("服务器搜索：大小写、日期写法、板块名、引号反斜杠都认，删掉的不出来", await F("n-100") === "s1,s2" && await F("N-100 来料") === "s1" && await F("2026-12-03 n-1001") === "s2" && await F('a"厂\\') === "s1", [await F("n-100"), await F("N-100 来料"), await F("2026-12-03 n-1001"), await F('a"厂\\')].join(" / "));
+    cx.gone = "s1"; ok("  本机删了、等服务器确认的，搜索里不再出来", await F("n-100") === "s2"); cx.gone = "";
     cx.navigator.onLine = false; const off = await vm.runInContext("liveFind([['x','']])", cx); cx.navigator.onLine = true; ok("  没网：说得出原因，不发请求", off.why === "offline"); cx.api = oldApi; }
 
   const span = (g, dt) => { cx.dom = { "#r": { value: g }, "#d": { value: dt } }; return vm.runInContext("rangeSpan('#r','#d')", cx).join("~"); };
   ok("范围下拉换成日期：当天、当月、近几个月、全部", span("day", "2026-12-05") === "2026-12-05~2026-12-05" && span("month", "2028-02-10") === "2028-02-01~2028-02-29" && span("1", "2026-12-05") === "2026-11-01~2026-11-30" && span("3", "2026-01-31") === "2025-10-01~2025-12-31" && span("all", "") === "~" && span("month", "") === "2026-12-01~2026-12-31",
     [span("1", "2026-12-05"), span("3", "2026-01-31")].join(" "));
+}
+
+console.log("\n— 删除以服务器确认为准（2026-12-29）—");
+{
+  const code = src.slice(src.indexOf('const DEL_KEY="qc-del-wait";'), src.indexOf("window.addEventListener(\"storage\",e=>{ if(e.key===DEL_KEY)"));
+  /* 假服务器照真的那份：updated_at 不晚于 x-updated-at 才删，否则 409 带上现在的版本 */
+  const mkD = (o = {}) => {
+    const ls = o.ls || new Map(), db = new Map(), srv = o.srv || new Map(), k = { ls, db, srv, said: [], calls: [], mode: "ok", role: "admin", sched: 0 };
+    const err = (status, info) => Object.assign(new Error("x"), status ? { status, info } : {});
+    const cx = vm.createContext({ Date, Math, Map, Set, Promise, String, Object, JSON, setTimeout, clearTimeout, encodeURIComponent, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: true }, SYNC: { enabled: o.enabled !== false, err: null }, SYNC_CONCURRENCY: 4, LOST: [],
+      localStorage: { getItem: (x) => ls.has(x) ? ls.get(x) : null, setItem: (x, v) => { if (o.full) throw new Error("quota"); ls.set(x, v); }, removeItem: (x) => ls.delete(x) },
+      WHO: { username: o.who || "boss" }, UP_FAIL: new Map(), UP_NEXT: new Map(), UP_GOT: new Map(), saveDrop() {}, rowUnpick() {}, refreshPending() {}, refreshHomeIfVisible() {}, scheduleSync() { k.sched++; }, toast: (m) => k.said.push(m), upRow: (m) => ({ t: m.t || m.id, s: "" }), metaOf: (r) => r,
+      dbGet: async (id) => db.get(id), dbDelete: async (id) => { db.delete(id); }, withPool: async (a, n, f) => Promise.all(a.map(f)), $: () => ({ hidden: true }), stJobOf: (r) => r.structjob || {}, recStamp: (r) => r.updatedAt + 1, patchRec: async (id, f) => { const c = db.get(id); if (c) f(c); return c || null; }, stRender() {},
+      pushOne: async (r) => k.push(r),
+      pullAll: async (rows) => { for (const r of rows) { if (k.noPull) return { failed: true }; const s = srv.get(r.id); if (!cx.ev("delSkip")(r.id, r.updated_at)) db.set(r.id, { id: r.id, updatedAt: s.at, syncedAt: s.at, back: 1 }); } return { failed: false }; },
+      api: async (p, q) => { const id = decodeURIComponent(p.split("/").pop()), m = (q || {}).method || "GET", s = srv.get(id); k.calls.push(m + " " + id + (q && q.headers ? "@" + q.headers["x-updated-at"] : "")); await null;
+        if (k.hook) k.hook(m, id); if (k.mode === "net") throw err(); if (k.mode === "500") throw err(500, {}); if (k.mode === "401") { cx.SYNC.err = "auth"; throw err(401, {}); }
+        if (m === "GET") { if (!s) throw err(404, {}); return { json: async () => ({ id, type: "fqc", updatedAt: s.at, deleted: !!s.del, payload: { locked: s.locked } }) }; }
+        if (k.role !== "admin") throw err(403, { need: "admin" }); const at = Number(q.headers["x-updated-at"]);
+        if (s && !s.del && s.at > at) throw err(409, { status: "conflict", updatedAt: s.at }); if (s) { s.del = 1; s.at = 999; } return { json: async () => ({ status: "deleted", updatedAt: 999 }) }; } });
+    cx.ev = (x) => vm.runInContext(x, cx); vm.runInContext(code, cx); k.cx = cx;
+    k.add = (id, v = {}) => { const r = { id, type: "fqc", updatedAt: 100, syncedAt: 100, ...v }; db.set(id, r); if (r.syncedAt) srv.set(id, { at: r.syncedAt, ...(v.srv || {}) }); return r; };
+    k.del = async (r, opt, okText) => { const d = await cx.ev("deleteEverywhere")({ ...r }, opt); k.mid = k.said.slice(); await cx.ev("delTell")(d, okText); return k.said[k.said.length - 1]; };
+    k.wait = () => JSON.parse(ls.get("qc-del-wait") || "{}"); k.flush = () => { cx.LOST.length = 0; return cx.ev("delFlush()"); }; k.lost = () => cx.LOST.map((x) => x.why).join(); return k;
+  };
+  const DONE = "已删除";
+  let k = mkD(), r = k.add("a"); ok("联网：服务器确认了才说已删除，本机不留记号", (await k.del(r)) === DONE && !k.mid.length && k.srv.get("a").del === 1 && !k.db.size && !Object.keys(k.wait()).length, k.said.join());
+  const why = { off: "删除尚未完成：当前网络不可用，联网后将自动删除。", net: "删除尚未完成：服务器连接失败，连接恢复后将自动删除。", 500: "删除尚未完成：服务器异常，系统将自动重试。" };
+  for (const m of ["off", "net", "500"]) {
+    k = mkD(); r = k.add("a"); k.mode = m; if (m === "off") k.cx.navigator.onLine = false; const s = await k.del(r);
+    ok({ off: "断网", net: "连接失败", 500: "服务器异常" }[m] + "：写明原因，不说已删除；本机先不显示，记号留着", s === why[m] && !k.said.includes(DONE) && !k.db.size && !k.srv.get("a").del && k.wait().a.v === 100, s);
+    ok("  没确认之前，下载时跳过这条", k.cx.ev("delSkip('a',100)") && k.cx.ev("delSkip('a',500)") && !k.cx.ev("delSkip('b',100)"));
+    const k2 = mkD({ ls: k.ls, srv: k.srv }); ok("  关掉页面重新打开：记号还在，列得出来", k2.cx.ev("delRows()").length === 1 && k2.cx.ev("delRows()[0].t") === "a");
+    await k2.flush(); ok("  联网后自动补删，删成了说一声", k2.srv.get("a").del === 1 && !Object.keys(k2.wait()).length && k2.lost() === "deldone", k2.lost());
+    ok("  补删之后，删之前读到的那一版也不会写回来；别人之后又改的照样收", k2.cx.ev("delSkip('a',100)") && !k2.cx.ev("delSkip('a',1000)"));
+  }
+  k = mkD(); r = k.add("a"); k.mode = "401"; ok("会话过期：不提示已删除，记号留着", !(await k.del(r)) && !!k.wait().a);
+  k = mkD({ full: 1 }); r = k.add("a"); ok("本机记不下来：不删，照实说", /存储空间不足/.test(await k.del(r)) && k.db.has("a") && !k.srv.get("a").del);
+
+  k = mkD(); r = k.add("a"); k.srv.get("a").at = 150; ok("别人已经改过：不删，恢复显示服务器那份，说明原因", (await k.del(r)) === "该记录已被其他人修改，未删除，已恢复显示。" && !k.srv.get("a").del && k.db.get("a").updatedAt === 150 && !k.wait().a, k.said.join());
+  k = mkD(); r = k.add("a", { updatedAt: 200 }); k.srv.get("a").at = 150; await k.del(r); ok("  本机改过还没传、别人先改了：也不删别人的", !k.srv.get("a").del && k.db.get("a").updatedAt === 150);
+  k = mkD(); r = k.add("a"); Object.assign(k.srv.get("a"), { at: 150, locked: 7 }); ok("别人已提交锁定：同样保留并说明", /已由其他人提交锁定，未删除/.test(await k.del(r)) && k.db.has("a"));
+  k = mkD(); k.role = "qc"; r = k.add("a"); ok("没有删除权限：不删，恢复显示", /没有删除权限/.test(await k.del(r)) && k.db.has("a") && !k.wait().a);
+  k = mkD(); r = k.add("a"); k.cx.navigator.onLine = false; await k.del(r); k.srv.get("a").at = 150; k.cx.navigator.onLine = true; await k.flush(); ok("断网删的，补删时别人已经改过：保留服务器那份，提示一次", k.lost() === "delrace" && k.db.get("a").updatedAt === 150 && !k.wait().a, k.lost());
+  k = mkD(); r = k.add("a"); k.srv.get("a").at = 150; k.noPull = 1; await k.del(r); ok("  恢复时又断了：记着，不再当成要删的，下一轮接着恢复", k.wait().a.back === "race" && !k.cx.ev("delSkip('a',150)"));
+  k.noPull = 0; k.calls.length = 0; await k.flush(); ok("    恢复好了，没有再发删除", k.db.has("a") && !k.wait().a && !k.calls.some((x) => /^DELETE/.test(x)), k.calls.join());
+
+  k = mkD(); r = k.add("n", { syncedAt: 0 }); ok("刚新建、没传过的：只删本机，不发请求，不留记号", (await k.del(r)) === DONE && !k.calls.length && !k.db.size && !Object.keys(k.wait()).length);
+  k = mkD(); r = k.add("n", { syncedAt: 0 }); k.cx.navigator.onLine = false; ok("  断网时也一样", (await k.del(r)) === DONE && !Object.keys(k.wait()).length);
+  k = mkD(); r = k.add("n", { syncedAt: 0 }); k.cx.UP_FAIL.set("n", "net"); k.mode = "net"; ok("  试着传过、没传成的：说已删除，另外悄悄记一笔，不在界面上提", (await k.del(r)) === DONE && k.wait().n.quiet === 1 && !k.cx.ev("delRows()").length); k.srv.set("n", { at: 100 }); k.mode = "ok"; await k.flush();
+  ok("    其实已经传到了：联网后补删，不另外提示", k.srv.get("n").del === 1 && !k.lost() && !k.wait().n);
+
+  { /* 正在上传的时候删 */
+    k = mkD(); r = k.add("f", { syncedAt: 0 }); let rel; k.push = (x) => new Promise((s) => { rel = () => { k.srv.set("f", { at: x.updatedAt }); s(); }; });
+    k.cx.rec = { ...r }; const up = k.cx.ev("upPush(rec)"); const p = k.del(r); await new Promise((s) => setTimeout(s, 5)); const early = k.calls.length; rel(); await up;
+    ok("正在上传时删掉：等它传完再让服务器删，不会留下来", (await p) === DONE && !early && k.srv.get("f").del === 1 && !k.wait().f && !k.cx.ev("UP_SENDING.size"), k.calls.join());
+    k = mkD(); r = k.add("f", { updatedAt: 200 }); k.srv.get("f").at = 200; ok("  上一版其实传到了、回复丢了：认得是自己的，照样删", (await k.del(r)) === DONE && k.calls.join() === "DELETE f@100,DELETE f@200", k.calls.join());
+    k = mkD(); r = k.add("q", { type: "iqc" }); k.srv.get("q").at = 101; ok("  来料编号由服务器填（版本加 1）：不当成别人改的", (await k.del(r)) === DONE);
+    k = mkD(); r = k.add("q"); k.srv.get("q").at = 101; await k.del(r); ok("  别的板块加 1 的还是别人改的", !k.srv.get("q").del);
+  }
+  ok("  409 的回复会读出服务器现在的版本（上面两条靠它）", /if\(r\.status===403 \|\| r\.status===409\) err\.info = /.test(src));
+  k = mkD(); r = k.add("a"); k.cx.navigator.onLine = false; await k.del(r); const k3 = mkD({ ls: k.ls, srv: k.srv, who: "other" }); await k3.flush(); ok("换了账号登录：不拿别人的名义删，写明要原来的账号", !k3.srv.get("a").del && !!k3.wait().a && k3.cx.UP_NEXT.get("a") === "who" && !k3.cx.ev("delFails()"));
+  k = mkD(); r = k.add("m", { type: "struct" }); k.db.set("j", { id: "j", updatedAt: 5, structjob: { status: "published", publishedTo: "m" } }); k.cx.navigator.onLine = false; await k.del(r, { job: "j" }); const held = k.db.get("j").structjob.status; k.cx.navigator.onLine = true; await k.flush();
+  ok("结构图型号：服务器确认删了，生成任务才退回待确认", held === "published" && k.db.get("j").structjob.status === "review", held);
+  k = mkD({ enabled: false }); r = k.add("a"); ok("单机版没有服务器：直接删", (await k.del(r)) === DONE && !k.calls.length);
+  const all = readFrontend(); ok("各板块点删除都走这一条，由它说结果", (all.match(/await deleteEverywhere\(/g) || []).length === 9 && (all.match(/\bdelTell\(del/g) || []).length === 9 && !/toast\(tr\("已删除"\)\)/.test(all.replace(/async function delTell[\s\S]*?\n}\n/, "")));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed\n");

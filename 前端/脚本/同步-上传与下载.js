@@ -60,7 +60,7 @@ async function api(path, opts={}){
        413 的照片回到无限重传，一次 500 又把整个会话的同步关掉。 */
     const err = new Error("http "+r.status); err.status = r.status;
     /* 403 有好几种（记录锁了、只有管理员能写、账号变成观察者），要看服务端给的原因才分得清 */
-    if(r.status===403) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
+    if(r.status===403 || r.status===409) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
     throw err;
   }
   /* 响应头到手不等于这次请求完了 —— fetch 收到头就 resolve，真正的大头是调用方
@@ -200,7 +200,7 @@ async function pushOne(rec){
   /* 传 / 删一格照片 */
   const later=new Set();                  /* 临时没传成的（网络、服务器忙），下一轮再试 */
   const pushSlot=async slot=>{
-    if(goneAt) return;
+    if(goneAt || delHas(rec.id)) return;      /* 传到一半在本机删掉了：剩下的照片不传 */
     const op=rec.photoOps[slot];
     if(own && own.waits(slot)) return;
     try{
@@ -474,7 +474,7 @@ async function pushOne(rec){
   }
   /* 传的这一会儿里在本机删掉了（新建完马上删的那种）：服务器上也删掉，不然过一会儿又下回来 */
   if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
-    await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(rec.updatedAt||0)}}).catch(()=>{});
+    delLate(rec);
     return;
   }
   if(fresh) OPEN().forEach(o=>{
@@ -576,6 +576,7 @@ async function pullAll(rows){
   for(const row of rows){
     const mine=local[row.id];
     if(row.deleted){
+      if(delHas(row.id)) delDrop(row.id);      /* 正等着删的，别的设备已经删了 */
       /* 六个板块对「别人删了我正开着的这条」反应必须一致。原来只有成品会
          resetToBlank() 并弹一句提示，另外五个什么都不做 —— 于是同一件事在成品是
          「正在填的内容当场没了」，在另外五个是「接着填，下一轮 save 把记录推回去」。
@@ -604,6 +605,7 @@ async function pullAll(rows){
        真正该堵的是源头 —— 服务端已经对时钟超前的写入直接拒收，见
        worker.js 里 apiPutReport 的 clock_skew 分支。 */
     /* 处理单 / 流程设置只剩个空壳：这台设备用不认识它们的旧页面同步过，内容没存下来，时间却跟服务器一样。要重新下载 */
+    if(delSkip(row.id,row.updated_at)) continue;      /* 本机删了、等服务器确认的：不下回来 */
     const rule = typeRule(row.type), hollow = !!mine && !!rule.hollow && rule.hollow(mine);
     const stale = !mine || (mine.updatedAt===mine.syncedAt && (row.updated_at > mine.updatedAt || hollow));
     if(stale) toFetch.push(row);
@@ -628,7 +630,8 @@ async function pullAll(rows){
     await saveFlush(row.id);
     const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
       /* 拉的这一会儿里人又改了，就不换，留给下一轮推上去（批量那条路本来就这么判；原来这里只管处理单，2026-12-23） */
-      if(base && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0))) return null;      /* 后一种：等的时候别处已经拉到更新的一版 */
+      /* 后两种：等的时候别处已经拉到更新的一版；下载的这一会儿里在本机删掉了 */
+      if(base && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0)) || delSkip(row.id,full.updatedAt)) return null;
       return adoptServer(full, base||{}, row.id);
     }));
     if(rec && R && R.id===rec.id) relabel();
@@ -649,7 +652,7 @@ async function pullAll(rows){
     await tx([STORE,META],"readwrite", t=>{
       const st=t.objectStore(STORE), mt=t.objectStore(META);
       list.forEach(full=>{
-        if(!full || !full.id) return;
+        if(!full || !full.id || delSkip(full.id,full.updatedAt)) return;
         const g=st.get(full.id);
         g.onsuccess=()=>{
           const base=g.result||{};

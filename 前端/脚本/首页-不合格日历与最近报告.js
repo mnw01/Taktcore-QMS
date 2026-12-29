@@ -400,12 +400,12 @@ function paintLangSw(){
 $("#logout").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定退出登录？"),{ok:tr("退出登录")}))) return;
   /* 换个人登录以后，处理单上没传完的操作只有本人能传：先传完再退，传不完就说清楚 */
-  const left=()=>metaAll().then(rs=>rs.filter(m=>maySend(m) && unsent(m)).length, ()=>0);
-  if(SYNC.enabled && await left()){
+  const left=()=>metaAll().then(rs=>rs.filter(m=>maySend(m) && unsent(m)).length, ()=>0), dels=()=>delRows().filter(m=>m.who===delMe()).length;
+  if(SYNC.enabled && (await left() || dels())){
     toast(ncT("outSync"),4000);
-    if(navigator.onLine) await Promise.race([syncNow().then(()=>left()).then(n=>n && syncNow()).catch(()=>{}), new Promise(r=>setTimeout(r,15000))]);
-    const n=await left();
-    if(n && !(await uiConfirm(ncT("outLeft",{n}),{ok:ncT("outGo"),danger:true}))) return;
+    if(navigator.onLine) await Promise.race([syncNow().then(()=>left()).then(n=>(n || dels()) && syncNow()).catch(()=>{}), new Promise(r=>setTimeout(r,15000))]);
+    const n=await left(), k=dels();
+    if((n || k) && !(await uiConfirm([n && ncT("outLeft",{n}), k && ncT("outDel",{n:k})].filter(Boolean).join("\n"),{ok:ncT("outGo"),danger:true}))) return;
   }
   /* 会话在服务器发的 cookie 里，网页自己删不掉：请求没到服务器就是没退出，直接说，不装作退了（2026-12-29） */
   let out=false;

@@ -479,7 +479,6 @@ const I18N_ID={
   "条历史记录的编号已修复，可正常上传": "catatan lama sudah diperbaiki nomornya dan dapat diunggah",
   "标准表保存失败": "Gagal menyimpan tabel standar",
   "标准表尚未加载，请联网后稍候再修改": "Tabel standar belum dimuat. Sambungkan ke internet dan tunggu sebentar sebelum mengubah",
-  "该记录刚被其他人修改，未删除，稍后将重新显示": "Catatan ini baru saja diubah pengguna lain, sehingga tidak dihapus; akan ditampilkan kembali sebentar lagi",
   "存储空间不足，没有保存，请清理手机空间": "Penyimpanan penuh, tidak tersimpan. Kosongkan ruang di ponsel",
   "请先选择品名": "Pilih nama produk dulu",
   "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
