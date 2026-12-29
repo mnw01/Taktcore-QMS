@@ -323,7 +323,7 @@ const ftIsRptSlot = sk => sk==="ft_report" || sk.startsWith("ft_rpt");
 const FT_PHOTO_FIXED=["top","side","third"];
 function ftPhotoKeys(){
   if(!FT) return [];
-  const keys=new Set(Object.keys(FT.photos).filter(k=>k.startsWith("ft_")&&!ftIsRptSlot(k)).map(k=>k.slice(3)));
+  const keys=new Set([...photoKeysOf(FT,"ft_")].filter(k=>!ftIsRptSlot("ft_"+k)));
   FT_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const order={top:0,side:1,third:2}; const oa=order[a]??3, ob=order[b]??3;
@@ -447,7 +447,7 @@ function ftBuildPhotoGrid(){
 /* ── 测试报告网格（多份）───────────────────────────────────────── */
 function ftRptKeys(){
   if(!FT) return ["report"];
-  const keys=new Set(Object.keys(FT.photos).filter(ftIsRptSlot).map(k=>k.slice(3)));
+  const keys=new Set([...photoKeysOf(FT,"ft_")].filter(k=>ftIsRptSlot("ft_"+k)));
   keys.add("report");                                   /* 第一格永远在 */
   return [...keys].sort((a,b)=> a==="report" ? -1 : b==="report" ? 1 : (a<b?-1:a>b?1:0));
 }

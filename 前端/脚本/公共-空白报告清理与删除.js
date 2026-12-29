@@ -41,7 +41,6 @@ function isBlankReport(rec){
   /* serverPhotos 也算（2026-12-19）：服务器上有、本机还没下载（或 7 天清理收掉了本机那份）
      的照片，rec.photos 里是空的。只看 photos 的话，只拍了照片的实验室 / 成品记录在
      管理员设备上就是一个空壳，会被当空记录连服务器照片一起删掉。 */
-  if(rec.srvPh>0) return false;      /* 直接读回来的只知道有几张照片，清单还没问 */
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }

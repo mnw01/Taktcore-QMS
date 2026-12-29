@@ -600,7 +600,8 @@ console.log("\n— 页面直接读服务器：/api/list、/api/rows、/api/find 
   const rows = (x, list) => get(x, "/api/rows", { method: "POST", ...J, body: JSON.stringify({ ids: list }) });
   const ra = (await rows(A, [...ids, "没有-1".replace(/[^\w-]/g, "x"), all.at(-1).id])).b;
   const one = (await get(A, "/api/report/" + ids[3])).b, inn = ra.rows.find((r) => r.id === ids[3]);
-  ok("按编号取多条：内容跟单条接口一样，另给照片张数，没有的列出来", ra.rows.length === 81 && ra.missing.length === 1 && JSON.stringify([inn.payload, inn.updatedAt, inn.type, inn.deleted]) === JSON.stringify([one.payload, one.updatedAt, one.type, one.deleted]) && ra.rows.find((r) => r.id === ids[0]).ph === 1);
+  ok("按编号取多条：内容跟单条接口一样，照片清单一起带，没有的列出来", ra.rows.length === 81 && ra.missing.length === 1 && JSON.stringify([inn.payload, inn.updatedAt, inn.type, inn.deleted]) === JSON.stringify([one.payload, one.updatedAt, one.type, one.deleted]) &&
+     JSON.stringify(ra.rows.find((r) => r.id === ids[0]).photos) === JSON.stringify((await get(A, "/api/report/" + ids[0])).b.photos) && ra.rows.find((r) => r.id === ids[0]).photos.length === 2 && inn.photos.length === 0);
   ok("  删掉的说明已删；空的、超过 500 条、编号不对 → 400", (await rows(A, [A.d.prepare("SELECT id FROM reports WHERE deleted=1").get().id])).b.rows[0].deleted === true &&
      (await rows(A, [])).st === 400 && (await rows(A, Array.from({ length: 501 }, (_, i) => "x" + i))).st === 400 && (await rows(A, ["a b"])).st === 400);
   const envV = { ...A.env, QC_VIEWER_PASSCODE: "look1111" };

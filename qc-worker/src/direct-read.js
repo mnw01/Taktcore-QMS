@@ -92,8 +92,8 @@ export async function apiList(env, url) {
   return json({ now, n: Number(tot.n), sum: Number(tot.s), rows: (ch.results || []).map(pack) });
 }
 
-/* POST /api/rows {ids:[…]}：一次最多 500 条。形状跟 /api/report/:id 一样，只是不带照片清单，另给 ph = 有几张照片
-   （照片清单在打开记录时单独问）。只读，观察者也能用；问答和资料不从这里出。
+/* POST /api/rows {ids:[…]}：一次最多 500 条。形状跟 /api/report/:id 一样，照片清单也一起带（含删掉的那几格的说明）：
+   少了清单，别人拍过照的记录在断网、网慢时打开，照片格是空的，会被再拍一张盖掉（2026-12-29 审查）。只读，观察者也能用；问答和资料不从这里出。
    编号整包放进一个参数（json_each），不受 D1 一条查询 100 个参数的限制。 */
 export const ROWS_MAX = 500;
 export async function apiRows(request, env) {
@@ -107,16 +107,18 @@ export async function apiRows(request, env) {
   const rows = ((await env.DB.prepare(
     "SELECT id,type,updated_at,deleted,payload FROM reports WHERE id IN (SELECT value FROM json_each(?)) AND type NOT IN ('ask','kdoc')"
   ).bind(pack).all()).results || []);
-  const ph = new Map(((await env.DB.prepare(
-    "SELECT report_id, COUNT(*) AS n FROM photos WHERE report_id IN (SELECT value FROM json_each(?)) AND deleted=0 GROUP BY report_id"
-  ).bind(pack).all()).results || []).map((r) => [r.report_id, Number(r.n)]));
+  const ph = new Map();
+  for (const { report_id: id, ...p } of (await env.DB.prepare(
+    "SELECT report_id,slot,updated_at,size,deleted FROM photos WHERE report_id IN (SELECT value FROM json_each(?))"
+  ).bind(pack).all()).results || []) { if (!ph.has(id)) ph.set(id, []); ph.get(id).push(p); }
   const found = new Set(rows.map((r) => r.id));
-  return json({ rows: rows.map((r) => rowBody(r, ph.get(r.id) || 0)), missing: ids.filter((id) => !found.has(id)) });
+  return json({ rows: rows.map((r) => rowBody(r, ph.get(r.id) || [])), missing: ids.filter((id) => !found.has(id)) });
 }
-function rowBody(r, ph) {
+/* photos 不给 = 搜索结果，页面只拿来列名字，不存进本机 */
+function rowBody(r, photos) {
   let payload = {};
   try { payload = JSON.parse(r.payload); } catch (_) {}
-  return { id: r.id, type: r.type, updatedAt: Number(r.updated_at), deleted: !!r.deleted, payload, ph };
+  return { id: r.id, type: r.type, updatedAt: Number(r.updated_at), deleted: !!r.deleted, payload, ...(photos ? { photos } : {}) };
 }
 
 /* GET /api/find?types=…&q=[{"w":"n-100","d":"03/11/2026","t":["cfr1633"]}]
@@ -147,5 +149,5 @@ export async function apiFind(env, url) {
     `SELECT id,type,updated_at,deleted,payload FROM (SELECT id,type,updated_at,deleted,payload,lower(payload) AS low FROM reports WHERE deleted=0 AND type IN (${marks(types)}))
       WHERE ${cond.join(" AND ")} ORDER BY instr(low,?)>0 DESC, updated_at DESC LIMIT ${FIND_MAX + 1}`
   ).bind(...types, ...args, whole).all()).results || [];
-  return json({ more: rows.length > FIND_MAX, rows: rows.slice(0, FIND_MAX).map((r) => rowBody(r, 0)) });
+  return json({ more: rows.length > FIND_MAX, rows: rows.slice(0, FIND_MAX).map((r) => rowBody(r)) });
 }

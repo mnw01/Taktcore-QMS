@@ -367,7 +367,7 @@ console.log("\n— pushOne 照片待办 —");
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
     const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), late: [], delHas: () => false, delLate: (r) => ctx.late.push([r.id, r.updatedAt]), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
-      isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
+      isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_ASK: new Map(), PHOTO_LIST_OK: new Set(), PHOTO_LIST_AT: new Map(),
       dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
       $: () => ({ hidden: true }), adoptServer: (f) => ({ fields: f.fields || {}, updatedAt: f.updatedAt, syncedAt: f.updatedAt }),
@@ -499,7 +499,7 @@ console.log("\n— 照片墓碑 —");
   const run = async (o = {}) => {
     const mk = () => ({ id: "r1", type: o.type || "oqc", updatedAt: 200, syncedAt: 200, photos: { a: { size: 1 }, b: { size: 2 }, c: { size: 3 }, d: { size: 4 } }, photoOps: { d: "put" }, photoAt: { a: 50, b: 50, c: 50 }, serverPhotos: {}, photosChecked: true });
     let rec = mk(); const open = mk();
-    const ctx = vm.createContext({ Object, Array, Map, Set, JSON, Date, Math, Promise, String, encodeURIComponent, SYNC: { enabled: true }, PHOTO_LIST_AT: new Map(), PHOTO_FAILED: new Set(), PHOTO_LOADING: new Set(), CFG_TYPES: ["pmat"],
+    const ctx = vm.createContext({ Object, Array, Map, Set, JSON, Date, Math, Promise, String, encodeURIComponent, SYNC: { enabled: true }, PHOTO_ASK: new Map(), PHOTO_LIST_OK: new Set(), PHOTO_LIST_AT: new Map(), PHOTO_FAILED: new Set(), PHOTO_LOADING: new Set(), CFG_TYPES: ["pmat"],
       R: null, OR: open, FT: null, IR: null, LR: null, RL: null, NC: null, PR: null, sched: 0, writes: 0, isViewer: () => !!o.viewer, photoOpenedMark() {}, photoRepaint() {}, oqcFitPn: () => false, isBlankReport: () => false, recStamp: () => Date.now(),
       scheduleSync() { ctx.sched++; }, saveFlush: async () => {}, dbGet: async () => rec, dbDelete: async () => { rec = null; }, recSwap: async (id, fn) => { const x = fn(rec || undefined); if (x) { rec = x; ctx.writes++; } return x || null; }, recQueue: async (id, fn) => fn(),
       patchRec: async (id, fn) => { fn(rec); ctx.writes++; return rec; },
@@ -844,7 +844,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     const db = new Map([["__ncrcfg", { id: "__ncrcfg", type: "ncrcfg", updatedAt: 1, syncedAt: 1, ncrcfg: { auto: { on: true, srcs: ["iqc", "ipqc", "fqc", "lab", "oqc", "cfr1633"] } } }]]), gone = new Set(o.gone || []);      /* 自动开单默认关闭，这里先勾上 */
     const ctx = vm.createContext({ UP_NEXT: new Map(), UP_WAIT: new Map(), upGot() {}, upMark() {}, lockRepaint() {}, upSettle() {}, console, Date, Math, JSON, Object, Array, Promise, Set, Map, String, Number, setTimeout, encodeURIComponent, parseFloat, isFinite, navigator: { onLine: false },
       db, SYNC: { enabled: true, err: null }, LOST: [], CLOCK_HELD: false, CLOCK_BAD: false, LIVE_SEEDED: true, NC_GONE: new Set(), ncAskGone: () => {}, NC_IS_PREVIEW: false, NC_RECON: false, NCCFG: null, NC: null, NC_SINCE: NOW - 5 * D, NC_SINCE_OK: true, NC_FLOOR: 0, LANG: "zh", LATIN: false, ROLE: "qc",
-      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), delHas: () => false, delLate() {}, saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
+      who: { username: "ani", name: "Ani" }, role: "qc", uidN: 0, R: null, OR: null, FT: null, IR: null, LR: null, RL: null, PR: null, PHOTO_ASK: new Map(), PHOTO_LIST_OK: new Set(), PHOTO_LIST_AT: new Map(), CFG_TYPES: ["ncrcfg"], REC_GONE: new Set(), delHas: () => false, delLate() {}, saveFlush: async () => {}, savePending: () => false, roleLost: () => false, recReopen: async () => {},
       tr: (x) => x, toast: () => {}, scheduleSync: () => {}, ncT: (x) => x, labNgOf: async () => new Set(), NC_CFG_ID: "__ncrcfg", LAB_STD_ID: "__labstd", LAB_STD_SEEDED: false, $: () => ({ hidden: true }),
       IQC_ITEMS: [{ k: "s", zh: "尺寸" }, { k: "ap", zh: "外观" }], IQC: 0,
       dbGet: async (id) => db.has(id) ? structuredClone(db.get(id)) : undefined, dbGetMany: async (ids) => ids.map((i) => db.get(i) && structuredClone(db.get(i))), dbPut: async (r) => { db.set(r.id, structuredClone(r)); },
@@ -1473,6 +1473,19 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
     ok("服务器搜索：大小写、日期写法、板块名、引号反斜杠都认，删掉的不出来", await F("n-100") === "s1,s2" && await F("N-100 来料") === "s1" && await F("2026-12-03 n-1001") === "s2" && await F('a"厂\\') === "s1", [await F("n-100"), await F("N-100 来料"), await F("2026-12-03 n-1001"), await F('a"厂\\')].join(" / "));
     cx.gone = "s1"; ok("  本机删了、等服务器确认的，搜索里不再出来", await F("n-100") === "s2"); cx.gone = "";
     cx.navigator.onLine = false; const off = await vm.runInContext("liveFind([['x','']])", cx); cx.navigator.onLine = true; ok("  没网：说得出原因，不发请求", off.why === "offline"); cx.api = oldApi; }
+
+  /* 审查 37 第 1 处：一批取回来的也要知道有哪些照片，断网打开时照片格不能是空的 */
+  { const k1 = src.indexOf("const photosOf = rows"), k2 = src.indexOf("/* 按编号把服务器上的几条取到本机"), w1 = src.indexOf("const PHOTO_LOADING=new Set()"), w2 = src.indexOf("function paintPhotoWait("), again = [];
+    const px = vm.createContext({ Object, Map, Set, blank: () => ({ photos: {}, photoOps: {}, serverPhotos: {} }), payloadOf: (p) => p, defaultChecks: () => ({}), PAYLOAD_KEYS: [], typeRule: () => ({}), photoReput: (r, l) => (l.filter((s) => r.photos[s]).forEach((s) => { r.photoOps[s] = "put"; }), l), photoUnfill() {}, scheduleSync: () => again.push(1) });
+    vm.runInContext(src.slice(k1, k2) + src.slice(w1, w2), px);
+    d.prepare("INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES ('iqc10','iq_p1',5,9,0),('iqc10','iq_x1_7',5,9,0),('iqc10','iq_p2',6,-1,1),('iqc11','iq_p1',5,-2,1)").run();
+    const rows = (await (await apiRows(new Request("http://x/api/rows", { method: "POST", body: JSON.stringify({ ids: ["iqc10", "iqc11", "iqc12"] }) }), env)).json()).rows, of = (id) => rows.find((r) => r.id === id);
+    const got = px.adopt = vm.runInContext("(f,b,id)=>adoptServer(f,b,id)", px)(of("iqc10"), {}, "iqc10"), W = (r, s) => vm.runInContext("(r,s)=>photoWait(r,s)", px)(r, s);
+    ok("别人拍过照的：一批取回来就带着清单，照片格写「加载中」，不是空格", W(got, "iq_p1") === "loading" && W(got, "iq_x1_7") === "loading" && [...vm.runInContext("(r)=>photoKeysOf(r,'iq_')", px)(got)].sort().join() === "p1,x1_7");
+    ok("  人删掉的、从来没拍过的才是空格", W(got, "iq_p2") === "" && W(vm.runInContext("(f)=>adoptServer(f,{},f.id)", px)(of("iqc12")), "iq_p1") === "");
+    /* 第 3 处：记录删了又恢复，照片在服务器上没有了，本机还有 → 排补传，不用等人打开 */
+    const back = vm.runInContext("(f,b)=>adoptServer(f,b,f.id)", px)(of("iqc11"), { photos: { iq_p1: "图" }, photoOps: {}, photoAt: { iq_p1: 5 }, serverPhotos: { iq_p1: {} } });
+    ok("删了又恢复的记录：本机手上的照片留着、马上排补传", back.photos.iq_p1 === "图" && back.photoOps.iq_p1 === "put" && again.length > 0); }
 
   const span = (g, dt) => { cx.dom = { "#r": { value: g }, "#d": { value: dt } }; return vm.runInContext("rangeSpan('#r','#d')", cx).join("~"); };
   ok("范围下拉换成日期：当天、当月、近几个月、全部", span("day", "2026-12-05") === "2026-12-05~2026-12-05" && span("month", "2028-02-10") === "2028-02-01~2028-02-29" && span("1", "2026-12-05") === "2026-11-01~2026-11-30" && span("3", "2026-01-31") === "2025-10-01~2025-12-31" && span("all", "") === "~" && span("month", "") === "2026-12-01~2026-12-31",

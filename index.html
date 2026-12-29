@@ -6717,12 +6717,18 @@ mount($("#grid2"),PHOTOS_2);
 const PHOTO_LOADING=new Set(); 
 const PHOTO_FAILED=new Set(); 
 const PHOTO_LIST_AT=new Map(); 
+const PHOTO_ASK=new Map(); 
+const PHOTO_LIST_OK=new Set(); 
 function photoWait(rec, slot){
   if(!rec || !rec.photos || rec.photos[slot] || (rec.photoOps||{})[slot]) return "";
   const k=rec.id+"|"+slot;
   if(PHOTO_LOADING.has(k)) return "loading";
   if(PHOTO_FAILED.has(k)) return "missing";
   return (rec.serverPhotos||{})[slot] ? "loading" : "";
+}
+function photoKeysOf(rec, pre){
+  const sp=Object.keys(rec.serverPhotos||{}).filter(s=>(rec.photoOps||{})[s]!=="del");
+  return new Set(Object.keys(rec.photos||{}).concat(sp).filter(s=>s.startsWith(pre)).map(s=>s.slice(pre.length)));
 }
 function paintPhotoWait(box, rec, slot){
   const st=photoWait(rec, slot);
@@ -8436,7 +8442,7 @@ const IQ_PHOTO_FIXED=["p1","p2"];
 const iqXAt = k => +(String(k).split("_")[1]||0);
 function iqPhotoKeys(){
   if(!IR) return [];
-  const keys=new Set(Object.keys(IR.photos||{}).filter(k=>k.startsWith("iq_")).map(k=>k.slice(3)));
+  const keys=photoKeysOf(IR,"iq_");
   IQ_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const ia=IQ_PHOTO_FIXED.indexOf(a), ib=IQ_PHOTO_FIXED.indexOf(b);
@@ -12487,7 +12493,19 @@ function oqcBuildSheet(){
     '<div class="oqfoot">检验项目合格时，在"检验结果"栏打"√"；不合格时打"×"，并在"备注"栏注明原因。</div>';
 }
 window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
-$("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
+let OQ_PRINTING=false;
+$("#oprt").addEventListener("click",async()=>{
+  if(!OR || OQ_PRINTING) return;
+  const id=OR.id, p=PHOTO_ASK.get(id);
+  if(p){
+    OQ_PRINTING=true; toast(L3("正在核对照片张数…","Memeriksa jumlah foto…","Checking the photo count…"));
+    try{ await Promise.race([p, new Promise(r=>setTimeout(r,20000))]); } finally{ OQ_PRINTING=false; }
+    if(!OR || OR.id!==id || $("#oqc").hidden) return;
+  }
+  if(SYNC.enabled && !isGhost(OR) && (OR.syncedAt||0)>0 && !PHOTO_LIST_OK.has(id))
+    toast(L3("照片张数未能与服务器核对，按本设备已知的张数打印。","Jumlah foto belum dicek ke server. Dicetak sesuai jumlah di perangkat ini.","The photo count could not be checked with the server. Printed with the count known on this device."), 7000);
+  oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet"));
+});
 
 const BLANK_TTL = 60*60*1000;
 
@@ -12500,7 +12518,6 @@ function isBlankReport(rec){
   if(!rec) return false;
   if(CFG_TYPES.indexOf(rec.type)>=0) return false;
   if(rec.locked) return false;
-  if(rec.srvPh>0) return false; 
   for(const bag of ["photos","photoOps","serverPhotos","caps","flags","fits"]){
     if(Object.keys(rec[bag]||{}).length) return false;
   }
@@ -12864,7 +12881,7 @@ const ftIsRptSlot = sk => sk==="ft_report" || sk.startsWith("ft_rpt");
 const FT_PHOTO_FIXED=["top","side","third"];
 function ftPhotoKeys(){
   if(!FT) return [];
-  const keys=new Set(Object.keys(FT.photos).filter(k=>k.startsWith("ft_")&&!ftIsRptSlot(k)).map(k=>k.slice(3)));
+  const keys=new Set([...photoKeysOf(FT,"ft_")].filter(k=>!ftIsRptSlot("ft_"+k)));
   FT_PHOTO_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const order={top:0,side:1,third:2}; const oa=order[a]??3, ob=order[b]??3;
@@ -12961,7 +12978,7 @@ function ftBuildPhotoGrid(){
 
 function ftRptKeys(){
   if(!FT) return ["report"];
-  const keys=new Set(Object.keys(FT.photos).filter(ftIsRptSlot).map(k=>k.slice(3)));
+  const keys=new Set([...photoKeysOf(FT,"ft_")].filter(k=>ftIsRptSlot("ft_"+k)));
   keys.add("report"); 
   return [...keys].sort((a,b)=> a==="report" ? -1 : b==="report" ? 1 : (a<b?-1:a>b?1:0));
 }
@@ -20267,7 +20284,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="38827515ab5a2ad9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="c5fa96d3137e63c9", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20607,13 +20624,12 @@ function adoptServer(full, base, id){
     id, type: full.type || base.type || "fqc",
     updatedAt: full.updatedAt, syncedAt: full.updatedAt,
     photos: base.photos||{}, photoOps: base.photoOps||{}, photoAt: base.photoAt||{},
-    serverPhotos: full.photos ? photosOf(full.photos) : base.serverPhotos||{}, photosChecked: !!full.photos
+    serverPhotos: photosOf(full.photos), photosChecked: true
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
   const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
-  if(!full.photos){ rec.srvPh=full.ph||0; return rec; }
-  delete rec.srvPh;
+  if(!full.photos) return rec;
   const lost = full.deleted ? [] : photosGone(full.photos,-2);
   if(photoReput(rec, lost).length) scheduleSync(800);
   photoUnfill(rec, rec.serverPhotos);
@@ -20708,9 +20724,11 @@ async function hydratePhotos(id){
   const rec = await dbGet(id); if(!rec) return;
   const fresh = PHOTO_LIST_AT.get(id), now = Date.now();
   if(!rec.photosChecked || !fresh || now-fresh>10000){
+    let done; const asking=new Promise(r=>{ done=r; }); PHOTO_ASK.set(id, asking);
     try{
       PHOTO_LIST_AT.set(id, now);
       const full = await (await api("/api/report/"+encodeURIComponent(id))).json();
+      PHOTO_LIST_OK.add(id);
       const sp = photosOf(full.photos);
       const same = rec.photosChecked && JSON.stringify(sp)===JSON.stringify(rec.serverPhotos||{});
       const at0 = Object.assign({}, rec.photoAt);
@@ -20732,6 +20750,7 @@ async function hydratePhotos(id){
       if(reput) scheduleSync(800);
       photoOpen(id).forEach(([b,x])=>{ if(b.photoList) b.photoList(x); });
     }catch(e){  }
+    finally{ if(PHOTO_ASK.get(id)===asking) PHOTO_ASK.delete(id); done(); }
   }
   const svAt = s => ((rec.serverPhotos[s]||{}).updatedAt)||0;
   const held = rec.photoAt||{};
@@ -21946,7 +21965,7 @@ const LPH_FIXED=["p1"];
 const lphXAt = k => +(String(k).split("_")[1]||0);
 function lphPhotoKeys(){
   if(!LR) return [];
-  const keys=new Set(Object.keys(LR.photos||{}).filter(k=>k.startsWith("lb_")).map(k=>k.slice(3)));
+  const keys=photoKeysOf(LR,"lb_");
   LPH_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const ia=LPH_FIXED.indexOf(a), ib=LPH_FIXED.indexOf(b);

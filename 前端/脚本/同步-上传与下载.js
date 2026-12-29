@@ -552,16 +552,15 @@ function adoptServer(full, base, id){
     id, type: full.type || base.type || "fqc",
     updatedAt: full.updatedAt, syncedAt: full.updatedAt,
     photos: base.photos||{}, photoOps: base.photoOps||{}, photoAt: base.photoAt||{},
-    /* 直接读服务器取回来的不带照片清单，只有张数：清单留着原来的，打开这条时再问（见 hydratePhotos） */
-    serverPhotos: full.photos ? photosOf(full.photos) : base.serverPhotos||{}, photosChecked: !!full.photos
+    /* 单条、一批取回来的都带照片清单；只有搜索结果不带，那种只列名字、不存进本机 */
+    serverPhotos: photosOf(full.photos), photosChecked: true
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   /* payloadOf 对没有的板块键写的是 undefined，而 Object.assign 连 undefined 一起
      拷 —— 老版本 payload 里缺的键会把本地已有的抹成空。删掉，别留 undefined。 */
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
   const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
-  if(!full.photos){ rec.srvPh=full.ph||0; return rec; }
-  delete rec.srvPh;
+  if(!full.photos) return rec;
   /* 别的设备删掉的照片，本地那份也别留着。serverPhotos 已经滤掉墓碑，但 photos
      里是上次下载下来的 blob，原来从不裁剪 —— 那台设备会一直显示一张服务端早就
      没有的照片，永远不自愈（线上 8/22 起累计 18 张墓碑、13 条记录）。
@@ -641,7 +640,7 @@ async function pullAll(rows){
     const on = o => !!o && o.id===rowId && !savePending(rowId);
     for(let i=0;i<RULES.length;i++) if(RULES[i].pulled) await RULES[i].pulled(rec, on, marks[i]);
   };
-  /* 只有一条要取时单独取（带照片清单） */
+  /* 只有一条要取时单独取 */
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
@@ -654,7 +653,7 @@ async function pullAll(rows){
     if(rec && R && R.id===rec.id) relabel();
     if(rec) await shown(rec, row.id);
   };
-  /* 几条以上一批一批取（/api/rows，不带照片清单，打开那条时再问）。
+  /* 几条以上一批一批取（/api/rows，照片清单一起带回来，照片本身打开时才下）。
 
      写本地是**一批一个事务**：读旧记录、合并、写回都在同一个 readwrite 事务里，原子的。
      取的这几秒里人要是改了这条（本地 updatedAt≠syncedAt），就**不覆盖**，留给下一轮推上去 —— 跟 toFetch 那条
@@ -738,9 +737,11 @@ async function hydratePhotos(id){
      代价是每次打开多一个几 KB 的请求。 */
   const fresh = PHOTO_LIST_AT.get(id), now = Date.now();
   if(!rec.photosChecked || !fresh || now-fresh>10000){
+    let done; const asking=new Promise(r=>{ done=r; }); PHOTO_ASK.set(id, asking);
     try{
       PHOTO_LIST_AT.set(id, now);
       const full = await (await api("/api/report/"+encodeURIComponent(id))).json();
+      PHOTO_LIST_OK.add(id);
       const sp = photosOf(full.photos);
       /* 清单没变就不写库：装柜一条连照片十几 MB，每次打开都整条读写一遍不值 */
       const same = rec.photosChecked && JSON.stringify(sp)===JSON.stringify(rec.serverPhotos||{});
@@ -768,6 +769,7 @@ async function hydratePhotos(id){
       if(reput) scheduleSync(800);
       photoOpen(id).forEach(([b,x])=>{ if(b.photoList) b.photoList(x); });
     }catch(e){ /* 离线 / 服务端出错：下次打开再补 */ }
+    finally{ if(PHOTO_ASK.get(id)===asking) PHOTO_ASK.delete(id); done(); }
   }
   /* 只看「本地有没有」不够：别的设备把同一格重拍一张，本地那份还在，就永远不会
      重下 —— serverPhotos 里本来就带着 updatedAt，一直存着没人读。拿它跟手上这张

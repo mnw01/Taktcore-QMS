@@ -12,7 +12,7 @@ const LPH_FIXED=["p1"];
 const lphXAt = k => +(String(k).split("_")[1]||0);
 function lphPhotoKeys(){
   if(!LR) return [];
-  const keys=new Set(Object.keys(LR.photos||{}).filter(k=>k.startsWith("lb_")).map(k=>k.slice(3)));
+  const keys=photoKeysOf(LR,"lb_");
   LPH_FIXED.forEach(k=>keys.add(k));
   return [...keys].sort((a,b)=>{
     const ia=LPH_FIXED.indexOf(a), ib=LPH_FIXED.indexOf(b);
