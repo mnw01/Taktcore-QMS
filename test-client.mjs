@@ -1342,6 +1342,9 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
 
   u = mkU(); const S = (o) => { u.cx.r = { id: "x", ...o }; return u.ev("recSent(r)"); };
   ok("没提交的、服务器上就是这一版的：不用等", S({ locked: 0, updatedAt: 9, syncedAt: 0 }) && S({ locked: 8, updatedAt: 9, syncedAt: 9 }));
+  { const at = src.slice(src.indexOf("async function lockAsk("), src.indexOf("/* 记录表上点「查看」")), st = src.slice(src.indexOf("function recStamp(rec){"), src.indexOf("\n}\n", src.indexOf("function recStamp(rec){")) + 3), now = Date.now(), lx = vm.createContext({ Math, uiConfirm: async () => true, tr: (z) => z, isAdmin: () => false, Date: { now: () => now - 120000 } });
+    vm.runInContext(st + at, lx); lx.r = { id: "x", locked: 0, updatedAt: now - 5000, syncedAt: now - 5000 }; await vm.runInContext("lockAsk(r,'',()=>r)", lx); lx.r.updatedAt = vm.runInContext("recStamp(r)", lx);
+    ok("设备慢两分钟，别人刚存过这条：断网提交不算「已提交」，传上去才算", lx.r.locked > 0 && !S(lx.r) && S({ ...lx.r, syncedAt: lx.r.updatedAt }), JSON.stringify([lx.r, now])); }
   ok("提交了、服务器还是提交前那一版：没收到", !S({ locked: 8, updatedAt: 8, syncedAt: 5 }) && !S({ locked: 8, updatedAt: 8, syncedAt: 0 }));
   ok("  提交之后管理员又改、改动还没传：照样算提交了", S({ locked: 8, updatedAt: 20, syncedAt: 9 }));
   const wait = (x) => { u.ev("res=null; upSend('x',8" + (x || "") + ").then(v=>{res=v})"); return async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); return u.ev("res"); }; };

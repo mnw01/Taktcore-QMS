@@ -186,7 +186,7 @@ async function lockAsk(rec, missing, cur){
     if(!(await uiConfirm(warn+tr("锁定后检验员不可修改，需由管理员解除。"),
                          {title:tr("确定提交并锁定该报告？"), ok:tr("提交并锁定")}))) return false;
     if(cur && cur()!==rec) return false;      /* 等确认的时候同步换了对象：当取消，见 uiDialog 那段注释 */
-    rec.locked=Date.now();
+    rec.locked=recStamp(rec);      /* 不直接用设备时间：设备时间偏慢、这条刚被别人改过时，会比服务器那版还早，断网也写成「已提交」（见 recSent） */
     return true;
   }
   if(!isAdmin()) return false;
