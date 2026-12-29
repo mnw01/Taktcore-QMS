@@ -354,13 +354,13 @@ $("#pnew").addEventListener("click",async()=>{
 $("#pdel").addEventListener("click",async()=>{
   if(!PR) return;
   if(!(await uiConfirm(tr("确定删除该制程检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(PR);
+  const del=await deleteEverywhere(PR);
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ipqcLoad(rowNext("ipqc",mine));
   else ipqcNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#iprec").hidden) await iprecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#ip-date").addEventListener("change",e=>{ PR.fields.date=fromDateInput(e.target.value); ipqcSave(); });
 $("#ip-shift").addEventListener("change",e=>{

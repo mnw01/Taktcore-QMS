@@ -572,9 +572,9 @@ $("#st-src").addEventListener("click",async()=>{
 $("#st-jobdel").addEventListener("click",async()=>{
   if(!ST || !stIsJob(ST) || !isAdmin()) return;
   if(!(await uiConfirm(tr("确定删除该生成任务？已发布的结构图不受影响。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(ST);
+  const del=await deleteEverywhere(ST);
   ST=null; stShow("jobs"); await stRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 
 async function enterStruct(back){
@@ -710,19 +710,11 @@ $("#st-del").addEventListener("click",async()=>{
   const revert=back && !busy;
   if(!(await uiConfirm(tr(revert ? "确定删除该型号的全部结构示意图？对应的生成任务将回到「待确认」，可重新发布。"
                         : "确定删除该型号的全部结构示意图？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(gone);
-  let reverted=false;
-  if(revert){
-    const cur=await dbGet(back.id);
-    if(cur && stJobOf(cur).status==="published" && stJobOf(cur).publishedTo===gone.id){
-      cur.structjob=Object.assign({}, stJobOf(cur), { status:"review", unpublishedAt:Date.now() });
-      cur.updatedAt=recStamp(cur);
-      await dbPut(cur); reverted=true;
-    }
-  }
+  /* 任务等服务器确认删掉了才退回「待确认」（delJobBack，2026-12-29）：没删成却先退回，两边就对不上了 */
+  const del=await deleteEverywhere(gone, { job:revert ? back.id : "" });
   scheduleSync(300);
   ST=null; stShow("rec"); await stRender();
-  toast(tr(reverted ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
+  delTell(del, ()=>tr(DEL_JOB.has(gone.id) ? "已删除，对应的生成任务已回到「待确认」" : "已删除"));
 });
 
 /* 上传（管理员）：一次可以选多个，按文件名归到型号、语言、格式；同一格再传就是替换 */

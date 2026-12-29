@@ -55,6 +55,7 @@ function reportLost(){
     photo :"有照片上传失败（可能文件过大），已跳过，记录已保存。",
     revived:"已在其他设备上删除，因本设备有未上传的内容，已重新保存。",
     ...Object.assign({}, ...RULES.map(b=>b.lost)),
+    ...Object.fromEntries(Object.entries(DEL_SAY).map(([k,f])=>[k,f()])),
     race  :"已被其他人修改，刚才的修改未保存，当前显示的是最新版本。"
   };
   const who=a=>(a.length===1 && a[0].name) ? (LATIN ? '"'+a[0].name+'"' : "「"+a[0].name+"」")
@@ -143,6 +144,8 @@ async function runSync(){
   if(whoSwapped()) return;      /* 另一个窗口换了人登录：不能拿他的名义传这边的 */
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
+    UP_NEXT.clear();
+    await delFlush();      /* 还没确认的删除先补上，再传、再下载 */
     const rows = await metaAll();
     let stuck=0;
     /* ⚠ 观察者一条都不推。**这不是省流量，是防丢数据**：
@@ -157,7 +160,6 @@ async function runSync(){
        （worker.js viewerNcrWrite），所以这一种照推。共用观察者口令登进来的（没有 WHO）照旧一条不推。 */
     const dirty = rows.filter(m=>maySend(m) && unsent(m));
     const toPush=[];
-    UP_NEXT.clear();
     rows.forEach(m=>{ if(unsent(m) && !maySend(m)) UP_NEXT.set(m.id,"role"); });
     for(const m of dirty){
       /* The server rejects ids outside SAFE_ID with 400. A rejected push used
@@ -169,8 +171,8 @@ async function runSync(){
     const pushed = await withPool(toPush, SYNC_CONCURRENCY, async id=>{
       if(SYNC.err==="auth") return;      /* session already gone — stop hammering it */
       const rec = await dbGet(id);
-      if(!rec) return;
-      await pushOne(rec);
+      if(!rec || (REC_GONE.has(id) && !(await dbGet(id)))) return;      /* 刚读出来就被删了：不传 */
+      await upPush(rec);
     });
     pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) UP_NEXT.set(toPush[i], r.error && r.error.status ? "srv" : "net"); } });
     UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));

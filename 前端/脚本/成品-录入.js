@@ -273,14 +273,14 @@ $("#new").addEventListener("click",async()=>{
 });
 $("#del").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(R);
+  const del=await deleteEverywhere(R);
   const mine=ofModule(await metaAll(),CURRENT);
   if(mine.length){ await load(rowNext("fqc",mine)); }
   else { fqcNone(); await refreshList(); }   /* 删的是最后一份：不再补一份空白 */
   /* 留在记录表上删的话得把表重画，不然删掉那行还杵在那儿，要刷新页面才没。
      来料/制程/装柜三个板块本来就有这一行，成品漏了。 */
   if(!$("#frec").hidden) await frecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#back").addEventListener("click",()=>{
   if($("#frec").hidden) fqcShow("rec");          /* 先退回记录表 */

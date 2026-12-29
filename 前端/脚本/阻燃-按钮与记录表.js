@@ -38,13 +38,13 @@ $("#ftnew").addEventListener("click",async()=>{
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;
   if(!(await uiConfirm(tr("确定删除该阻燃检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(FT);
+  const del=await deleteEverywhere(FT);
   const mine=(await metaAll()).filter(m=>m.type==="cfr1633")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ftLoad(rowNext("cfr1633",mine));
   else ftNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#ftrec").hidden) await ftrecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
   const rec=FT;
