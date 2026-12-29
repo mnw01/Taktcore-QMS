@@ -22,7 +22,7 @@ function iqcShow(view){
   $("#ilockbtn").hidden = view!=="entry" || isViewer();   /* 提交的是"当前这批"，别的屏上没有；记录表上点选了哪条由 wireRowMark 管 */
   if(view==="rec"){ rangeToday("#irec-date"); liveOpen("#irec"); iqcFillCatFilter(); irecRender(); }
   if(view==="entry") iqHydrate();
-  if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender();
+  if(view==="dash"){ iqcDashDefaultRange(); liveOpen("#idash"); iqcFillCatFilter(); idashRender();
     /* 合格率 / 批次那个分段控件开机时藏着，滑块量不到宽度；显示出来后补一次定位 */
     requestAnimationFrame(()=>{ const c=$("#id-tmode .cur"); if(c){ c.classList.remove("cur"); c.classList.add("cur"); } }); }
   if(view==="mat"){ iqcFillCatFilter(); imatRender(); }

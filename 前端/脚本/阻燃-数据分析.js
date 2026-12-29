@@ -234,6 +234,7 @@ async function ftdashRender(){
         '<td class="num'+(s.fail?" warn":"")+'">'+s.fail+'</td>'+
         '<td class="num">'+(s.n?pctS(s.n-s.fail,s.n)+"%":"—")+'</td></tr>').join('')+'</tbody>';
   ftSpcRender();
+  liveSee("#ftdash");
 }
 $("#ftdashbtn").addEventListener("click",()=>ftShow("dash"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);

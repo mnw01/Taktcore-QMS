@@ -60,6 +60,7 @@ async function idashRender(){
     ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
   iqScoreRender();
   iqSpcRender();
+  liveSee("#idash");
 }
 /* 供应商评分（算法见 ncSupScores）：2026-12-23 从「不合格处理」移过来，跟「按供应商」放在一起看。
    固定按近 3 个月算，不跟起止日期、类别走，只跟供应商筛选走；退货、8D、重复问题从处理单取 */

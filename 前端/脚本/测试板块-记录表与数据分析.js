@@ -131,6 +131,7 @@ async function rldashRender(){
       return '<tr><td>'+esc(k)+'</td><td>'+esc(mt?tr(mt):"—")+'</td>'+td(r.length)+td(crTxt(crAvg(r.map(m=>m.cr.r[3]))))+td(crTxt(min), crMinBad(r))+
         td(crDec(crAvg(r.map(m=>lnum(m.sPct))),1))+td(crDec(crSf(r),2))+td(o.t,o.f)+'</tr>'; }).join("")+'</tbody>';
   crSpcRender();
+  liveSee("#rldash");
 }
 /* 恢复曲线：压缩前 = 100%，拆包 1 / 24 / 48 / 72 小时的平均恢复率；横轴四个阶段等距 */
 function crCurveDraw(host){

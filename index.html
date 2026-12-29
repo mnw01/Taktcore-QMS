@@ -5789,7 +5789,8 @@ boardRules({
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
-  live:[{ view:"#lsheetv", box:"#lab", on:"lab", types:()=>["lab","ncr"], span:()=>rangeSpan("#lrec-range","#lrec-date"), note:"#lrec-scope", draw:()=>labSheetLoad() }],
+  live:[{ view:"#lsheetv", box:"#lab", on:"lab", types:()=>["lab","ncr"], span:()=>rangeSpan("#lrec-range","#lrec-date"), note:"#lrec-scope", draw:()=>labSheetLoad() },
+    { view:"#ldash", box:"#lab", on:"lab", types:()=>["lab"], span:()=>["",""], note:"#ld-scope", draw:()=>labDashLoad(), once:true }],
   row:{ table:"#lrec-table", lock:"#llockbtn", load:id=>labLoad(id), key:()=>"lab" },
   used(rec){
     const l=rec.lab||{}, lv=l.v||{}, lf=l.fat||{}, p=l.rpt||{};
@@ -5839,7 +5840,8 @@ boardRules({
   screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
   list:"#irec",
   fit:["#irec .irec-wrap","#imat .irec-wrap"],
-  live:[{ view:"#irec", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>rangeSpan("#irec-range","#irec-date"), note:"#irec-scope", draw:()=>irecRender() }],
+  live:[{ view:"#irec", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>rangeSpan("#irec-range","#irec-date"), note:"#irec-scope", draw:()=>irecRender() },
+    { view:"#idash", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>["",""], note:"#id-scope", draw:()=>idashRender(), once:true }],
   row:{ table:"#irec-table", lock:"#ilockbtn", load:id=>iqcLoad(id), key:()=>"iqc" },
   used(rec){
     const q=rec.iqc||{};
@@ -5890,7 +5892,8 @@ boardRules({
   boot:metas=>migrateOqcPodi(metas),
   list:"#orec",
   fit:["#orec .orec-wrap"],
-  live:[{ view:"#orec", box:"#oqc", on:"oqc", types:()=>["oqc","ncr"], span:()=>rangeSpan("#orec-range","#orec-date"), note:"#orec-scope", draw:()=>orecRender() }],
+  live:[{ view:"#orec", box:"#oqc", on:"oqc", types:()=>["oqc","ncr"], span:()=>rangeSpan("#orec-range","#orec-date"), note:"#orec-scope", draw:()=>orecRender() },
+    { view:"#oqdash", box:"#oqc", on:"oqc", types:()=>["oqc"], span:()=>["",""], note:"#oqd-scope", draw:()=>oqdashRender(), once:true }],
   row:{ table:"#orec-table", lock:"#olockbtn", load:id=>oqcLoad(id, true), key:()=>"oqc" },
   used(rec){
     const oo=rec.oqc||{};
@@ -5945,7 +5948,8 @@ boardRules({
   screens:{ ipqc:{ view:"#ipqcv", enter:id=>enterIpqc(id), land:()=>ipqcShow("rec"), tabs:true } },
   list:"#iprec",
   fit:["#iprec .iprec-wrap","#ipmat .iprec-wrap"],
-  live:[{ view:"#iprec", box:"#ipqc", on:"ipqc", types:()=>["ipqc","ncr"], span:()=>[$("#iprec-from").value,$("#iprec-to").value], note:"#iprec-scope", draw:()=>iprecRender() }],
+  live:[{ view:"#iprec", box:"#ipqc", on:"ipqc", types:()=>["ipqc","ncr"], span:()=>[$("#iprec-from").value,$("#iprec-to").value], note:"#iprec-scope", draw:()=>iprecRender() },
+    { view:"#ipdash", box:"#ipqc", on:"ipqc", types:()=>["ipqc"], span:()=>["",""], note:"#ipd-scope", draw:()=>ipdashRender(), once:true }],
   row:{ table:"#iprec-table", lock:"#plockbtn", load:id=>ipqcLoad(id), key:()=>"ipqc" },
   synced(){ ipqcSetWake().catch(()=>{}); },
   used(rec){
@@ -5988,7 +5992,8 @@ boardRules({
   screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, land:m=>{ fqcHead(m); frecShow(true); }, tabs:true } },
   list:"#frec",
   fit:["#frec .frec-wrap"],
-  live:[{ view:"#frec", box:"#mod", on:"fqc", types:()=>["fqc","ncr"], span:()=>rangeSpan("#frec-range","#frec-date"), note:"#frec-scope", draw:()=>frecRender() }],
+  live:[{ view:"#frec", box:"#mod", on:"fqc", types:()=>["fqc","ncr"], span:()=>rangeSpan("#frec-range","#frec-date"), note:"#frec-scope", draw:()=>frecRender() },
+    { view:"#fdash", box:"#mod", on:"fqc", types:()=>["fqc"], span:()=>["",""], note:"#fd-scope", draw:()=>fqcDashRender(), once:true }],
   row:{ table:"#frec-table", lock:"#lockbtn", load:id=>load(id, true), key:()=>"fqc" },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }
@@ -6032,7 +6037,8 @@ boardRules({
   screens:{ cfr1633:{ view:"#ftentryv", enter:id=>enterCfr1633(id), land:()=>ftShow("rec"), tabs:true } },
   list:"#ftrec",
   fit:["#ftrec .frec-wrap","#ftret .frec-wrap"],
-  live:[{ view:"#ftrec", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","ncr"], span:()=>rangeSpan("#ftrec-range","#ftrec-date"), note:"#ftrec-scope", draw:()=>ftrecRender() }],
+  live:[{ view:"#ftrec", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633","ncr"], span:()=>rangeSpan("#ftrec-range","#ftrec-date"), note:"#ftrec-scope", draw:()=>ftrecRender() },
+    { view:"#ftdash", box:"#cfr1633", on:"cfr1633", types:()=>["cfr1633"], span:()=>["",""], note:"#ftd-scope", draw:()=>ftdashRender(), once:true }],
   row:{ table:"#ftrec-table", lock:"#ftlockbtn", load:id=>ftLoad(id, true), key:()=>"cfr1633" },
   used(rec){
     const p=(rec.cfr1633||{}).rpt||{};
@@ -6073,7 +6079,8 @@ boardRules({
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
   list:"#rlrec",
   fit:["#rlrec .frec-wrap"],
-  live:[{ view:"#rlrec", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>rangeSpan("#rlrec-range","#rlrec-date"), note:"#rlrec-scope", draw:()=>rlrecRender() }],
+  live:[{ view:"#rlrec", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>rangeSpan("#rlrec-range","#rlrec-date"), note:"#rlrec-scope", draw:()=>rlrecRender() },
+    { view:"#rldash", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>["",""], note:"#rld-scope", draw:()=>rldashRender(), once:true }],
   row:{ table:"#rlrec-table", lock:"#rllockbtn", load:id=>rlLoad(id, true), key:()=>RL_KIND },
   used:rec=>rlHasData(rec), 
   async pulled(rec, on, mark){
@@ -7483,7 +7490,7 @@ function fqcShow(view){
   qActsPlace("#facts", view==="rec", view==="form", "#new", "#fe-close");
   backLevel("#back", view==="rec");
   if(view==="rec"){ rangeToday("#frec-date"); liveOpen("#frec"); frecRender(); }
-  if(view==="dash"){ fqcDashDefaultRange(); fqcDashRender(); }
+  if(view==="dash"){ fqcDashDefaultRange(); liveOpen("#fdash"); fqcDashRender(); }
   if(view==="form" && R && R.id) hydratePhotos(R.id);
 }
 function frecShow(open){ fqcShow(open?"rec":"form"); }
@@ -7654,6 +7661,7 @@ async function fqcDashRender(){
           '<td class="num'+(rate!=null&&rate>5?" warn":"")+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td></tr>';
       }).join('')+'</tbody>';
   fqSpcRender();
+  liveSee("#fdash");
 }
 $("#fdashbtn").addEventListener("click",()=>fqcShow("dash"));
 rangeWire("#fd-range","#fd-date",fqcDashRender);
@@ -8674,7 +8682,7 @@ function iqcShow(view){
   $("#ilockbtn").hidden = view!=="entry" || isViewer(); 
   if(view==="rec"){ rangeToday("#irec-date"); liveOpen("#irec"); iqcFillCatFilter(); irecRender(); }
   if(view==="entry") iqHydrate();
-  if(view==="dash"){ iqcDashDefaultRange(); iqcFillCatFilter(); idashRender();
+  if(view==="dash"){ iqcDashDefaultRange(); liveOpen("#idash"); iqcFillCatFilter(); idashRender();
     requestAnimationFrame(()=>{ const c=$("#id-tmode .cur"); if(c){ c.classList.remove("cur"); c.classList.add("cur"); } }); }
   if(view==="mat"){ iqcFillCatFilter(); imatRender(); }
 }
@@ -9247,6 +9255,7 @@ async function idashRender(){
     ||'<div class="iqan-empty">'+esc(tr("没有数据。"))+'</div>';
   iqScoreRender();
   iqSpcRender();
+  liveSee("#idash");
 }
 async function iqScoreRender(){
   const host=$("#id-score"); if(!host) return;
@@ -10761,7 +10770,7 @@ function ipqcShow(view){
   $("#plockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#pacts", view==="rec", view==="entry", "#pnew", "#ipe-close");
   if(view==="rec"){ iprecDefaultRange(); liveOpen("#iprec"); iprecRender(); }
-  if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
+  if(view==="dash"){ ipqcDashDefaultRange(); liveOpen("#ipdash"); ipdashRender(); }
   if(view==="mat") pmatRender();
   if(view==="set"){ if(CATD.dirty) ipqcSetRender(); else ipqcSetReset().catch(()=>{}); } 
 }
@@ -11126,6 +11135,7 @@ async function ipdashRender(){
       tm.map(([m,n])=>'<tr><td>'+esc(m)+'</td><td class="num">'+ipn(n)+'</td>'+
         '<td class="num">'+(a.bad?pctS(n,a.bad)+"%":"—")+'</td></tr>').join('')+'</tbody>';
   ipSpcRender();
+  liveSee("#ipdash");
 }
 $("#pdashbtn").addEventListener("click",()=>ipqcShow("dash"));
 ["#ipd-from","#ipd-to","#ipd-shift","#ipd-ws","#ipd-proc"].forEach(id=>$(id).addEventListener("change",ipdashRender));
@@ -11750,7 +11760,7 @@ function oqcShow(view){
   $("#olockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#oacts", view==="rec", view==="entry", "#onew", "#oqe-close");
   if(view==="rec"){ rangeToday("#orec-date"); liveOpen("#orec"); orecRender(); }
-  if(view==="dash") oqdashRender();
+  if(view==="dash"){ liveOpen("#oqdash"); oqdashRender(); }
   if(view==="entry" && OR && OR.id) oqcHydrate(OR.id);
 }
 async function enterOqc(recordId){
@@ -12153,6 +12163,7 @@ async function oqdashRender(){
         '<td>'+esc(skuType(e))+'</td>'+
         '<td class="num">'+ipn(e.q)+'</td>'+
         '<td class="num">'+(a.qty?pctS(e.q,a.qty)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+  liveSee("#oqdash");
 }
 
 function oqDayRange(a){
@@ -13061,7 +13072,7 @@ function ftShow(view){
   $("#ftlockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#ftacts", view==="rec", view==="entry", "#ftnew", "#fte-close");
   if(view==="rec"){ ftrecDefaultRange(); liveOpen("#ftrec"); ftrecRender(); }
-  if(view==="dash"){ ftDashDefaultRange(); ftdashRender(); }
+  if(view==="dash"){ ftDashDefaultRange(); liveOpen("#ftdash"); ftdashRender(); }
   if(view==="ret") rtRender();
   if(view==="entry" && FT && FT.id) ftHydrate(FT.id);
 }
@@ -13272,6 +13283,7 @@ async function ftdashRender(){
         '<td class="num'+(s.fail?" warn":"")+'">'+s.fail+'</td>'+
         '<td class="num">'+(s.n?pctS(s.n-s.fail,s.n)+"%":"—")+'</td></tr>').join('')+'</tbody>';
   ftSpcRender();
+  liveSee("#ftdash");
 }
 $("#ftdashbtn").addEventListener("click",()=>ftShow("dash"));
 rangeWire("#ftd-range","#ftd-date",ftdashRender);
@@ -14360,7 +14372,7 @@ function rlShow(view){
   $("#rllockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#rlacts", view==="rec", view==="entry", "#rlnew", "#rle-close");
   if(view==="rec"){ rlrecDefaultRange(); liveOpen("#rlrec"); rlrecRender(); }
-  if(view==="dash") rldashRender();
+  if(view==="dash"){ liveOpen("#rldash"); rldashRender(); }
   if(view==="entry" && RL && RL.id && SYNC.enabled) hydratePhotos(RL.id);
 }
 function rlPaintHead(){
@@ -14545,6 +14557,7 @@ async function rldashRender(){
       return '<tr><td>'+esc(k)+'</td><td>'+esc(mt?tr(mt):"—")+'</td>'+td(r.length)+td(crTxt(crAvg(r.map(m=>m.cr.r[3]))))+td(crTxt(min), crMinBad(r))+
         td(crDec(crAvg(r.map(m=>lnum(m.sPct))),1))+td(crDec(crSf(r),2))+td(o.t,o.f)+'</tr>'; }).join("")+'</tbody>';
   crSpcRender();
+  liveSee("#rldash");
 }
 function crCurveDraw(host){
   const c=host._cr, leg=$("#rld-leg"); if(!c) return;
@@ -17604,6 +17617,7 @@ async function enterNcr(){
   if(NC_VIEW==="det" && NC){ const f=await dbGet(NC.id).catch(()=>null); if(f&&f.ncr) NC=f; else NC_VIEW="list"; }
   if(NC_VIEW==="det" && !NC) NC_VIEW="list";
   ncRender();
+  liveOpen("#ncr"); liveSee("#ncr");
   if(NC_VIEW==="det" && NC) hydratePhotos(NC.id);
   ncDirLoad(); 
   paintSync(); scheduleSync(300);
@@ -20240,7 +20254,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d594b682d4148048", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="73d68fdf658356c8", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -21222,7 +21236,7 @@ async function lockSend(rec, pre){
 }
 function lockRepaint(id){ LOCK_VIEW.forEach((v,root)=>{ if(v.rec && v.rec.id===id && openRecs().includes(v.rec)) paintLockUI(v.rec, root, v.btn, v.bar); }); }
 
-const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true, home:true, find:true };
+const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true, ncr:true, home:true, find:true };
 
 const LIVE_MOD=16777213; 
 const LIVE_BATCH=300; 
@@ -21311,30 +21325,34 @@ LIVE_VIEWS["#home"]={ view:"#home", on:"home", box:"#home", note:"#hdback", type
   span(){ const n=new Date(), d=new Date(n.getFullYear(), n.getMonth()-DASH_MONTHS, 1), h=heatStart(heatWeeks($("#hheat"))); return [toIso(h<d?h:d), ""]; },
   none:()=>!(DASH_ROWS||[]).some(m=>LIVE_HOME().includes(m.type||"fqc") && (m.syncedAt||0)>0),
   first(){ const n=new Date(); return [toIso(new Date(n.getFullYear(),n.getMonth(),1)), toIso(n)]; } };
+LIVE_VIEWS["#ncr"]={ view:"#ncr", on:"ncr", box:"#ncr", note:"", types:()=>["ncr"], span:()=>["",""], draw(){} };
 const LIVE_AT={}; 
 const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
 function liveOpen(view){ liveOf(view).due=true; }
 function liveSee(view){
   const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
   const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
+  if(v.once && s.why && !s.busy && !s.self) s.due=true;
   if(s.key!==key || s.due){
     if(s.key!==key) s.why="";
     s.key=key; s.due=false; s.busy=true;
     const n=++s.seq;
-    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.none && v.none();
+    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.first && v.none();
+    const draw=async()=>{ s.self=true; try{ await v.draw(); }finally{ s.self=false; } };
+    clearTimeout(s.slow); s.long=false; if(v.once) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
     const load=async()=>{
       if(!fresh) return liveLoad(types,from,to);
       const f=v.first(); let r=await liveLoad(types,f[0],f[1]);
       if(!r.ok || n!==s.seq) return r;
-      s.part=true; if(shown()) await v.draw();
+      s.part=true; if(shown()) await draw();
       r=await liveLoad(types,from,to);
       if(r.ok) await livePull((await (await api("/api/list?types="+types.join(",")+"&from="+f[0]+"&since="+(Date.now()-3*864e5))).json()).rows).catch(e=>console.error("liveSee",e));
       return r;
     };
     load().then(async r=>{
       if(n!==s.seq) return; 
-      s.busy=false; s.part=false; s.why=r.ok ? "" : r.why;
-      if((r.n || s.wait) && shown()){ s.wait=false; await v.draw(); } else if(s.due) liveSee(view); else liveNote(view);
+      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why;
+      if((r.n || s.wait) && shown()){ s.wait=false; await draw(); } else if(s.due) liveSee(view); else liveNote(view);
     }).catch(e=>console.error("liveSee",e));
   }
   liveNote(view);
@@ -21347,10 +21365,11 @@ function liveAgain(){
   }
 }
 function liveNote(view){
-  const v=LIVE_VIEWS[view], s=liveOf(view), at=$(v.note); if(!at) return;
+  const v=LIVE_VIEWS[view], s=liveOf(view), at=v.note ? $(v.note) : null; if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
-  const none=s.busy && !s.part && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true; 
-  n.textContent = s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
+  const none=s.busy && !s.part && !v.once && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true; 
+  n.textContent = v.once && s.busy ? (s.long ? L3("正在读取最新数据…","Memuat data terbaru…","Loading the latest data…") : "")
+    : s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
     : none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
   if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; }); 
@@ -26049,6 +26068,7 @@ async function labDashLoad(){
     models.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join("");
   $("#ld-model").value=models.includes(cur)?cur:"";
   labRenderDash();
+  liveSee("#ldash");
 }
 function labRenderDash(){
   rangeToday("#ld-date");
@@ -26111,6 +26131,7 @@ function offBar(off){
 }
 async function labOpenDash(){
   labShow("dash");
+  liveOpen("#ldash");
   await labDashLoad();
 }
 $("#ldashbtn").addEventListener("click",labToggle("dash",labOpenDash));

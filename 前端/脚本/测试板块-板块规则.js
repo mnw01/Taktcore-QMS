@@ -22,7 +22,8 @@ boardRules({
   screens:{ comprec:rollScreen("comprec"), rollus:rollScreen("rollus"), rolleu:rollScreen("rolleu") },
   list:"#rlrec",
   fit:["#rlrec .frec-wrap"],
-  live:[{ view:"#rlrec", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>rangeSpan("#rlrec-range","#rlrec-date"), note:"#rlrec-scope", draw:()=>rlrecRender() }],
+  live:[{ view:"#rlrec", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>rangeSpan("#rlrec-range","#rlrec-date"), note:"#rlrec-scope", draw:()=>rlrecRender() },
+    { view:"#rldash", box:"#roll", on:"roll", types:()=>[RL_KIND], span:()=>["",""], note:"#rld-scope", draw:()=>rldashRender(), once:true }],
   row:{ table:"#rlrec-table", lock:"#rllockbtn", load:id=>rlLoad(id, true), key:()=>RL_KIND },
   used:rec=>rlHasData(rec),      /* 测量值、条件都在 rec.roll 里 */
   async pulled(rec, on, mark){

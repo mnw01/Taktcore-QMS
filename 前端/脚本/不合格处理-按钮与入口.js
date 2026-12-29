@@ -12,6 +12,7 @@ async function enterNcr(){
   if(NC_VIEW==="det" && NC){ const f=await dbGet(NC.id).catch(()=>null); if(f&&f.ncr) NC=f; else NC_VIEW="list"; }
   if(NC_VIEW==="det" && !NC) NC_VIEW="list";
   ncRender();
+  liveOpen("#ncr"); liveSee("#ncr");
   if(NC_VIEW==="det" && NC) hydratePhotos(NC.id);
   ncDirLoad();      /* 名单在后台取，不挡界面 */
   paintSync(); scheduleSync(300);

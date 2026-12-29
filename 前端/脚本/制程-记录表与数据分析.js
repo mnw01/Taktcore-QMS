@@ -263,6 +263,7 @@ async function ipdashRender(){
       tm.map(([m,n])=>'<tr><td>'+esc(m)+'</td><td class="num">'+ipn(n)+'</td>'+
         '<td class="num">'+(a.bad?pctS(n,a.bad)+"%":"—")+'</td></tr>').join('')+'</tbody>';
   ipSpcRender();
+  liveSee("#ipdash");
 }
 $("#pdashbtn").addEventListener("click",()=>ipqcShow("dash"));
 ["#ipd-from","#ipd-to","#ipd-shift","#ipd-ws","#ipd-proc"].forEach(id=>$(id).addEventListener("change",ipdashRender));

@@ -391,7 +391,7 @@ function rlShow(view){
   $("#rllockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#rlacts", view==="rec", view==="entry", "#rlnew", "#rle-close");
   if(view==="rec"){ rlrecDefaultRange(); liveOpen("#rlrec"); rlrecRender(); }
-  if(view==="dash") rldashRender();
+  if(view==="dash"){ liveOpen("#rldash"); rldashRender(); }
   if(view==="entry" && RL && RL.id && SYNC.enabled) hydratePhotos(RL.id);
 }
 function rlPaintHead(){

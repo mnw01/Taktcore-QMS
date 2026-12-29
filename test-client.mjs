@@ -995,7 +995,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
     ok("  删的是别的不动；删掉这一条 → 清掉，按钮重新核对", keep && !Y.ROW_PICK.iqc && n === 2);
     Y.ROW_PICK.iqc = "b"; Y.rowReset("iqc"); ok("  重新进板块 → 都清", !Y.rowCur("iqc", "b", B) && !Y.ROW_PICK.iqc); }
   { /* 来料数据分析：先开始、后读完的那次不能盖掉新的 */
-    const els = {}, wait = [], cx = vm.createContext({ Map, Math, $: (s) => (els[s] = els[s] || { value: "" }), qWait: () => {}, qMixDraw: () => {}, tr: (x) => x, esc: (x) => x, fmtD: () => "", pctS: () => "1", iqcKpi: (n) => "[" + n + "]", nfmt: (x) => x, iqcTrendMonths: () => [], iqcTrendDraw: () => {}, iqScoreRender: () => {}, iqSpcRender: () => {}, iqcDashMeta: async () => [], iqcDashAgg: () => new Promise((r) => wait.push(r)), IQ_TREND: null });
+    const els = {}, wait = [], cx = vm.createContext({ Map, Math, $: (s) => (els[s] = els[s] || { value: "" }), qWait: () => {}, qMixDraw: () => {}, tr: (x) => x, esc: (x) => x, fmtD: () => "", pctS: () => "1", iqcKpi: (n) => "[" + n + "]", nfmt: (x) => x, iqcTrendMonths: () => [], iqcTrendDraw: () => {}, iqScoreRender: () => {}, iqSpcRender: () => {}, liveSee: () => {}, iqcDashMeta: async () => [], iqcDashAgg: () => new Promise((r) => wait.push(r)), IQ_TREND: null });
     vm.runInContext(grab("let IQ_DASH_SEQ=0;", "/* 供应商评分（算法见 ncSupScores）") + "globalThis.f=idashRender;", cx);
     const A = (n) => ({ batches: n, pending: 0, bad: 0, badQty: 0, inQty: 0, inspQty: 0, items: [], byCat: [], bySupplier: [] }), p1 = cx.f(), p2 = cx.f();
     wait[1](A(3)); await p2; wait[0](A(303)); await p1;

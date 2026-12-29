@@ -30,7 +30,8 @@ boardRules({
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
-  live:[{ view:"#lsheetv", box:"#lab", on:"lab", types:()=>["lab","ncr"], span:()=>rangeSpan("#lrec-range","#lrec-date"), note:"#lrec-scope", draw:()=>labSheetLoad() }],
+  live:[{ view:"#lsheetv", box:"#lab", on:"lab", types:()=>["lab","ncr"], span:()=>rangeSpan("#lrec-range","#lrec-date"), note:"#lrec-scope", draw:()=>labSheetLoad() },
+    { view:"#ldash", box:"#lab", on:"lab", types:()=>["lab"], span:()=>["",""], note:"#ld-scope", draw:()=>labDashLoad(), once:true }],
   row:{ table:"#lrec-table", lock:"#llockbtn", load:id=>labLoad(id), key:()=>"lab" },
   /* a lab batch keeps its numbers outside `fields`; any reading protects it.
      品号要人选（新批次不带上一批的），选了、填了报告信息、人工改判过，都不是空记录（2026-12-29 审查第 7 条） */
