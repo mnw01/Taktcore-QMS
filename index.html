@@ -6450,10 +6450,10 @@ async function tx(stores,mode,fn,again){
     return tx(stores,mode,fn,true);
   }
   return new Promise((res,rej)=>{
-    let out; try{ out=fn(t); }catch(e){ rej(e); return; }
+    let out; try{ out=fn(t); }catch(e){ try{ t.abort(); }catch(x){} rej(e); return; } 
     t.oncomplete=()=>res(out && typeof out==="object" && "result" in out ? out.result : out);
     const lost=e=>{ if(e && (e.name==="UnknownError" || e.name==="InvalidStateError") && dbp===cur) dbp=null; };
-    t.onerror=()=>{ lost(t.error); rej(t.error); };
+    t.onerror=ev=>{ const e=t.error||(ev && ev.target && ev.target.error)||new Error("idb"); lost(e); rej(e); };
     t.onabort=()=>{
       const e=t.error||new Error("aborted");
       if(e && e.name==="QuotaExceededError") quotaToast();
@@ -6488,9 +6488,41 @@ function metaOf(r){
   if(r.locked && !recSent(r)) m.lockWait=1;
   return m;
 }
-const dbPut = r => { let m; return tx([STORE,META],"readwrite", t=>{
+const dbPut = r => { let m; const put=()=>tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).put(r); t.objectStore(META).put(m=metaOf(r));
+}); return put().catch(async e=>{
+  if(!blobRetry(e, r)) throw e;
+  await photosFresh(r, await dbGet(r.id).catch(()=>null)); return put();
 }).then(x=>{ tabTell(r); upMark(r.id, m); return x; }); };
+const blobRetry=(e, r)=>!!r && !(e && e.name==="QuotaExceededError") && Object.values(r.photos||{}).some(b=>b instanceof Blob);
+async function blobFresh(b){
+  const buf=await (b.arrayBuffer ? b.arrayBuffer() : new Response(b).arrayBuffer());
+  if(buf.byteLength!==b.size) throw new Error("short blob");
+  return new Blob([buf], {type:b.type});
+}
+async function photosFresh(r, also){
+  for(const s of Object.keys(r.photos||{})){
+    const b=r.photos[s]; if(!(b instanceof Blob)) continue;
+    const c=((also||{}).photos||{})[s];
+    let n=null; try{ n=await blobFresh(b); }catch(e){ if(c instanceof Blob && c.size===b.size) try{ n=await blobFresh(c); }catch(x){} }
+    if(r.photos[s]!==b) continue; 
+    if(n) r.photos[s]=n;
+    else if(!(r.photoOps||{})[s] && ((r.serverPhotos||{})[s] || (r.photoAt||{})[s]>0)){ delete r.photos[s]; if(r.photoAt) delete r.photoAt[s]; r.photosChecked=false; }
+  }
+}
+async function metaKeep(rec, at, wait){
+  let done=false;
+  await tx(META,"readwrite", t=>{ const st=t.objectStore(META), g=st.get(rec.id);
+    g.onsuccess=()=>{ const m=g.result; if(!m || at<(m.syncedAt||0)) return; m.syncedAt=m.kept=at; m.photoPending=wait; if(rec.locked && at>=rec.locked) delete m.lockWait; st.put(m); done=true; }; });
+  if(done) tabTell(rec);
+  return done;
+}
+async function keptFix(rec){
+  if(!rec) return rec;
+  const m=await tx(META,"readonly", t=>t.objectStore(META).get(rec.id)).catch(()=>null);
+  if(m && m.kept>(rec.syncedAt||0) && m.kept<=(rec.updatedAt||0)) rec.syncedAt=m.kept;
+  return rec;
+}
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
 }).then(()=>{ tabTell({id}); upMark(id, null); });
@@ -6530,7 +6562,7 @@ function saveDrop(id){ const p=SAVE_PEND.get(id); if(!p) return; clearTimeout(p.
 async function recRead(id){
   await saveFlush();
   const p=SAVE_PEND.get(id);
-  return p ? p.rec : dbGet(id);
+  return p ? p.rec : keptFix(await dbGet(id));
 }
 function recStamp(rec){
   const now=Date.now(), s=rec.syncedAt||0, u=rec.updatedAt||0;
@@ -6556,7 +6588,7 @@ async function recCatchUp(id){
 }
 async function recReopen(id){
   if(savePending(id)) return;
-  const rec=await dbGet(id);
+  const rec=await keptFix(await dbGet(id));
   if(!rec || savePending(id)) return;
   for(const b of RULES) if(b.reopen && (b.open()||{}).id===id) await b.reopen(rec);
 }
@@ -20255,7 +20287,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="3fa4bb1b7cc3da9c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="39209a3b38e4a436", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20334,6 +20366,11 @@ function netWhy(e){
   return navigator.onLine ? L3("服务器连接失败，请检查网络后重试。","Koneksi ke server gagal. Periksa jaringan lalu coba lagi.","Server connection failed. Check the network and try again.")
                           : L3("当前网络不可用，请联网后重试。","Jaringan tidak tersedia. Coba lagi saat online.","No network connection. Try again once online.");
 }
+const failWhy=e=>{
+  if(e && e.status) return "srv";
+  if(!e || e.noBackend || /^(timeout|unauthorized|Failed to fetch)$/.test(e.message) || /^(AbortError|NetworkError)$/.test(e.name)) return "net";
+  return e.name==="TypeError" && /fetch|network|load failed|connection|cancel|offline|internet/i.test(e.message) ? "net" : "local";
+};
 const netFail=(head, e)=>head+(LANG==="zh" ? "" : " ")+netWhy(e);
 async function fetchFor(path, opts, read){
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(), API_TIMEOUT);
@@ -20548,6 +20585,7 @@ async function pushOne(rec){
   const cleared = Object.keys(snapOps).some(s=>!(s in rec.photoOps));
   if(adopted) await saveFlush(rec.id);
   let revived=false, dropLocal=false, merged=false;
+  let keptOnly=false;
   const fresh = (!adopted && !(own && own.done) && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
     ? null
     : await patchRec(rec.id, cur=>{
@@ -20567,6 +20605,10 @@ async function pushOne(rec){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
         }
+      }).catch(async e=>{
+        console.error("写回本机失败", e);
+        if(adopted || own || !(await metaKeep(rec, rec.syncedAt||0, Object.keys(rec.photoOps||{}).length).catch(()=>false))) throw e;
+        keptOnly=true; return rec;
       });
   if(merged){ await noticeLoad(); noticePaintBadge(); scheduleSync(300); return; }
   if(revived){ recReviveOpen(rec.id, adopted.updatedAt); scheduleSync(800); LOST.push({ id:rec.id, why:"revived", name:lostName }); return; }
@@ -20589,7 +20631,7 @@ async function pushOne(rec){
     settle(o);
   });
   if(fresh && rec.locked) lockRepaint(rec.id);
-  if(reput && fresh) scheduleSync(800);
+  if(reput && fresh && !keptOnly) scheduleSync(800);
   if(unDeleted && fresh){ LOST.push({ id:rec.id, why:"revived", name:lostName }); }
   const bad = own ? own.refused() : "";
   if(bad) LOST.push({ id:rec.id, why:bad, name:lostName });
@@ -20664,11 +20706,12 @@ async function pullAll(override){
     const on = o => !!o && o.id===rowId && !savePending(rowId);
     for(let i=0;i<RULES.length;i++) if(RULES[i].pulled) await RULES[i].pulled(rec, on, marks[i]);
   };
+  const changed = b => (b.updatedAt||0)!==Math.max(b.syncedAt||0, (local[b.id]||{}).kept||0);
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
     const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
-      if(base && (base.updatedAt||0)!==(base.syncedAt||0) || delSkip(row.id,full.updatedAt)) return null; 
+      if(base && changed(base) || delSkip(row.id,full.updatedAt)) return null; 
       return adoptServer(full, base||{}, row.id);
     }));
     if(rec && R && R.id===rec.id) relabel();
@@ -20687,16 +20730,16 @@ async function pullAll(override){
       noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
       return;
     }
-    const done=[];
+    let done=[];
     await saveFlush();
-    await tx([STORE,META],"readwrite", t=>{
+    try{ await tx([STORE,META],"readwrite", t=>{
       const st=t.objectStore(STORE), mt=t.objectStore(META);
       body.reports.forEach(full=>{
         if(!full || !full.id || delSkip(full.id,full.updatedAt)) return;
         const g=st.get(full.id);
         g.onsuccess=()=>{
           const base=g.result||{};
-          if(g.result && (base.updatedAt||0)!==(base.syncedAt||0)) return; 
+          if(g.result && changed(base)) return; 
           try{
             const rec=adoptServer(full, base, full.id);
             st.put(rec); mt.put(metaOf(rec));
@@ -20704,7 +20747,7 @@ async function pullAll(override){
           }catch(err){}
         };
       });
-    });
+    }); }catch(e){ console.error("批量写入失败，改为逐条", e); noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
     for(const rec of done) await shown(rec, rec.id);
   };
   if(toFetch.length<=1 || SYNC_BATCH_OFF){
@@ -20798,16 +20841,35 @@ function patchRec(id, fn){
   });
 }
 async function recSwap(id, fn){
-  let out=null, err=null;
-  await tx([STORE,META],"readwrite", t=>{
-    const st=t.objectStore(STORE), g=st.get(id);
+  let out=null, err=null, bad=null, moved=false;
+  const run=mem=>tx([STORE,META],"readwrite", t=>{
+    const st=t.objectStore(STORE), g=st.get(id); out=err=bad=null; moved=false;
     g.onsuccess=()=>{
-      try{ const r=fn(g.result); if(r){ st.put(r); t.objectStore(META).put(metaOf(r)); out=r; } }catch(e){ err=e; }
+      try{
+        const cur=g.result;
+        if(mem && cur){ if(photoSig(cur)!==mem.sig){ moved=true; return; } ["photos","photoAt","photosChecked"].forEach(k=>{ if(mem.rec[k]!==undefined) cur[k]=mem.rec[k]; }); }
+        const r=fn(cur); if(!r) return;
+        const m=metaOf(r); out=r;
+        try{ st.put(r); t.objectStore(META).put(m); }catch(e){ bad=e; t.abort(); }
+      }catch(e){ err=e; }
     };
   });
+  try{ await run(); }
+  catch(x){ const e=bad||x;
+    if(err) throw err;
+    if(!blobRetry(e, out)) throw e;
+    for(let n=0;;n++){
+      const rec=await dbGet(id), sig=rec ? photoSig(rec) : "";
+      if(rec) await photosFresh(rec, openRecs().find(o=>o.id===id));
+      await run(rec && {rec, sig});
+      if(!moved) break;
+      if(n>=3) throw e;
+    }
+  }
   if(err) throw err;
   return out;
 }
+const photoSig=r=>JSON.stringify(Object.keys(r.photos||{}).sort().map(s=>[s,(r.photos[s]||{}).size,(r.photoAt||{})[s]||0,(r.photoOps||{})[s]||""]));
 const REC_Q=new Map();
 function recQueue(id, fn){
   const p=(REC_Q.get(id)||Promise.resolve()).then(fn, fn);
@@ -20995,11 +21057,11 @@ async function runSync(){
     }
     const pushed = await withPool(toPush, SYNC_CONCURRENCY, async id=>{
       if(SYNC.err==="auth") return; 
-      const rec = await dbGet(id);
+      const rec = await keptFix(await dbGet(id));
       if(!rec || (REC_GONE.has(id) && !(await dbGet(id)))) return; 
       await upPush(rec);
     });
-    pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) UP_NEXT.set(toPush[i], r.error && r.error.status ? "srv" : "net"); } });
+    pushed.forEach((r,i)=>{ if(!r.ok){ stuck++; if(!UP_NEXT.has(toPush[i])) { const w=failWhy(r.error); if(w==="local"){ UP_ERR=r.error.name||"Error"; console.error("upload", toPush[i], r.error); } UP_NEXT.set(toPush[i], w); } } });
     UP_FAIL.clear(); UP_NEXT.forEach((w,id)=>UP_FAIL.set(id,w));
     if(SYNC.err==="auth") throw new Error("unauthorized"); 
     SYNC.stuck=stuck;
@@ -21015,7 +21077,8 @@ async function runSync(){
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
     }else{
-      SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
+      SYNC.err="net"; SYNC.lost=failWhy(e);
+      if(SYNC.lost==="local"){ UP_ERR=e.name||"Error"; console.error("sync", e); }
     }
   }
   SYNC.busy=false;
@@ -21085,10 +21148,12 @@ document.addEventListener("visibilitychange",()=>{
   if(Date.now()-(SYNC.at||0) > 30000) syncNow();
 });
 
+let UP_ERR="";
 const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set();
 const UP_WHY={
   net:  { t:()=>L3("服务器连接失败，系统将自动重试。","Koneksi ke server gagal. Sistem akan mencoba lagi secara otomatis.","Server connection failed. The system will retry automatically.") },
   srv:  { t:()=>L3("服务器异常，系统将自动重试。","Server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Server error. The system will retry automatically.") },
+  local:{ t:()=>L3("本设备处理异常，系统将自动重试。如持续出现，请刷新页面。","Terjadi gangguan di perangkat ini. Sistem akan mencoba lagi secara otomatis. Bila terus terjadi, muat ulang halaman.","An error occurred on this device. The system will retry automatically. If it continues, refresh the page.")+(UP_ERR ? LANG==="zh" ? "（"+UP_ERR+"）" : " ("+UP_ERR+")" : "") },
   clock:{ stay:1, t:()=>clockMsg(true) },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
@@ -21119,7 +21184,7 @@ function upState(){
   if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
-  if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : SYNC.lost==="local" ? L3("本设备处理异常","Gangguan perangkat","Device error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
@@ -21212,7 +21277,7 @@ function upSend(id, at, check){
 async function upSettle(ws){
   for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
 }
-const upNotYet=(how,id)=>how==="fail" && /^(srv|net)$/.test(UP_FAIL.get(id)||"") ? L3("未上传。","Belum diunggah. ","Not uploaded. ")+UP_WHY[UP_FAIL.get(id)].t()+L3("内容和照片已保存在本设备。"," Isi dan foto sudah tersimpan di perangkat ini."," Content and photos are saved on this device.")
+const upNotYet=(how,id)=>how==="fail" && /^(srv|net|local)$/.test(UP_FAIL.get(id)||"") ? L3("未上传。","Belum diunggah. ","Not uploaded. ")+UP_WHY[UP_FAIL.get(id)].t()+L3("内容和照片已保存在本设备。"," Isi dan foto sudah tersimpan di perangkat ini."," Content and photos are saved on this device.")
   : how==="slow" ? L3("网络较慢，正在继续上传。内容已保存在本设备。","Jaringan lambat, unggahan masih berlangsung. Isi sudah tersimpan di perangkat ini.","The network is slow. The upload is still in progress, and the content is saved on this device.")
                                   : L3("未上传，联网后自动上传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded. It will upload automatically once online. Content and photos are saved on this device.");
 async function upCfgSent(id){

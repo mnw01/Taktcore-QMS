@@ -68,6 +68,13 @@ function netWhy(e){
   return navigator.onLine ? L3("服务器连接失败，请检查网络后重试。","Koneksi ke server gagal. Periksa jaringan lalu coba lagi.","Server connection failed. Check the network and try again.")
                           : L3("当前网络不可用，请联网后重试。","Jaringan tidak tersedia. Coba lagi saat online.","No network connection. Try again once online.");
 }
+/* 没传成的原因：srv 服务器回了错误，net 没连上，local 这台设备自己处理时出错（写不进本机等）。
+   原来凡是没有状态码的都说成「服务器连接失败」，人去查网络，其实网络是好的（2026-12-30） */
+const failWhy=e=>{
+  if(e && e.status) return "srv";
+  if(!e || e.noBackend || /^(timeout|unauthorized|Failed to fetch)$/.test(e.message) || /^(AbortError|NetworkError)$/.test(e.name)) return "net";
+  return e.name==="TypeError" && /fetch|network|load failed|connection|cancel|offline|internet/i.test(e.message) ? "net" : "local";
+};
 /* head = 没办成的是什么事（带句号），后面接原因 */
 const netFail=(head, e)=>head+(LANG==="zh" ? "" : " ")+netWhy(e);
 /* 不走 api() 的请求（账号、退出登录）也有时间上限：30 秒没有回音按连接失败算，原来会一直等下去 */
@@ -495,6 +502,7 @@ async function pushOne(rec){
   /* 这一轮什么都没产出就别开读-改-写：clock_skew 分支（注释里写着「什么都不动」）、
      以及只有照片待传而这批全部失败的记录，原来照样走一次 dbGet+dbPut，而 dbGet 读
      的是整条记录连所有照片 Blob —— 装柜一条十几 MB，每 60 秒一次。 */
+  let keptOnly=false;
   const fresh = (!adopted && !(own && own.done) && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
     ? null
     : await patchRec(rec.id, cur=>{
@@ -526,6 +534,11 @@ async function pushOne(rec){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
         }
+      }).catch(async e=>{
+        /* 服务器已经收到了，是本机写不回去（2026-12-30）：只在索引行上记一笔，别当成没传上去、一遍遍重传 */
+        console.error("写回本机失败", e);
+        if(adopted || own || !(await metaKeep(rec, rec.syncedAt||0, Object.keys(rec.photoOps||{}).length).catch(()=>false))) throw e;
+        keptOnly=true; return rec;
       });
   /* 屏幕上正开着的那一份（R / OR / FT，有照片的三个板块）也要把这一轮做完的待办清掉。上面只改了
      库里那份；开着的那份还留着旧待办，人接着一改、一提交，save 就整条写回库，旧待办又活过来 ——
@@ -554,7 +567,7 @@ async function pushOne(rec){
     settle(o);
   });
   if(fresh && rec.locked) lockRepaint(rec.id);
-  if(reput && fresh) scheduleSync(800);
+  if(reput && fresh && !keptOnly) scheduleSync(800);
   if(unDeleted && fresh){ LOST.push({ id:rec.id, why:"revived", name:lostName }); }
   /* 报给现场看的那几句统一放在对完账之后 —— 这时候才知道服务端那份到底盖没盖下去。
      一条记录最多报一句「输掉了」：adopt 真执行了就报 lostWhy（抢写输了 / 被锁），
@@ -700,12 +713,14 @@ async function pullAll(override){
   };
   /* 逐条拉：原来的做法，一条一个请求。现在是**后备**：只有一条要拉时直接走它
      （平时 60 秒一轮多半就 0~几条，行为跟以前一模一样），批量那条路失败时也退回它。 */
+  /* 本机改过、还没传的。库里那份可能没记上「传到了哪一版」，以索引行为准（见 metaKeep） */
+  const changed = b => (b.updatedAt||0)!==Math.max(b.syncedAt||0, (local[b.id]||{}).kept||0);
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
     const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
       /* 拉的这一会儿里人又改了，就不换，留给下一轮推上去（批量那条路本来就这么判；原来这里只管处理单，2026-12-23） */
-      if(base && (base.updatedAt||0)!==(base.syncedAt||0) || delSkip(row.id,full.updatedAt)) return null;      /* 下载的这一会儿里删掉了的，也不写回来 */
+      if(base && changed(base) || delSkip(row.id,full.updatedAt)) return null;      /* 下载的这一会儿里删掉了的，也不写回来 */
       return adoptServer(full, base||{}, row.id);
     }));
     if(rec && R && R.id===rec.id) relabel();
@@ -737,16 +752,17 @@ async function pullAll(override){
       noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
       return;
     }
-    const done=[];
+    let done=[];
     await saveFlush();
-    await tx([STORE,META],"readwrite", t=>{
+    /* 有一条写不进去，一批都不算：退回逐条，写得进的照样写（2026-12-30） */
+    try{ await tx([STORE,META],"readwrite", t=>{
       const st=t.objectStore(STORE), mt=t.objectStore(META);
       body.reports.forEach(full=>{
         if(!full || !full.id || delSkip(full.id,full.updatedAt)) return;
         const g=st.get(full.id);
         g.onsuccess=()=>{
           const base=g.result||{};
-          if(g.result && (base.updatedAt||0)!==(base.syncedAt||0)) return;   /* 期间被人改了 */
+          if(g.result && changed(base)) return;   /* 期间被人改了 */
           /* ⚠ try 不能省：IDB 回调里抛异常会让整个事务 abort，而 tx() 只听
              complete / error —— abort 时 promise 可能永远不落地，syncInflight
              不清，整个会话的同步就冻住了。一条坏了只跳过这一条，下一轮再来。 */
@@ -757,7 +773,7 @@ async function pullAll(override){
           }catch(err){}
         };
       });
-    });
+    }); }catch(e){ console.error("批量写入失败，改为逐条", e); noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
     for(const rec of done) await shown(rec, rec.id);
   };
   if(toFetch.length<=1 || SYNC_BATCH_OFF){
@@ -918,17 +934,39 @@ function patchRec(id, fn){
 }
 /* 一个事务里读出这条、交给 fn 改、写回去。fn 收到库里的那份（没有就是 undefined），返回要写的，返回 null = 不写 */
 async function recSwap(id, fn){
-  let out=null, err=null;
-  await tx([STORE,META],"readwrite", t=>{
-    const st=t.objectStore(STORE), g=st.get(id);
+  let out=null, err=null, bad=null, moved=false;
+  /* mem = 照片已经读进内存的那份，拿它的照片代替库里读出来的；这一会儿里照片变过就不写，重来 */
+  const run=mem=>tx([STORE,META],"readwrite", t=>{
+    const st=t.objectStore(STORE), g=st.get(id); out=err=bad=null; moved=false;
     g.onsuccess=()=>{
       /* 回调里抛异常会让整个事务 abort，先接住，等事务结束再抛 */
-      try{ const r=fn(g.result); if(r){ st.put(r); t.objectStore(META).put(metaOf(r)); out=r; } }catch(e){ err=e; }
+      try{
+        const cur=g.result;
+        if(mem && cur){ if(photoSig(cur)!==mem.sig){ moved=true; return; } ["photos","photoAt","photosChecked"].forEach(k=>{ if(mem.rec[k]!==undefined) cur[k]=mem.rec[k]; }); }
+        const r=fn(cur); if(!r) return;
+        const m=metaOf(r); out=r;
+        try{ st.put(r); t.objectStore(META).put(m); }catch(e){ bad=e; t.abort(); }
+      }catch(e){ err=e; }
     };
   });
+  try{ await run(); }
+  catch(x){ const e=bad||x;
+    /* 带照片的写不回去：照片换成内存里新的一份再写（原因见「公共-本地数据库与保存」的 blobRetry） */
+    if(err) throw err;
+    if(!blobRetry(e, out)) throw e;
+    for(let n=0;;n++){
+      const rec=await dbGet(id), sig=rec ? photoSig(rec) : "";
+      if(rec) await photosFresh(rec, openRecs().find(o=>o.id===id));
+      await run(rec && {rec, sig});
+      if(!moved) break;
+      if(n>=3) throw e;
+    }
+  }
   if(err) throw err;
   return out;
 }
+/* 一条记录的照片现在是哪几张：槽位、大小、版本、待传动作 */
+const photoSig=r=>JSON.stringify(Object.keys(r.photos||{}).sort().map(s=>[s,(r.photos[s]||{}).size,(r.photoAt||{})[s]||0,(r.photoOps||{})[s]||""]));
 /* 同一条记录的「读 → 改 → 写」排队做，一个做完再做下一个（2026-12-22）。处理单的操作和同步回写可能同时发生，
    不排队的话后写的那次会拿着旧的那份盖掉先写的。fn 里不能再对同一条调 recQueue / patchRec（会互相等）。 */
 const REC_Q=new Map();
