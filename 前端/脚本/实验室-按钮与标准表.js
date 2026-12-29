@@ -262,9 +262,12 @@ function labCSV(recs,month){
    to configure and no doubt about what lands in the file. */
 $("#lcsv").addEventListener("click",async()=>{
   if(!isAdmin()) return;
-  if(!LAB_SHEET) await labSheetLoad();
+  await liveExport("#lsheetv", labExport);
+});
+async function labExport(local){
+  while(!(await labSheetLoad()));      /* 刚读回来的可能还没画上；中间又被别的重画抢先就再读一次 */
   const recs=labRecRecords(true);
-  if(!recs.length){ toast(tr("当前筛选下没有记录")); return; }
+  if(!recs.length){ toast(tr("当前筛选下没有记录")+(local?local.say:""), local?9000:0); return; }
   const sel=$("#lrec-range").selectedOptions[0];
   const tag=($("#lrec-range").value==="day"   ? fromDateInput($("#lrec-date").value).replace(/\//g,"-") :
              $("#lrec-range").value==="month" ? (fromDateInput($("#lrec-date").value)||"").slice(3).replace(/\//g,"-") :
@@ -272,11 +275,11 @@ $("#lcsv").addEventListener("click",async()=>{
             +($("#lrec-model").value?"-"+$("#lrec-model").value:"");
   const blob=new Blob([labCSV(recs)],{type:"text/csv;charset=utf-8"});
   const a=el("a"); a.href=URL.createObjectURL(blob);
-  a.download="海绵物性测试表-"+tag+".csv";
+  a.download="海绵物性测试表-"+tag+(local?local.name:"")+".csv";
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-  toast(recs.length+" "+tr("批")+" · "+recs.length*3+" "+tr("行已导出"));
-});
+  toast(recs.length+" "+tr("批")+" · "+recs.length*3+" "+tr("行已导出")+(local?local.say:""), local?9000:0);
+}
 
 /* ── 视图切换 ──────────────────────────────────────────────────────
    录入 / 记录表 / 看板 / 标准表 are one screen each and mutually exclusive.

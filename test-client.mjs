@@ -1535,6 +1535,27 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
     [span("1", "2026-12-05"), span("3", "2026-01-31")].join(" "));
 }
 
+console.log("\n— 读取中的提示、导出前先读完（2026-12-29）—");
+{
+  const L = (z) => z, a = src.indexOf("const LIVE_AT="), b = src.indexOf("/* ── 搜索：本机的马上出"), o0 = src.indexOf("const liveOff="), o1 = src.indexOf("/* 把这一段跟服务器对齐", o0);
+  const scr = () => {
+    const note = { textContent: "", hidden: true, classList: { contains: (c) => c === "live-n" } }, title = { nextElementSibling: note }, rows = { n: 1 }, box = { hidden: false, querySelector: () => (rows.n ? {} : null), querySelectorAll: () => [] }, said = [], span = ["2026-11-01", "2026-11-30"], done = [];
+    const cx = vm.createContext({ Promise, setTimeout, clearTimeout, console: { error() {} }, L3: L, P_SP: "　", LIVE_SEEDED: true, LIVE_ON: { x: true }, SYNC: { enabled: true }, liveReady: () => true, navigator: { onLine: true }, toast: (t) => said.push(t), $: (q) => (q === "#t" ? title : box),
+      LIVE_VIEWS: { "#v": { view: "#v", box: "#v", on: "x", note: "#t", types: () => ["ipqc"], span: () => span, draw: async () => {} } }, liveLoad: () => new Promise((r) => done.push(r)) });
+    vm.runInContext(src.slice(o0, o1) + src.slice(a, b), cx); return { cx, note, said, span, done, ev: (s) => vm.runInContext(s, cx) };
+  };
+  const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+  let t = scr(); t.ev('liveOpen("#v");liveSee("#v")'); t.done.shift()({ ok: true, n: 0 }); await tick();
+  ok("读完了：不写「正在读取」", !t.note.textContent); t.span[0] = "2026-10-01"; t.ev('liveSee("#v")');
+  ok("换了日期范围、表里已有本机记录：还在读，也写「正在读取」", /正在读取/.test(t.note.textContent) && !t.note.hidden, t.note.textContent); t.done.shift()({ ok: true, n: 0 }); await tick(); ok("  读完收起", !t.note.textContent);
+  t.ev('liveOf("#v").due=true;liveSee("#v")'); await tick(450); ok("  同一段隔一分钟的核对：不闪「正在读取」", !t.note.textContent); t.done.shift()({ ok: true, n: 0 }); await tick();
+  t.span[0] = "2026-09-01"; t.ev('liveSee("#v");globalThis.out=[];liveExport("#v",async l=>{out.push(l)});liveExport("#v",async l=>{out.push(l)})'); await tick(120);
+  ok("换了范围马上点导出：没读完不导，先说明正在读取", !t.cx.out.length && t.said.length === 1 && /正在读取/.test(t.said[0]), JSON.stringify([t.cx.out, t.said])); t.done.forEach((r) => r({ ok: true, n: 3 })); await tick(150);
+  ok("  读完才导，点两下只导一份，不写「仅本机」", t.cx.out.length === 1 && t.cx.out[0] === null, JSON.stringify(t.cx.out));
+  t.done.length = 0; t.ev('out=[];liveExport("#v",async l=>{out.push(l)})'); t.done.forEach((r) => r({ ok: false, n: 0, why: "offline" })); await tick(150); ok("读不到服务器：照样导出，提示和文件名写明仅包含本机记录", t.cx.out.length === 1 && /仅包含本机记录/.test(t.cx.out[0].say) && /仅本机记录/.test(t.cx.out[0].name), JSON.stringify(t.cx.out));
+  const exp = [...src.matchAll(/\.download=[^\n]*\.csv"/g)].map((m) => src.lastIndexOf("function ", m.index)).map((i) => /function (\w+)\((\w*)/.exec(src.slice(i))); ok("三个板块的导出（制程、实验室、不合格处理）都等读完", exp.length === 3 && exp.every((m) => m[2] === "local") && (src.match(/liveExport\("#(iprec|lsheetv|ncr)"/g) || []).length === 3, exp.map((m) => m[0]).join());
+}
+
 console.log("\n— 删除以服务器确认为准（2026-12-29）—");
 {
   const code = src.slice(src.indexOf('const DEL_KEY="qc-del-wait";'), src.indexOf("window.addEventListener(\"storage\",e=>{ if(e.key===DEL_KEY)"));

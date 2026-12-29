@@ -51,11 +51,11 @@ async function liveMine(types, from, to){
 const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
 
 const liveReady=()=>SYNC.enabled && !whoSwapped();
-const liveWhy=e=>!navigator.onLine ? "offline" : e && e.status ? "srv" : "net";
+const liveWhy=e=>!navigator.onLine ? "offline" : e && e.old ? "old" : e && e.status ? "srv" : "net";
 /* 仅显示 / 仅搜索本机记录的原因 */
-const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
   : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
-/* 把这一段跟服务器对齐。返回 { ok, n 动了几条, why 没成的原因 "offline" 没网 | "net" 没有回复 | "srv" 服务器报错 } */
+/* 把这一段跟服务器对齐。返回 { ok, n 动了几条, why 没成的原因 "offline" 没网 | "net" 没有回复 | "srv" 服务器报错 | "old" 服务器退回了没有这几个接口的旧版 } */
 async function liveLoad(types, from, to){
   if(!liveReady()) return { ok:false, why:"off", n:0 };
   if(!navigator.onLine) return { ok:false, why:"offline", n:0 };
@@ -168,23 +168,24 @@ LIVE_VIEWS["#home"]={ view:"#home", on:"home", box:"#home", note:"#hdback", type
   none:()=>!(DASH_ROWS||[]).some(m=>LIVE_HOME().includes(m.type||"fqc") && (m.syncedAt||0)>0), seed:true };
 /* 不合格处理：单子不多，整份问。换过了由它自己的 synced 重画（正在填表时不打断） */
 LIVE_VIEWS["#ncr"]={ view:"#ncr", on:"ncr", box:"#ncr", note:"", types:()=>["ncr"], span:()=>["",""], draw(){} };
-const LIVE_AT={};      /* 屏 → { key 问的是哪一段, due 要重新问, busy, why, seq } */
+const LIVE_AT={};      /* 屏 → { key 问的是哪一段, due 要重新问, busy, why, seq, unread 这一段打开以后还没读完过, long 要写「正在读取」了 } */
 const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
 /* 这一屏刚打开：下次画完一定问一次 */
-function liveOpen(view){ liveOf(view).due=true; }
+function liveOpen(view){ const s=liveOf(view); s.due=true; s.unread=true; }
 function liveSee(view){
   const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
   const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
   /* 数据分析上次没问成的：等人再动一下筛选时顺便再问，不自己跳 */
   if(v.once && s.why && !s.busy && !s.self) s.due=true;
   if(s.key!==key || s.due){
-    if(s.key!==key) s.why="";
+    const moved=s.key!==key; if(moved){ s.why=""; s.unread=true; }
     s.key=key; s.due=false; s.busy=true;
     const n=++s.seq;
     const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.seed && !LIVE_SEEDED;
     /* 自己叫它重画，不是人动的筛选 */
     const draw=async()=>{ s.self=true; try{ await v.draw(); }finally{ s.self=false; } };
-    clearTimeout(s.slow); s.long=false; if(v.once) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
+    /* 换了范围马上写「正在读取」；只是重新打开、数据分析，读得慢才写，免得每次闪一下 */
+    clearTimeout(s.slow); s.long=moved && !v.once; if(!s.long && (v.once || s.unread)) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
     const load=async()=>{
       if(!fresh) return liveLoad(types,from,to);
       if(!liveReady() || !navigator.onLine) return liveLoad(types,from,to);
@@ -193,7 +194,7 @@ function liveSee(view){
     };
     load().then(async r=>{
       if(n!==s.seq) return;      /* 等的时候又换了范围，以后一次为准 */
-      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why;
+      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why; if(r.ok) s.unread=false;
       if((r.n || s.wait) && shown()){ s.wait=false; await draw(); } else if(s.due) liveSee(view); else liveNote(view);
     }).catch(e=>console.error("liveSee",e));
   }
@@ -207,14 +208,35 @@ function liveAgain(){
     s.due=true; if(!s.busy) liveSee(view);      /* 正在问的等它回来马上再问一次：问完之后的新改动不能漏 */
   }
 }
-/* 标题旁边说明看的是不是服务器上的。表是空的、还在等服务器时写「正在读取」，不能写「没有记录」 */
+/* 导出之前：把露着的这一段跟服务器对完再导（2026-12-29：换了范围马上点导出，导出来的少了还没读到的）。
+   回 "" = 对过了；没对成回原因，照样导出，由调用的地方提醒「仅包含本机记录」。等的时候又换了范围，以最后那段为准 */
+async function liveFirst(view){
+  const v=LIVE_VIEWS[view], s=liveOf(view);
+  if(!SYNC.enabled) return "";      /* 单机副本：本机的就是全部 */
+  if(!LIVE_ON[v.on] || !liveReady()) return "off";
+  s.due=true; liveSee(view);
+  while((s.busy || s.due) && !$(view).hidden && !$(v.box).hidden){ await new Promise(r=>setTimeout(r,50)); if(!s.busy) liveSee(view); }
+  return s.busy || s.due ? "off" : s.why;
+}
+/* 导出按钮都走这里：make 收到 local（没读到服务器时要写在提示和文件名里的话，读到了是空的），自己生成文件。没导完再点不重复导 */
+let LIVE_EXP=false;
+async function liveExport(view, make){
+  if(LIVE_EXP) return; LIVE_EXP=true;
+  try{
+    toast(L3("正在读取数据，完成后自动导出…","Memuat data, ekspor berjalan otomatis setelah selesai…","Loading data. The export will start automatically…"), 180000);
+    const why=await liveFirst(view);
+    await make(why ? { name:L3("（仅本机记录）"," (perangkat ini saja)"," (this device only)"), say:P_SP+liveOff(why,"导出文件仅包含本机记录。","berkas ekspor hanya berisi catatan di perangkat ini.","the export contains only the records on this device.") } : null);
+  }catch(e){ console.error("liveExport", e); toast(L3("导出失败，请重试。","Ekspor gagal, coba lagi.","Export failed. Please try again.")); }
+  finally{ LIVE_EXP=false; }
+}
+/* 标题旁边说明看的是不是服务器上的。换了范围还在等服务器时一直写「正在读取」；表是空的更不能写「没有记录」 */
 function liveNote(view){
   const v=LIVE_VIEWS[view], s=liveOf(view), at=v.note ? $(v.note) : null; if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
   const none=s.busy && !s.part && !v.once && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
   n.textContent = v.once && s.busy ? (s.long ? L3("正在读取最新数据…","Memuat data terbaru…","Loading the latest data…") : "")
     : s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
-    : none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
+    : none || (s.busy && s.long && !s.why) ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
   if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */
 }

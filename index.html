@@ -11097,22 +11097,25 @@ async function ipqcCsv(metas){
 }
 $("#iprec-csv").addEventListener("click",async()=>{
   if(!canExportIpqc()) return;
+  await liveExport("#iprec", ipqcExport);
+});
+async function ipqcExport(local){
   const metas=await iprecRows(true);
-  if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")); return; }
+  if(!metas || !metas.length){ toast(tr("当前筛选下没有记录")+(local?local.say:""), local?9000:0); return; }
   toast(tr("正在生成…"));
   const { text, lines, used } = await ipqcCsv(metas);
-  if(!lines){ toast(tr("当前筛选下没有可导出的明细")); return; }
+  if(!lines){ toast(tr("当前筛选下没有可导出的明细")+(local?local.say:""), local?9000:0); return; }
   const from=$("#iprec-from").value, to=$("#iprec-to").value;
   const tag=[(from||to) ? (from||"最早")+"至"+(to||"最新") : "",
              $("#iprec-shift").value,
              $("#iprec-ws").value, $("#iprec-proc").value].filter(Boolean).join("-") || "全部";
   const a=el("a");
   a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
-  a.download="制程检验明细-"+tag+".csv";
+  a.download="制程检验明细-"+tag+(local?local.name:"")+".csv";
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-  toast(used+" "+tr("条记录")+" · "+lines+" "+tr("行明细已导出"));
-});
+  toast(used+" "+tr("条记录")+" · "+lines+" "+tr("行明细已导出")+(local?local.say:""), local?9000:0);
+}
 
 $("#iprec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-iprpt]"); if(!b) return;
@@ -17806,7 +17809,7 @@ $("#ncr").addEventListener("click",async e=>{
   const act=a.dataset.ncact;
   if(act==="back"){ NC_VIEW="list"; NC_SEL=null; await ncLoadAll(); ncRender(); window.scrollTo(0,0); return; }
   if(act==="new"){ ncDlgNew(); return; }
-  if(act==="csv"){ ncCsv(); return; }
+  if(act==="csv"){ if(isAdmin()) liveExport("#ncr", async local=>{ await ncLoadAll(); ncCsv(local); }); return; }
   if(act==="clr"){ NC_F=Object.assign({},NC_F0); ncRender(); return; }
   if(act==="dclr"){ NC_D=Object.assign({},NC_D0); ncRender(); return; }
   if(act==="re"){ ncDlgReassign(); return; }
@@ -17899,9 +17902,9 @@ function ncSubmitStep(){
 $("#ncimgpick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, true); });
 $("#ncfilepick").addEventListener("change",e=>{ const fs=[...e.target.files]; if(fs.length) ncAddFiles(NC_FILE_KEY, fs, false); });
 
-function ncCsv(){
+function ncCsv(local){
   if(!isAdmin()) return; 
-  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")); return; }
+  const rows=ncFiltered(); if(!rows.length){ toast(ncT("empty")+(local?local.say:""), local?9000:0); return; }
   const head=[ncT("th_id"),ncT("f_src"),ncT("th_where"),ncT("f_proc"),ncT("th_model"),ncT("th_def"),ncT("f_qty"),ncT("sev"),ncT("status"),ncT("curStep"),ncT("f_found"),ncT("f_by"),
               ncT("d_rework"),ncT("d_conc"),ncT("d_ret"),ncT("d_scrap"),ncT("claimAmt"),ncT("causeCat"),ncT("causeTx"),ncT("fixTx")];
   const out=[head].concat(rows.map(r=>{ const t=r.ncr, d=t.disp||{}, s4=(t.steps[3].d||{});
@@ -17909,8 +17912,9 @@ function ncCsv(){
             ncFmtD(t.at)+" "+ncFmtT(t.at).slice(6),(t.by&&t.by.n)||"",d.rework||0,d.conc||0,d.ret||0,d.scrap||0,t.claim||0,ncCats(s4.cat).length?ncCauseName(s4.cat):"",s4.cause||"",s4.fix||""]; }));
   const csv=out.map(r=>r.map(c=>{ let v=String(c==null?"":c); if(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v="'"+v; return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(",")).join("\r\n");
   const a=el("a"); a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
-  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+".csv"; document.body.appendChild(a); a.click();
+  a.download=ncT("ncr")+"-"+ncFmtD(Date.now())+(local?local.name:"")+".csv"; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  toast(rows.length+" "+tr("条记录")+L3("已导出"," diekspor"," exported")+(local?local.say:""), local?9000:0);
 }
 
 function recStCell(id, locked, attr){
@@ -20373,7 +20377,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="3ac45571d57acba6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="11a35c0d37fa71ed", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -21372,8 +21376,8 @@ async function liveMine(types, from, to){
 const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
 
 const liveReady=()=>SYNC.enabled && !whoSwapped();
-const liveWhy=e=>!navigator.onLine ? "offline" : e && e.status ? "srv" : "net";
-const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+const liveWhy=e=>!navigator.onLine ? "offline" : e && e.old ? "old" : e && e.status ? "srv" : "net";
+const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
   : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
 async function liveLoad(types, from, to){
   if(!liveReady()) return { ok:false, why:"off", n:0 };
@@ -21467,18 +21471,18 @@ LIVE_VIEWS["#home"]={ view:"#home", on:"home", box:"#home", note:"#hdback", type
 LIVE_VIEWS["#ncr"]={ view:"#ncr", on:"ncr", box:"#ncr", note:"", types:()=>["ncr"], span:()=>["",""], draw(){} };
 const LIVE_AT={}; 
 const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
-function liveOpen(view){ liveOf(view).due=true; }
+function liveOpen(view){ const s=liveOf(view); s.due=true; s.unread=true; }
 function liveSee(view){
   const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
   const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
   if(v.once && s.why && !s.busy && !s.self) s.due=true;
   if(s.key!==key || s.due){
-    if(s.key!==key) s.why="";
+    const moved=s.key!==key; if(moved){ s.why=""; s.unread=true; }
     s.key=key; s.due=false; s.busy=true;
     const n=++s.seq;
     const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.seed && !LIVE_SEEDED;
     const draw=async()=>{ s.self=true; try{ await v.draw(); }finally{ s.self=false; } };
-    clearTimeout(s.slow); s.long=false; if(v.once) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
+    clearTimeout(s.slow); s.long=moved && !v.once; if(!s.long && (v.once || s.unread)) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
     const load=async()=>{
       if(!fresh) return liveLoad(types,from,to);
       if(!liveReady() || !navigator.onLine) return liveLoad(types,from,to);
@@ -21487,7 +21491,7 @@ function liveSee(view){
     };
     load().then(async r=>{
       if(n!==s.seq) return; 
-      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why;
+      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why; if(r.ok) s.unread=false;
       if((r.n || s.wait) && shown()){ s.wait=false; await draw(); } else if(s.due) liveSee(view); else liveNote(view);
     }).catch(e=>console.error("liveSee",e));
   }
@@ -21500,13 +21504,31 @@ function liveAgain(){
     s.due=true; if(!s.busy) liveSee(view); 
   }
 }
+async function liveFirst(view){
+  const v=LIVE_VIEWS[view], s=liveOf(view);
+  if(!SYNC.enabled) return ""; 
+  if(!LIVE_ON[v.on] || !liveReady()) return "off";
+  s.due=true; liveSee(view);
+  while((s.busy || s.due) && !$(view).hidden && !$(v.box).hidden){ await new Promise(r=>setTimeout(r,50)); if(!s.busy) liveSee(view); }
+  return s.busy || s.due ? "off" : s.why;
+}
+let LIVE_EXP=false;
+async function liveExport(view, make){
+  if(LIVE_EXP) return; LIVE_EXP=true;
+  try{
+    toast(L3("正在读取数据，完成后自动导出…","Memuat data, ekspor berjalan otomatis setelah selesai…","Loading data. The export will start automatically…"), 180000);
+    const why=await liveFirst(view);
+    await make(why ? { name:L3("（仅本机记录）"," (perangkat ini saja)"," (this device only)"), say:P_SP+liveOff(why,"导出文件仅包含本机记录。","berkas ekspor hanya berisi catatan di perangkat ini.","the export contains only the records on this device.") } : null);
+  }catch(e){ console.error("liveExport", e); toast(L3("导出失败，请重试。","Ekspor gagal, coba lagi.","Export failed. Please try again.")); }
+  finally{ LIVE_EXP=false; }
+}
 function liveNote(view){
   const v=LIVE_VIEWS[view], s=liveOf(view), at=v.note ? $(v.note) : null; if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
   const none=s.busy && !s.part && !v.once && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true; 
   n.textContent = v.once && s.busy ? (s.long ? L3("正在读取最新数据…","Memuat data terbaru…","Loading the latest data…") : "")
     : s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
-    : none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
+    : none || (s.busy && s.long && !s.why) ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
   if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; }); 
 }
@@ -25879,9 +25901,12 @@ function labCSV(recs,month){
 }
 $("#lcsv").addEventListener("click",async()=>{
   if(!isAdmin()) return;
-  if(!LAB_SHEET) await labSheetLoad();
+  await liveExport("#lsheetv", labExport);
+});
+async function labExport(local){
+  while(!(await labSheetLoad())); 
   const recs=labRecRecords(true);
-  if(!recs.length){ toast(tr("当前筛选下没有记录")); return; }
+  if(!recs.length){ toast(tr("当前筛选下没有记录")+(local?local.say:""), local?9000:0); return; }
   const sel=$("#lrec-range").selectedOptions[0];
   const tag=($("#lrec-range").value==="day"   ? fromDateInput($("#lrec-date").value).replace(/\//g,"-") :
              $("#lrec-range").value==="month" ? (fromDateInput($("#lrec-date").value)||"").slice(3).replace(/\//g,"-") :
@@ -25889,11 +25914,11 @@ $("#lcsv").addEventListener("click",async()=>{
             +($("#lrec-model").value?"-"+$("#lrec-model").value:"");
   const blob=new Blob([labCSV(recs)],{type:"text/csv;charset=utf-8"});
   const a=el("a"); a.href=URL.createObjectURL(blob);
-  a.download="海绵物性测试表-"+tag+".csv";
+  a.download="海绵物性测试表-"+tag+(local?local.name:"")+".csv";
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-  toast(recs.length+" "+tr("批")+" · "+recs.length*3+" "+tr("行已导出"));
-});
+  toast(recs.length+" "+tr("批")+" · "+recs.length*3+" "+tr("行已导出")+(local?local.say:""), local?9000:0);
+}
 
 const LAB_VIEWS={
   entry:{ node:null,       btn:null },
@@ -25965,11 +25990,12 @@ async function labSheetLoad(){
   const want=metas.filter(m=>m.ymd===undefined ||
     labInWindow(labBatchDate({lab:{ymd:m.ymd}, fields:{testDate:m.testDate}})));
   let recs=[]; try{ recs=(await dbGetMany(want.map(m=>m.id))).filter(Boolean); }catch(e){}
-  if(seq!==LAB_SHEET_SEQ) return;
+  if(seq!==LAB_SHEET_SEQ) return false;
   LAB_SHEET=recs;
   labFillRecModels(metas);
   labRenderRec();
   liveSee("#lsheetv");
+  return true;
 }
 function labRecRecords(full){
   const model=$("#lrec-model").value;
