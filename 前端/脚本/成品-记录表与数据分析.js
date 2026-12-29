@@ -12,7 +12,7 @@ function fqcShow(view){
   qActsPlace("#facts", view==="rec", view==="form", "#new", "#fe-close");
   backLevel("#back", view==="rec");
   if(view==="rec"){ rangeToday("#frec-date"); liveOpen("#frec"); frecRender(); }
-  if(view==="dash"){ fqcDashDefaultRange(); fqcDashRender(); }
+  if(view==="dash"){ fqcDashDefaultRange(); liveOpen("#fdash"); fqcDashRender(); }
   /* 补拉照片：记录表里点一行是 load(id,true)，跳过了照片。要是接着从这里切回
      录入页（而不是走「查看」），格子会一直空着 —— 这里补上。
      hydratePhotos 自己会先看有没有缺的，不缺就一次 dbGet 直接返回，白调不亏。 */
@@ -247,6 +247,7 @@ async function fqcDashRender(){
           '<td class="num'+(rate!=null&&rate>5?" warn":"")+'">'+(rate!=null?rate.toFixed(1)+"%":"—")+'</td></tr>';
       }).join('')+'</tbody>';
   fqSpcRender();
+  liveSee("#fdash");
 }
 $("#fdashbtn").addEventListener("click",()=>fqcShow("dash"));
 rangeWire("#fd-range","#fd-date",fqcDashRender);

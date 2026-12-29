@@ -9,7 +9,7 @@
    判定、统计照旧由页面按同一套规则算，这里只管「有哪几条、是不是最新」。 */
 
 /* 开关：哪个板块出问题，把那一项改成 false，重新发布，就回到「等同步」的老办法，不动数据 */
-const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true, home:true, find:true };
+const LIVE_ON={ fqc:true, iqc:true, ipqc:true, oqc:true, lab:true, cfr1633:true, roll:true, ncr:true, home:true, find:true };
 
 const LIVE_MOD=16777213;      /* 跟 direct-read.js 的 SUM_MOD 一样 */
 const LIVE_BATCH=300;         /* 一次取多少条完整内容，服务器上限 500 */
@@ -115,6 +115,8 @@ LIVE_VIEWS["#home"]={ view:"#home", on:"home", box:"#home", note:"#hdback", type
   span(){ const n=new Date(), d=new Date(n.getFullYear(), n.getMonth()-DASH_MONTHS, 1), h=heatStart(heatWeeks($("#hheat"))); return [toIso(h<d?h:d), ""]; },
   none:()=>!(DASH_ROWS||[]).some(m=>LIVE_HOME().includes(m.type||"fqc") && (m.syncedAt||0)>0),
   first(){ const n=new Date(); return [toIso(new Date(n.getFullYear(),n.getMonth(),1)), toIso(n)]; } };
+/* 不合格处理：单子不多，整份问。换过了由它自己的 synced 重画（正在填表时不打断） */
+LIVE_VIEWS["#ncr"]={ view:"#ncr", on:"ncr", box:"#ncr", note:"", types:()=>["ncr"], span:()=>["",""], draw(){} };
 const LIVE_AT={};      /* 屏 → { key 问的是哪一段, due 要重新问, busy, why, seq } */
 const liveOf=view=>LIVE_AT[view]||(LIVE_AT[view]={ key:"", due:true, busy:false, why:"", seq:0 });
 /* 这一屏刚打开：下次画完一定问一次 */
@@ -122,16 +124,21 @@ function liveOpen(view){ liveOf(view).due=true; }
 function liveSee(view){
   const v=LIVE_VIEWS[view]; if(!v || !LIVE_ON[v.on] || $(view).hidden || $(v.box).hidden) return;
   const s=liveOf(view), [from,to]=v.span(), types=v.types(), key=types+"|"+from+"|"+to;
+  /* 数据分析上次没问成的：等人再动一下筛选时顺便再问，不自己跳 */
+  if(v.once && s.why && !s.busy && !s.self) s.due=true;
   if(s.key!==key || s.due){
     if(s.key!==key) s.why="";
     s.key=key; s.due=false; s.busy=true;
     const n=++s.seq;
-    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.none && v.none();
+    const shown=()=>!$(view).hidden && !$(v.box).hidden, fresh=!!v.first && v.none();
+    /* 自己叫它重画，不是人动的筛选 */
+    const draw=async()=>{ s.self=true; try{ await v.draw(); }finally{ s.self=false; } };
+    clearTimeout(s.slow); s.long=false; if(v.once) s.slow=setTimeout(()=>{ s.long=true; liveNote(view); },400);
     const load=async()=>{
       if(!fresh) return liveLoad(types,from,to);
       const f=v.first(); let r=await liveLoad(types,f[0],f[1]);
       if(!r.ok || n!==s.seq) return r;
-      s.part=true; if(shown()) await v.draw();
+      s.part=true; if(shown()) await draw();
       r=await liveLoad(types,from,to);
       /* 日期更早、但这几天刚改过的（「最近的报告」按改动时间排） */
       if(r.ok) await livePull((await (await api("/api/list?types="+types.join(",")+"&from="+f[0]+"&since="+(Date.now()-3*864e5))).json()).rows).catch(e=>console.error("liveSee",e));
@@ -139,8 +146,8 @@ function liveSee(view){
     };
     load().then(async r=>{
       if(n!==s.seq) return;      /* 等的时候又换了范围，以后一次为准 */
-      s.busy=false; s.part=false; s.why=r.ok ? "" : r.why;
-      if((r.n || s.wait) && shown()){ s.wait=false; await v.draw(); } else if(s.due) liveSee(view); else liveNote(view);
+      s.busy=false; s.part=false; clearTimeout(s.slow); s.why=r.ok ? "" : r.why;
+      if((r.n || s.wait) && shown()){ s.wait=false; await draw(); } else if(s.due) liveSee(view); else liveNote(view);
     }).catch(e=>console.error("liveSee",e));
   }
   liveNote(view);
@@ -155,10 +162,11 @@ function liveAgain(){
 }
 /* 标题旁边说明看的是不是服务器上的。表是空的、还在等服务器时写「正在读取」，不能写「没有记录」 */
 function liveNote(view){
-  const v=LIVE_VIEWS[view], s=liveOf(view), at=$(v.note); if(!at) return;
+  const v=LIVE_VIEWS[view], s=liveOf(view), at=v.note ? $(v.note) : null; if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
-  const none=s.busy && !s.part && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
-  n.textContent = s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
+  const none=s.busy && !s.part && !v.once && (v.none ? v.none() : !$(view).querySelector("tbody [data-row]")); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
+  n.textContent = v.once && s.busy ? (s.long ? L3("正在读取最新数据…","Memuat data terbaru…","Loading the latest data…") : "")
+    : s.part ? L3("正在读取更早的记录…","Memuat catatan sebelumnya…","Loading earlier records…")
     : none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
   if(none && !v.none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */

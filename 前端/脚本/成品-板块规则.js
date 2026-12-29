@@ -32,7 +32,8 @@ boardRules({
   screens:{ fqc:{ view:".wrap", enter:id=>enterFqc(id), ready:()=>MOD_SHOWN, land:m=>{ fqcHead(m); frecShow(true); }, tabs:true } },
   list:"#frec",
   fit:["#frec .frec-wrap"],
-  live:[{ view:"#frec", box:"#mod", on:"fqc", types:()=>["fqc","ncr"], span:()=>rangeSpan("#frec-range","#frec-date"), note:"#frec-scope", draw:()=>frecRender() }],
+  live:[{ view:"#frec", box:"#mod", on:"fqc", types:()=>["fqc","ncr"], span:()=>rangeSpan("#frec-range","#frec-date"), note:"#frec-scope", draw:()=>frecRender() },
+    { view:"#fdash", box:"#mod", on:"fqc", types:()=>["fqc"], span:()=>["",""], note:"#fd-scope", draw:()=>fqcDashRender(), once:true }],
   row:{ table:"#frec-table", lock:"#lockbtn", load:id=>load(id, true), key:()=>"fqc" },
   pulled(rec, on, mark){
     if(on(R)){ R=rec; relabel(); paintAll(); }

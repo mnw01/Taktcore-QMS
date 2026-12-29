@@ -157,6 +157,7 @@ async function labDashLoad(){
     models.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join("");
   $("#ld-model").value=models.includes(cur)?cur:"";
   labRenderDash();
+  liveSee("#ldash");
 }
 function labRenderDash(){
   rangeToday("#ld-date");
@@ -236,6 +237,7 @@ function offBar(off){
 }
 async function labOpenDash(){
   labShow("dash");
+  liveOpen("#ldash");
   await labDashLoad();
 }
 $("#ldashbtn").addEventListener("click",labToggle("dash",labOpenDash));

@@ -28,7 +28,8 @@ boardRules({
   screens:{ iqc:{ view:"#iqcv", enter:id=>enterIqc(id), land:()=>irecShow(true), tabs:true } },
   list:"#irec",
   fit:["#irec .irec-wrap","#imat .irec-wrap"],
-  live:[{ view:"#irec", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>rangeSpan("#irec-range","#irec-date"), note:"#irec-scope", draw:()=>irecRender() }],
+  live:[{ view:"#irec", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>rangeSpan("#irec-range","#irec-date"), note:"#irec-scope", draw:()=>irecRender() },
+    { view:"#idash", box:"#iqc", on:"iqc", types:()=>["iqc","ncr"], span:()=>["",""], note:"#id-scope", draw:()=>idashRender(), once:true }],
   row:{ table:"#irec-table", lock:"#ilockbtn", load:id=>iqcLoad(id), key:()=>"iqc" },
   used(rec){
     const q=rec.iqc||{};

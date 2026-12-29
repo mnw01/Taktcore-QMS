@@ -187,6 +187,7 @@ async function oqdashRender(){
         '<td>'+esc(skuType(e))+'</td>'+
         '<td class="num">'+ipn(e.q)+'</td>'+
         '<td class="num">'+(a.qty?pctS(e.q,a.qty)+"%":"—")+'</td></tr>').join('')+'</tbody>';
+  liveSee("#oqdash");
 }
 
 /* 每日出货（用户 2026-12-20）：上下两张图对齐 —— 装柜数（柜）、出货数量（件）。不做双纵轴，两个数差两个数量级。
