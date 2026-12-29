@@ -1,7 +1,7 @@
 /* ── 直接读服务器（用户 2026-12-29：「都改成直接读」）─────────────────────────────────────
    打开记录表、换月份、收到通知、切回页面时，都去问服务器这一段现在有哪几条。先把本机有的画出来，
    服务器回来了再换成服务器的样子，不用干等；本机改了还没传上去的，一直合在一起显示。
-   没网、服务器没响应时画本机的，并写明「只显示本机的记录」。
+   没网、服务器没响应时画本机的，并写明「仅显示本机记录」。
 
    怎么保证看到的就是服务器上的：/api/list 每次都带回这一段的条数和校验和（各条改动时间取余数相加）。
    本机算一遍，一样 = 一条不多、一条不少、每条都是同一版；不一样就把这一段的编号全部要来，逐条对：
@@ -40,7 +40,11 @@ async function liveMine(types, from, to){
 const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
 
 const liveReady=()=>SYNC.enabled && !whoSwapped();
-/* 把这一段跟服务器对齐。返回 { ok, n 动了几条, why 没成的原因 "offline" | "net" } */
+const liveWhy=e=>!navigator.onLine ? "offline" : e && e.status ? "srv" : "net";
+/* 仅显示 / 仅搜索本机记录的原因 */
+const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+  : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
+/* 把这一段跟服务器对齐。返回 { ok, n 动了几条, why 没成的原因 "offline" 没网 | "net" 没有回复 | "srv" 服务器报错 } */
 async function liveLoad(types, from, to){
   if(!liveReady()) return { ok:false, why:"off", n:0 };
   if(!navigator.onLine) return { ok:false, why:"offline", n:0 };
@@ -65,7 +69,7 @@ async function liveLoad(types, from, to){
     return { ok:true, n };
   }catch(e){
     if(!(e && e.message==="unauthorized")) console.error("liveLoad", e);
-    return { ok:false, why:navigator.onLine ? "net" : "offline", n };
+    return { ok:false, why:liveWhy(e), n };
   }
 }
 /* rows = 服务器说有的（[编号, 类型, 改动时间, 删没删]），gone = 本机有、服务器这一段里没有的编号。
@@ -126,9 +130,7 @@ function liveNote(view){
   const v=LIVE_VIEWS[view], s=liveOf(view), at=$(v.note); if(!at) return;
   let n=at.nextElementSibling; if(!n || !n.classList.contains("live-n")){ n=document.createElement("span"); n.className="live-n"; at.after(n); }
   const none=s.busy && !$(view).querySelector("tbody [data-row]"); if(none) s.wait=true;      /* 等到了要重画一次，把「正在读取」换回来 */
-  n.textContent = s.why==="offline" ? L3("没有网络，只显示本机的记录","Tidak ada jaringan, hanya menampilkan catatan di perangkat ini","Offline: showing records on this device only")
-    : none ? L3("正在读取…","Memuat…","Loading…")
-    : s.why==="net" ? L3("服务器没有响应，只显示本机的记录","Server tidak merespons, hanya menampilkan catatan di perangkat ini","No response from the server: showing records on this device only") : "";
+  n.textContent = none ? L3("正在读取…","Memuat…","Loading…") : s.why && s.why!=="off" ? liveOff(s.why,"仅显示本机记录","hanya menampilkan catatan di perangkat ini","showing records on this device only") : "";
   n.hidden=!n.textContent;
   if(none) $(view).querySelectorAll("tbody td").forEach(e=>{ e.textContent=n.textContent; });      /* 只有「没有记录」那一格 */
 }

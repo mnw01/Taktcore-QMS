@@ -1413,6 +1413,8 @@ console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2
   o = mkC(6 * MIN); o.cx.held(); await o.round(); ok("因此没传上去：加一句更正后将自动上传，只弹一次", o.said.join() === say + "更正后将自动上传。" && (o.cx.held(), await o.round()) && o.said.length === 1, o.said.join("|"));
   o = mkC(6 * MIN); await o.round(); o.cx.held(); await o.round(); ok("  先提示过时间不准、之后有记录没传上去：再说这一次", o.said.length === 2 && o.said[1].endsWith("更正后将自动上传。"), o.said.join("|"));
   const old = readFrontend().match(/"[^"\n]*(时间快了|时间偏快|时间不准[^确]|时间比服务器)[^"\n]*"/g); ok("界面上只说「本设备时间不准确」，不说快了、慢了", !old, String(old));
+}
+
 console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）—");
 {
   /* 真的服务端接口 + 真的页面代码，中间的网络换成直接调用；本机库换成一个 Map */
