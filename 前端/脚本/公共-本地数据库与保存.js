@@ -59,7 +59,7 @@ async function tx(stores,mode,fn,again){
 let QUOTA_TOAST_AT=0;
 function quotaToast(){
   const now=Date.now(); if(now-QUOTA_TOAST_AT<30000) return; QUOTA_TOAST_AT=now;
-  try{ toast(tr("存储空间不足，没有保存，请清理手机空间")); }catch(e){}
+  try{ toast(tr("存储空间不足，保存失败，请清理设备存储空间")); }catch(e){}
 }
 const dbGet   = id => tx(STORE,"readonly", t=>t.objectStore(STORE).get(id));
 /* 一批 id 在**一个事务里一次发完**、一起等。逐条 await dbGet 每条都单开一个

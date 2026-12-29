@@ -407,9 +407,10 @@ $("#logout").addEventListener("click",async()=>{
     if((n || k) && !(await uiConfirm([n && ncT("outLeft",{n}), k && ncT("outDel",{n:k})].filter(Boolean).join("\n"),{ok:ncT("outGo"),danger:true}))) return;
   }
   /* 会话在服务器发的 cookie 里，网页自己删不掉：请求没到服务器就是没退出，直接说，不装作退了（2026-12-29） */
-  let out=false;
-  try{ out=(await fetch("/api/logout",{method:"POST",credentials:"same-origin"})).ok; }catch(e){}
-  if(!out){ toast(ncT("outOff"),8000); return; }
+  let out=null;
+  toast(ncT("outBusy"),60000);
+  try{ const r=await fetchFor("/api/logout",{method:"POST"}); if(!r.ok) out=r; }catch(e){ out=e||new Error("net"); }
+  if(out){ toast(netFail(ncT("outOff"),out),8000); return; }
   /* 存着的页面一起删，不然断网时不用口令就能打开 */
   try{ if(window.caches) await caches.delete(SHELL_CACHE); }catch(e){}
   location.reload();
