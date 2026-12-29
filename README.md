@@ -1,12 +1,11 @@
-# 荣升家居品质管理系统
+# Taktcore 品质管理系统
 
-荣升家居品质管理系统（Prestova QMS）是 PT. Prestova Home Living Indonesia（印尼荣升家居生活有限公司）品质部门使用的检验记录与不合格品管理平台。检验员通过手机在现场录入检验和测试记录，系统支持离线录入与联网自动同步；管理员和观察者可在任意设备上查看全厂数据、统计分析与报告。
+Taktcore 品质管理系统（Taktcore QMS）是面向床垫与家具制造企业的检验记录与不合格品管理平台。检验员通过手机在现场录入检验和测试记录，系统支持离线录入与联网自动同步；管理员和观察者可在任意设备上查看全厂数据、统计分析与报告。
 
 | 项目 | 说明 |
 |---|---|
-| 正式地址 | <https://prestova.app> |
 | 前端 | 单个 HTML 文件，无框架、无第三方运行时依赖 |
-| 后端 | Cloudflare Worker `qc` |
+| 后端 | Cloudflare Worker |
 | 数据存储 | Cloudflare D1（记录与账号）、Cloudflare R2（照片与附件）、浏览器 IndexedDB（本机离线副本） |
 | 发布方式 | `main` 分支更新后，由 Cloudflare Workers Builds 自动构建、测试并部署 |
 | 界面语言 | 中文、印尼语、英语 |
@@ -44,6 +43,13 @@
 - Node.js 22.13 或更高版本。测试依赖内置模块 `node:sqlite`。
 - 构建与测试仅使用 Node.js 内置模块，无需执行 `npm install`。
 - Wrangler 仅用于打包测试、部署和数据库迁移，由相关命令通过 `npx` 调用。
+
+### 获取代码
+
+```bash
+git clone https://github.com/mnw01/Taktcore-QMS.git
+cd Taktcore-QMS
+```
 
 ### 构建
 
@@ -157,6 +163,8 @@ docs/                   项目文档
 ## 部署
 
 `main` 分支的更新由 Cloudflare Workers Builds 自动部署。部署前依次执行构建、产物一致性检查和服务端测试，任一步骤失败即终止，线上继续运行原版本。部署失败不发送告警，须在 GitHub 提交检查或 Cloudflare 控制台中确认结果。
+
+Worker、数据库、存储桶的名称与访问域名由 `qc-worker/wrangler.toml` 配置，与仓库名称相互独立。文档以 `<your-domain>` 等占位符表示实际值。
 
 涉及数据库结构的变更须先执行迁移，再合并代码。部署、回滚、迁移与故障处理见[运维手册](docs/运维手册.md)。
 
