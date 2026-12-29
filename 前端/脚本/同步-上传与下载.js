@@ -201,9 +201,9 @@ function roleLost(e){
   if(!ROLE_TOLD){ ROLE_TOLD=true; toast(tr("账号权限已改为观察者，未上传的内容保留在本设备，暂不上传"), 8000); }
   return true;
 }
-/* 时间戳比现在超前 5 分钟以上的改成现在（钟快的时候存的）：改动时间、提交时间、补传照片的时间 */
+/* 比现在还晚的时间改成现在（钟快的时候存的）：改动时间、提交时间、补传照片的时间 */
 function recRestamp(o){
-  const now=Date.now(), over=t=>(t||0)>now+3e5;
+  const now=Date.now(), over=t=>(t||0)>now;
   if(over(o.updatedAt)) o.updatedAt=Math.max(now, (o.syncedAt||0)+1);
   if(over(o.locked)) o.locked=now;
   Object.values(o.photoFill||{}).forEach(f=>{ if(f && over(f.at)) f.at=now; });
@@ -464,7 +464,7 @@ async function pushOne(rec){
   const cleared = Object.keys(snapOps).some(s=>!(s in rec.photoOps));
   /* 还在保存防抖里的改动先写进库，下面对账才看得到（不然刚改的会被服务端那份盖掉） */
   if(adopted) await saveFlush(rec.id);
-  let revived=false, dropLocal=false;
+  let revived=false, dropLocal=false, merged=false;
   /* 这一轮什么都没产出就别开读-改-写：clock_skew 分支（注释里写着「什么都不动」）、
      以及只有照片待传而这批全部失败的记录，原来照样走一次 dbGet+dbPut，而 dbGet 读
      的是整条记录连所有照片 Blob —— 装柜一条十几 MB，每 60 秒一次。 */
@@ -489,6 +489,12 @@ async function pushOne(rec){
           if(lostWhy==="locked" || isBlankReport(cur)) dropLocal=true;
           else{ recRevive(cur, adopted.updatedAt); revived=true; }
         }
+        /* 公告撞上了别人刚发的：自己新发的并进最新清单，再传一次（2026-12-29） */
+        else if(adopted && cur.type==="notice" && Array.isArray((adopted.payload||{}).notice)){
+          const srv=adopted.payload.notice, mine=noticeOwn(cur).filter(n=>!srv.some(x=>x.id===n.id)), own1=(cur.ntcNew||[]);
+          Object.assign(cur, adoptServer(adopted, cur, rec.id)); adoptApplied=true;
+          if(mine.length){ cur.notice=mine.concat(srv); cur.ntcNew=own1; cur.updatedAt=recStamp(cur); merged=true; }
+        }
         else if(adopted && (cur.updatedAt||0)===snapAt){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
@@ -498,6 +504,7 @@ async function pushOne(rec){
      库里那份；开着的那份还留着旧待办，人接着一改、一提交，save 就整条写回库，旧待办又活过来 ——
      照片再传一遍，删除则在锁定之后每轮 403（2026-11-24 查 BEAU5989160：16:40:16 删完、16:40:32
      提交，13 格待删全部复活）。守卫跟上面对账同一套：换了动作、换了图的格子不碰。 */
+  if(merged){ await noticeLoad(); noticePaintBadge(); scheduleSync(300); return; }
   if(revived){ recReviveOpen(rec.id, adopted.updatedAt); scheduleSync(800); LOST.push({ id:rec.id, why:"revived", name:lostName }); return; }
   if(dropLocal){
     await dbDelete(rec.id);
@@ -625,7 +632,7 @@ async function pullAll(override){
       if(mine){
         await recPeerDeleted(row); goneTypes.add(mine.type||"fqc");
         /* 屏幕上正开着这条：表单留着不动，说明一声（原来没有任何提示，2026-12-29） */
-        if(openRecs().some(o=>o.id===row.id) && !(await dbGet(row.id).catch(()=>null)))
+        if(RULES.some(b=>b.open && (b.open()||{}).id===row.id && inEntry(b)) && !(await dbGet(row.id).catch(()=>null)))
           toast(L3("当前打开的记录已在其他设备上删除。继续填写将重新保存该记录。","Catatan yang sedang dibuka sudah dihapus di perangkat lain. Bila terus diisi, catatan akan disimpan kembali.","The open record was deleted on another device. If you keep editing, it will be saved again."), 9000);
       }
       continue;

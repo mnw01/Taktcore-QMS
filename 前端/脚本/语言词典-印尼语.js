@@ -1303,6 +1303,8 @@ const I18N_ID={
   "燃烧时间平均 (min)": "Rata-rata Waktu Bakar (mnt)",
   "仅 PHRR 超标": "Hanya PHRR melebihi",
   "仅 THR 超标": "Hanya THR melebihi",
+  "仅观察项不合格": "Hanya observasi NG",
+  "不测此项": "Tidak diuji",
   "两项都超标": "Keduanya melebihi",
   "条未判定（PHRR / THR 未填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
   "条的燃烧时间无法识别分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",

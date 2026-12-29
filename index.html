@@ -5722,6 +5722,7 @@ function boardRules(b){
 const typeRule  = type => TYPE_RULE[type] || {};
 const typesWith = key  => Object.keys(TYPE_RULE).filter(t=>TYPE_RULE[t][key]);
 const openRecs  = ()   => RULES.map(b=>b.open && b.open()).filter(Boolean);
+const inEntry   = b    => !!b.box && !$(b.box).hidden && Object.values(b.screens||{}).some(s=>s.view && !$(s.view).hidden);
 const photoOpen = id   => RULES.filter(b=>b.slot).map(b=>[b,b.open()]).filter(([,o])=>o && o.id===id);
 const typeName  = t    => { const n=typeRule(t).name; return n ? n(t) : (moduleById(t)||{}).zh||""; };
 const typeIcon  = (t,sw) => { const i=typeRule(t).icon; return i ? i(t,sw) : micon(t,sw); };
@@ -5731,7 +5732,7 @@ boardRules({
       index(m,r){
         m.ymd=String((r.lab||{}).ymd||"");
         m.model=(r.lab||{}).model||"";
-        const l=r.lab||{}; m.rptNo=((l.rpt||{}).no||(r.locked?labRptNoDefault(l):"")).trim(); 
+        const l=r.lab||{}; m.rptNo=rptNoOf(l.rpt,labRptNoDefault(l))||(r.locked?labRptNoDefault(l):""); 
       },
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,
       day:"testDate",
@@ -5972,7 +5973,7 @@ boardRules({
         m.inspector=(f.inspector||"").trim();
         m.ftVerdict=ftVerdict(r);
         m.ftKind=ftKindOf(r);
-        m.rptNo=(((r.cfr1633||{}).rpt||{}).no||(r.locked?ftRptNoDefault(r):"")).trim(); 
+        m.rptNo=rptNoOf((r.cfr1633||{}).rpt,ftRptNoDefault(r))||(r.locked?ftRptNoDefault(r):""); 
         m.retainId=(f.retainId||"").trim(); 
       },
       auto:["testDate","itemNo","po"], photos:true,
@@ -6453,10 +6454,10 @@ function metaOf(r){
 }
 const dbPut = r => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).put(r); t.objectStore(META).put(metaOf(r));
-});
+}).then(x=>{ tabTell(r); return x; });
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
-});
+}).then(()=>{ tabTell({id}); });
 const SAVE_PEND=new Map(); 
 const savePending = id => SAVE_PEND.has(id);
 const saveFailed = id => { const p=SAVE_PEND.get(id); return p && p.tries>0 ? (p.full?"full":"retry") : ""; };
@@ -6500,8 +6501,15 @@ function recStamp(rec){
   return Math.max(now, s+1, u<=Math.max(now,s)+3e5 ? u+1 : 0);
 }
 let TAB_CH=null;
-try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); }; } }catch(e){}
+try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); tabRedraw(); }; } }catch(e){}
 function tabTell(rec){ try{ if(TAB_CH) TAB_CH.postMessage({id:rec.id}); }catch(e){} }
+let TAB_DRAW=0;
+function tabRedraw(){
+  if(TAB_DRAW) return;
+  TAB_DRAW=setTimeout(async()=>{ TAB_DRAW=0;
+    try{ for(const b of RULES) if(b.redraw && b.box && !$(b.box).hidden) await b.redraw({list:true}); await refreshHomeIfVisible(); refreshPending(); }catch(e){ console.error("tabRedraw", e); }
+  }, 600);
+}
 const reopenRecs = () => RULES.map(b=>b.reopen && b.open()).filter(Boolean);
 async function recCatchUp(id){
   if(id===IPQC_CAT_ID) return ipqcCatCatch(); 
@@ -7235,7 +7243,7 @@ function rangeCap(rows, rangeSel){
 function rangeNote(sel, rangeSel, dateSel, shown, total){
   const n=$(sel); if(!n) return;
   const range=($(rangeSel)||{}).value||"month";
-  const anchor=fromDateInput(($(dateSel)||{}).value||"");
+  const anchor=fromDateInput(($(dateSel)||{}).value||"") || today();
   const opt=($(rangeSel)||{}).selectedOptions;
   const head =
     range==="day"   ? anchor :
@@ -7308,13 +7316,14 @@ function lockMissing(list, more){
 async function rptNoUsed(rec){
   return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
 }
-async function rptNoEnsure(rec, rpt, base, next, done){
-  if(!rec || isGhost(rec) || isViewer() || (rpt.no||"").trim()) return;
-  const used=await rptNoUsed(rec); if(!used.has(base)) return;
+const rptNoOf = (rpt, base) => { const no=((rpt||{}).no||"").trim(); return no && (!rpt.noOf || rpt.noOf===base) ? no : ""; };
+async function rptNoEnsure(rec, rpt, base, next, done, locking){
+  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking) || rptNoOf(rpt,base)) return;
+  const used=await rptNoUsed(rec);
   let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
-  if((rpt.no||"").trim()) return;
-  rpt.no=no; done();
-  toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+  if(rptNoOf(rpt,base)) return;
+  rpt.no=no; rpt.noOf=base; done();
+  if(no!==base) toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
 }
 function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }
 async function rptNoWarn(rec, no){
@@ -12409,7 +12418,7 @@ function oqcBuildSheet(){
       '<tr><td>司机签名：</td><td>船务部：</td></tr></tbody></table>'+
     '<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>';
 }
-window.addEventListener("beforeprint",()=>{ if(OR && !isGhost(OR) && !$("#oqc").hidden && !$("#oqcv").hidden) oqcBuildSheet(); });
+window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
 $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
 
 const BLANK_TTL = 60*60*1000;
@@ -12646,8 +12655,8 @@ function ftRptNoDefault(rec){
   const t=parseDMY((((rec||FT)||{}).fields||{}).testDate||"")||new Date(), p=n=>String(n).padStart(2,"0");
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
-const ftEnsureNo = rec => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
-  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); });
+const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
+  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
 function ftSizeOf(sku){
   const k=String(sku||"").trim(); if(!k) return null;
   const m=PMAT_BY_M[k] || PMAT.find(x=>String(x[0]).trim().toUpperCase()===k.toUpperCase());
@@ -12666,7 +12675,7 @@ function ftRptDefaults(){
 const FT_SRC_BY_KIND={"研发筛选":"研发打样","首件确认":"量产首件","留样观察":"留样"};
 function ftRpt(){
   const d=ftRptDefaults(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{};
-  Object.keys(p).forEach(k=>{ if(p[k]!=null) d[k]=p[k]; });
+  Object.keys(p).forEach(k=>{ if(p[k]!=null && k!=="noOf" && (k!=="no" || rptNoOf(p,d.no))) d[k]=p[k]; });
   if(p.source==null && FT_SRC_BY_KIND[d.kind]) d.source=FT_SRC_BY_KIND[d.kind];
   return d;
 }
@@ -13052,7 +13061,7 @@ async function ftDashAgg(rangeO){
   if(sku)  rows=rows.filter(x=>String(x.sku||"").toLowerCase().includes(sku));
 
   const out={ n:0, pass:0, fail:0, unrated:0, months:new Map(),
-              phrrOnly:0, thrOnly:0, bothOver:0,
+              phrrOnly:0, thrOnly:0, bothOver:0, obsOnly:0,
               phrr:[], thr:[], burn:[], burnUnparsed:0,
               pts:[], 
               burnBands:new Array(FT_BURN_LABELS.length).fill(0),
@@ -13064,7 +13073,7 @@ async function ftDashAgg(rangeO){
     if(v==="合格") out.pass++; else if(v==="不合格") out.fail++; else out.unrated++;
 
     const po=phrr!=null && phrr>FT_PHRR_LIMIT, to2=thr!=null && thr>FT_THR_LIMIT;
-    if(po&&to2) out.bothOver++; else if(po) out.phrrOnly++; else if(to2) out.thrOnly++;
+    if(po&&to2) out.bothOver++; else if(po) out.phrrOnly++; else if(to2) out.thrOnly++; else if(v==="不合格") out.obsOnly++;
 
     if(phrr!=null) out.phrr.push(phrr);
     if(thr!=null)  out.thr.push(thr);
@@ -13188,7 +13197,7 @@ async function ftdashRender(){
         + (a.unrated?(LATIN?" · ":"　·　")+a.unrated+" "+tr("条未判定（PHRR / THR 未填全）"):"")
     : tr("该区间没有已提交锁定的记录。");
 
-  qMixDraw($("#ftd-verdict"), [["合格",a.pass,"ok"],["仅 PHRR 超标",a.phrrOnly,"no",40],["仅 THR 超标",a.thrOnly,"no",68],["两项都超标",a.bothOver,"no"],["未判定",a.unrated,"na"]], tr("条"));
+  qMixDraw($("#ftd-verdict"), [["合格",a.pass,"ok"],["仅 PHRR 超标",a.phrrOnly,"no",40],["仅 THR 超标",a.thrOnly,"no",68],["两项都超标",a.bothOver,"no"],["仅观察项不合格",a.obsOnly,"no",25],["未判定",a.unrated,"na"]], tr("条"));
 
   const a12=await ftDashAgg("t12");
   qTrendDraw($("#ftd-months"), q12(a12.months, dashAnchor("#ftd-date"), m=>[m.pass+m.fail, m.fail]), "rate", tr("条"));
@@ -13342,7 +13351,7 @@ $("#ftlockbtn").addEventListener("click",async()=>{
   const rec=FT;
   if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
   ftSave();
-  if(rec.locked) ftEnsureNo(rec); 
+  if(rec.locked) ftEnsureNo(rec,true); 
   ftPaintLock();
 });
 
@@ -16542,6 +16551,7 @@ async function ncLoadAll(){
     const src=by.has(t.srcId) ? await dbGet(t.srcId).catch(()=>null) : null;
     if(!src){ if(!by.has(t.srcId) && SYNC.at && !SYNC.err) NC_SRC_CHG.set(t.srcId,"gone"); continue; }
     if(!src.locked) continue; 
+    if(src.locked===t.at && (src.updatedAt||0)-src.locked<60000) continue;
     const now=ncSrcInfo(src);
     if(["model","def","lot"].some(k=>String(now[k]||"").trim()!==String(t[k]||"").trim())) NC_SRC_CHG.set(t.srcId,"chg");
   }
@@ -18301,6 +18311,7 @@ async function noticeLoad(){
   NOTICES = (rec && Array.isArray(rec.notice)) ? rec.notice : [];
   NOTICES.sort((a,b)=>(b.at||0)-(a.at||0));
 }
+const noticeOwn = rec => (rec.notice||[]).filter(n=>(rec.ntcNew||[]).includes(n.id));
 async function noticeEdit(fn){
   if(SYNC.enabled && navigator.onLine){
     try{
@@ -18308,8 +18319,8 @@ async function noticeEdit(fn){
       if(!full.deleted && Array.isArray(srv)) await recQueue(NOTICE_ID, ()=>recSwap(NOTICE_ID, mine=>{
         const at=(mine&&mine.syncedAt)||0;
         if(mine && (full.updatedAt||0)<=at) return null;
-        const add=mine && mine.updatedAt!==at ? (mine.notice||[]).filter(n=>(n.at||0)>at && !srv.some(x=>x.id===n.id)) : [];
-        const r=adoptServer(full, mine||{}, NOTICE_ID); r.notice=add.concat(srv); return r;
+        const add=mine && mine.updatedAt!==at ? noticeOwn(mine).filter(n=>!srv.some(x=>x.id===n.id)) : [];
+        const r=adoptServer(full, mine||{}, NOTICE_ID); r.notice=add.concat(srv); if(add.length) r.ntcNew=add.map(n=>n.id); return r;
       }));
     }catch(e){  }
     await noticeLoad();
@@ -18323,6 +18334,8 @@ async function noticeSave(list){
   try{
     const old=await dbGet(NOTICE_ID);
     if(old){ rec.syncedAt=old.syncedAt||0; rec.updatedAt=recStamp(old); }
+    const had=((old||{}).notice||[]).map(n=>n.id), keep=old && old.updatedAt!==old.syncedAt ? old.ntcNew||[] : [];
+    rec.ntcNew=list.map(n=>n.id).filter(id=>keep.includes(id) || !had.includes(id));
   }catch(e){}
   try{ await dbPut(rec); NOTICES=list; scheduleSync(300); }
   catch(e){ toast(tr("公告保存失败")); }
@@ -20171,7 +20184,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="32b728b1685b50c1", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b87d0bad258dbaf4", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20308,7 +20321,7 @@ function roleLost(e){
   return true;
 }
 function recRestamp(o){
-  const now=Date.now(), over=t=>(t||0)>now+3e5;
+  const now=Date.now(), over=t=>(t||0)>now;
   if(over(o.updatedAt)) o.updatedAt=Math.max(now, (o.syncedAt||0)+1);
   if(over(o.locked)) o.locked=now;
   Object.values(o.photoFill||{}).forEach(f=>{ if(f && over(f.at)) f.at=now; });
@@ -20443,7 +20456,7 @@ async function pushOne(rec){
   if(goneAt && !adopted) adopted={ deleted:true, updatedAt:goneAt };
   const cleared = Object.keys(snapOps).some(s=>!(s in rec.photoOps));
   if(adopted) await saveFlush(rec.id);
-  let revived=false, dropLocal=false;
+  let revived=false, dropLocal=false, merged=false;
   const fresh = (!adopted && !(own && own.done) && (rec.syncedAt||0)===snapSynced && !cleared && !Object.keys(newAt).length)
     ? null
     : await patchRec(rec.id, cur=>{
@@ -20454,11 +20467,17 @@ async function pushOne(rec){
           if(lostWhy==="locked" || isBlankReport(cur)) dropLocal=true;
           else{ recRevive(cur, adopted.updatedAt); revived=true; }
         }
+        else if(adopted && cur.type==="notice" && Array.isArray((adopted.payload||{}).notice)){
+          const srv=adopted.payload.notice, mine=noticeOwn(cur).filter(n=>!srv.some(x=>x.id===n.id)), own1=(cur.ntcNew||[]);
+          Object.assign(cur, adoptServer(adopted, cur, rec.id)); adoptApplied=true;
+          if(mine.length){ cur.notice=mine.concat(srv); cur.ntcNew=own1; cur.updatedAt=recStamp(cur); merged=true; }
+        }
         else if(adopted && (cur.updatedAt||0)===snapAt){
           Object.assign(cur, adoptServer(adopted, cur, rec.id));
           adoptApplied=true;
         }
       });
+  if(merged){ await noticeLoad(); noticePaintBadge(); scheduleSync(300); return; }
   if(revived){ recReviveOpen(rec.id, adopted.updatedAt); scheduleSync(800); LOST.push({ id:rec.id, why:"revived", name:lostName }); return; }
   if(dropLocal){
     await dbDelete(rec.id);
@@ -20531,7 +20550,7 @@ async function pullAll(override){
     if(row.deleted){
       if(mine){
         await recPeerDeleted(row); goneTypes.add(mine.type||"fqc");
-        if(openRecs().some(o=>o.id===row.id) && !(await dbGet(row.id).catch(()=>null)))
+        if(RULES.some(b=>b.open && (b.open()||{}).id===row.id && inEntry(b)) && !(await dbGet(row.id).catch(()=>null)))
           toast(L3("当前打开的记录已在其他设备上删除。继续填写将重新保存该记录。","Catatan yang sedang dibuka sudah dihapus di perangkat lain. Bila terus diisi, catatan akan disimpan kembali.","The open record was deleted on another device. If you keep editing, it will be saved again."), 9000);
       }
       continue;
@@ -21312,7 +21331,7 @@ $("#llockbtn").addEventListener("click",async()=>{
   const rec=LR;
   if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
   labSave();
-  if(rec.locked) labEnsureNo(rec); 
+  if(rec.locked) labEnsureNo(rec,true); 
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   if(LAB_VIEW==="sheet" && LAB_SHEET){
     const i=LAB_SHEET.findIndex(r=>r.id===LR.id);
@@ -22760,6 +22779,8 @@ const I18N_ID={
   "燃烧时间平均 (min)": "Rata-rata Waktu Bakar (mnt)",
   "仅 PHRR 超标": "Hanya PHRR melebihi",
   "仅 THR 超标": "Hanya THR melebihi",
+  "仅观察项不合格": "Hanya observasi NG",
+  "不测此项": "Tidak diuji",
   "两项都超标": "Keduanya melebihi",
   "条未判定（PHRR / THR 未填全）": "catatan belum dinilai (PHRR / THR belum lengkap)",
   "条的燃烧时间无法识别分钟数，未计入": "catatan waktu bakarnya tidak terbaca dalam menit, tidak dihitung",
@@ -24215,6 +24236,7 @@ const I18N_EN={
   "燃烧时间平均 (min)": "Burn time avg (min)",
   "仅 PHRR 超标": "PHRR over limit only",
   "仅 THR 超标": "THR over limit only",
+  "仅观察项不合格": "Observation NG only",
   "两项都超标": "Both over limit",
   "条未判定（PHRR / THR 未填全）": "records without result (PHRR / THR incomplete)",
   "条的燃烧时间无法识别分钟数，未计入": "records excluded: burn time not readable as minutes",
@@ -25309,7 +25331,7 @@ function labBatchDate(r){
 }
 function labInWindow(t){
   const range=$("#lrec-range").value;
-  const d=parseDMY(fromDateInput($("#lrec-date").value));
+  const d=parseDMY(fromDateInput($("#lrec-date").value)) || parseDMY(today()); 
   if(range==="all") return true;
   if(!t) return true;
   if(range==="day"&&d) return t.getTime()===d.getTime();
@@ -25939,7 +25961,7 @@ function labReportDefaults(rpt){
   const p=rpt||LR.lab.rpt||{};
   const auto=labVerdict(LR);
   return {
-    no:      p.no      || labRptNoDefault(LR.lab),
+    no:      rptNoOf(p, labRptNoDefault(LR.lab)) || labRptNoDefault(LR.lab),
     kind:    p.kind    || "样品",
     sup:     p.sup     || "",
     mat:     p.mat     || "",
@@ -25970,20 +25992,21 @@ function labPaintRpt(){
   LRPT_FIELDS.forEach(([id,k])=>{ const el=$("#"+id); if(el && document.activeElement!==el) el.value=d[k]; });
   const w=$("#lr-overall-warn"), t=labOverallWarn(LR); w.textContent=t; w.hidden=!t;
 }
-const labOverallManual = rec => { const o=((rec.lab||{}).rpt||{}).overall; return o && o!==labVerdict(rec) ? o : ""; };
+const labOverallManual = rec => { const p=(rec.lab||{}).rpt||{}, o=p.overall; return p.ovr && o && o!==labVerdict(rec) ? o : ""; };
 function labOverallWarn(rec){
-  const o=labOverallManual(rec), v=labVerdict(rec);
+  const o=((rec.lab||{}).rpt||{}).overall, v=labVerdict(rec);
   if(!o || !((o==="不合格")!==(v==="不合格")) || (v!=="合格" && v!=="不合格") || o==="有条件通过") return "";
-  return L3("综合判定人工选了「"+o+"」，当前判定为「"+v+"」，请核对。",
-    "Penilaian akhir dipilih manual: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
-    "Overall result was set manually to "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
+  return L3("报告上的综合判定为「"+o+"」，当前判定为「"+v+"」，请核对。",
+    "Penilaian akhir di laporan: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
+    "Overall result on the report is "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
 }
-const labEnsureNo = rec => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
-  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); });
+const labEnsureNo = (rec,locking) => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
+  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); }, locking);
 function labRptSet(k,v){
   if(!LR) return;
-  const p=Object.assign({},LR.lab.rpt); delete p[k];
+  const p=Object.assign({},LR.lab.rpt); delete p[k]; if(k==="no") delete p.noOf;
   if(v!==labReportDefaults(p)[k]) p[k]=v; 
+  if(k==="overall"){ if(p.overall!=null) p.ovr=1; else delete p.ovr; }
   LR.lab.rpt=p; labSave();
   if(k==="overall") labPaintRpt();
 }
@@ -26103,7 +26126,8 @@ function labBuildSheet(){
     '<div class="lbfoot">第 1 页 共 1 页</div>'+
   '</div>';
 }
-window.addEventListener("beforeprint",()=>{ if(LR && LR.lab.model && !isGhost(LR) && !$("#lab").hidden && !$("#lab .lwrap").hidden) labBuildSheet(); });
+window.addEventListener("beforeprint",()=>{ 
+  if($("#lab").hidden) return; if(LR && LR.lab.model && !isGhost(LR)) labBuildSheet(); else $("#lsheet").innerHTML=""; });
 $("#lrpt-print").addEventListener("click",async()=>{
   if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }
   const rec=LR; await labEnsureNo(rec); if(LR!==rec) return;

@@ -103,7 +103,7 @@ function rangeCap(rows, rangeSel){
 function rangeNote(sel, rangeSel, dateSel, shown, total){
   const n=$(sel); if(!n) return;
   const range=($(rangeSel)||{}).value||"month";
-  const anchor=fromDateInput(($(dateSel)||{}).value||"");
+  const anchor=fromDateInput(($(dateSel)||{}).value||"") || today();
   /* 「近 N 个月」这类直接用下拉自己的选项文本 —— 它是静态 HTML，
      开机那趟 DOM 走查已经翻好了，不用再拼一遍 */
   const opt=($(rangeSel)||{}).selectedOptions;
@@ -204,18 +204,23 @@ function lockMissing(list, more){
   return [miss.length ? L3("未填写：","Belum diisi: ","Not filled in: ")+miss.join(L3("、",", ",", ")) : ""].concat(more||[]).filter(Boolean).join("\n");
 }
 /* ── 报告编号查重（阻燃、实验室，2026-12-29）──────────────────────────
-   没人填过编号的，默认编号在本机已经有别的记录用了就换下一个，存进记录；没重的不存，继续跟着日期 / 批号走。
+   没人填过编号的，默认编号在本机已经有别的记录用了就换下一个。编号在两个时候定下来存进记录：打印没提交的、提交那一下。
+   存的时候记着是从哪个默认编号来的（noOf）：之后改了日期 / 批号，默认编号变了，这个就作废、跟着新的走。
+   **已经提交的重印不换号**：换了跟发出去的纸对不上。
    只看索引里的 rptNo（见两个板块规则的 index）；两台设备都没网时仍可能同号，那种只能人工改。 */
 async function rptNoUsed(rec){
   return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
 }
-async function rptNoEnsure(rec, rpt, base, next, done){
-  if(!rec || isGhost(rec) || isViewer() || (rpt.no||"").trim()) return;
-  const used=await rptNoUsed(rec); if(!used.has(base)) return;
+/* 记录里存着的编号还算不算数 */
+const rptNoOf = (rpt, base) => { const no=((rpt||{}).no||"").trim(); return no && (!rpt.noOf || rpt.noOf===base) ? no : ""; };
+/* locking：提交那一下调的 */
+async function rptNoEnsure(rec, rpt, base, next, done, locking){
+  if(!rec || isGhost(rec) || isViewer() || (rec.locked && !locking) || rptNoOf(rpt,base)) return;
+  const used=await rptNoUsed(rec);
   let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
-  if((rpt.no||"").trim()) return;
-  rpt.no=no; done();
-  toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+  if(rptNoOf(rpt,base)) return;
+  rpt.no=no; rpt.noOf=base; done();
+  if(no!==base) toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
 }
 /* 查重的工夫已经切到别的记录：编号照样存进原来那条 */
 function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }

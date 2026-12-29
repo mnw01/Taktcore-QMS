@@ -241,6 +241,6 @@ function oqcBuildSheet(){
     '<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>';
 }
 /* 从浏览器菜单 / Ctrl+P 打印也按当前这一柜重新生成（2026-12-29） */
-window.addEventListener("beforeprint",()=>{ if(OR && !isGhost(OR) && !$("#oqc").hidden && !$("#oqcv").hidden) oqcBuildSheet(); });
+window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
 $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
 

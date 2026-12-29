@@ -110,6 +110,7 @@ t("Grep 目录外", "Grep", { pattern: "token", path: HOME }, false);
 t("Grep 筛选带 ..", "Grep", { pattern: "token", glob: "../../*.json" }, false);
 t("py 参数读目录外", "Bash", { command: "py parse_sheet.py --xlsx ../../config.json --list" }, false);
 t("py 参数写目录外", "Bash", { command: "py build_structure.py spec/a.json --out " + HOME + " --logo logo.png" }, false);
+t("短选项连着写绝对路径", "Bash", { command: "py build_structure.py spec/a.json -oC:/Users/a/x" }, false);
 t("py --out=绝对路径", "Bash", { command: "py build_structure.py spec/a.json --out=/tmp/x" }, false);
 t("py 参数 ~", "Bash", { command: "py parse_sheet.py --xlsx ~/x.xlsx --list" }, false);
 t("重定向写出去", "Bash", { command: "py parse_sheet.py --list > ../x.txt" }, false);

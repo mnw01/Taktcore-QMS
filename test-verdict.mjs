@@ -30,7 +30,7 @@ const NAMES = ["parseDMY", "fmtD", "slashDate", "lnum", "r2", "ymdToday", "FAT_H
   "IQC_ITEMS", "iqcAutoVerdict", "iqcVerdict", "iqcMissing", "OQC_CHECKS", "oqcAutoVerdict", "oqcVerdict", "oqcMissing", "ipqcBad", "lockMissing",
   "CHECKS", "FQC_ITEM_KEYS", "missingText", "PHOTOS_1", "PHOTOS_2",
   "ROLL_SPEC", "CR_ST", "rlNum", "rlAvg", "rlR2", "rlTxt", "rlGrid", "rlHard", "crCalc", "crPct", "crLow", "rlOver", "rlItems", "rlVerdictAuto", "rlVerdict",
-  "rptNoUsed", "rptNoEnsure", "rptNoSave", "rptNoWarn", "matDiffAsk"];
+  "rptNoUsed", "rptNoOf", "rptNoEnsure", "rptNoSave", "rptNoWarn", "matDiffAsk"];
 const cx = vm.createContext({ console, setTimeout, structuredClone, LANG: "zh", LATIN: false, tr: (s) => s, L3: (z) => z, LAB_STD: [], LR: null, R: null, metas: [], said: [], asked: [], answer: true,
   isGhost: () => false, isViewer: () => false, recStamp: () => Date.now(), saveSoon() {}, scheduleSync() {}, labSave() {}, labPaintRpt() {}, toast: (m) => cx.said.push(m), metaAll: async () => cx.metas, uiConfirm: async (m, o) => { cx.asked.push([m, o]); return cx.answer; } });
 for (const n of NAMES) vm.runInContext(cut(n), cx);
@@ -101,7 +101,9 @@ ok("  勾了疲劳但没填：提交时提醒；填全不提醒", !!cx.labFatMis
   vm.runInContext("labRptSet('temp','23')", cx); ok("报告改一格只存这一格", JSON.stringify(cx.LR.lab.rpt) === '{"temp":"23"}', JSON.stringify(cx.LR.lab.rpt));
   cx.LR.lab.model = "空标准"; cx.LR.lab.ymd = "260811"; const d = vm.runInContext("labReportDefaults()", cx);
   ok("  之后改品号、批号：报告跟着变", d.matNo === "空标准" && d.no === "26081101" && d.temp === "23", JSON.stringify(d));
-  cx.LR.lab.rpt = { overall: "合格" }; cx.LR.lab.v.den = ["1", "", ""]; ok("  综合判定人工选的跟现在的判定相反：提醒，报告注明人工判定", !!cx.labOverallWarn(cx.LR) && !!cx.labOverallManual(cx.LR));
+  cx.LR.lab.rpt = { overall: "合格", ovr: 1 }; cx.LR.lab.v.den = ["1", "", ""]; ok("  综合判定人工选的跟现在的判定相反：提醒，报告注明人工判定", !!cx.labOverallWarn(cx.LR) && !!cx.labOverallManual(cx.LR));
+  cx.LR.lab.rpt = { overall: "合格", basis: "x" }; ok("  以前连带存下来的（没有人选的标记）：提醒，但报告上不写人工判定", !!cx.labOverallWarn(cx.LR) && !cx.labOverallManual(cx.LR));
+  cx.LR.lab.rpt = {}; vm.runInContext("labRptSet('overall','有条件通过')", cx); const s1 = cx.labOverallManual(cx.LR); vm.runInContext("labRptSet('overall','不合格')", cx); ok("  现在选的带标记；选回跟判定一样的就去掉", s1 === "有条件通过" && !cx.LR.lab.rpt.ovr && !("overall" in cx.LR.lab.rpt), JSON.stringify(cx.LR.lab.rpt));
   cx.LR.lab.rpt = {}; ok("  没人工选过：跟着判定走、不提醒", !cx.labOverallWarn(cx.LR) && vm.runInContext("labReportDefaults()", cx).overall === "不合格"); }
 
 console.log("\n— 阻燃 16 CFR 1633 —");
@@ -144,7 +146,10 @@ console.log("\n— 报告编号查重 / 资料覆盖前的提示 —");
   const rec = { id: "r1", type: "lab" }, rpt = {}; cx.metas = [{ id: "r2", type: "lab", rptNo: "26081001" }, { id: "r3", type: "lab", rptNo: "26081001-2" }, { id: "r1", type: "lab", rptNo: "26081001" }, { id: "x", type: "cfr1633", rptNo: "26081001-3" }];
   const next = (no) => { const m = /^(.*)-(\d+)$/.exec(no); return m ? m[1] + "-" + (+m[2] + 1) : no + "-2"; };
   await cx.rptNoEnsure(rec, rpt, "26081001", next, () => {}); ok("默认编号被占用：往后找一个没用过的（别的板块不算）", rpt.no === "26081001-3", rpt.no);
-  const r2 = {}; await cx.rptNoEnsure(rec, r2, "26081002", next, () => {}); ok("  没重：不写进记录", !("no" in r2));
+  const r2 = {}; await cx.rptNoEnsure(rec, r2, "26081002", next, () => {}); ok("  没重：打印时就定下来，纸上和系统一致", r2.no === "26081002" && cx.rptNoOf(r2, "26081002") === "26081002");
+  ok("  之后改了批号 / 日期：定下的编号作废，跟着新的走", cx.rptNoOf(r2, "26081101") === "" && cx.rptNoOf({ no: "手填" }, "26081101") === "手填");
+  const lk = { id: "r1", type: "lab", locked: 5 }, r4 = {}; await cx.rptNoEnsure(lk, r4, "26081001", next, () => {}); const re = !("no" in r4); await cx.rptNoEnsure(lk, r4, "26081001", next, () => {}, true);
+  ok("  已提交的重印不换号；提交那一下照编", re && r4.no === "26081001-3", JSON.stringify(r4));
   const r3 = { no: "手填" }; await cx.rptNoEnsure(rec, r3, "26081001", next, () => {}); ok("  手填过的不动，重了只提醒", r3.no === "手填" && !!(await cx.rptNoWarn(rec, "26081001")) && !(await cx.rptNoWarn(rec, "没用过")));
   const M = (n) => Array.from({ length: n }, (_, i) => ["M" + i, "s"]); cx.asked = [];
   ok("现在是空的：直接导入", await cx.matDiffAsk([], M(3)) && !cx.asked.length);

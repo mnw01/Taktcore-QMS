@@ -15,6 +15,7 @@
 import { DatabaseSync } from "node:sqlite";
 import readline from "node:readline";
 import { fork } from "node:child_process";
+import { Worker } from "node:worker_threads";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { register } from "./qa-stats.mjs";   /* 供应商评分 / SPC / 留样状态的函数，视图要用 */
 
@@ -100,8 +101,11 @@ function serve(dbFile) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv[2] === "--sql") {
-    const run = makeSql(process.argv[3]);
-    process.on("message", (q) => process.send(run(q)));
+    /* 自己也看着时间：上级被强行结束时没人来叫停，正在跑的查询会一直占着处理器和数据文件。查询期间主线程停不下来，
+       所以另开一个线程看 */
+    const at = new BigInt64Array(new SharedArrayBuffer(8)), run = makeSql(process.argv[3]);
+    new Worker(`const { workerData: a } = require("node:worker_threads"); setInterval(() => { const t = Number(Atomics.load(a, 0)); if (t && Date.now() - t > ${SQL_MS + 5000}) process.kill(process.pid, "SIGKILL"); }, 1000);`, { eval: true, workerData: at }).unref();
+    process.on("message", (q) => { Atomics.store(at, 0, BigInt(Date.now())); const r = run(q); Atomics.store(at, 0, 0n); process.send(r); });
     process.on("disconnect", () => process.exit(0));
   } else serve(process.argv[2]);
 }

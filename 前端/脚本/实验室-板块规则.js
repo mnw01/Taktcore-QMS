@@ -7,7 +7,7 @@ boardRules({
       index(m,r){
         m.ymd=String((r.lab||{}).ymd||"");
         m.model=(r.lab||{}).model||"";
-        const l=r.lab||{}; m.rptNo=((l.rpt||{}).no||(r.locked?labRptNoDefault(l):"")).trim();   /* 查重号用，见 rptNoEnsure */
+        const l=r.lab||{}; m.rptNo=rptNoOf(l.rpt,labRptNoDefault(l))||(r.locked?labRptNoDefault(l):"");   /* 查重号用，见 rptNoEnsure */
       },
       /* itemNo = 品号、po = 批号（labSave）。批号的 ymd/line/seq 是从上一批带过来的，证明不了人用过 */
       auto:["testDate","itemNo","po"], copyNo:true, photos:true,

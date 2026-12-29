@@ -4,7 +4,7 @@ function labReportDefaults(rpt){
   const p=rpt||LR.lab.rpt||{};
   const auto=labVerdict(LR);
   return {
-    no:      p.no      || labRptNoDefault(LR.lab),
+    no:      rptNoOf(p, labRptNoDefault(LR.lab)) || labRptNoDefault(LR.lab),
     kind:    p.kind    || "样品",
     sup:     p.sup     || "",
     mat:     p.mat     || "",
@@ -43,22 +43,25 @@ function labPaintRpt(){
   LRPT_FIELDS.forEach(([id,k])=>{ const el=$("#"+id); if(el && document.activeElement!==el) el.value=d[k]; });
   const w=$("#lr-overall-warn"), t=labOverallWarn(LR); w.textContent=t; w.hidden=!t;
 }
-/* 综合判定人工选过、跟现在的判定不一样：报告上注明「人工判定」；一个合格一个不合格的还要提醒核对（2026-12-29） */
-const labOverallManual = rec => { const o=((rec.lab||{}).rpt||{}).overall; return o && o!==labVerdict(rec) ? o : ""; };
+/* 综合判定人工选过、跟现在的判定不一样：报告上注明「人工判定」（2026-12-29）。ovr = 人选的；没有它的是以前改别的格子时
+   连带存下来的，分不清是不是人选的，不注明 */
+const labOverallManual = rec => { const p=(rec.lab||{}).rpt||{}, o=p.overall; return p.ovr && o && o!==labVerdict(rec) ? o : ""; };
+/* 报告上存的综合判定跟现在的判定一个合格一个不合格：提醒核对 */
 function labOverallWarn(rec){
-  const o=labOverallManual(rec), v=labVerdict(rec);
+  const o=((rec.lab||{}).rpt||{}).overall, v=labVerdict(rec);
   if(!o || !((o==="不合格")!==(v==="不合格")) || (v!=="合格" && v!=="不合格") || o==="有条件通过") return "";
-  return L3("综合判定人工选了「"+o+"」，当前判定为「"+v+"」，请核对。",
-    "Penilaian akhir dipilih manual: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
-    "Overall result was set manually to "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
+  return L3("报告上的综合判定为「"+o+"」，当前判定为「"+v+"」，请核对。",
+    "Penilaian akhir di laporan: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
+    "Overall result on the report is "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
 }
 /* 默认编号 = 批号日期 + 流水号，同一流水号不同机台会同号：打印、提交时重了就加 -2、-3（2026-12-29） */
-const labEnsureNo = rec => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
-  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); });
+const labEnsureNo = (rec,locking) => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
+  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); }, locking);
 function labRptSet(k,v){
   if(!LR) return;
-  const p=Object.assign({},LR.lab.rpt); delete p[k];
+  const p=Object.assign({},LR.lab.rpt); delete p[k]; if(k==="no") delete p.noOf;
   if(v!==labReportDefaults(p)[k]) p[k]=v;      /* 跟默认值一样的不存，继续跟着批次走 */
+  if(k==="overall"){ if(p.overall!=null) p.ovr=1; else delete p.ovr; }
   LR.lab.rpt=p; labSave();
   if(k==="overall") labPaintRpt();
 }

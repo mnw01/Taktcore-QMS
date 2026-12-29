@@ -99,6 +99,7 @@ export function makeGuard(root, bin) {
     } else if (!LOOK.has(w[0])) return "只能运行画图脚本和看文件的命令：" + cmd + "。" + HOWTO;
     for (const t of rest) {
       const v = /^--?[A-Za-z][\w-]*=/.test(t) ? t.slice(t.indexOf("=") + 1) : t;
+      if (/^-[A-Za-z]./.test(v) && /[\\/:]/.test(v)) return "短选项后面要空一格再写路径：" + v;
       if (/^-/.test(v) && !/[\\/]/.test(v)) continue;
       /* 每个参数都当路径查一遍：不像路径的（表名之类）按任务目录解析后还在里面，照常放行；
          光一个文件名、但它是指到外面的符号链接，也会被认出来 */

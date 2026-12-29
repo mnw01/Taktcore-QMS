@@ -91,7 +91,8 @@ function labBuildSheet(){
   '</div>';
 }
 /* 从浏览器菜单 / Ctrl+P 打印也按当前这一批重新生成（原来印的是上一次点按钮时那份，2026-12-29） */
-window.addEventListener("beforeprint",()=>{ if(LR && LR.lab.model && !isGhost(LR) && !$("#lab").hidden && !$("#lab .lwrap").hidden) labBuildSheet(); });
+window.addEventListener("beforeprint",()=>{ /* 停在记录表也重新生成：选中哪批印哪批（纸上原来留着上一批的，2026-12-29） */
+  if($("#lab").hidden) return; if(LR && LR.lab.model && !isGhost(LR)) labBuildSheet(); else $("#lsheet").innerHTML=""; });
 $("#lrpt-print").addEventListener("click",async()=>{
   /* 原来「出检验报告」那一步先拦「先选品名」，现在报告区常驻，拦在打印这一步 */
   if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }

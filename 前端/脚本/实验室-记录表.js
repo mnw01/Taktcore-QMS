@@ -52,7 +52,7 @@ function labBatchDate(r){
    都认不出日期）的批在任何范围里都留下 —— 跟另外五张表一样，见 rangeFilter 上面那段 */
 function labInWindow(t){
   const range=$("#lrec-range").value;
-  const d=parseDMY(fromDateInput($("#lrec-date").value));
+  const d=parseDMY(fromDateInput($("#lrec-date").value)) || parseDMY(today());      /* 清空了按今天算，见 rangeFilter */
   if(range==="all") return true;
   if(!t) return true;
   if(range==="day"&&d) return t.getTime()===d.getTime();

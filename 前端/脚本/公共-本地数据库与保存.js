@@ -96,10 +96,10 @@ function metaOf(r){
 /* report and its index row are written in ONE transaction so they cannot drift */
 const dbPut = r => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).put(r); t.objectStore(META).put(metaOf(r));
-});
+}).then(x=>{ tabTell(r); return x; });
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
-});
+}).then(()=>{ tabTell({id}); });
 /* ── 保存（各板块共用，2026-12-23）──────────────────────────────────
    改一下等 400~500ms 再写库。原来每个板块各写一份，计时器到点时存的是「那一刻开着的那条」——
    改完（或提交并锁定后）马上切到另一条，存下来的是新开的这条，刚才的改动就没了。
@@ -155,8 +155,17 @@ function recStamp(rec){
 }
 /* 同一个浏览器开了两个标签页：一边存了，另一边开着同一条的跟着重读，不然它再一存就把这边的盖掉 */
 let TAB_CH=null;
-try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); }; } }catch(e){}
+try{ if(typeof BroadcastChannel==="function"){ TAB_CH=new BroadcastChannel("qc-rec"); TAB_CH.onmessage=e=>{ recCatchUp((e.data||{}).id).catch(()=>{}); tabRedraw(); }; } }catch(e){}
 function tabTell(rec){ try{ if(TAB_CH) TAB_CH.postMessage({id:rec.id}); }catch(e){} }
+/* 两个窗口共用一份本机数据：那边新建、修改、删除了，这边收到服务器通知时本机已经是新的，不会再重画 ——
+   露着的记录表和首页在这里跟着画（2026-12-29）。攒一下再画，那边连着打字不会每次都画 */
+let TAB_DRAW=0;
+function tabRedraw(){
+  if(TAB_DRAW) return;
+  TAB_DRAW=setTimeout(async()=>{ TAB_DRAW=0;
+    try{ for(const b of RULES) if(b.redraw && b.box && !$(b.box).hidden) await b.redraw({list:true}); await refreshHomeIfVisible(); refreshPending(); }catch(e){ console.error("tabRedraw", e); }
+  }, 600);
+}
 /* 现在开着、库里换过了要跟着重读的那几条（板块规则里写了 reopen 的；处理单不在内，它自己跟，见 ncAfterSync） */
 const reopenRecs = () => RULES.map(b=>b.reopen && b.open()).filter(Boolean);
 async function recCatchUp(id){

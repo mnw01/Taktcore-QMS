@@ -82,7 +82,7 @@ const cut = (name) => {
 const rulesSrc = src.slice(src.indexOf("const RULES=[]"), src.indexOf("/* ── tiny helpers ─────────────────────────────────────────────────── */"));
 const NAMES = ["metaOf", "lnum", "r2", "parseDMY", "fmtD", "toDateInput", "fromDateInput", "labRangeOf", "iqcNormItem", "iqcBlankRow", "iqcBlankItem", "iqcNum", "iqcUnit", "IQC_SPC", "iqcSpcSum", "iqcAutoVerdict", "iqcVerdict",
   "ipqcBad", "_shiftLegacy", "nShift", "ipSpcShift", "ftVerdict", "FT_KIND_DEF", "ftKindOf", "ftSpcKasur", "CHECKS", "FQC_ITEM_KEYS", "metaIsNg", "fqWeekOf", "IQ_SUPS", "ncPmHit", "iqSupMatch", "labStdOf", "labBounds", "labBatchNo", "LAB_ITEMS", "LAB_POS",
-  "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlR2", "rlOver", "FT_OBS_J", "ftObsBad", "ftRptNoDefault", "labRptNoDefault", "ymdToday", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
+  "CR_ST", "CR_DEF_LIM", "rlNum", "rlAvg", "rlTxt", "crCalc", "crPct", "crLow", "rlR2", "rlOver", "FT_OBS_J", "ftObsBad", "rptNoOf", "ftRptNoDefault", "labRptNoDefault", "ymdToday", "rlItems", "rlVerdictAuto", "rlVerdict", "rlMeta", "crDashRows", "crSpcRender",
   "SPC_RULES", "spcWindow", "spcAt", "spcMean", "spcIMR", "spcLaney", "spcPExact", "spcRules", "spcCpk", "spcDec", "fqSpcRender", "iqSpcRender", "ipSpcRender", "ftSpcRender", "labSpcRender", "IPQC_WS",
   "NC_H", "NC_DEF_NONE", "ncDefKey", "ncSupScores", "pmSize3", "rtTypeNorm", "rtSizeNorm", "rtPm", "rtNorm", "rtSpec", "rtYm", "rtRefreshUse", "rtFireUses", "RT_HAD", "rtOff", "rtGone", "RT_BURN", "rtTypeZh", "rtRender"];
 function page(recs) {

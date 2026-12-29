@@ -137,8 +137,8 @@ function ftRptNoDefault(rec){
   return String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+"01";
 }
 /* 默认编号同一天都是 01：打印、提交时本机已有同号的就顺延，存进记录（2026-12-29） */
-const ftEnsureNo = rec => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
-  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); });
+const ftEnsureNo = (rec,locking) => rptNoEnsure(rec, (rec.cfr1633=rec.cfr1633||{}, rec.cfr1633.rpt=rec.cfr1633.rpt||{}), ftRptNoDefault(rec),
+  no=>no.slice(0,-2)+String(+no.slice(-2)+1).padStart(2,"0"), ()=>{ if(FT===rec){ ftPaintRpt(); ftSave(); } else rptNoSave(rec); }, locking);
 /* 样品规格按 SKU 从产品基础资料带：那边「规格」一列线上 1078 条全是「宽*长*高cm」
    （如 152*203*30cm），模板是「长 × 宽 × 高」，所以第二个数是长、第一个是宽。
    对不上就留空让人填。 */
@@ -162,7 +162,7 @@ function ftRptDefaults(){
 const FT_SRC_BY_KIND={"研发筛选":"研发打样","首件确认":"量产首件","留样观察":"留样"};
 function ftRpt(){
   const d=ftRptDefaults(), p=(FT.cfr1633&&FT.cfr1633.rpt)||{};
-  Object.keys(p).forEach(k=>{ if(p[k]!=null) d[k]=p[k]; });
+  Object.keys(p).forEach(k=>{ if(p[k]!=null && k!=="noOf" && (k!=="no" || rptNoOf(p,d.no))) d[k]=p[k]; });
   if(p.source==null && FT_SRC_BY_KIND[d.kind]) d.source=FT_SRC_BY_KIND[d.kind];
   return d;
 }

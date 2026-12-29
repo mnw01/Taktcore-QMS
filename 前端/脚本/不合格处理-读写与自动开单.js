@@ -80,6 +80,8 @@ async function ncLoadAll(){
     const src=by.has(t.srcId) ? await dbGet(t.srcId).catch(()=>null) : null;
     if(!src){ if(!by.has(t.srcId) && SYNC.at && !SYNC.err) NC_SRC_CHG.set(t.srcId,"gone"); continue; }
     if(!src.locked) continue;      /* 解锁了正在改，等重新提交再比 */
+    /* 开单时间就是来源当时的提交时间：没重新提交、之后也没改过的不比 —— 判定标准、文字写法变了，算出来的内容会不一样，不算来源改过 */
+    if(src.locked===t.at && (src.updatedAt||0)-src.locked<60000) continue;
     const now=ncSrcInfo(src);
     if(["model","def","lot"].some(k=>String(now[k]||"").trim()!==String(t[k]||"").trim())) NC_SRC_CHG.set(t.srcId,"chg");
   }

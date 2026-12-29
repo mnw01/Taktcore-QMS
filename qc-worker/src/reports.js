@@ -6,6 +6,7 @@ import { SYNC_TYPES, ASK_TYPE, askVisible, isConfigRecord, NCR_TYPE } from "./re
 import { apiPutNcr } from "./ncr.js";
 import { PHOTO_GONE } from "./photos.js";
 import { hubNotify } from "./hub.js";
+import { SKILL_TYPES } from "./users.js";
 import { CATALOG_ID, CATALOG_TYPE, catalogBase, catalogGate, lostProc } from "./ipqc-catalog.js";
 
 /* 不带 ?types= 就是全量，跟这个参数存在之前完全一样 —— 管理员和任何老客户端
@@ -206,11 +207,11 @@ export async function apiPutReport(request, env, id, role, who, ctx) {
   const baseBad = (c) => base > 0 && !!c && !c.deleted && Number(c.updated_at) !== base && Number(c.updated_at) !== updatedAt &&
     (isNotice || (!!c.locked && String(c.updated_by || "") !== String(who || "")));
   if (baseBad(cur)) return json({ status: "stale", serverUpdatedAt: Number(cur.updated_at) });
-  /* 换人登录后才传上来的新记录：created_by 记填写的那个人（客户端报的，要真有这个账号、没停用才认），
+  /* 换人登录后才传上来的新检验记录：created_by 记填写的那个人（客户端报的，要真有这个账号、没停用才认），
      updated_by 照记这次登录的人，两个都查得到 */
-  let maker = String(who || "");
+  let maker = String(who || "");      /* 只认检验记录：问答、画图任务不能记到别人名下 */
   const author = String(body.author || "").trim();
-  if (!cur && author && author !== maker && !maker.startsWith("@")) {
+  if (!cur && SKILL_TYPES.includes(type) && author && author !== maker && !maker.startsWith("@")) {
     const a = await env.DB.prepare("SELECT username FROM users WHERE uname_key=? AND disabled=0").bind(author.toLowerCase()).first();
     if (a) maker = String(a.username);
   }

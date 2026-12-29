@@ -2495,6 +2495,7 @@ console.log("\n— 48 条审查后修的（2026-12-29）—");
   r = await put(Q2, "a48-3", T, { author: Q1.n }); const m = row("a48-3");
   ok("换人登录后补传：建单人记填写的人，修改人记登录的人", r.status === "saved" && m.created_by === Q1.n && m.updated_by === Q2.n, JSON.stringify([m.created_by, m.updated_by]));
   await put(Q2, "a48-4", T, { author: "没有这个人" }); ok("  报了个不存在的账号：记登录的人", row("a48-4").created_by === Q2.n);
+  await put(Q2, "a48-5", T, { author: Q1.n, p: { structjob: {} } }, "structjob"); ok("  画图任务、问答不认：不能记到别人名下", row("a48-5").created_by === Q2.n);
 
   const N = (at, list, base) => put(AD, "__notice", at, { p: { notice: list }, base }, "notice"), nt = db.prepare("SELECT updated_at FROM reports WHERE id='__notice'").get(), n0 = Math.max(T, nt ? Number(nt.updated_at) + 1 : 0);
   await N(n0, [{ id: "n1" }]); await N(n0 + 10, [{ id: "n2" }, { id: "n1" }], n0);

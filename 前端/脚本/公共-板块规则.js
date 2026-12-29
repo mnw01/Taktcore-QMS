@@ -78,6 +78,8 @@ const typeRule  = type => TYPE_RULE[type] || {};
 const typesWith = key  => Object.keys(TYPE_RULE).filter(t=>TYPE_RULE[t][key]);
 /* 各板块现在开着的那几条 */
 const openRecs  = ()   => RULES.map(b=>b.open && b.open()).filter(Boolean);
+/* 人正在看这个板块的录入页 */
+const inEntry   = b    => !!b.box && !$(b.box).hidden && Object.values(b.screens||{}).some(s=>s.view && !$(s.view).hidden);
 /* 有照片格的板块里，正开着这条记录的：[板块规则, 记录] */
 const photoOpen = id   => RULES.filter(b=>b.slot).map(b=>[b,b.open()]).filter(([,o])=>o && o.id===id);
 /* 这类记录叫什么（没译的中文；认不出是空的）、用哪个图标 */

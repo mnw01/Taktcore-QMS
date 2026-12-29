@@ -48,7 +48,7 @@ async function ftDashAgg(rangeO){
   if(sku)  rows=rows.filter(x=>String(x.sku||"").toLowerCase().includes(sku));
 
   const out={ n:0, pass:0, fail:0, unrated:0, months:new Map(),
-              phrrOnly:0, thrOnly:0, bothOver:0,
+              phrrOnly:0, thrOnly:0, bothOver:0, obsOnly:0,
               phrr:[], thr:[], burn:[], burnUnparsed:0,
               pts:[],      /* PHRR / THR 点图：每条记录一个点 */
               burnBands:new Array(FT_BURN_LABELS.length).fill(0),
@@ -61,7 +61,7 @@ async function ftDashAgg(rangeO){
     if(v==="合格") out.pass++; else if(v==="不合格") out.fail++; else out.unrated++;
 
     const po=phrr!=null && phrr>FT_PHRR_LIMIT, to2=thr!=null && thr>FT_THR_LIMIT;
-    if(po&&to2) out.bothOver++; else if(po) out.phrrOnly++; else if(to2) out.thrOnly++;
+    if(po&&to2) out.bothOver++; else if(po) out.phrrOnly++; else if(to2) out.thrOnly++; else if(v==="不合格") out.obsOnly++;
 
     if(phrr!=null) out.phrr.push(phrr);
     if(thr!=null)  out.thr.push(thr);
@@ -194,7 +194,7 @@ async function ftdashRender(){
 
   /* 判定构成：合格 / 只超 PHRR / 只超 THR / 两项都超 / 未判定 —— 直接解释合格率。
      未判定是「数据没填全」，既不是合格也不是不合格，中性。 */
-  qMixDraw($("#ftd-verdict"), [["合格",a.pass,"ok"],["仅 PHRR 超标",a.phrrOnly,"no",40],["仅 THR 超标",a.thrOnly,"no",68],["两项都超标",a.bothOver,"no"],["未判定",a.unrated,"na"]], tr("条"));
+  qMixDraw($("#ftd-verdict"), [["合格",a.pass,"ok"],["仅 PHRR 超标",a.phrrOnly,"no",40],["仅 THR 超标",a.thrOnly,"no",68],["两项都超标",a.bothOver,"no"],["仅观察项不合格",a.obsOnly,"no",25],["未判定",a.unrated,"na"]], tr("条"));
 
   /* 条的总长按当月判过的条数占最大那个月的比例，绿红是这个月内部的构成 ——
      跟成品/制程/实验室那三张一个读法。 */

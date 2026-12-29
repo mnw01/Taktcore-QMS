@@ -22,7 +22,7 @@ Get-CimInstance Win32_Process -Filter "Name='wscript.exe'" |
   Where-Object { $_.CommandLine -like "*prestova-struct-agent*start.vbs*" } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
-  Where-Object { $_.CommandLine -like "*prestova-struct-agent*agent.mjs*" } |
+  Where-Object { $_.CommandLine -like "*prestova-struct-agent*" } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
 Copy-Item (Join-Path $PSScriptRoot "agent.mjs") $app -Force

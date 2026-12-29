@@ -1025,7 +1025,9 @@ export function makeQa(ctx) {
   async function sendUnsent() {
     for (const f of unsentFiles()) {
       const fp = path.join(UNSENT, f), o = readJson(fp);
-      if (o && o.id && o.tid) { await writeAnswer(o); log("问答：", o.id, "之前没写回去的答案已补上"); }
+      /* 一条写不回去不能挡住别的，也不能挡住新提问：断网、服务器出错的留着下一轮再试，服务器明确不收的放弃 */
+      try { if (o && o.id && o.tid) { await writeAnswer(o); log("问答：", o.id, "之前没写回去的答案已补上"); } }
+      catch (e) { const s = Number(e.status) || 0; log("问答：", o.id, "答案还是没写回去：", String(e.message || e).slice(0, 160)); if (!(s >= 400 && s < 500 && s !== 408 && s !== 429)) continue; }
       fs.rmSync(fp, { force: true });
     }
   }
