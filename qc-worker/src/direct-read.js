@@ -47,7 +47,9 @@ function scopeSQL(types, from, to, day, day2, cols) {
   if (!from && !to) return { sql: base + `type IN (${marks(types)})`, args: types };
   const lo = from || "0000", hi = to || "9999";
   const plain = types.filter((t) => t !== "lab"), out = [], args = [];
-  if (plain.length) {
+  if (plain.length && day !== "day") {      /* 没有那一列时用不上索引，拆成两句等于翻两遍 */
+    out.push(base + `type IN (${marks(plain)}) AND (${day}='' OR ${day} BETWEEN ? AND ?)`); args.push(...plain, lo, hi);
+  } else if (plain.length) {
     out.push(base + `type IN (${marks(plain)}) AND ${day} BETWEEN ? AND ?`); args.push(...plain, lo, hi);
     out.push(base + `type IN (${marks(plain)}) AND ${day}=''`); args.push(...plain);
   }
@@ -80,7 +82,8 @@ export async function apiList(env, url) {
   }
   /* 先查变化、再数总数：两次查询之间有人存了一条，页面会对不上、再问一次全部，不会漏 */
   const ch = await env.DB.prepare(
-    `SELECT id,type,updated_at,deleted FROM reports WHERE srv_at > ? AND type IN (${marks(types)})`
+    /* type 前面的 + 是叫 SQLite 不要走 type 那个索引：那样会把这几个板块整个翻一遍，走 srv_at 只读变过的几条 */
+    `SELECT id,type,updated_at,deleted FROM reports WHERE srv_at > ? AND +type IN (${marks(types)})`
   ).bind(since, ...types).all();
   const tot = await withDay((d, d2) => {
     const s = scopeSQL(types, from, to, d, d2, "updated_at");
