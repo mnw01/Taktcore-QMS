@@ -581,13 +581,16 @@ function adoptServer(full, base, id){
     id, type: full.type || base.type || "fqc",
     updatedAt: full.updatedAt, syncedAt: full.updatedAt,
     photos: base.photos||{}, photoOps: base.photoOps||{}, photoAt: base.photoAt||{},
-    serverPhotos: photosOf(full.photos), photosChecked: true
+    /* 直接读服务器取回来的不带照片清单，只有张数：清单留着原来的，打开这条时再问（见 hydratePhotos） */
+    serverPhotos: full.photos ? photosOf(full.photos) : base.serverPhotos||{}, photosChecked: !!full.photos
   }, payloadOf(full.payload||{}));
   rec.checks=Object.assign(defaultChecks(), (full.payload||{}).checks||{});
   /* payloadOf 对没有的板块键写的是 undefined，而 Object.assign 连 undefined 一起
      拷 —— 老版本 payload 里缺的键会把本地已有的抹成空。删掉，别留 undefined。 */
   PAYLOAD_KEYS.forEach(k=>{ if(rec[k]==null) delete rec[k]; });
   const adopt=typeRule(rec.type).adopt; if(adopt) adopt(rec, base);
+  if(!full.photos){ rec.srvPh=full.ph||0; return rec; }
+  delete rec.srvPh;
   /* 别的设备删掉的照片，本地那份也别留着。serverPhotos 已经滤掉墓碑，但 photos
      里是上次下载下来的 blob，原来从不裁剪 —— 那台设备会一直显示一张服务端早就
      没有的照片，永远不自愈（线上 8/22 起累计 18 张墓碑、13 条记录）。
@@ -603,7 +606,8 @@ function adoptServer(full, base, id){
   return rec;
 }
 
-async function pullAll(override){
+/* 直接读服务器（live）走的也是这里：override 是那一段的编号，内容从 /api/rows 一次取几百条 */
+async function pullAll(override, live){
   /* 索引给长超时（bigReply：响应头仍 30 秒，body 可以下到 180 秒，见 api()）。管理员那份不带 types，
      2026-11-14 已经 9,497 行、1.3MB 原文 / 316KB 压缩，用户电脑实测 2.5~3.5 秒；手机弱网、再赶上
      线路绕到欧洲机房（实测 colo=MRS），30 秒下不完就整轮报「同步失败」，下一轮又从头下。 */
@@ -622,7 +626,7 @@ async function pullAll(override){
      loop; only the "go fetch this report's full body" half benefits from
      pooling, and pulling it out first also means labRefreshList() below can
      run once for the whole batch instead of once per stale lab row */
-  const toFetch=[], goneTypes=new Set();
+  const toFetch=[], goneTypes=new Set(); let goneN=0;
   for(const row of (idx.reports||[])){
     const mine=local[row.id];
     if(row.deleted){
@@ -636,7 +640,7 @@ async function pullAll(override){
          宽限期再收，那是另一件事。 */
       /* 本机还有没传上去的内容就不删，留住重传（recPeerDeleted，2026-12-23） */
       if(mine){
-        await recPeerDeleted(row); goneTypes.add(mine.type||"fqc");
+        await recPeerDeleted(row); goneTypes.add(mine.type||"fqc"); goneN++;
         /* 屏幕上正开着这条：表单留着不动，说明一声（原来没有任何提示，2026-12-29） */
         if(RULES.some(b=>b.open && (b.open()||{}).id===row.id && inEntry(b)) && !(await dbGet(row.id).catch(()=>null)))
           toast(L3("当前打开的记录已在其他设备上删除。继续填写将重新保存该记录。","Catatan yang sedang dibuka sudah dihapus di perangkat lain. Bila terus diisi, catatan akan disimpan kembali.","The open record was deleted on another device. If you keep editing, it will be saved again."), 9000);
@@ -679,7 +683,7 @@ async function pullAll(override){
     await saveFlush(row.id);
     const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
       /* 拉的这一会儿里人又改了，就不换，留给下一轮推上去（批量那条路本来就这么判；原来这里只管处理单，2026-12-23） */
-      if(base && (base.updatedAt||0)!==(base.syncedAt||0)) return null;
+      if(base && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0))) return null;      /* 后一种：等的时候别处已经拉到更新的一版 */
       return adoptServer(full, base||{}, row.id);
     }));
     if(rec && R && R.id===rec.id) relabel();
@@ -698,15 +702,17 @@ async function pullAll(override){
      api() 已经把 SYNC.err 置成 "auth"，跟逐条那条路一样交给它去报，这里直接收手。 */
   const pullBatch = async batch=>{
     /* 前面几批已经确认服务端没有批量接口了，后面的别再白问一次 */
-    if(SYNC_BATCH_OFF){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
+    if(SYNC_BATCH_OFF && !live){ noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne)); return; }
     let body;
     try{
-      body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
+      if(live){ const b=await liveRows(batch.map(r=>r.id)); body={ reports:b.rows.filter(x=>!x.deleted) }; }
+      else body = await (await api("/api/reports?ids="+batch.map(r=>encodeURIComponent(r.id)).join(","),
                               {bigReply:true})).json();
       if(!body || !Array.isArray(body.reports)) throw new Error("bad batch reply");
     }catch(e){
       if(e && e.status===401){ pullFailed=true; return; }
       /* 404/405/400 = 服务端还是老版本（没有这个路由），这个会话里别再试了 */
+      if(live){ pullFailed=true; return; }      /* 几百条不能退回一条一条要，留给下一次 */
       if(e && (e.status===404 || e.status===405 || e.status===400)) SYNC_BATCH_OFF=true;
       noteFail(await withPool(batch, SYNC_CONCURRENCY, pullOne));
       return;
@@ -720,7 +726,7 @@ async function pullAll(override){
         const g=st.get(full.id);
         g.onsuccess=()=>{
           const base=g.result||{};
-          if(g.result && (base.updatedAt||0)!==(base.syncedAt||0)) return;   /* 期间被人改了 */
+          if(g.result && ((base.updatedAt||0)!==(base.syncedAt||0) || (base.syncedAt||0)>(full.updatedAt||0))) return;   /* 期间被人改了，或者别处已经拉到更新的一版 */
           /* ⚠ try 不能省：IDB 回调里抛异常会让整个事务 abort，而 tx() 只听
              complete / error —— abort 时 promise 可能永远不落地，syncInflight
              不清，整个会话的同步就冻住了。一条坏了只跳过这一条，下一轮再来。 */
@@ -734,16 +740,17 @@ async function pullAll(override){
     });
     for(const rec of done) await shown(rec, rec.id);
   };
-  if(toFetch.length<=1 || SYNC_BATCH_OFF){
+  if(toFetch.length<=1 || (SYNC_BATCH_OFF && !live)){
     noteFail(await withPool(toFetch, SYNC_CONCURRENCY, pullOne));
   }else{
     const batches=[];
-    for(let i=0;i<toFetch.length;i+=SYNC_BATCH) batches.push(toFetch.slice(i,i+SYNC_BATCH));
+    const size=live ? LIVE_BATCH : SYNC_BATCH;
+    for(let i=0;i<toFetch.length;i+=size) batches.push(toFetch.slice(i,i+size));
     noteFail(await withPool(batches, SYNC_BATCH_CONC, pullBatch));
   }
   /* 该拉的全拉成了才记水位（增量同步）。有一条没成就不记，下一轮从原处再拉一遍，宁可多读几行 */
   if(!pullFailed) IDX.commit();
-  const result = { failed: pullFailed };
+  const result = { failed: pullFailed, n: toFetch.length+goneN };
   for(let i=0;i<RULES.length;i++) if(RULES[i].redraw) await RULES[i].redraw(marks[i]);
   /* ⚠ 到记录表为止，**数据分析看板一律不刷**。这是有意的，别"顺手补上" ——
      它看着很像漏了（六个板块都有看板、render 函数都现成、60 秒轮询也确实把新

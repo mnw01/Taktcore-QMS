@@ -35,6 +35,7 @@ boardRules({
   boot:metas=>migrateOqcPodi(metas),
   list:"#orec",
   fit:["#orec .orec-wrap"],
+  live:[{ view:"#orec", box:"#oqc", on:"oqc", types:()=>["oqc","ncr"], span:()=>rangeSpan("#orec-range","#orec-date"), note:"#orec-scope", draw:()=>orecRender() }],
   row:{ table:"#orec-table", lock:"#olockbtn", load:id=>oqcLoad(id, true), key:()=>"oqc" },
   /* an oqc container: the goods list comes from the imported plan (not typed),
      so it proves nothing on its own — what counts is a check ticked, a photo,

@@ -7,7 +7,7 @@ async function labOpenSheet(){
   /* 锚点跟着**今天**，不是跟着"当前打开的那批"——先看一份七月的旧批次再开
      记录表，原来会把窗口锚在七月，看起来像"这个月一条都没有"。
      用户自己在框里改过日期就不再覆盖。 */
-  rangeToday("#lrec-date");
+  rangeToday("#lrec-date"); liveOpen("#lsheetv");
   await labSheetLoad();
   labRecScrollToCur();
 }
@@ -83,6 +83,7 @@ async function labSheetLoad(){
   LAB_SHEET=recs;
   labFillRecModels(metas);
   labRenderRec();
+  liveSee("#lsheetv");
 }
 /* `full` skips the 200-batch cap: that cap exists so the table stays quick to
    draw, but an export asked for 全部 should hand over 全部. */

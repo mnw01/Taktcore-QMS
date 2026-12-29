@@ -296,7 +296,7 @@ function ipqcShow(view){
   backLevel("#pback", view==="rec");
   $("#plockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#pacts", view==="rec", view==="entry", "#pnew", "#ipe-close");
-  if(view==="rec"){ iprecDefaultRange(); iprecRender(); }
+  if(view==="rec"){ iprecDefaultRange(); liveOpen("#iprec"); iprecRender(); }
   if(view==="dash"){ ipqcDashDefaultRange(); ipdashRender(); }
   if(view==="mat") pmatRender();
   if(view==="set"){ if(CATD.dirty) ipqcSetRender(); else ipqcSetReset().catch(()=>{}); }      /* 没存的改动切走再回来还在 */

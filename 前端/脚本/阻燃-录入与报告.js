@@ -607,7 +607,7 @@ function ftShow(view){
   backLevel("#ftback", view==="rec");
   $("#ftlockbtn").hidden = view!=="entry" || isViewer();
   qActsPlace("#ftacts", view==="rec", view==="entry", "#ftnew", "#fte-close");
-  if(view==="rec"){ ftrecDefaultRange(); ftrecRender(); }
+  if(view==="rec"){ ftrecDefaultRange(); liveOpen("#ftrec"); ftrecRender(); }
   if(view==="dash"){ ftDashDefaultRange(); ftdashRender(); }
   if(view==="ret") rtRender();
   /* 记录表点行是 skipPhotos 进来的，真开录入屏时在这儿补拉（同装柜 oqcShow） */

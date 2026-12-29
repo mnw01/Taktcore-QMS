@@ -40,6 +40,7 @@ async function rlrecRender(){
     body.appendChild(row);
   });
   tbl.appendChild(body);
+  liveSee("#rlrec");
 }
 ["rlrec-purpose","rlrec-store","rlrec-verdict"].forEach(id=>$("#"+id).addEventListener("change",rlrecRender));
 rangeWire("#rlrec-range","#rlrec-date",rlrecRender);
