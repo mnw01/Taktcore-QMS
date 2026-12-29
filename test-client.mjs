@@ -1239,7 +1239,7 @@ console.log("\n— 留样清单：手动划掉 / 恢复，不冲掉别人的改�
   const mk = (db, srv, o = {}) => {
     const w = { db, srv, up: true, toasts: 0, armed: 0 };
     const push = () => { if (w.db.updatedAt > w.srv.at) w.srv = { at: w.db.updatedAt, items: cl(w.db.retain.items) }; else w.db = { ...w.db, updatedAt: w.srv.at, retain: { items: cl(w.srv.items) } }; w.db.syncedAt = w.db.updatedAt; };
-    const ctx = vm.createContext({ WHO: { name: "A" }, toast: () => { w.toasts++; }, tr: s => s, scheduleSync() {}, syncNow: async () => { await wait(1); if (w.up) push(); },
+    const ctx = vm.createContext({ setTimeout, clearTimeout, netWhy: (e) => e ? "WHY" : "NET", L3: (z) => z, navigator: { onLine: true }, SYNC: { lost: "" }, $: () => ({ classList: { remove() {} } }), WHO: { name: "A" }, toast: () => { w.toasts++; }, tr: s => s, scheduleSync() {}, syncNow: async () => { await wait(1); if (w.up) push(); },
       dbGet: async () => w.db && cl(w.db), dbPut: async r => { w.db = cl(r); }, api: async () => { if (o.off) throw 0; const s = cl(w.srv); await wait(1); if (o.mid) o.mid(w); return { json: async () => ({ reports: s.at ? [{ payload: { retain: { items: s.items } }, updatedAt: s.at }] : [] }) }; } });
     vm.runInContext(code, ctx); w.ctx = ctx; w.push = push; w.txt = r => r.map(i => i.id + ":" + ((i.off || {}).note || "-")).join(" "); return w; };
   const rec = (at, sy, off) => ({ id: "__retain", updatedAt: at, syncedAt: sy, retain: { items: I(off) } });
@@ -1375,6 +1375,7 @@ console.log("\n— 点顶栏的上传状态：每种状态点了都有反应（2
   };
   const one = async (o) => { const k = mkK(o), p = k.click(); k.mid = k.st(); k.midSaid = k.said.length; k.done(); await p; return k; }, NET = "服务器连接失败，系统将自动重试。", ALL = "全部已上传，没有待上传的记录", OFF = "当前网络不可用，本设备没有待上传的记录";
   let k = await one({ S: { lost: "net" }, end: { err: "net", lost: "net" } }); ok("服务器连接失败：点了马上写「正在连接服务器…」，还是连不上就弹提示", k.mid === "load|正在连接服务器…" && k.said.join() === NET && k.st() === "bad|服务器连接失败", [k.mid, k.said.join(), k.st()].join(" / "));
+  { const q = mkK({ S: { lost: "net" }, end: {} }), p = q.click(); q.done(); await new Promise((r) => setTimeout(r, 5)); const two = q.runs; q.S.lost = ""; q.done(); await p; ok("  碰上只拉几条的那一趟：再正经查一次，不把顶栏还红着的说成全部已上传", two === 2 && q.runs === 2 && q.said.join() === ALL, [two, q.said.join()].join()); }
   k = await one({ S: { lost: "net" }, end: { err: "net", lost: "srv" } }); ok("  连得上、服务器报错：说服务器异常", k.said.join() === "服务器异常，系统将自动重试。" && k.st() === "bad|服务器异常", k.said.join() + k.st());
   k = await one({ S: { lost: "net" }, end: { lost: "" } }); ok("  重试成功：说全部已上传", k.said.join() === ALL && k.st() === "ok|", k.said.join());
   k = mkK({ S: { lost: "net" }, end: { err: "net", lost: "net" } }); const ps = [k.click(), k.click(), k.click()]; k.done(); await Promise.all(ps); ok("  连着点三下：只查一次、只提示一次", k.runs === 1 && k.said.length === 1, k.runs + "/" + k.said.length);
@@ -1542,6 +1543,23 @@ console.log("\n— 删除以服务器确认为准（2026-12-29）—");
   ok("结构图型号：服务器确认删了，生成任务才退回待确认", held === "published" && k.db.get("j").structjob.status === "review", held);
   k = mkD({ enabled: false }); r = k.add("a"); ok("单机版没有服务器：直接删", (await k.del(r)) === DONE && !k.calls.length);
   const all = readFrontend(); ok("各板块点删除都走这一条，由它说结果", (all.match(/await deleteEverywhere\(/g) || []).length === 9 && (all.match(/\bdelTell\(del/g) || []).length === 9 && !/toast\(tr\("已删除"\)\)/.test(all.replace(/async function delTell[\s\S]*?\n}\n/, "")));
+}
+
+console.log("\n— 联网的事没办成，照实际原因说（2026-12-29）—");
+{
+  const code = src.slice(src.indexOf("function netWhy(e){"), src.indexOf("/* 不走 api() 的请求")), fr = src.indexOf("async function fetchFor("), fetchCode = src.slice(fr, src.indexOf("\n}\n", fr) + 3);
+  const cx = vm.createContext({ L3: (z) => z, tr: (z) => z, LANG: "zh", navigator: { onLine: true }, AbortController, setTimeout, clearTimeout, API_TIMEOUT: 20, TypeError, Error, Promise });
+  vm.runInContext(code.replace("const netFail", "var netFail") + fetchCode, cx); const why = (e, on = true) => { cx.navigator.onLine = on; cx.e = e; return vm.runInContext("netWhy(e)", cx); }, st = (n) => Object.assign(new Error("http " + n), { status: n });
+  ok("服务器出错说服务器异常，不叫人检查网络", why(st(500)) === "服务器异常，请稍后重试。" && why({ status: 503 }) === "服务器异常，请稍后重试。" && why(new SyntaxError("x")) === "服务器异常，请稍后重试。");
+  ok("  连不上、超时：服务器连接失败；没有网：当前网络不可用", [new TypeError("Failed to fetch"), new Error("timeout"), null].every((e) => why(e) === "服务器连接失败，请检查网络后重试。" && why(e, false) === "当前网络不可用，请联网后重试。"));
+  ok("  登录过期、没有权限分开说", why(new Error("unauthorized")) === "登录已过期，请重新登录。" && why({ status: 401 }) === "登录已过期，请重新登录。" && why(st(403)) === "当前账号没有该操作的权限。");
+  ok("  前面写没办成的是什么；中文不加空格", (cx.navigator.onLine = true, vm.runInContext("netFail('保存失败。',{status:500})", cx)) === "保存失败。服务器异常，请稍后重试。" && (cx.LANG = "en", vm.runInContext("netFail('A.',{status:500})", cx)).startsWith("A. "));
+  cx.fetch = (p, o) => new Promise((r, j) => o.signal.addEventListener("abort", () => j(Object.assign(new Error("a"), { name: "AbortError" })))); let got = null; try { await vm.runInContext("fetchFor('/x',{})", cx); } catch (e) { got = e; }
+  ok("账号、退出登录：一直没有回音也会到点结束，按连接失败说", got && got.name === "AbortError" && why(got) === "服务器连接失败，请检查网络后重试。");
+  const all = src, dicts = ["英语", "印尼语"].map((n) => readFileSync(new URL("./前端/脚本/语言词典-" + n + ".js", import.meta.url), "utf8"));
+  ok("界面上不再有「检查网络」一句话盖掉所有原因的提示", !/tr\("[^"]*请检查网络后重试/.test(all) && !dicts.some((d) => /请检查网络后重试/.test(d)));
+  const said = [...all.matchAll(/\btr\("([^"\\]*[\u4e00-\u9fff][^"\\]*)"\)/g)].map((m) => m[1]), miss = [...new Set(said)].filter((s) => dicts.some((d) => !d.includes('"' + s + '"')));
+  ok("界面上写死的中文，两本词典里都有", !miss.length, miss.slice(0, 8).join(" | "));
 }
 
 console.log("\n" + pass + " passed, " + fail + " failed\n");

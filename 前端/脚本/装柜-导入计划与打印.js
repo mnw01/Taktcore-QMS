@@ -239,7 +239,7 @@ function oqcBuildSheet(){
        工厂签名/总经理都去掉了 */
     '<table class="oqsig"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody>'+
       '<tr><td>司机签名：</td><td>船务部：</td></tr></tbody></table>'+
-    '<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>';
+    '<div class="oqfoot">检验项目合格时，在"检验结果"栏打"√"；不合格时打"×"，并在"备注"栏注明原因。</div>';
 }
 /* 从浏览器菜单 / Ctrl+P 打印也按当前这一柜重新生成（2026-12-29） */
 window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });

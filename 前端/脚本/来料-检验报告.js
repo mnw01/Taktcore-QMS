@@ -108,7 +108,7 @@ function iqcBuildSheet(){
     '</tbody></table>'+
     '<table>'+W(100)+'<tbody>'+
       '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
-      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（这类物料没有对应的大类 / 小类标准）")+'</td></tr>'+
+      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（该类物料无对应的大类 / 小类标准）")+'</td></tr>'+
       '<tr><td>抽样与判定：每个检查项按标准抽检（标准规定抽查数量 5），实际检查数量见下表；'+
         '接收质量限按标准 —— 致命、严重缺陷 0 收 1 退，轻微缺陷 1 收 2 退。</td></tr>'+
     '</tbody></table>'+
@@ -169,7 +169,7 @@ function iqcBuildSheet(){
 async function iqcEnsureNo(quiet){
   const rec=IR;
   if(!rec || isGhost(rec) || isViewer() || (rec.iqc.no||"").trim()) return;
-  const id=rec.id;
+  const id=rec.id; let why=null;
   if(SYNC.enabled && navigator.onLine){
     const fromServer=async()=>{
       /* 服务器上要先有手里这一版 */
@@ -195,10 +195,10 @@ async function iqcEnsureNo(quiet){
       if(IR && IR.id===id){ put(IR); $("#iq-no").value=IR.iqc.no; }
       return true;
     };
-    if(await Promise.race([fromServer().catch(()=>false), new Promise(r=>setTimeout(()=>r(false),15000))])) return;
+    if(await Promise.race([fromServer().catch(e=>{ why=e; return false; }), new Promise(r=>setTimeout(()=>r(false),15000))])) return;
   }
   if(!IR || IR.id!==id || (IR.iqc.no||"").trim()) return;
-  if(IR.locked && !isAdmin()){ if(!quiet) toast(tr("报告编号未能生成，请联网后重新打印"), 5000); return; }
+  if(IR.locked && !isAdmin()){ if(!quiet) toast(netFail(L3("报告编号未能生成。","Nomor laporan belum terbentuk.","The report number was not generated."), why || (SYNC.lost==="srv" ? {status:500} : null)), 6000); return; }
   if(quiet) return;
   const d=parseDMY(IR.fields.date) || new Date();
   const ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");

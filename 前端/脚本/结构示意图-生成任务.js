@@ -102,7 +102,7 @@ async function stAgentPaint(jobs){
           ? L3("Claude 额度已用完，"+stHM(h.until)+" 后继续", "kuota Claude habis, lanjut "+stHM(h.until), "Claude quota used up, resumes at "+stHM(h.until))
           : h.kind==="login" ? tr("Claude 登录已失效") : tr("画图脚本需更新"))
     : on ? tr(a.busy ? "画图服务在线 · 正在绘制" : "画图服务在线")
-    : stuck ? tr("画图服务没有响应")
+    : stuck ? tr("画图服务无响应")
     : tr("画图服务离线")+" · "+fmtDT(a.at);
   /* 详细原因单独一行：额度那种一句话已经说完；脚本那种要告诉人去换哪个文件。
      原因是画图服务写的中文原文（带文件名和版本号），印尼语界面给一句通用说明。 */
@@ -318,7 +318,7 @@ async function stSubPaint(){
   $("#st-subfile").textContent = items.length===1 ? items[0].file.name+" · "+mb.toFixed(1)+" MB"
     : L3("已选 "+items.length+" 个文件 · ", items.length+" file · ", items.length+" files · ")+mb.toFixed(1)+" MB";
   const okN=states.filter(x=>x.ok).length;
-  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，勾要画的"+(okN<states.length ? "（"+(states.length-okN)+" 款不能交，见后面说明）" : ""));
+  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，请勾选需要画图的"+(okN<states.length ? "（"+(states.length-okN)+" 款无法提交，见后文说明）" : ""));
   const auxOf = it => it.aux.length ? '<span class="stsubhint">'+esc(L3("附表（一起交给画图）：","Lampiran (ikut dikirim): ","Attached sheets (sent along): ")+it.aux.join(LATIN?", ":"、"))+'</span>' : "";
   const nameOf = x => x.label || L3("（型号由画图服务从表里认）","(dibaca oleh layanan gambar)","(read by the drawing service)");
   /* 一款：不出勾选框，直接写型号和能不能交 */

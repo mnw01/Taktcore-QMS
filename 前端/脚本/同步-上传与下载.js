@@ -20,6 +20,23 @@ const API_TIMEOUT = 30000, API_TIMEOUT_UPLOAD = 180000;
 /* 超过这么多才算「在传文件」，给上传那一档。取 128KB 而不是 256KB，是因为下面
    量字符串用的是 .length（见那段注释），对中文 payload 会低估。 */
 const BIG_BODY = 128 * 1024;
+/* 要联网的事没办成，照实际原因说（2026-12-29）：e = api() / fetch 抛出来的错误，或者带 status 的回复。
+   原来不管什么原因都叫人「检查网络」，服务器出错时网络其实是好的 */
+function netWhy(e){
+  if(e && (e.message==="unauthorized" || e.status===401)) return tr("登录已过期，请重新登录。");
+  if(e && e.status===403) return L3("当前账号没有该操作的权限。","Akun ini tidak punya izin untuk tindakan ini.","This account has no permission for this action.");
+  const net=!e || !e.status && (e.name==="TypeError" || e.name==="AbortError" || e.message==="timeout");
+  if(!net) return L3("服务器异常，请稍后重试。","Server mengalami gangguan. Coba lagi nanti.","Server error. Please try again later.");
+  return navigator.onLine ? L3("服务器连接失败，请检查网络后重试。","Koneksi ke server gagal. Periksa jaringan lalu coba lagi.","Server connection failed. Check the network and try again.")
+                          : L3("当前网络不可用，请联网后重试。","Jaringan tidak tersedia. Coba lagi saat online.","No network connection. Try again once online.");
+}
+/* head = 没办成的是什么事（带句号），后面接原因 */
+const netFail=(head, e)=>head+(LANG==="zh" ? "" : " ")+netWhy(e);
+/* 不走 api() 的请求（账号、退出登录）也有时间上限：30 秒没有回音按连接失败算，原来会一直等下去 */
+async function fetchFor(path, opts, read){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), API_TIMEOUT);
+  try{ const r=await fetch(path, {credentials:"same-origin", ...opts, signal:ac.signal}); return read ? await read(r) : r; } finally{ clearTimeout(t); }
+}
 async function api(path, opts={}){
   const ac = new AbortController();
   /* 按**这次要送多少字节**分档，不是按 body 的类型，更不是「有没有 body」。
