@@ -85,7 +85,7 @@ function pmatRender(){
     (q||ty ? tr("符合")+" "+total+" / "+tr("共")+" "+PMAT.length+" "+tr("个型号") : tr("共")+" "+PMAT.length+" "+tr("个型号"))+
     (total>PMAT_CAP ? P_COMMA+tr("显示前")+" "+PMAT_CAP+" "+tr("项，输入搜索可缩小范围") : "");
   $("#ipmat-table").innerHTML = !PMAT.length
-    ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("尚未导入产品资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
+    ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("还没有导入产品资料。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>'
     : !total ? '<tbody><tr><td class="iprec-empty" colspan="4">'+esc(tr("没有符合条件的型号。"))+'</td></tr></tbody>'
     : '<thead><tr><th class="seq">序号</th><th>型号</th><th>规格</th><th>类型</th></tr></thead><tbody>'+
       shown.map((m,i)=>'<tr><td class="seq">'+(i+1)+'</td><td>'+esc(m[0]||"")+'</td><td>'+esc(m[1]||"—")+'</td><td>'+esc(m[2]||"—")+'</td></tr>').join("")+'</tbody>';
@@ -249,9 +249,9 @@ function pmOpen(inp){
   PM_ROWS=pmFilter(inp);
   if(inp.dataset.pm==="ncsup" && !PM_ROWS.length){ p.hidden=true; p.innerHTML=""; return; }      /* 供应商本来就是手填，没有相近的就不弹 */
   if(inp.dataset.pm==="retain" && !RT.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单尚未导入，请在「阻燃检验 → 留样清单」中导入"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("留样清单还没有导入，请在「阻燃检验 → 留样清单」导入"))+'</div>';
   }else if(inp.dataset.pm==="retain" && !PM_ROWS.length){
-    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（已划掉的不可再选）"))+'</div>';
+    p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有可选的留样（已划掉的不能再选）"))+'</div>';
   }else if(/^iqsup/.test(inp.dataset.pm) && !PM_ROWS.length){
     p.innerHTML='<div class="pmsugg-empty">'+esc(tr("没有数据。"))+'</div>';
   }else if(!PMAT.length && inp.dataset.pm!=="dept" && inp.dataset.pm!=="fqcdesc" && inp.dataset.pm!=="retain" && !/^(nc|iqsup)/.test(inp.dataset.pm)){

@@ -20,7 +20,7 @@ async function askAddDocs(files){
   const imgs=[];
   for(const f of files){
     if(/^image\//.test(f.type||"") || ASK_IMG_EXT.test(f.name||"")){ imgs.push(f); continue; }
-    if(!ASK_DOC_EXT.test(f.name||"")){ toast(tr("不支持该文件格式：")+f.name, 4000); continue; }
+    if(!ASK_DOC_EXT.test(f.name||"")){ toast(tr("不支持这种文件：")+f.name, 4000); continue; }
     if(f.size>ASK_FILE_BYTES){ toast(tr("文件超过 8MB：")+f.name, 4000); continue; }
     if(!f.size) continue;
     if(ASK.files.length>=ASK_FILE_MAX){ toast(tr("每次提问最多附 3 个文件。"), 3500); break; }
@@ -40,7 +40,7 @@ function askAttMenu(open){
 async function askAddImgs(files){
   let over=false;
   for(const f of files){
-    if(!/^image\//.test(f.type||"") && !ASK_IMG_EXT.test(f.name||"")){ toast(tr("不支持该文件格式：")+f.name, 4000); continue; }
+    if(!/^image\//.test(f.type||"") && !ASK_IMG_EXT.test(f.name||"")){ toast(tr("不支持这种文件：")+f.name, 4000); continue; }
     if(ASK.imgs.length>=ASK_IMG_MAX){ over=true; break; }
     let blob=null;
     try{ blob=await shrink(f, 1568, 0.85); }catch(e){}
@@ -80,7 +80,7 @@ async function askOpenAtt(id, slot, name){
     if(w) w.location.href=url;
     else { const a=document.createElement("a"); a.href=url; a.download=name||"file"; document.body.appendChild(a); a.click(); a.remove(); }
     setTimeout(()=>URL.revokeObjectURL(url), 120000);
-  }catch(e){ if(w) w.close(); toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),e), 4000); }
+  }catch(e){ if(w) w.close(); toast(tr("读取失败，请检查网络后重试。")); }
 }
 function askGrow(){ const t=$("#akin"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,140)+"px"; }
 
@@ -135,7 +135,7 @@ async function askSend(q, retry){
         try{ const up=await askUpAtts(rec.id, turn.id, imgs, files);
              if(up.imgs.length) turn.imgs=up.imgs;
              if(up.files.length) turn.files=up.files; }
-        catch(e){ if(made){ try{ await api("/api/report/"+encodeURIComponent(rec.id),{ method:"DELETE" }); }catch(e2){} } throw Object.assign(new Error("img"),{ from:e }); }
+        catch(e){ if(made){ try{ await api("/api/report/"+encodeURIComponent(rec.id),{ method:"DELETE" }); }catch(e2){} } throw new Error("img"); }
         turn.at=Date.now();
       }
       rec.payload.ask=rec.payload.ask||{}; rec.payload.ask.turns=askTurns(rec).concat([turn]);
@@ -144,9 +144,8 @@ async function askSend(q, retry){
     ASK.cur=rec; ASK.list=null; ASK.jump=true;
     if(!retry){ $("#akin").value=""; askGrow(); if(att){ ASK.busy=false; askClearImgs(); } }
   }catch(e){
-    toast(e && e.message==="clock_skew" ? tr("本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。")
-        : e && e.message==="img" ? netFail(L3("图片或文件上传失败。","Gambar atau file gagal diunggah.","The image or file could not be uploaded."), e.from)
-        : netFail(L3("提问发送失败。","Pertanyaan gagal dikirim.","The question could not be sent."), e), 5000);
+    toast(e && e.message==="clock_skew" ? tr("本机时间不准，提问没有发出去。请校准设备时间后重试。")
+        : e && e.message==="img" ? tr("图片或文件没有传上去，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
   }
   ASK.busy=false;
   if(att) askPaintThumbs();
@@ -188,10 +187,10 @@ function askPollStart(now){
 /* 点回答里的记录链接：在后面打开那条记录。窄屏面板是全屏的，先收起来 */
 async function askOpenRec(id){
   const m=(await metaAll()).find(x=>x.id===id);
-  if(!m){ toast(tr("本设备尚未加载该记录，请联网后稍候再打开。"), 3500); return; }
+  if(!m){ toast(tr("本机还没有这条记录，请先同步后再打开。"), 3500); return; }
   const t=m.type||"fqc";
   const own=typeRule(t).openRec;
-  if(!own && !moduleById(t)){ toast(tr("该记录无法在此处打开。")); return; }
+  if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
   if(innerWidth<=720) askClose();
   if(own) return own(id,t);
   snapView();      /* 不走 route()，离开的那条要自己记，不然回去打开的是更早那条 */
@@ -322,7 +321,7 @@ $("#akbody").addEventListener("click",async e=>{
   if(ddel){
     if(!(await uiConfirm(tr("确定删除这份资料？删除后 AI 智能问答不再依据它，且不可恢复。"),{ok:tr("删除"),danger:true}))) return;
     try{ await api("/api/report/"+encodeURIComponent(ddel.dataset.docdel),{ method:"DELETE" }); }
-    catch(err){ if(!(err && err.status===404)){ toast(netFail(L3("删除失败。","Gagal menghapus.","Could not delete."),err), 4000); return; } }
+    catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
     ASK.docs=(ASK.docs||[]).filter(r=>r.id!==ddel.dataset.docdel);
     askRender(); return;
   }
@@ -330,14 +329,14 @@ $("#akbody").addEventListener("click",async e=>{
   if(op){
     try{ const r=await askGet(op.dataset.open); if(!r || r.deleted){ ASK.list=null; askRender(); return; }
          ASK.cur=r; ASK.view="chat"; ASK.jump=true; askRender(); askPollStart(); }
-    catch(err){ toast(netFail(L3("读取失败。","Gagal membaca.","Could not load."),err), 4000); }
+    catch(err){ toast(tr("读取失败，请检查网络后重试。")); }
     return;
   }
   const del=e.target.closest("[data-del]");
   if(del){
     if(!(await uiConfirm(tr("确定删除这段对话？删除后不可恢复。"),{ok:tr("删除"),danger:true}))) return;
     try{ await api("/api/report/"+encodeURIComponent(del.dataset.del),{ method:"DELETE" }); }
-    catch(err){ if(!(err && err.status===404)){ toast(netFail(L3("删除失败。","Gagal menghapus.","Could not delete."),err), 4000); return; } }
+    catch(err){ if(!(err && err.status===404)){ toast(tr("删除失败，请检查网络后重试。")); return; } }
     if(ASK.cur && ASK.cur.id===del.dataset.del) ASK.cur=null;
     ASK.list=(ASK.list||[]).filter(r=>r.id!==del.dataset.del);
     askRender();

@@ -169,7 +169,7 @@ function iqcBuildSheet(){
 async function iqcEnsureNo(quiet){
   const rec=IR;
   if(!rec || isGhost(rec) || isViewer() || (rec.iqc.no||"").trim()) return;
-  const id=rec.id; let why=null;
+  const id=rec.id;
   if(SYNC.enabled && navigator.onLine){
     const fromServer=async()=>{
       /* 服务器上要先有手里这一版 */
@@ -195,10 +195,10 @@ async function iqcEnsureNo(quiet){
       if(IR && IR.id===id){ put(IR); $("#iq-no").value=IR.iqc.no; }
       return true;
     };
-    if(await Promise.race([fromServer().catch(e=>{ why=e; return false; }), new Promise(r=>setTimeout(()=>r(false),15000))])) return;
+    if(await Promise.race([fromServer().catch(()=>false), new Promise(r=>setTimeout(()=>r(false),15000))])) return;
   }
   if(!IR || IR.id!==id || (IR.iqc.no||"").trim()) return;
-  if(IR.locked && !isAdmin()){ if(!quiet) toast(netFail(L3("报告编号未能生成。","Nomor laporan belum terbentuk.","The report number was not generated."), why || (SYNC.lost==="srv" ? {status:500} : null)), 6000); return; }
+  if(IR.locked && !isAdmin()){ if(!quiet) toast(tr("报告编号未能生成，请联网后重新打印"), 5000); return; }
   if(quiet) return;
   const d=parseDMY(IR.fields.date) || new Date();
   const ymd=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");

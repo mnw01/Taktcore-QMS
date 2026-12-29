@@ -27,9 +27,9 @@ function ipqcCatCheck(cat){
     const seen=new Set();
     for(let i=0;i<a.length;i++){
       const x=a[i]||{}, zh=x.zh, no=at+lv[k]+" "+(i+1)+P_COLON;
-      if(typeof zh!=="string" || !zh.trim()) return no+L3("请填写中文名","isi nama Mandarin","enter the Chinese name");
-      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名称过长","nama terlalu panjang","name is too long");
-      if(k<2 && zh.includes("|")) return no+L3("名称不能包含竖线 |","nama tidak boleh memakai |","the name cannot contain |");
+      if(typeof zh!=="string" || !zh.trim()) return no+L3("中文名没填","nama Mandarin kosong","Chinese name is empty");
+      if([zh,x.id,x.en].some(v=>v!=null && (typeof v!=="string" || v.length>160))) return no+L3("名字太长","nama terlalu panjang","name is too long");
+      if(k<2 && zh.includes("|")) return no+L3("名字里不能有竖线 |","nama tidak boleh memakai |","the name cannot contain |");
       if(zh!==zh.trim() || seen.has(zh)) return no+L3("名字重复：","nama ganda: ","duplicate name: ")+zh;
       seen.add(zh);
       const sub=k===0 ? list(x.procs,1,80,zh+" · ") : k===1 ? list(x.defs,2,600,at+zh+" · ") : "";
@@ -159,10 +159,10 @@ function ipqcSetTable(k,title,add){
   return '<div class="ipset-h"><h3>'+esc(title)+'</h3><button type="button" class="recbtn" data-ipset-act="add" data-k="'+k+'">＋ '+esc(add)+'</button></div>'+
     '<div class="ipset-w"><table class="iprec-table ipset-t"><thead><tr><th class="seq">'+esc(L3("序号","No.","No."))+'</th><th>'+esc(L3("中文","Mandarin","Chinese"))+'</th><th>'+esc(L3("印尼语","Indonesia","Indonesian"))+'</th><th>'+esc(L3("英语","Inggris","English"))+'</th><th>'+esc(L3("状态","Status","Status"))+'</th><th></th></tr></thead><tbody>'+
     (list.length ? list.map((x,i)=>'<tr data-ipset-row="'+k+'.'+i+'" class="'+(i===cur?"cur ":"")+(x.off?"off":"")+'"><td class="seq">'+(i+1)+'</td><td>'+inp(i,"zh",x.zh,x._k)+'</td><td>'+inp(i,"id",x.id)+'</td><td>'+inp(i,"en",x.en,false,I18N_EN[x.zh]||"")+'</td>'+
-      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点击重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点击停用","Klik untuk menonaktifkan","Click to turn off"))
-                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除此行（尚未保存）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
+      '<td>'+(x._k ? btn(i,"off",esc(x.off?L3("已停用","Nonaktif","Off"):L3("启用","Aktif","On")),x.off?L3("点一下重新启用","Klik untuk mengaktifkan","Click to turn on"):L3("点一下停用","Klik untuk menonaktifkan","Click to turn off"))
+                   : btn(i,"del",esc(L3("删除","Hapus","Delete")),L3("删除这一行（还没保存过）","Hapus baris ini (belum disimpan)","Delete this unsaved row")))+'</td>'+
       '<td class="ipset-mv">'+btn(i,"up","↑",L3("上移","Naik","Move up"),!i)+btn(i,"dn","↓",L3("下移","Turun","Move down"),i===list.length-1)+'</td></tr>').join("")
-      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("暂无内容，请点击右上角新增。","Belum ada isi. Klik tombol tambah di kanan atas.","No entries yet. Use the add button at top right."))+'</td></tr>')+'</tbody></table></div>';
+      : '<tr><td class="iprec-empty" colspan="6">'+esc(L3("还没有内容，点右上角新增。","Belum ada, klik tambah di kanan atas.","Nothing here yet. Use the add button above."))+'</td></tr>')+'</tbody></table></div>';
 }
 /* 重画以后，还是同一张表的停在原来滚到的地方 */
 function ipqcSetRender(){
@@ -183,7 +183,7 @@ function ipqcSetDraw(){
   ipqcSetState();
 }
 function ipqcSetState(){
-  $("#ipset-scope").textContent=CATD.dirty ? L3("有修改，尚未保存","Ada perubahan yang belum disimpan","Unsaved changes") : "";
+  $("#ipset-scope").textContent=CATD.dirty ? L3("有改动，还没保存","Ada perubahan, belum disimpan","Unsaved changes") : "";
   $("#ipset-save").disabled=$("#ipset-undo").disabled=!CATD.dirty;
 }
 const ipqcSetDirty=()=>{ CATD.dirty=true; ipqcSetState(); };
@@ -200,8 +200,7 @@ async function ipqcSetSave1(){
   const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
   const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
   const why=ipqcCatCheck(cat)||ipqcSetLike(CATD.cat.ws,["procs","defs"]); if(why){ toast(why); return; }
-  /* 服务器有回复但报错的，不说成没有联网 */
-  const offline=e=>toast((e ? e.status : navigator.onLine && SYNC.lost==="srv") ? L3("服务器异常，设置尚未保存。请稍后再次点击「保存」。","Server mengalami gangguan, pengaturan belum disimpan. Klik Simpan lagi beberapa saat kemudian.","Server error. The settings are not saved. Click Save again later.") : L3("服务器连接失败，设置尚未保存。请联网后再次点击「保存」。","Koneksi ke server gagal, pengaturan belum disimpan. Sambungkan ke internet, lalu klik Simpan lagi.","Server connection failed. The settings are not saved. Connect to the internet, then click Save again."),6000);
+  const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
   const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
   if(!(await synced())){ offline(); return; }
   await ipqcSetFetch().catch(()=>{});
@@ -223,12 +222,12 @@ async function ipqcSetSave1(){
     let res;
     try{ res=await (await api("/api/report/"+IPQC_CAT_ID,{ method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify({ type:rec.type, updatedAt:rec.updatedAt, payload:payloadOf(rec) }) })).json(); }
     catch(e){
-      if(!e || e.status!==403){ offline(e||{}); return; }
-      toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("您的账号已不是管理员，工序设置未保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator. The settings were not saved.")
-        : L3("服务器未接受此次设置，尚未保存。请刷新页面后重新修改。","Server tidak menerima pengaturan ini, belum disimpan. Muat ulang halaman, lalu ubah kembali.","The server did not accept these settings. They are not saved. Reload the page and make the changes again."),6000);
+      if(!e || e.status!==403){ offline(); return; }
+      toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
+        : L3("服务器没有收下这份设置，还没保存。请刷新页面后再改。","Server menolak pengaturan ini, belum disimpan. Muat ulang halaman lalu ubah lagi.","The server did not accept these settings, so they are not saved. Reload the page and try again."),6000);
       return;
     }
-    if(res.status==="clock_skew"){ toast(L3("本设备时间不准确，设置尚未保存。请将日期和时间设为自动，再点击「保存」。","Waktu perangkat ini tidak tepat, pengaturan belum disimpan. Atur tanggal dan waktu ke otomatis, lalu klik Simpan lagi.","The time on this device is incorrect. The settings are not saved. Set the date and time to automatic, then click Save again."),6000); return; }
+    if(res.status==="clock_skew"){ toast(L3("这台设备的时间比服务器快，设置还没保存。请校准时间后再点「保存」。","Jam perangkat ini lebih cepat dari server, pengaturan belum disimpan. Sesuaikan jam lalu klik Simpan lagi.","This device's clock is ahead of the server, so the settings are not saved. Correct the clock and click Save again."),6000); return; }
     if(res.status!=="saved"){ await synced(); await ipqcSetTheirs(); return; }      /* 就差这一会儿，别人先存进去了 */
     rec.syncedAt=rec.updatedAt;
   }
@@ -241,16 +240,16 @@ async function ipqcSetTheirs(sent){      /* sent：其实是我上一次存进�
   const mine=CATD.cat, was=sent||CATD.was;
   await ipqcSetReset(); if(!CATD.cat) return;
   ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
-  if(sent){ await uiAlert(L3("上一次保存已成功，但未收到服务器确认。此后的修改尚未保存，请核对后再次点击「保存」。","Penyimpanan sebelumnya berhasil, tetapi konfirmasi server tidak diterima. Perubahan setelahnya belum disimpan. Periksa, lalu klik Simpan lagi.","The previous save succeeded, but the server's confirmation was not received. Later changes are not saved. Check them, then click Save again."),{ok:L3("知道了","Mengerti","OK")}); return; }
-  await uiAlert(L3("其他管理员刚修改过工序设置。系统已载入最新内容，并合并您本次的修改，排列顺序以最新内容为准。目前尚未保存，请核对后再次点击「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan digabungkan dengan perubahan Anda; urutannya mengikuti isi terbaru. Belum disimpan. Periksa, lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version has been loaded and merged with your changes, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
+  if(sent){ await uiAlert(L3("上一次点「保存」其实已经存进去了，只是没有收到回音。之后的改动还没有保存，请核对后再点一次「保存」。","Penyimpanan sebelumnya sebenarnya sudah masuk, hanya jawabannya tidak diterima. Perubahan setelah itu belum disimpan. Periksa lalu klik Simpan lagi.","Your last save did reach the server, but its reply was lost. Your later changes are not saved yet. Check them, then click Save again."),{ok:L3("知道了","Mengerti","OK")}); return; }
+  await uiAlert(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，排列顺序以最新内容为准。还没有保存，请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan; urutannya mengikuti isi terbaru. Belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-save").textContent=L3("保存","Simpan","Save");
 $("#ipset-undo").textContent=L3("放弃改动","Batalkan perubahan","Discard changes");
-$("#ipset-note").textContent=L3("修改后请点击「保存」（需联网），上传后在所有手机和电脑上生效。已保存的中文名不可修改或删除；不再使用的，请点击「启用」改为停用，停用后录入时不再显示，历史记录不受影响。",
-  "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah diunggah. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
-  "Click Save when done (you must be online). It applies to all devices once uploaded. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
+$("#ipset-note").textContent=L3("改完点「保存」（要联网），所有手机和电脑同步后生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
+  "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah sinkron. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
+  "Click Save when done (you must be online). It applies to all devices after they sync. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
 $("#psettab").addEventListener("click",()=>ipqcShow("set"));
 $("#ipset-save").addEventListener("click",()=>{ ipqcSetSave().catch(e=>{ console.error("ipqcSetSave",e); ipqcSetState(); }); });
 $("#ipset-undo").addEventListener("click",async()=>{

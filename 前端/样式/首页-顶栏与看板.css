@@ -74,7 +74,7 @@
 #home .hd-wxpop .wf{margin-top:8px;padding-top:7px;border-top:1px solid var(--card-line);color:var(--ink-3);font-size:11.5px}
 @media (prefers-reduced-motion:reduce){ #home .hd-wxpop{transition:none} }
 /* 同步状态（五态是用户 2026-10-17 定的；2026-12-02 起由彩色圆点改成云图标，图见 :root 的 --ic-*）：
-   全部已上传 = 灰云 + 勾，第一次下载 = 灰色双箭头在转，有待上传 = 黄云 + 上传，
+   已同步 / 实时同步中 = 灰云 + 勾，同步中 = 灰色双箭头在转，有待同步 = 黄云 + 上传，
    失败 / 推不上去 = 红云 + ×，离线 = 灰云划掉。文字在悬停提示里（手机长按），点一下 = 立即同步 */
 #home .hd-sync{flex:0 0 auto;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;
   cursor:pointer;display:grid;place-items:center;-webkit-touch-callout:none;user-select:none;

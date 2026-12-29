@@ -226,7 +226,6 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
    未提交的整行压暗到 .6，这一格不压，不然字又看不清 */
 .recst-b.s1{color:var(--ok)}
 .recst-b.s0{color:var(--lock-tx)}
-.recst-b.s2{color:var(--flag)}      /* 待上传：提交了、服务器还没收到（2026-12-29） */
 table.frec-table tbody tr.draft>td:has(.recst-b.s0),#iqc table.irec-table tbody tr.draft>td:has(.recst-b.s0),
 #ipqc table.iprec-table tbody tr.draft>td:has(.recst-b.s0),#oqc table.orec-table tbody tr.draft>td:has(.recst-b.s0),
 #lab table.lrec tbody tr.draft>td:has(.recst-b.s0){opacity:1}

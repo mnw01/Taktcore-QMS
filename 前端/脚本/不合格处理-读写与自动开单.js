@@ -178,11 +178,7 @@ function ncPaintSlot(slot){
 /* 主流程某一步完成。d 是这一步表单里填的东西 */
 async function ncDoStep(n, d){
   const id=NC.id;
-  if(await ncAct({ k:"step", step:n, d })){ delete NC_DRAFT[id+"|s"+n];
-    /* 服务器收到了才说完成（2026-12-29）；操作都发出去了就是收到了，没通过的那头另有提示 */
-    if(!SYNC.enabled) toast(ncT("stepDone",{a:n}));
-    else upSend(id, 0, async()=>{ const c=await dbGet(id); if(c && (c.ncOps||[]).length) return false; const s=c && c.ncr.steps[n-1]; return !s || s.e || c.ncr.cur!==n ? true : "lost"; }).then(how=>how!=="lost" && toast(how==="ok" ? ncT("stepDone",{a:n}) : upNotYet(how,id), how==="ok"?2600:6000));
-  }
+  if(await ncAct({ k:"step", step:n, d })){ delete NC_DRAFT[id+"|s"+n]; toast(ncT("stepDone",{a:n})); }
   NC_SEL=null; ncRender();
 }
 /* 来料的两条线：k 这一格做完（act 区分 a2 催 / a3 退回 / a4 确认、无效） */

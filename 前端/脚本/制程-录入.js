@@ -271,7 +271,7 @@ $("#plockbtn").addEventListener("click",async()=>{
   }
   if(!(await lockAsk(PR, PR && !PR.locked ? lockMissing([[PR.fields.date,"日期","Tanggal","Date"],[PR.fields.ws,"车间","Bengkel","Workshop"],[PR.fields.proc,"工序","Proses","Process"],
       [PR.fields.qty,"检查数量","Jumlah periksa","Inspected qty"],[PR.fields.inspector,"检验员","Inspektor","Inspector"]]) : "", ()=>PR))) return;
-  ipqcSave(); lockSend(PR);
+  ipqcSave();
   paintLockUI(PR, "#ipqcv", "#plockbtn", "#plockbar");
 });
 async function ipqcLoad(id){
@@ -333,6 +333,7 @@ $("#pback").addEventListener("click",()=>{
   if($("#iprec").hidden) ipqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
+$("#psync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
 $("#pnew").addEventListener("click",async()=>{
   /* 新记录**只带今天的日期**，别的什么都不带 —— 不从上一条抄，也不取词表
      默认值（2026-08-31 改）。班次/车间/工序/检验员全是空的，见 ipqcBlank()。
@@ -354,13 +355,13 @@ $("#pnew").addEventListener("click",async()=>{
 $("#pdel").addEventListener("click",async()=>{
   if(!PR) return;
   if(!(await uiConfirm(tr("确定删除该制程检验记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  const del=await deleteEverywhere(PR);
+  await deleteEverywhere(PR);
   const mine=(await metaAll()).filter(m=>m.type==="ipqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await ipqcLoad(rowNext("ipqc",mine));
   else ipqcNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#iprec").hidden) await iprecRender();
-  delTell(del);
+  toast(tr("已删除"));
 });
 $("#ip-date").addEventListener("change",e=>{ PR.fields.date=fromDateInput(e.target.value); ipqcSave(); });
 $("#ip-shift").addEventListener("change",e=>{
