@@ -354,13 +354,13 @@ $("#inew").addEventListener("click",async()=>{
 $("#idel").addEventListener("click",async()=>{
   if(!IR) return;
   if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(IR);
+  const del=await deleteEverywhere(IR);
   const mine=(await metaAll()).filter(m=>m.type==="iqc")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await iqcLoad(rowNext("iqc",mine));
   else iqcNone();   /* 删的是最后一条：不再补一条空白 */
   if(!$("#irec").hidden) await irecRender();
-  toast(tr("已删除"));
+  delTell(del);
 });
 /* meta 行用 itemNo/po（iqcSave 把 品号/供应商 镜像过去的），整条记录用
    fields.code/supplier —— 两边都兜住（手机底部操作栏上「选中的是哪一批」用它） */

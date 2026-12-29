@@ -70,7 +70,7 @@ $("#lnew").addEventListener("click",async()=>{
 $("#ldel").addEventListener("click",async()=>{
   if(!LR) return;
   if(!(await uiConfirm(tr("确定删除该批记录？此操作不可撤销。"),{ok:tr("删除"),danger:true}))) return;
-  await deleteEverywhere(LR);
+  const del=await deleteEverywhere(LR);
   const mine=(await metaAll()).filter(m=>m.type==="lab")
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(mine.length) await labLoad(rowNext("lab",mine));
@@ -84,7 +84,7 @@ $("#ldel").addEventListener("click",async()=>{
   if(!$("#lsheetv").hidden) await labSheetLoad();
   else if(isGhost(LR)) await labOpenSheet();   /* 删光了，没有可留的录入页 */
   else labShow("entry");
-  toast(tr("已删除"));
+  delTell(del);
 });
 
 /* head fields */

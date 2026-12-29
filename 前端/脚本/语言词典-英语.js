@@ -457,7 +457,6 @@ const I18N_EN={
   "条历史记录的编号已修复，可正常上传": "historical records have been renumbered and can be uploaded",
   "标准表保存失败": "Failed to save standards table",
   "标准表尚未加载，请联网后稍候再修改": "The standards table has not been loaded. Connect to the internet and wait a moment before editing",
-  "该记录刚被其他人修改，未删除，稍后将重新显示": "This record was just changed by another user and was not deleted. It will reappear shortly",
   "存储空间不足，没有保存，请清理手机空间": "Not enough storage, not saved. Free up space on the phone",
   "请先选择品名": "Select item name first",
   "报告编号须为 8 位：年月日 + 流水号": "Report no. must be 8 digits: date + serial no.",
