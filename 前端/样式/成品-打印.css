@@ -8,7 +8,7 @@
   :root{--paper:#fff;--ink:#000;--accent-soft:transparent}
   html,body{background:#fff;color:#000}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .bar,.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#picklist,#frec,#ipqc,#fdash,#pmpop{display:none!important}
+  .bar,.qacts,:is(#mod,#iqc,#ipqc,#oqc,#cfr1633,#roll,#lab) .qlocknote,.prtfoot,#toast,.padd,.pcam,.pdel,.pflag,.pfit,.tol,#lockbar,#ilockbar,#plockbar,#olockbar,#llockbar,#ftlockbar,#picksheet,#lightbox,#frec,#ipqc,#fdash,#pmpop{display:none!important}
   /* #iqc 不再整块藏（2026-11-20 加了来料检验报告，.iqsheet 在它里面）——跟 #oqc 一样，它自己的
      @media print 段落藏掉录入屏 / 记录表 / 看板，只留 .iqsheet。不在来料板块时 #iqc 本来就是 hidden。 */
   /* 日期：纸上不要浏览器区域格式，换成存的那份 DD/MM/YYYY */

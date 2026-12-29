@@ -5,13 +5,6 @@ let IQ_TREND=null;
    跟另一份用 RANGE_TOUCHED 的口径不一样，清除筛选那儿还得先手动清空才生效。
    现在两个板块同一套。 */
 function iqcDashDefaultRange(){ rollMonthRange("#id-from","#id-to"); }
-const iqcRankTable=list=>!list.length
-  ? '<tbody><tr><td class="irec-empty" colspan="4">没有数据。</td></tr></tbody>'
-  : '<tbody>'+list.map(x=>{
-      const rate=pct(x.bad,x.n);
-      return '<tr><td>'+esc(x.k)+'</td><td>'+x.n+'</td>'+
-        '<td'+(rate>20?' class="warn"':'')+'>'+rate.toFixed(1)+'%</td><td>'+x.bad+'</td></tr>';
-    }).join('')+'</tbody>';
 /* 固定两位小数（100 显示成 100.00，不是原来那种整数就不带小数点的变长显示）—
    用户点名问过"检查数量和不合格数量没有算小数点后两位吗"，其实一直有算
    （Math.round(n*100)/100 早就四舍五入到最多两位），只是 toLocaleString 默认

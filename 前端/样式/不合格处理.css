@@ -15,8 +15,6 @@
 #ncr .nc-kt{font-size:12px;font-weight:500;color:var(--ink-3);margin-top:5px}
 #ncr .nc-kn{font-size:27px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #ncr .nc-kn small{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:3px}
-#ncr .nc-kpi.nc-bad .nc-kn{color:var(--no)}
-#ncr .nc-kpi.nc-good .nc-kn{color:var(--ok)}
 /* 列表头 + 筛选 */
 #ncr .nc-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-bottom:12px}
 #ncr .nc-head h2{margin:0 auto 0 0;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
@@ -340,9 +338,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
 #ncr .nc-pair{display:grid;grid-template-columns:minmax(120px,1fr);gap:6px}
 #ncr .nc-pair select{height:32px;font-size:12.5px}
 #ncr table.nc-cfg{min-width:760px}
-#ncr .nc-addp{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-#ncr .nc-addp select{flex:1 1 200px;width:auto}
-#ncr .nc-addp select + select{flex:0 0 150px}
 #ncr .nc-card > .nc-radios{margin-top:10px}
 #ncr .nc-card > .nc-radios + .nc-note{margin-top:10px}
 /* 两档宽度 */
@@ -356,7 +351,7 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #ncr .nc-stph,#ncr .nc-stpr{grid-template-columns:72px minmax(0,1fr) 92px 34px;gap:8px;font-size:12px}
   #ncr .nc-kn{font-size:22px}
   #ncr .nc-tw{display:none}
-  #ncr .nc-cfg-wrap .nc-tw,#ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
+  #ncr .nc-card .nc-tw:has(.nc-cfg){display:block}
   #ncr .nc-cards{display:flex}
   #ncr .nc-grid2{grid-template-columns:minmax(0,1fr)}
   #ncr .nc-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}

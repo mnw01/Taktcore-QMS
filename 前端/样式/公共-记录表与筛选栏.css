@@ -216,10 +216,6 @@ input[type="date"]{max-width:100%;min-width:0;overflow:hidden}
 /* 品号标准表标题里的「+ 新增品号」「保存」也用 .recbtn（用户 2026-11-16 要跟清除筛选一个样）；
    .recbtn 是 font:inherit，在 h2 里会继承粗体，这里压回常规字重 */
 #lab .lcard > h2 > .recbtn{height:32px;font-weight:400}
-/* 实验室「出检验报告」的 hover */
-#lab .lrecbtn:hover{
-  background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-on);
-}
 /* ── 记录表「状态」「处理」两列（用户 2026-12-22）：六个检验板块；三个测试板块只有「状态」──────────────
    「已提交 ›」是打开记录的按钮，长得像文字；「处理」列的小标签点开处理单，没有的显示「—」。
    高 26px 跟原来的「查看」按钮一样，有没有小标签行高都一样。实验室列多、一批占三行，小标签折行放，不占宽度。 */

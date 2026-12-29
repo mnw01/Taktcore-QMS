@@ -57,8 +57,6 @@
 #struct .stkindsel{font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid var(--field-line);border-radius:var(--r-ctl);background:var(--field);color:var(--ink)}
 /* 行上不再是手形（用户 2026-10-28）：原来单击整行就打开，手形是对的；现在单击只选中、
    双击 / 点最后一列的「›」才打开，跟六个检验板块的记录表一样 —— 行是默认箭头，只有「›」那格是手。 */
-#struct .frec-table .sttag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;line-height:1.5;
-  padding:0 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-right:4px}
 #struct .frec-table .stnone{color:var(--ink-3)}
 /* 生成任务卡片：画图服务在线 / 离线的小标记、状态药丸、提交面板 */
 #struct .stagent{font-size:12px;font-weight:500;color:var(--ink-3);margin-left:6px;white-space:nowrap}

@@ -240,8 +240,6 @@
 #lab table.lrec td.act{vertical-align:middle;background:var(--accent-soft)}
 #lab table.lrec td.note{text-align:left;white-space:normal;min-width:60px;max-width:170px;
   color:var(--ink-2);vertical-align:middle}
-#lab .lrecbtn{font:inherit;font-size:11.5px;padding:5px 9px;border:1px solid var(--accent);
-  border-radius:4px;background:var(--paper);color:var(--accent);cursor:pointer;white-space:nowrap}
 /* ── 实验室的高亮条：画在 td 的 background-**image** 上 ────────────────
    另外四张表的高亮画在 tr 上就行，这张不行 —— 它的单元格自己带底色（超差红底
    td.over、操作列 td.act）。底色在 td、高亮在 tr，td 就把 tr 盖住了：三行的
@@ -264,15 +262,12 @@
 #lab .lrecmark{font-size:10.5px;color:var(--ink-3);display:block;margin-top:3px}
 @media(prefers-color-scheme:dark){
   :where(:root:not([data-theme="light"])) #lab table.lrec td.over{background:#2a1a19}
-  :where(:root:not([data-theme="light"])) #lab .lrecbtn{background:#262624}
 }
-:where(:root[data-theme="dark"]) #lab .lrecbtn{background:#262624}
 
 /* ── 实验室看板 ────────────────────────────────────────────────────
    A separate screen rather than a side panel: the entry grid wants the full
    width on a PC and stacks vertically on a phone, and reading numbers and
    typing them are not things anyone does at the same moment. */
-#lab .ldrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 #lab .lkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:4px}
 #lab .lkpi{background:var(--accent-soft);border-radius:6px;padding:11px 13px}
 /* 22px：另外三个板块的 KPI 数字都是 22（.fd-kpi .n / .iqan-kpi .n / .ipan-kpi .n），

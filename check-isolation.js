@@ -11,18 +11,17 @@
  * 加新板块时在 MODULES 里加一条即可。
  */
 
-/* 有意复用的公共外壳（工具栏、批次选择器弹层）—— 这些就是要共用的，不算撞名 */
+/* 有意复用的公共外壳（工具栏、关闭按钮）—— 这些就是要共用的，不算撞名 */
 const SHARED = new Set([
   'bar', 'brand', 'caret', 'sp', 'sync', 'key', 'off',
-  'plbox', 'plhead', 'plt', 'pln', 'plx', 'plbody', 'plrow', 'plnm', 'pltm', 'plday',
-  'plarrow', 'pldate', 'pltime', 'cur',
+  'plx', 'cur',
   /* 记录表上那排操作按钮（清除筛选 / 导出 / 导入）—— 五个板块有意共用一个样子 */
   'recbtn',
   /* 记录表「状态/处理」那一格（2026-12-22）：六个检验板块同一个 */
   'recst', 'recst-b', 'recst-a', 'recst-n', 'recst-p',
   /* 2026-08-31 视觉改版：工具栏里那组屏幕切换的分段控件，以及从工具栏挪进
      记录表卡片头的「+ 新建」。五个板块共用同一个形状，样式写在样式表最后的
-     「界面视觉系统」那一段里 —— 跟 .bar / .plbox 一样属于有意复用的公共外壳。 */
+     「界面视觉系统」那一段里 —— 跟 .bar 一样属于有意复用的公共外壳。 */
   'segnav', 'recnew',
   /* 2026-11-29 新顶栏（板块图标 + 分段标签）和「提交并锁定 / 删除」那一组，
      从来料检验铺到全部板块，样式写在「界面视觉系统」那段里 */
@@ -37,7 +36,7 @@ const SHARED = new Set([
   'frec-table', 'frec-badge', 'frec-empty',
   /* 月度合格率条形图：六个板块（含首页成品）共用同一套 .qc-bars / .qc-bar */
   'qc-bars', 'qc-bar',
-  /* 公告浮层：长在首页，跟 .plbox 一样属于有意复用的公共外壳 */
+  /* 公告浮层：长在首页，属于有意复用的公共外壳 */
   'ntcbox', 'ntchead', 'ntct', 'ntcbody', 'ntcitem', 'ntcmsg', 'ntcmeta',
   'ntcdel', 'ntcempty', 'ntcnew', 'ntcrow', 'ntcbtn', 'ntcbadge',
   /* 线条图标（UI_ICO，2026-12-04）：照片格里替换 📷 / 📄 表情，各板块共用一个 svg.uico */

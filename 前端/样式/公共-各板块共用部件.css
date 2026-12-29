@@ -134,7 +134,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #oqc .oqfield input:focus,#oqc .oqfield select:focus,#lab .lfield input:focus,#lab .lfield select:focus{
   outline:2px solid var(--accent);outline-offset:-1px}
 /* 列表和选择器没有内容时的那一行字。 */
-#iqc .iqempty,#ipqc .ipempty,#cfr1633 .ftempty,#oqc .oqempty{
+#ipqc .ipempty,#cfr1633 .ftempty{
   padding:14px 12px;font-size:12.5px;color:var(--ink-3);text-align:center}
 #iqc .iqadd:hover,#ipqc .ipadd:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}
 
@@ -221,13 +221,13 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #iqc .iqan-kpi.good .n,#ipqc .ipan-kpi.good .n,#cfr1633 .ftan-kpi.good .n,#oqc .oqan-kpi.good .n,
 #roll .rlan-kpi.good .n{color:var(--ok)}
 /* 各板块另有补充 */
-#iqc .iqan-items,#ipqc .ipan-items,#cfr1633 .ftan-items,#oqc .oqan-items{
+#ipqc .ipan-items,#oqc .oqan-items{
   display:flex;flex-direction:column;margin-top:4px}
 /* 各板块另有补充 */
-#iqc .iqan-item,#ipqc .ipan-item,#cfr1633 .ftan-item,#oqc .oqan-item{
+#ipqc .ipan-item,#oqc .oqan-item{
   display:grid;gap:10px;align-items:center;font-size:12.5px}
-#iqc .iqan-item .track,#ipqc .ipan-item .track,#cfr1633 .ftan-item .track,#oqc .oqan-item .track{
+#ipqc .ipan-item .track,#oqc .oqan-item .track{
   height:13px;background:var(--rule-2);border-radius:3px;overflow:hidden}
-#iqc .iqan-item .fill,#ipqc .ipan-item .fill,#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
-#iqc .iqan-item .num,#ipqc .ipan-item .num,#cfr1633 .ftan-item .num,#oqc .oqan-item .num{
+#ipqc .ipan-item .fill,#oqc .oqan-item .fill{display:block;height:100%;background:var(--no)}
+#ipqc .ipan-item .num,#oqc .oqan-item .num{
   text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -399,15 +399,6 @@ console.log("\n— 提交锁定：只有管理员能改已锁的记录 —");
   const envL = { ...env, QC_ADMIN_PASSCODE: "boss9999" };
   const hitL = (path, opts = {}) =>
     worker.fetch(new Request("https://qc.example.com" + path, opts), envL);
-  const loginAs = async (pc) => {
-    const r = await hitL("/api/login", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ passcode: pc }),
-    });
-    const cs = r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie")];
-    const m = cs.map((c) => /qc_session=([^;]+)/.exec(c || "")).find(Boolean);
-    return "qc_session=" + (m && m[1]);
-  };
   const qcC = await acctCookie(envL, "qc");
   const adC = await acctCookie(envL, "admin");
   const as = (c, extra = {}) => ({ headers: { cookie: c, ...extra } });

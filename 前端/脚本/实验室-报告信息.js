@@ -1,7 +1,6 @@
 /* ── 实验室检验报告 ───────────────────────────────────────────────── */
 function labReportDefaults(){
   const p=LR.lab.rpt||{};
-  const s=labStdOf(LR.lab.model);
   const auto=labVerdict(LR);
   return {
     no:      p.no      || (LR.lab.ymd||ymdToday())+(LR.lab.seq||"01"),

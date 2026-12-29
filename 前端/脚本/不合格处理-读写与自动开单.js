@@ -98,7 +98,6 @@ function ncFilesHtml(t,key){
   const items=slots.map(s=>{
     const f=t.files[s], has=!!(NC.photos||{})[s], wait=photoWait(NC,s);
     const del=ncCanDelFile(t,s) ? '<button type="button" class="nc-fdel" data-ncfdel="'+esc(s)+'" title="'+esc(ncT("del"))+'" aria-label="'+esc(ncT("del"))+'">'+ncSvg("x",2)+'</button>' : '';
-    const meta='<small>'+esc(ncName(f.by)||"")+' · '+ncFmtT(f.at)+'</small>';
     if(ncIsImgSlot(s)){
       return '<span class="nc-fi nc-fimg'+(wait?" nc-fwait":"")+'" data-ncslot="'+esc(s)+'">'+
         '<button type="button" class="nc-fthumb" data-ncfopen="'+esc(s)+'" title="'+esc(f.n||"")+'">'+(has?'<img src="'+ncUrl(s)+'" alt="">':'<span class="nc-fph">'+ncSvg("cam",1.5)+(wait?'<i>'+esc(wait==="loading"?tr("加载中…"):tr("加载失败，请重试"))+'</i>':'')+'</span>')+'</button>'+del+'</span>';

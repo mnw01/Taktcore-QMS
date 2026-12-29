@@ -165,7 +165,6 @@ function labRenderDash(){
   const range=$("#ld-range").value, model=$("#ld-model").value;
   const want=labRangeOf(range).months;
   const a=labAgg(recs,range,model);
-  const judged=a.pass+a.fail;
   /* KPI 的「合格率」按批（用户 2026-11-30）；样本支数、不合格支数和下面的分项分析仍按支 */
   const bJudged=a.bPass+a.bFail;
 

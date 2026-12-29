@@ -97,8 +97,6 @@ async function irecRender(){
           '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td><td>'+recHdCell(r.id,bad)+'</td></tr>';
       }).join('')+'</tbody>';
 }
-const IQ_LOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const IQ_GO_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /* 物料资料页：搜品号 / 名称 / 规格，按类别筛；几千行不一次画完，最多画 IMAT_CAP 行 */
 const IMAT_CAP=500;
 function imatCount(){ const n=$("#imatn"); if(n) n.textContent=IQC_MAT.length?IQC_MAT.length.toLocaleString("en-US"):""; }
