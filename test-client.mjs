@@ -1535,7 +1535,7 @@ console.log("\n— 直接读服务器：跟服务器逐条对齐（2026-12-29）
     [span("1", "2026-12-05"), span("3", "2026-01-31")].join(" "));
 }
 
-console.log("\n— 读取中的提示、导出前先读完（2026-12-29）—");
+console.log("\n— 读取中的提示、导出前先读完、服务器退回旧版（2026-12-29）—");
 {
   const L = (z) => z, a = src.indexOf("const LIVE_AT="), b = src.indexOf("/* ── 搜索：本机的马上出"), o0 = src.indexOf("const liveOff="), o1 = src.indexOf("/* 把这一段跟服务器对齐", o0);
   const scr = () => {
@@ -1554,6 +1554,24 @@ console.log("\n— 读取中的提示、导出前先读完（2026-12-29）—");
   ok("  读完才导，点两下只导一份，不写「仅本机」", t.cx.out.length === 1 && t.cx.out[0] === null, JSON.stringify(t.cx.out));
   t.done.length = 0; t.ev('out=[];liveExport("#v",async l=>{out.push(l)})'); t.done.forEach((r) => r({ ok: false, n: 0, why: "offline" })); await tick(150); ok("读不到服务器：照样导出，提示和文件名写明仅包含本机记录", t.cx.out.length === 1 && /仅包含本机记录/.test(t.cx.out[0].say) && /仅本机记录/.test(t.cx.out[0].name), JSON.stringify(t.cx.out));
   const exp = [...src.matchAll(/\.download=[^\n]*\.csv"/g)].map((m) => src.lastIndexOf("function ", m.index)).map((i) => /function (\w+)\((\w*)/.exec(src.slice(i))); ok("三个板块的导出（制程、实验室、不合格处理）都等读完", exp.length === 3 && exp.every((m) => m[2] === "local") && (src.match(/liveExport\("#(iprec|lsheetv|ncr)"/g) || []).length === 3, exp.map((m) => m[0]).join());
+
+  /* 一轮同步：服务器缺直接读的接口 */
+  const r0 = src.indexOf("async function srvUp(){"), r1 = src.indexOf("\n}\n", src.indexOf("async function runSync(){", r0)) + 2;
+  const sync = async (health, err, was) => {
+    const pushed = [], cx = vm.createContext({ Object, String, Promise, Date, console: { error() {} }, navigator: { onLine: true }, SYNC: { enabled: true, probed: !!was, err: null, lost: "", old: false }, NO_BACKEND: false, UP_NEXT: new Map(), UP_FAIL: new Map(), SAFE_ID: /./, SYNC_CONCURRENCY: 1, REC_GONE: new Set(), CLOCK: 0, offer: 0,
+      whoSwapped: () => false, paintSync() {}, delFlush: async () => {}, metaAll: async () => [{ id: "n", updatedAt: 2, syncedAt: 1 }], rptChk: () => ({}), maySend: () => true, unsent: () => true, withPool: async (l, _, f) => { for (const x of l) await f(x); return l.map(() => ({ ok: true })); }, dbGet: async (id) => ({ id }), upPush: async (r) => { pushed.push(r.id); },
+      liveBase: async () => { throw Object.assign(new Error("http"), err); }, api: async () => { if (typeof health === "number") throw Object.assign(new Error("http"), { status: health || undefined }); return { json: async () => { if (health === "html") throw Object.assign(new Error("not_json"), { noBackend: true }); return { status: "ok" }; } }; },
+      updOld: async () => { cx.offer++; }, updOldEnd() {}, reportLost() {}, clockTell() {}, refreshPending: async () => {}, $: () => null, refreshHomeIfVisible: async () => {}, syncedAll() {}, liveAgain() {}, toast() {}, tr: L, setTimeout });
+    vm.runInContext(src.slice(r0, r1), cx); await vm.runInContext("runSync()", cx); return { ...cx.SYNC, pushed: pushed.length, offer: cx.offer };
+  };
+  const old = { status: 404, old: true };
+  let s = await sync("ok", old); ok("刚打开就碰上退回旧版的服务器：照常上传，同步不关（云朵不消失），提示刷新", s.enabled && s.pushed === 1 && s.old && s.offer === 1, JSON.stringify(s));
+  s = await sync("ok", old, true); ok("  开着的时候退回旧版：一样", s.enabled && s.pushed === 1 && s.old && s.offer === 1, JSON.stringify(s));
+  s = await sync(404, old); ok("  根本没有后端的副本：照旧关掉同步", !s.enabled && !s.offer); s = await sync("html", { noBackend: true }); ok("  对什么都回网页的宿主：也关掉", !s.enabled);
+  s = await sync(0, old); ok("  没问清楚（断线）：不关，下一轮再试", s.enabled && !s.old);
+  const e4 = mk4(); ok("找不到的是直接读的接口才算旧版，别的 404 不算", (await e4("/api/list?types=lab")) === true && (await e4("/api/rows")) === true && !(await e4("/api/reports/x")));
+  function mk4() { const x = mk(() => async () => res({ status: 404 })); return async (p) => { try { await x.api(p); } catch (e) { return !!e.old; } }; }
+  ok("顶栏和点云朵的说明都写「请刷新页面」", /if\(SYNC\.old\)\{ const t=L3\("请刷新页面"/.test(src) && /upNetMsg=\(\)=>SYNC\.old \?/.test(src));
 }
 
 console.log("\n— 删除以服务器确认为准（2026-12-29）—");

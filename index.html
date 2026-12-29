@@ -20368,7 +20368,7 @@ $("#hdmods").addEventListener("click",e=>{
 });
 document.addEventListener("pointerdown",e=>{ if(!e.target.closest("#home .spark")) spHide(); });
 
-const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", at:0, pending:0, stuck:0 };
+const SYNC = { enabled:true, probed:false, busy:false, err:null, lost:"", old:false, at:0, pending:0, stuck:0 };
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const NO_BACKEND = location.protocol==="file:" || location.protocol==="blob:";
 
@@ -20377,7 +20377,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="11a35c0d37fa71ed", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="9d5b9c08abe94a5f", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20426,6 +20426,11 @@ async function updReload(){
   if(syncInflight){ try{ await syncInflight; }catch(e){} }
   location.reload();
 }
+async function updOld(){
+  await updCheck(true);
+  if(!UPD_NEW){ UPD_NEW="old"; updOffer(); }
+}
+function updOldEnd(){ SYNC.old=false; if(UPD_NEW==="old"){ UPD_NEW=null; $("#updbar").hidden=true; } }
 $("#updgo").addEventListener("click", updReload);
 $("#updlater").addEventListener("click",()=>{ UPD_LATER=UPD_NEW; $("#updbar").hidden=true; });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ if(UPD_NEW) updOffer(); else updCheck(false); } });
@@ -20466,6 +20471,7 @@ async function api(path, opts={}){
   if(r.status===401){ SYNC.err="auth"; throw new Error("unauthorized"); }
   if(!r.ok){
     const err = new Error("http "+r.status); err.status = r.status;
+    if(r.status===404 && /^\/api\/(list|rows|find)\b/.test(path)) err.old = true;
     if(r.status===403 || r.status===409) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
     throw err;
   }
@@ -21079,6 +21085,10 @@ async function moveMaybe(){
 
 const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
+async function srvUp(){
+  try{ return ((await (await api("/api/health")).json())||{}).status==="ok"; }
+  catch(e){ return e && (e.status===404 || e.noBackend) ? false : null; }
+}
 async function runSync(){
   if(!navigator.onLine){ await refreshPending(); return; }
   if(whoSwapped()) return; 
@@ -21107,11 +21117,16 @@ async function runSync(){
     if(SYNC.err==="auth") throw new Error("unauthorized"); 
     SYNC.stuck=stuck;
     await liveBase();
-    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost=""; if(SYNC.old) updOldEnd();
     await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     const st=(e && e.status) ? String(e.status) : undefined;
-    const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    let noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    if(!NO_BACKEND && SYNC.err!=="auth" && (e && e.old || noBackend && !SYNC.probed)){
+      const up=await srvUp();
+      if(up!==false) noBackend=false;
+      if(e.old && up) SYNC.old=true;
+    }
     if(SYNC.err==="auth"){
       toast(tr("会话已过期，正在重新加载"));
       setTimeout(()=>location.reload(), 1200);
@@ -21119,6 +21134,7 @@ async function runSync(){
       SYNC.enabled=false;
     }else{
       SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
+      if(SYNC.old) updOld().catch(()=>{});
     }
   }
   SYNC.busy=false;
@@ -21223,6 +21239,7 @@ function upState(){
   if(bad) return ["bad", !badDel ? L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload") : !badUp ? L3(bad+" 条删除失败", bad+" gagal dihapus", bad+" failed to delete") : L3(bad+" 条处理失败", bad+" gagal diproses", bad+" failed"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
   if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
+  if(SYNC.old){ const t=L3("请刷新页面","Muat ulang halaman","Refresh the page"); return ["bad", t, upOldMsg()]; }
   if(SYNC.lost){ const t=SYNC.lost==="srv" ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
@@ -21230,7 +21247,8 @@ function upState(){
 }
 
 let UP_TRY=0;
-const upNetMsg=()=>UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
+const upOldMsg=()=>L3("系统版本已变更，请刷新页面。记录仍可正常上传。","Versi sistem telah berubah, muat ulang halaman. Catatan tetap bisa diunggah.","The system version has changed. Refresh the page. Records still upload normally.");
+const upNetMsg=()=>SYNC.old ? upOldMsg() : UP_WHY[SYNC.lost||"net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
 async function upClick(){
   if(!SYNC.enabled) return;
   if(SYNC.pending){ SYNC.err=null; if(!upOpen()) toast(upState()[1]); syncSoon(); return; }
@@ -21377,7 +21395,7 @@ const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
 
 const liveReady=()=>SYNC.enabled && !whoSwapped();
 const liveWhy=e=>!navigator.onLine ? "offline" : e && e.old ? "old" : e && e.status ? "srv" : "net";
-const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+const liveOff=(why,zh,id,en)=>why==="off" ? L3(zh,id.charAt(0).toUpperCase()+id.slice(1),en.charAt(0).toUpperCase()+en.slice(1)) : why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
   : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
 async function liveLoad(types, from, to){
   if(!liveReady()) return { ok:false, why:"off", n:0 };

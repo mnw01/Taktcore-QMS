@@ -137,6 +137,11 @@ async function moveMaybe(){
 const unsent = m => (m.updatedAt||0)!==(m.syncedAt||0) || !!m.photoPending;
 /* 现在登录的人能不能传这一类：观察者只能传板块规则里写了 viewer 的，而且要是个人账号，原因见 runSync 里那段 */
 const maySend = m => !isViewer() || !!(WHO && typeRule(m.type).viewer);
+/* 服务器在不在：true 在；false 这个地址根本没有后端（没有这条路由，或者回的不是 JSON）；null 这次没打通，说不准 */
+async function srvUp(){
+  try{ return ((await (await api("/api/health")).json())||{}).status==="ok"; }
+  catch(e){ return e && (e.status===404 || e.noBackend) ? false : null; }
+}
 async function runSync(){
   if(!navigator.onLine){ await refreshPending(); return; }
   if(whoSwapped()) return;      /* 另一个窗口换了人登录：不能拿他的名义传这边的 */
@@ -178,7 +183,7 @@ async function runSync(){
     if(SYNC.err==="auth") throw new Error("unauthorized");   /* session gone — the reload handles it */
     SYNC.stuck=stuck;
     await liveBase();
-    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost="";
+    SYNC.at=Date.now(); SYNC.probed=true; SYNC.lost=""; if(SYNC.old) updOldEnd();
     await rptNoAfter().catch(e=>console.error("rptNoAfter",e));
   }catch(e){
     /* 三种失败必须分开处理：
@@ -199,12 +204,19 @@ async function runSync(){
          · NO_BACKEND   —— 这份 HTML 被当文件打开（单机副本）
          · 404          —— 宿主根本没有 /api/* 这些路由
          · e.noBackend  —— 响应体不是 JSON（宿主对任何路径都回应用 HTML）
+       后两条还要再问一次 /api/health（每一版服务器都有）：它在，就是服务器退回了旧版，只缺直接读的那几个
+       接口（2026-12-29）。那时照常上传，顶栏照常显示，并提示刷新页面换回旧版的页面。
        其余一律算「后端在，但这次没打通」：超时、门户认证、DNS 解不开、TLS 握手
        失败、500、网关抖一下 —— 徽标点亮报错，下一轮重试。
        原来写的是「没有状态码就算没有后端」（超时单独摘了出去），于是门户认证、
        DNS、握手失败那一整类 —— fetch 抛的都是同一个 TypeError —— 全被误判成没有
        后端。命中窗口正是 !SYNC.probed：车间平板早上打开、网还没稳的那一次。 */
-    const noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    let noBackend = NO_BACKEND || st==="404" || !!(e && e.noBackend);
+    if(!NO_BACKEND && SYNC.err!=="auth" && (e && e.old || noBackend && !SYNC.probed)){
+      const up=await srvUp();
+      if(up!==false) noBackend=false;
+      if(e.old && up) SYNC.old=true;
+    }
     if(SYNC.err==="auth"){
       toast(tr("会话已过期，正在重新加载"));
       setTimeout(()=>location.reload(), 1200);
@@ -214,6 +226,7 @@ async function runSync(){
       /* lost：顶栏照它写，到下一次成功才清。err 每轮一开始就清掉，照它写的话，自动重试的那几十秒顶栏会打勾，像已经连上了。
          srv = 连得上，但服务器回了错误；net = 没有回复 */
       SYNC.err="net"; SYNC.lost=st ? "srv" : "net";
+      if(SYNC.old) updOld().catch(()=>{});
     }
   }
   SYNC.busy=false;

@@ -53,7 +53,7 @@ const liveSum=(rows,at)=>rows.reduce((a,x)=>a+at(x)%LIVE_MOD,0);
 const liveReady=()=>SYNC.enabled && !whoSwapped();
 const liveWhy=e=>!navigator.onLine ? "offline" : e && e.old ? "old" : e && e.status ? "srv" : "net";
 /* 仅显示 / 仅搜索本机记录的原因 */
-const liveOff=(why,zh,id,en)=>why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
+const liveOff=(why,zh,id,en)=>why==="off" ? L3(zh,id.charAt(0).toUpperCase()+id.slice(1),en.charAt(0).toUpperCase()+en.slice(1)) : why==="offline" ? L3("当前网络不可用，"+zh,"Jaringan tidak tersedia, "+id,"No network connection: "+en) : why==="old" ? L3("系统版本已变更，请刷新页面；"+zh,"Versi sistem telah berubah, muat ulang halaman; "+id,"The system version has changed. Refresh the page; "+en) : why==="srv" ? L3("服务器异常，"+zh,"Server mengalami gangguan, "+id,"Server error: "+en)
   : L3("服务器连接失败，"+zh,"Koneksi ke server gagal, "+id,"Server connection failed: "+en);
 /* 把这一段跟服务器对齐。返回 { ok, n 动了几条, why 没成的原因 "offline" 没网 | "net" 没有回复 | "srv" 服务器报错 | "old" 服务器退回了没有这几个接口的旧版 } */
 async function liveLoad(types, from, to){

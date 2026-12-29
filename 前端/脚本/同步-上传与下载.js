@@ -76,6 +76,8 @@ async function api(path, opts={}){
        把消息措辞变成三处的隐式契约 —— 哪天为了排障多写几个字，三处一起静默失配：
        413 的照片回到无限重传，一次 500 又把整个会话的同步关掉。 */
     const err = new Error("http "+r.status); err.status = r.status;
+    /* 直接读的三个接口找不到：服务器退回了没有它们的旧版，这台还开着新页面（见 runSync 的 srvOld） */
+    if(r.status===404 && /^\/api\/(list|rows|find)\b/.test(path)) err.old = true;
     /* 403 有好几种（记录锁了、只有管理员能写、账号变成观察者），要看服务端给的原因才分得清 */
     if(r.status===403 || r.status===409) err.info = await Promise.race([r.json().catch(()=>null), new Promise(f=>setTimeout(()=>f(null),5000))]);
     throw err;
