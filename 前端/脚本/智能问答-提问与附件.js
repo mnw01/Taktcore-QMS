@@ -145,7 +145,7 @@ async function askSend(q, retry){
     if(!retry){ $("#akin").value=""; askGrow(); if(att){ ASK.busy=false; askClearImgs(); } }
   }catch(e){
     toast(e && e.message==="clock_skew" ? tr("本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。")
-        : e && e.message==="img" ? tr("图片或文件没有传上去，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
+        : e && e.message==="img" ? tr("图片或文件上传失败，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
   }
   ASK.busy=false;
   if(att) askPaintThumbs();

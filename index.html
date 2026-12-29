@@ -15919,7 +15919,7 @@ const NCT={
   srcDel:["来源检验记录已删除，请管理员核对本单是否作废","Catatan sumber sudah dihapus; admin mohon periksa apakah tiket ini perlu dibatalkan","The source record was deleted; an admin should check whether to void this ticket"], srcDelT:["来源已删除","Sumber dihapus","Source deleted"],
   noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
-  heldOps:["本机有 {n} 未上传的操作，请其登录后上传","Di perangkat ini ada tindakan {n} yang belum diunggah; minta yang bersangkutan masuk agar terunggah","This device holds unsent actions by {n}; ask them to sign in so they upload"],
+  heldOps:["本设备有 {n} 未上传的操作，请由其本人登录后上传","Di perangkat ini ada tindakan {n} yang belum diunggah; minta yang bersangkutan masuk agar terunggah","This device holds unsent actions by {n}; ask them to sign in so they upload"],
   outSync:["正在上传剩余内容…","Mengunggah data yang tersisa…","Uploading remaining data…"], outLeft:["还有 {n} 条未上传，将保留在本设备，下次在本设备登录时上传，检验记录的记录人仍为您本人。不合格处理单的操作须由您本人重新登录后上传。","{n} data belum diunggah. Data tetap tersimpan di perangkat ini dan akan diunggah saat ada pengguna yang masuk lagi di perangkat ini; pencatatnya tetap Anda. Tindakan pada lembar NG hanya diunggah setelah Anda sendiri masuk kembali.","{n} items have not been uploaded. They will remain on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases will upload only after you sign in again yourself."],
   outOff:["当前网络不可用，未能退出登录。请联网后重试。","Jaringan tidak tersedia, Anda belum keluar. Coba lagi saat online.","No network connection. You are still signed in. Try again once online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
@@ -18720,7 +18720,7 @@ function askDocSize(k){
 }
 function askDocState(r){
   const k=(r.payload||{}).kdoc||{};
-  if(!askDocFile(r)) return { t:tr("文件没有传完整，请删除后重新上传"), cls:"ak-bad" };
+  if(!askDocFile(r)) return { t:tr("文件上传不完整，请删除后重新上传"), cls:"ak-bad" };
   if(k.st==="ok") return { t:tr("已就绪")+" · "+askDocSize(k), cls:"ak-ok" };
   if(k.st==="empty") return { t:tr("没有可检索的文字（可能是扫描件）"), cls:"ak-bad" };
   if(k.st==="error") return { t:tr("读取失败"), cls:"ak-bad", tip:k.err||"" };
@@ -19008,7 +19008,7 @@ async function askSend(q, retry){
     if(!retry){ $("#akin").value=""; askGrow(); if(att){ ASK.busy=false; askClearImgs(); } }
   }catch(e){
     toast(e && e.message==="clock_skew" ? tr("本设备时间不准确，提问未发送。请将日期和时间设为自动后重试。")
-        : e && e.message==="img" ? tr("图片或文件没有传上去，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
+        : e && e.message==="img" ? tr("图片或文件上传失败，请检查网络后重试。") : tr("提问没有发出去，请检查网络后重试。"), 4000);
   }
   ASK.busy=false;
   if(att) askPaintThumbs();
@@ -20219,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="3a0a4dedf67d2a47", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="c30a7941a1442a08", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -21716,7 +21716,7 @@ const I18N_ID={
   "文件超过 8MB：": "File lebih dari 8MB: ",
   "每次提问最多附 3 个文件。": "Setiap pertanyaan maksimal 3 file.",
   "当前没有能识别图片的模型。": "Saat ini tidak ada model yang dapat membaca gambar.",
-  "图片或文件没有传上去，请检查网络后重试。": "Gambar atau file gagal diunggah, periksa koneksi lalu coba lagi.",
+  "图片或文件上传失败，请检查网络后重试。": "Gambar atau file gagal diunggah, periksa koneksi lalu coba lagi.",
   "请说明要问什么，例如：这份文件和系统标准是否一致": "Jelaskan pertanyaan Anda, misalnya: apakah file ini sesuai dengan standar di sistem",
   "移除图片": "Hapus gambar",
   "附图": "Gambar",
@@ -21740,7 +21740,7 @@ const I18N_ID={
   "读取失败": "Gagal dibaca",
   "等待问答服务处理…": "Menunggu diproses layanan tanya data…",
   "问答服务离线，恢复后处理": "Layanan tanya data tidak aktif, akan diproses setelah aktif kembali",
-  "文件没有传完整，请删除后重新上传": "File tidak terunggah lengkap, hapus lalu unggah ulang",
+  "文件上传不完整，请删除后重新上传": "File tidak terunggah lengkap, hapus lalu unggah ulang",
   "还没有资料。": "Belum ada dokumen.",
   "不支持这种文件：": "Jenis file tidak didukung: ",
   "文件超过 30MB：": "File lebih dari 30MB: ",
@@ -23180,7 +23180,7 @@ const I18N_EN={
   "文件超过 8MB：": "File over 8MB: ",
   "每次提问最多附 3 个文件。": "Up to 3 files per question.",
   "当前没有能识别图片的模型。": "No model that can read images is available right now.",
-  "图片或文件没有传上去，请检查网络后重试。": "Image or file failed to upload, check your connection and try again.",
+  "图片或文件上传失败，请检查网络后重试。": "Image or file failed to upload, check your connection and try again.",
   "请说明要问什么，例如：这份文件和系统标准是否一致": "Describe your question, e.g.: does this file match the standard in the system",
   "移除图片": "Remove image",
   "附图": "Image",
@@ -23204,7 +23204,7 @@ const I18N_EN={
   "读取失败": "Failed to read",
   "等待问答服务处理…": "Waiting for the Q&A service…",
   "问答服务离线，恢复后处理": "Q&A service offline, will be processed once it is back",
-  "文件没有传完整，请删除后重新上传": "File was not fully uploaded, delete it and upload again",
+  "文件上传不完整，请删除后重新上传": "File was not fully uploaded, delete it and upload again",
   "还没有资料。": "No documents yet.",
   "不支持这种文件：": "File type not supported: ",
   "文件超过 30MB：": "File over 30MB: ",

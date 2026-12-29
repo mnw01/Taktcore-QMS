@@ -15,7 +15,7 @@ function askDocSize(k){
 }
 function askDocState(r){
   const k=(r.payload||{}).kdoc||{};
-  if(!askDocFile(r)) return { t:tr("文件没有传完整，请删除后重新上传"), cls:"ak-bad" };
+  if(!askDocFile(r)) return { t:tr("文件上传不完整，请删除后重新上传"), cls:"ak-bad" };
   if(k.st==="ok") return { t:tr("已就绪")+" · "+askDocSize(k), cls:"ak-ok" };
   if(k.st==="empty") return { t:tr("没有可检索的文字（可能是扫描件）"), cls:"ak-bad" };
   if(k.st==="error") return { t:tr("读取失败"), cls:"ak-bad", tip:k.err||"" };
