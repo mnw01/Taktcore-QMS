@@ -44,6 +44,13 @@ Taktcore 品质管理系统（Taktcore QMS）是面向床垫与家具制造企�
 - 构建与测试仅使用 Node.js 内置模块，无需执行 `npm install`。
 - Wrangler 仅用于打包测试、部署和数据库迁移，由相关命令通过 `npx` 调用。
 
+### 获取代码
+
+```bash
+git clone https://github.com/mnw01/Taktcore-QMS.git
+cd Taktcore-QMS
+```
+
 ### 构建
 
 ```bash
