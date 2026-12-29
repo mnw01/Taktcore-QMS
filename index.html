@@ -8133,7 +8133,7 @@ function iqcBuildSheet(){
     '</tbody></table>'+
     '<table>'+W(100)+'<tbody>'+
       '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
-      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（该类物料无对应的大类 / 小类标准）")+'</td></tr>'+
+      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（这类物料没有对应的大类 / 小类标准）")+'</td></tr>'+
       '<tr><td>抽样与判定：每个检查项按标准抽检（标准规定抽查数量 5），实际检查数量见下表；'+
         '接收质量限按标准 —— 致命、严重缺陷 0 收 1 退，轻微缺陷 1 收 2 退。</td></tr>'+
     '</tbody></table>'+
@@ -12456,7 +12456,7 @@ function oqcBuildSheet(){
         '　　检验员：'+esc(f.inspector||"")+'</td></tr></tbody></table>'+
     '<table class="oqsig"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody>'+
       '<tr><td>司机签名：</td><td>船务部：</td></tr></tbody></table>'+
-    '<div class="oqfoot">检验项目合格时，在"检验结果"栏打"√"；不合格时打"×"，并在"备注"栏注明原因。</div>';
+    '<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>';
 }
 window.addEventListener("beforeprint",()=>{ if($("#oqc").hidden) return; if(OR && !isGhost(OR)) oqcBuildSheet(); else $("#osheet").innerHTML=""; });
 $("#oprt").addEventListener("click",()=>{ oqcBuildSheet(); printAs(["装柜检验记录",OR.fields.container,toDateInput(OR.fields.date)], $("#osheet")); });
@@ -20205,7 +20205,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="8c2a17c24b7aca25", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="05e64c9af4d386d4", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

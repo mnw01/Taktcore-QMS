@@ -1505,5 +1505,12 @@ console.log("\n— 联网的事没办成，照实际原因说（2026-12-29）—
   ok("界面上写死的中文，两本词典里都有", !miss.length, miss.slice(0, 8).join(" | "));
 }
 
+/* 打印单据上的字样跟受控表单一致，改用词时不要动（用户 2026-12-29：「这两句改回原样」） */
+{
+  const all = readFrontend();
+  ok("打印单据字样不动：装柜检验记录底部说明", all.includes('<div class="oqfoot">如检验项目没问题，则在"检验结果"打"√"，如检验项目有问题，则在"检验结果"打"×"，并在"备注"栏写出原因。</div>'));
+  ok("打印单据字样不动：来料检验报告的检验依据", all.includes('"—（这类物料没有对应的大类 / 小类标准）"'));
+}
+
 console.log("\n" + pass + " passed, " + fail + " failed\n");
 process.exit(fail ? 1 : 0);

@@ -108,7 +108,7 @@ function iqcBuildSheet(){
     '</tbody></table>'+
     '<table>'+W(100)+'<tbody>'+
       '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
-      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（该类物料无对应的大类 / 小类标准）")+'</td></tr>'+
+      '<tr><td>检验依据：'+(s ? esc(iqcStdTitle(s)) : "—（这类物料没有对应的大类 / 小类标准）")+'</td></tr>'+
       '<tr><td>抽样与判定：每个检查项按标准抽检（标准规定抽查数量 5），实际检查数量见下表；'+
         '接收质量限按标准 —— 致命、严重缺陷 0 收 1 退，轻微缺陷 1 收 2 退。</td></tr>'+
     '</tbody></table>'+
