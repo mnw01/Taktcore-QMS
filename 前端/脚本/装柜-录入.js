@@ -305,8 +305,15 @@ function oqcPaintAll(){
   paintLockUI(OR, "#oqcv", "#olockbtn", "#olockbar");
 }
 lockGate("#oqcv", ()=>!!(OR && OR.locked));
+/* 提交时列出没填的（允许提交，2026-12-29） */
+function oqcMissing(rec){
+  const f=rec.fields||{}, n=OQC_CHECKS.filter(([k])=>!((rec.oqc.checks||{})[k]||{}).r).length, g=(rec.oqc.goods||[]).filter(x=>String(x.sku||"").trim() && !String(x.actual||"").trim()).length;
+  return lockMissing([[f.container,"柜号","No. kontainer","Container no."],[f.seal,"封条号","No. seal","Seal no."],[f.date,"装柜日期","Tanggal muat","Loading date"],[f.inspector,"检验员","Inspektor","Inspector"]],
+    [n ? L3("检验项目有 "+n+" 项未判定。",n+" item pemeriksaan belum dinilai.",n+" check item(s) not judged.") : "",
+     g ? L3("货物明细有 "+g+" 行没有实际装柜数量。",g+" baris barang belum ada jumlah aktual.",g+" goods line(s) have no actual quantity.") : ""]);
+}
 $("#olockbtn").addEventListener("click",async()=>{
-  if(!(await lockAsk(OR, "", ()=>OR))) return;
+  if(!(await lockAsk(OR, OR && !OR.locked ? oqcMissing(OR) : "", ()=>OR))) return;
   oqcSave();
   paintLockUI(OR, "#oqcv", "#olockbtn", "#olockbar");
 });

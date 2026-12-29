@@ -220,7 +220,7 @@ async function ncDlgNew(){
     const now=Date.now();
     const id="ncm"+now.toString(36)+Math.random().toString(36).slice(2,6);
     const rec=ncMake({ id, src, where, proc, model, def, qty, lot:f.lot.value||"", sev:f.sev.value,
-                       by:{ u:ME(), n:(WHO&&(WHO.name||WHO.username))||"" }, at:now, auto:0 });
+                       by:{ u:ME(), n:(WHO&&(WHO.name||WHO.username))||"", x:ROLE!=="qc"?1:0 }, at:now, auto:0 });
     rec.ncBy=ncWho();
     await dbPut(rec); scheduleSync(300);
     await ncLoadAll();

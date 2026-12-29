@@ -36,7 +36,7 @@ async function rlrecRender(){
       esc(r.sampleNo||"")+'</td><td>'+esc(r.purpose?tr(r.purpose):"")+'</td><td>'+esc(recDateTxt(r.testDate))+'</td>'+(cr?'<td>'+esc((r.cr||{}).store?tr(r.cr.store):"")+'</td>':'')+'<td class="num">'+
       esc(r.hPct||"")+'</td><td class="num">'+esc(r.sPct||"")+'</td><td>'+badge+'</td>'+
       '<td>'+recStCell(r.id,r.locked,"data-rpt")+'</td>';
-    $(".recst-b",row).addEventListener("click",async()=>{ await rlLoad(r.id,true); rlShow("entry"); });
+    $(".recst-b",row).addEventListener("click",async()=>{ if(!(await recHere(r.id, rlrecRender))) return; await rlLoad(r.id,true); rlShow("entry"); });
     body.appendChild(row);
   });
   tbl.appendChild(body);

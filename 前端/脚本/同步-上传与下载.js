@@ -193,13 +193,6 @@ function payloadOf(r){
   return p;
 }
 
-/* write straight to storage without touching updatedAt — used when applying
-   server data locally, so a pull can't masquerade as a local edit */
-async function persistQuiet(rec){
-  await dbPut(rec);
-  if(R && R.id===rec.id){ relabel(); }
-}
-
 /* 页面开着的时候账号被改成观察者：服务端对所有写入都回 403，跟「记录锁了」不是一回事 —— 本机没传的
    内容留着，不拿服务器那份覆盖（2026-12-23）。提示只说一次 */
 let ROLE_TOLD=false;
@@ -207,6 +200,13 @@ function roleLost(e){
   if(!(e && e.status===403 && e.info && e.info.role==="viewer") || isViewer()) return false;
   if(!ROLE_TOLD){ ROLE_TOLD=true; toast(tr("账号权限已改为观察者，未上传的内容保留在本设备，暂不上传"), 8000); }
   return true;
+}
+/* 时间戳比现在超前 5 分钟以上的改成现在（钟快的时候存的）：改动时间、提交时间、补传照片的时间 */
+function recRestamp(o){
+  const now=Date.now(), over=t=>(t||0)>now+3e5;
+  if(over(o.updatedAt)) o.updatedAt=Math.max(now, (o.syncedAt||0)+1);
+  if(over(o.locked)) o.locked=now;
+  Object.values(o.photoFill||{}).forEach(f=>{ if(f && over(f.at)) f.at=now; });
 }
 async function pushOne(rec){
   /* rec 是这一轮开始时 dbGet 出来的快照。下面每一次网络往返都可能是几秒到几十秒，
@@ -231,6 +231,13 @@ async function pushOne(rec){
   let photoFail=false, photoLocked=false, delRefused=false, photoStale=false, fillKept=false;
   const dropped=new Set();                /* 补传的这几格，人已经删掉了：本机那张也去掉 */
   const newAt={}, pushedSize={};
+  /* 时间戳超前被拒收：这台设备的钟现在是准的 = 记录是钟还没校准时存的，按现在的时间重盖再传；
+     钟还是快的 = 留着，等这一轮跑完提示去校时 */
+  let restamp=false;
+  const skewed=r=>{
+    if(!own && r.serverNow && Math.abs(Date.now()-r.serverNow)<=3e5) restamp=true;
+    else if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs;
+  };
   let goneAt=0, unDeleted=false, reput=false;   /* 传照片时发现服务器上这条已删；这次保存把已删的又恢复了；有照片要重传 */
   /* 传 / 删一格照片 */
   const later=new Set();                  /* 临时没传成的（网络、服务器忙），下一轮再试 */
@@ -260,7 +267,7 @@ async function pushOne(rec){
            再推 —— 跟上面记录的 clock_skew 分支同一个处理。偏差并进同一个
            CLOCK_SKEW，校时提示一轮还是只弹一次。 */
         if(put.status==="clock_skew"){
-          if((put.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=put.skewMs;
+          skewed(put);
           later.add(slot); return;
         }
         /* 记录已经锁定、这一格服务器上有照片：服务器不换（见 worker.js photoGate）。大小一样 = 就是这张，
@@ -379,7 +386,10 @@ async function pushOne(rec){
     try{
       res = await (await api("/api/report/"+encodeURIComponent(rec.id), {
         method:"PUT", headers:{"content-type":"application/json"},
-        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay, ...more })
+        body:JSON.stringify({ type:rec.type||"fqc", updatedAt:rec.updatedAt, payload:pay,
+          /* base = 改之前手上是服务器的哪一版：管理员改锁定的记录、发公告时，服务端发现中间有别人改过就不收。
+             author = 本机存这条的人（换人登录后才传上去的，记录人还是他） */
+          ...(rec.syncedAt>0 ? { base:rec.syncedAt } : {}), ...(rec.who && WHO && rec.who!==WHO.username ? { author:rec.who } : {}), ...more })
       })).json();
     }catch(err){
       /* 服务端 403：要么这条已经被管理员锁了、要么 QC 在改基础资料这类
@@ -414,10 +424,10 @@ async function pushOne(rec){
       }
     }else if(res.status==="clock_skew"){
       /* 这台设备的钟快了，服务端拒收。**什么都不动** —— 记录留在本地，
-         updatedAt 仍不等于 syncedAt，照常算进「N 条待同步」，校完时下一轮
-         自己就推上去了，一个字都不会丢。
-         记下最大的那个偏差，等这一轮跑完统一提示一次（十条记录弹十次没法看）。 */
-      if((res.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=res.skewMs;
+         updatedAt 仍不等于 syncedAt，照常算进「N 条待同步」。钟校准以后的下一轮
+         走 skewed 那条路重盖时间再传（2026-12-29：原来已锁定的记录要等到那个超前的时间过去才传得上去）。
+         还没校准的记下最大的那个偏差，等这一轮跑完统一提示一次（十条记录弹十次没法看）。 */
+      skewed(res);
     }else if(res.status==="stale"){
       /* Someone else's edit already won. Used to just set syncedAt=0 and leave
          it for pullAll() to notice — but pullAll()'s own staleness check
@@ -493,6 +503,9 @@ async function pushOne(rec){
     await dbDelete(rec.id);
     if(lostWhy==="locked") LOST.push({ id:rec.id, why:"locked", name:lostName });
     return;
+  }
+  if(restamp){
+    await patchRec(rec.id, recRestamp); OPEN().forEach(recRestamp); scheduleSync(800);
   }
   /* 传的这一会儿里在本机删掉了（新建完马上删的那种）：服务器上也删掉，不然过一会儿又下回来 */
   if(!fresh && !adopted && !(own && own.done) && (rec.syncedAt||0)!==snapSynced && REC_GONE.has(rec.id)){
@@ -596,7 +609,7 @@ async function pullAll(override){
      loop; only the "go fetch this report's full body" half benefits from
      pooling, and pulling it out first also means labRefreshList() below can
      run once for the whole batch instead of once per stale lab row */
-  const toFetch=[];
+  const toFetch=[], goneTypes=new Set();
   for(const row of (idx.reports||[])){
     const mine=local[row.id];
     if(row.deleted){
@@ -609,7 +622,12 @@ async function pullAll(override){
          真删了，只在 photos 表留墓碑。要连照片一起救，得先让服务端删除改成留一段
          宽限期再收，那是另一件事。 */
       /* 本机还有没传上去的内容就不删，留住重传（recPeerDeleted，2026-12-23） */
-      if(mine) await recPeerDeleted(row);
+      if(mine){
+        await recPeerDeleted(row); goneTypes.add(mine.type||"fqc");
+        /* 屏幕上正开着这条：表单留着不动，说明一声（原来没有任何提示，2026-12-29） */
+        if(openRecs().some(o=>o.id===row.id) && !(await dbGet(row.id).catch(()=>null)))
+          toast(L3("当前打开的记录已在其他设备上删除。继续填写将重新保存该记录。","Catatan yang sedang dibuka sudah dihapus di perangkat lain. Bila terus diisi, catatan akan disimpan kembali.","The open record was deleted on another device. If you keep editing, it will be saved again."), 9000);
+      }
       continue;
     }
     /* only take the server copy when it is strictly newer, and never while we
@@ -633,6 +651,8 @@ async function pullAll(override){
      批量两条路共用，别各写一份。各板块自己怎么做见 xx-板块规则 的 pulled / redraw；
      marks 一个板块一格，记着这一轮拉完要重画什么。 */
   const marks=RULES.map(()=>({}));
+  /* 有记录被别的设备删了：开着的记录表要重画，不然那一行还在、点开的是别的（2026-12-29） */
+  RULES.forEach((b,i)=>{ if(b.box && !$(b.box).hidden && Object.keys(b.types||{}).some(t=>goneTypes.has(t))) marks[i].list=true; });
   const shown = async (rec, rowId)=>{
     tabTell(rec);
     /* 正开着、刚又改了还没写进库的：不换，换了刚填的就没了（on 只认没有待写改动的） */
@@ -644,14 +664,12 @@ async function pullAll(override){
   const pullOne = async row=>{
     const full = await (await api("/api/report/"+encodeURIComponent(row.id))).json();
     await saveFlush(row.id);
-    const rec = await recQueue(row.id, async()=>{
-      const base = (await dbGet(row.id)) || {};
+    const rec = await recQueue(row.id, ()=>recSwap(row.id, base=>{
       /* 拉的这一会儿里人又改了，就不换，留给下一轮推上去（批量那条路本来就这么判；原来这里只管处理单，2026-12-23） */
-      if(base.id && (base.updatedAt||0)!==(base.syncedAt||0)) return null;
-      const r = adoptServer(full, base, row.id);
-      await persistQuiet(r);
-      return r;
-    });
+      if(base && (base.updatedAt||0)!==(base.syncedAt||0)) return null;
+      return adoptServer(full, base||{}, row.id);
+    }));
+    if(rec && R && R.id===rec.id) relabel();
     if(rec) await shown(rec, row.id);
   };
   /* 批量拉：/api/reports?ids= 一次 SYNC_BATCH 条。首次同步要拉上千条，原来一条
@@ -849,14 +867,28 @@ async function hydratePhotos(id){
    在四个调用点全都没有 await，跟 pullAll、pushOne、以及用户自己的 save() 自由
    重叠。把开头那份老快照整条写回去，等于把这段时间里所有人的改动一起抹掉：
    用户刚填的字段没了，同步刚拉下来的服务端新版本也没了，人根本看不出改动被吞了。
-   这么改之后读到写的窗口从几十秒缩到一次 IndexedDB 事务，够用了。 */
+   读、改、写在**同一个 readwrite 事务**里（2026-12-29 审查第 5 条）：原来是读一个事务、写一个事务，
+   人的保存（saveRun）正好落在两者中间就被整条盖回去 —— 「提交并锁定」屏幕上锁了，本机库和服务器都没锁。
+   fn 必须是同步的，里面不能 await（IndexedDB 事务一等就自己提交了）。 */
 function patchRec(id, fn){
   return recQueue(id, async()=>{
-    const cur = await dbGet(id); if(!cur) return null;
-    fn(cur);
-    await persistQuiet(cur);
+    const cur = await recSwap(id, r=>{ if(!r) return null; fn(r); return r; });
+    if(cur && R && R.id===cur.id) relabel();
     return cur;
   });
+}
+/* 一个事务里读出这条、交给 fn 改、写回去。fn 收到库里的那份（没有就是 undefined），返回要写的，返回 null = 不写 */
+async function recSwap(id, fn){
+  let out=null, err=null;
+  await tx([STORE,META],"readwrite", t=>{
+    const st=t.objectStore(STORE), g=st.get(id);
+    g.onsuccess=()=>{
+      /* 回调里抛异常会让整个事务 abort，先接住，等事务结束再抛 */
+      try{ const r=fn(g.result); if(r){ st.put(r); t.objectStore(META).put(metaOf(r)); out=r; } }catch(e){ err=e; }
+    };
+  });
+  if(err) throw err;
+  return out;
 }
 /* 同一条记录的「读 → 改 → 写」排队做，一个做完再做下一个（2026-12-22）。处理单的操作和同步回写可能同时发生，
    不排队的话后写的那次会拿着旧的那份盖掉先写的。fn 里不能再对同一条调 recQueue / patchRec（会互相等）。 */

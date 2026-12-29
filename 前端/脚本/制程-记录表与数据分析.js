@@ -20,6 +20,8 @@ async function iprecRows(strict){
   return rows;
 }
 async function iprecRender(){
+  /* 截止日期跟着今天（人自己选过的不动）：页面从昨天开到今天，别的设备今天新建的会全被「到昨天为止」挡在外面（2026-12-29） */
+  if(!["iprec-from","iprec-to"].includes((document.activeElement||{}).id)) iprecDefaultRange();
   let rows=await iprecRows(); if(!rows) return;
   const total=rows.length;
   /* 制程用的是明确的起止框（#iprec-from ~ #iprec-to），没有「全部」这一档 ——
@@ -49,7 +51,7 @@ async function iprecRender(){
 }
 $("#precbtn").addEventListener("click",()=>ipqcShow("rec"));
 $("#ipe-close").addEventListener("click",()=>ipqcShow("rec"));
-["#iprec-from","#iprec-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]=true; iprecRender(); }));
+["#iprec-from","#iprec-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]= id!=="#iprec-to" || $(id).value!==toDateInput(today()); iprecRender(); }));
 ["#iprec-shift","#iprec-ws","#iprec-proc"].forEach(id=>$(id).addEventListener("change",iprecRender));
 $("#iprec-clear").addEventListener("click",()=>{
   $("#iprec-shift").value="";
@@ -119,6 +121,7 @@ $("#iprec-csv").addEventListener("click",async()=>{
 
 $("#iprec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-iprpt]"); if(!b) return;
+  if(!(await recHere(b.dataset.iprpt, iprecRender))) return;
   await ipqcLoad(b.dataset.iprpt);
   ipqcShow("entry");
 });
@@ -203,10 +206,14 @@ async function ipqcDashAgg(fromO,toO){
   out.byModel=[...out.byModel.entries()].sort((a,b)=>b[1]-a[1]);
   return out;
 }
+/* 连着改两次筛选，先开始的那次后读完：只画最后一次的（同来料 IQ_DASH_SEQ，2026-12-29） */
+let IP_DASH_SEQ=0;
 async function ipdashRender(){
+  const seq=++IP_DASH_SEQ;
   qWait("#ipd-months");
   $("#ipd-kpis").innerHTML='<div class="ipan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await ipqcDashAgg();
+  if(seq!==IP_DASH_SEQ) return;
   const kpi=(n,t,c)=>'<div class="ipan-kpi'+(c?" "+c:"")+'"><div class="n">'+n+'</div><div class="t">'+esc(t)+'</div></div>';
   $("#ipd-kpis").innerHTML=
     kpi(a.n,"检验记录","")+
@@ -225,6 +232,7 @@ async function ipdashRender(){
   const ipFrom=new Date(ipEnd.getFullYear(), ipEnd.getMonth()-11, 1), ipTo=new Date(ipEnd.getFullYear(), ipEnd.getMonth()+1, 0);
   const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   const a12=await ipqcDashAgg(ymd(ipFrom), ymd(ipTo));
+  if(seq!==IP_DASH_SEQ) return;
   qTrendDraw($("#ipd-months"), q12(a12.months, ipEnd, m=>[m.qty, m.bad]), "rate", tr("件"));
   qMixDraw($("#ipd-mix"), [["良品", Math.max(0,(a.qty||0)-(a.bad||0)), "ok"], ["不良", a.bad||0, "no"]], tr("件"));
 

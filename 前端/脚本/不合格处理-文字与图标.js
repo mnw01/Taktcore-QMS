@@ -66,6 +66,7 @@ let NC_URLS={};          /* 槽位 → blob URL */
 let NC_DIR=null;         /* 账号名单 [{u,n}]（/api/people，用户管理里没停用的账号；本机存一份，离线也能显示名字） */
 let NC_DIR_AT=0;
 let NC_SIDE_SHOWN=0;     /* 侧边栏上现在画着的那个数 */
+let NC_SRC_CHG=new Map();      /* 自动开的单，来源记录后来改过内容 / 删掉了：来源记录 id -> "chg" / "gone"，见 ncLoadAll */
 let NC_SRC_OK=new Set(); /* 来源检验记录现已判为合格的（来源记录 id），见 ncLoadAll */
 let NC_SIDE_LATE=0;      /* 侧边栏角标：超时的处理单数 */
 let NC_BY_SRC=new Map(); /* 来源记录 id → 处理单摘要（检验记录表「处理」列，见 recHdCell） */
@@ -212,10 +213,13 @@ const NCT={
   offAcc:["（账号已停用）"," (akun nonaktif)"," (account disabled)"],
   srcGone:["来源检验记录已删除或尚未同步到本机","Catatan pemeriksaan sumber sudah dihapus atau belum tersinkron","The source inspection record was deleted or is not on this device yet"],
   srcOk:["来源记录现已判为合格，请管理员核对后作废","Catatan sumber kini dinilai lolos; admin mohon periksa lalu batalkan","The source record now passes; an admin should check and void this ticket"], srcOkT:["来源已改判合格","Sumber kini lolos","Source now passes"],
+  srcChg:["来源检验记录在开单后改过，内容或数量与本单不同，请打开来源记录核对","Catatan sumber diubah setelah tiket dibuka; isi atau jumlahnya berbeda, mohon cek catatan sumber","The source record was edited after this ticket was opened and no longer matches it; please check it"], srcChgT:["来源已修改","Sumber diubah","Source changed"],
+  srcDel:["来源检验记录已删除，请管理员核对本单是否作废","Catatan sumber sudah dihapus; admin mohon periksa apakah tiket ini perlu dibatalkan","The source record was deleted; an admin should check whether to void this ticket"], srcDelT:["来源已删除","Sumber dihapus","Source deleted"],
   noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
   heldOps:["本机有 {n} 未上传的操作，请其登录后同步","Di perangkat ini ada tindakan {n} yang belum terkirim; minta yang bersangkutan masuk lalu sinkronkan","This device holds unsent actions by {n}; ask them to sign in and sync"],
-  outSync:["正在上传未同步的内容…","Mengirim data yang belum tersinkron…","Uploading unsynced changes…"], outLeft:["还有 {n} 条未上传。退出后，需由本人在这台设备上重新登录才能上传。","Masih ada {n} data belum terkirim. Setelah keluar, hanya bisa dikirim bila Anda masuk lagi di perangkat ini.","{n} items have not been uploaded. After signing out, they can only be uploaded when you sign in again on this device."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
+  outSync:["正在上传未同步的内容…","Mengirim data yang belum tersinkron…","Uploading unsynced changes…"], outLeft:["还有 {n} 条未上传，会留在这台设备上，下次在这台设备登录时上传，检验记录的记录人仍是你。不合格处理单的操作需由本人重新登录才能上传。","Masih ada {n} data belum terkirim. Data tetap di perangkat ini dan dikirim saat ada yang masuk lagi di sini, pencatatnya tetap Anda. Untuk lembar NG, hanya terkirim bila Anda sendiri masuk lagi.","{n} items have not been uploaded. They stay on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases upload only when you sign in again yourself."],
+  outOff:["没有网络，未能退出登录。请联网后再退出。","Tidak ada jaringan, belum keluar. Coba lagi saat online.","No network, you are still signed in. Please sign out again when online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
   dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
   dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], 

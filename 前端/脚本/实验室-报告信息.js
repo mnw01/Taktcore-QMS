@@ -1,9 +1,10 @@
 /* ── 实验室检验报告 ───────────────────────────────────────────────── */
-function labReportDefaults(){
-  const p=LR.lab.rpt||{};
+const labRptNoDefault = l => (l.ymd||ymdToday())+(l.seq||"01");
+function labReportDefaults(rpt){
+  const p=rpt||LR.lab.rpt||{};
   const auto=labVerdict(LR);
   return {
-    no:      p.no      || (LR.lab.ymd||ymdToday())+(LR.lab.seq||"01"),
+    no:      p.no      || labRptNoDefault(LR.lab),
     kind:    p.kind    || "样品",
     sup:     p.sup     || "",
     mat:     p.mat     || "",
@@ -33,18 +34,33 @@ const LRPT_FIELDS=[["lr-no","no"],["lr-kind","kind"],["lr-sup","sup"],["lr-mat",
 /* 检验报告信息常态显示（用户 2026-11-20 去掉了「出检验报告」按钮和 ✕），所以每次画这一批
    都要把它填上 —— labPaintAll 里调。**只显示默认值，不写回 LR.lab.rpt**：原来是点「出检验
    报告」那一刻才把默认值落进记录，现在每画一次都落的话，一条只是打开看看的批次也会被写成
-   「改过」、默认值（检验日期、总判定）也被冻在打开那一刻。人真的改了某一格，才连同其余默认
-   值一起落进记录（labRptSet），跟原来点开再改的结果一样。 */
+   「改过」、默认值（检验日期、总判定）也被冻在打开那一刻。人改了某一格就只存那一格
+   （labRptSet）—— 原来连同其余默认值一起存，之后再改品号 / 批号 / 测试日期，报告不跟着变，
+   一张报告上两个品号（2026-12-29 审查第 2 条）。 */
 function labPaintRpt(){
   if(!LR) return;
   const d=labReportDefaults();
   LRPT_FIELDS.forEach(([id,k])=>{ const el=$("#"+id); if(el && document.activeElement!==el) el.value=d[k]; });
+  const w=$("#lr-overall-warn"), t=labOverallWarn(LR); w.textContent=t; w.hidden=!t;
 }
+/* 综合判定人工选过、跟现在的判定不一样：报告上注明「人工判定」；一个合格一个不合格的还要提醒核对（2026-12-29） */
+const labOverallManual = rec => { const o=((rec.lab||{}).rpt||{}).overall; return o && o!==labVerdict(rec) ? o : ""; };
+function labOverallWarn(rec){
+  const o=labOverallManual(rec), v=labVerdict(rec);
+  if(!o || !((o==="不合格")!==(v==="不合格")) || (v!=="合格" && v!=="不合格") || o==="有条件通过") return "";
+  return L3("综合判定人工选了「"+o+"」，当前判定为「"+v+"」，请核对。",
+    "Penilaian akhir dipilih manual: "+(o==="合格"?"OK":"NG")+". Penilaian saat ini: "+(v==="合格"?"OK":"NG")+". Mohon diperiksa.",
+    "Overall result was set manually to "+(o==="合格"?"OK":"NG")+", but the current result is "+(v==="合格"?"OK":"NG")+". Please check.");
+}
+/* 默认编号 = 批号日期 + 流水号，同一流水号不同机台会同号：打印、提交时重了就加 -2、-3（2026-12-29） */
+const labEnsureNo = rec => rptNoEnsure(rec, rec.lab.rpt=rec.lab.rpt||{}, labRptNoDefault(rec.lab),
+  no=>{ const m=/^(.*)-(\d+)$/.exec(no); return m ? m[1]+"-"+(+m[2]+1) : no+"-2"; }, ()=>{ if(LR===rec){ labPaintRpt(); labSave(); } else rptNoSave(rec); });
 function labRptSet(k,v){
   if(!LR) return;
-  const d=labReportDefaults();        /* 已存的值优先、空的补默认值（见 labReportDefaults） */
-  if((LR.lab.rpt||{}).overall==null) delete d.overall;      /* 综合判定没人选过就不落，继续跟着实测值 */
-  LR.lab.rpt=d; LR.lab.rpt[k]=v; labSave();
+  const p=Object.assign({},LR.lab.rpt); delete p[k];
+  if(v!==labReportDefaults(p)[k]) p[k]=v;      /* 跟默认值一样的不存，继续跟着批次走 */
+  LR.lab.rpt=p; labSave();
+  if(k==="overall") labPaintRpt();
 }
 LRPT_FIELDS.forEach(([id,k])=>{
   $("#"+id).addEventListener("input",e=>labRptSet(k,e.target.value));

@@ -48,8 +48,10 @@ $("#ftdel").addEventListener("click",async()=>{
   toast(tr("已删除"));
 });
 $("#ftlockbtn").addEventListener("click",async()=>{
-  if(!(await lockAsk(FT, "", ()=>FT))) return;
+  const rec=FT;
+  if(!(await lockAsk(FT, FT && !FT.locked ? [ftConclWarn(FT), await rptNoWarn(FT, ((FT.cfr1633||{}).rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>FT))) return;
   ftSave();
+  if(rec.locked) ftEnsureNo(rec);      /* 先存锁，再查编号重不重 */
   ftPaintLock();
   /* 记录表的圆点和压暗由 ftSave 写库之后重画。原来在这里直接 ftrecRender()，
      可 ftSave 有 400ms 防抖、还没写进库，读到的是旧索引 —— 表上的状态不变。 */
@@ -210,7 +212,7 @@ async function ftrecRender(){
     /* skipPhotos=true：紧接着的 ftShow("entry") 会补拉。不传的话
        ftLoad 拉一遍、ftShow 再拉一遍，同一个槽位请求两次（实测 ft_top /
        ft_report 各发了 2 次）—— 装柜那边的注释专门记过这个坑。 */
-    $(".recst-b",row).addEventListener("click",async()=>{ await ftLoad(r.id,true); ftShow("entry"); });
+    $(".recst-b",row).addEventListener("click",async()=>{ if(!(await recHere(r.id, ftrecRender))) return; await ftLoad(r.id,true); ftShow("entry"); });
     body.appendChild(row);
   });
   tbl.appendChild(body);

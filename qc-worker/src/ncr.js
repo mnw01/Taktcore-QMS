@@ -97,7 +97,7 @@ export async function apiPutNcr(body, env, id, role, who, ctx) {
     o.auto = auto ? 1 : 0;
     if (auto) o.by = { u: "", n: String((o.by || {}).n || "") };
     else if (o.prev) { if (prev0.no) o.prevNo = prev0.no; if (prevBy0) o.by = prevBy0; if (u) o.prevBy = me.n; }
-    else if (u) o.by = { u, n: me.n };
+    else if (u) o.by = { u, n: me.n, ...(role !== "qc" ? { x: 1 } : {}) };
     return o;
   };
   /* 读 → 执行 → 只有库里还是刚才那一版才写；期间被别人抢先写了、抢先用了这个单号，就拿新的再执行一遍 */

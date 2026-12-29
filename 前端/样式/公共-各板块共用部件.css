@@ -90,6 +90,8 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
 #oqc .oqcard>h2 button.plx:hover,#roll .rlcard>h2 button.plx:hover,#struct .stcard>h2 button.plx:hover{
   background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 /* 各板块另有补充 */
+/* 人工选的结论跟数据算出来的不一样时的提醒（阻燃、实验室） */
+#cfr1633 .conclwarn,#lab .conclwarn{color:var(--no);margin:2px 0 0}
 #iqc .iqhint,#ipqc .iphint,#cfr1633 .fthint,#oqc .oqhint,#struct .sthint{
   font-size:11.5px;color:var(--ink-3);font-weight:400}
 @media(prefers-color-scheme:dark){

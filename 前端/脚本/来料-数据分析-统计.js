@@ -48,12 +48,12 @@ async function iqcDashAgg(){
     out.inQty += lnum(rec.fields.qty)||0;
 
     const ck=m.cat||"（未填类别）";
-    let cs=out.byCat.get(ck); if(!cs) out.byCat.set(ck,cs={k:ck,n:0,bad:0});
-    cs.n++; if(v==="reject") cs.bad++;
+    let cs=out.byCat.get(ck); if(!cs) out.byCat.set(ck,cs={k:ck,n:0,judged:0,bad:0});
+    cs.n++; if(v) cs.judged++; if(v==="reject") cs.bad++;      /* 合格率的分母是判过的批次，待检查的不算（同上面月度，2026-12-29） */
 
     const sk=m.po||"（未填供应商）";
-    let ss=out.bySupplier.get(sk); if(!ss) out.bySupplier.set(sk,ss={k:sk,n:0,bad:0,ng:new Map()});
-    ss.n++; if(v==="reject") ss.bad++;
+    let ss=out.bySupplier.get(sk); if(!ss) out.bySupplier.set(sk,ss={k:sk,n:0,judged:0,bad:0,ng:new Map()});
+    ss.n++; if(v) ss.judged++; if(v==="reject") ss.bad++;
 
     IQC_ITEMS.forEach(it=>{
       const d2=iqcNormItem((rec.iqc||{}).items&&rec.iqc.items[it.k]);
@@ -74,7 +74,7 @@ async function iqcDashAgg(){
   out.items=[...out.items.values()].filter(i=>i.n);
   out.byCat=[...out.byCat.values()].sort((a,b)=>b.bad-a.bad || b.n-a.n);
   /* 供应商按合格率从低到高（最该盯的在最上面），一样的批次多的在前 */
-  out.bySupplier=[...out.bySupplier.values()].sort((a,b)=>b.bad/b.n-a.bad/a.n || b.n-a.n);
+  out.bySupplier=[...out.bySupplier.values()].sort((a,b)=>b.bad/(b.judged||1)-a.bad/(a.judged||1) || b.n-a.n);
   return out;
 }
 /* 「近 12 个月」折线只用轻量索引（已提交的那几条的判定 / 日期 / 类别 / 供应商），

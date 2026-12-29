@@ -192,15 +192,16 @@ function recReviveOpen(id, at){
 async function recPeerDeleted(row){
   await saveFlush(row.id);
   let kept=false;
-  await recQueue(row.id, async()=>{
-    const cur=await dbGet(row.id); if(!cur) return;
+  let drop=false;
+  await recQueue(row.id, async()=>{ await recSwap(row.id, cur=>{
+    if(!cur) return null;
     const unsent=(cur.updatedAt||0)!==(cur.syncedAt||0) || Object.keys(cur.photoOps||{}).length>0;
-    if(!unsent || CFG_TYPES.indexOf(cur.type)>=0 || isBlankReport(cur)){ await dbDelete(row.id); return; }
+    if(!unsent || CFG_TYPES.indexOf(cur.type)>=0 || isBlankReport(cur)){ drop=true; return null; }
     /* 已经留住过、还没传上去的（观察者的设备、钟不准、一直传不成）：每次同步都会再收到这条删除，别反复改写、反复排同步 */
     if((cur.updatedAt||0)>(row.updated_at||0) && cur.updatedAt!==cur.syncedAt &&
-       Object.keys(cur.photos||{}).every(s=>!cur.photos[s] || (cur.photoOps||{})[s]==="put")) return;
-    recRevive(cur, row.updated_at); await persistQuiet(cur); kept=true;
-  });
+       Object.keys(cur.photos||{}).every(s=>!cur.photos[s] || (cur.photoOps||{})[s]==="put")) return null;
+    recRevive(cur, row.updated_at); kept=true; return cur;
+  }); if(drop) await dbDelete(row.id); });
   if(kept){ recReviveOpen(row.id, row.updated_at); if(!isViewer()) scheduleSync(800); }
 }
 

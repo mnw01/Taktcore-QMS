@@ -24,16 +24,18 @@ export async function apiAccountLogin(env, body, secure) {
   if (row && Number(row.lock_until) > now) {
     return json({ error: "locked", retryAfter: Math.ceil((Number(row.lock_until) - now) / 1000) }, 429);
   }
+  /* 先记一次、再验密码（2026-12-29）：原来是验完按读到的次数 +1，同时发一堆请求读到的都是同一个数，
+     「输错 5 次锁 15 分钟」就绕过去了。加一和「满 5 次就锁」在同一句里；已经锁上的一行都不改 = 拒绝。
+     密码对的在下面清零。 */
+  if (row) {
+    const hit = await env.DB.prepare(
+      `UPDATE users SET lock_until = CASE WHEN fails + 1 >= ? THEN ? ELSE lock_until END,
+         fails = CASE WHEN fails + 1 >= ? THEN 0 ELSE fails + 1 END
+       WHERE id = ? AND lock_until <= ?`).bind(LOCK_FAILS, now + LOCK_MS, LOCK_FAILS, row.id, now).run();
+    if (hit && hit.meta && hit.meta.changes === 0) return json({ error: "locked", retryAfter: Math.ceil(LOCK_MS / 1000) }, 429);
+  }
   const good = await checkPw(pw, row ? row.pw : DUMMY_PW);
   if (!row || !good) {
-    if (row) {
-      const fails = Number(row.fails) + 1;
-      if (fails >= LOCK_FAILS) {
-        await env.DB.prepare("UPDATE users SET fails=0, lock_until=? WHERE id=?").bind(now + LOCK_MS, row.id).run();
-      } else {
-        await env.DB.prepare("UPDATE users SET fails=? WHERE id=?").bind(fails, row.id).run();
-      }
-    }
     return json({ error: "bad_login" }, 401);
   }
   if (row.disabled) return json({ error: "disabled" }, 403);

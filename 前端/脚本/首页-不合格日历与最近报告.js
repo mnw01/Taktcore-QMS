@@ -100,7 +100,7 @@ async function ngIdsOf(metas){
    慢电脑上要好几秒，侧边栏的不合格角标就跟着等（用户报「刷新后角标要等很久」）。
    缓存挂在标准表的指纹上：标准表一变（改了标准、同步拉下来新的），整份作废重判；
    单条记录改过（updatedAt 变了）就只重判那一条。没有标准表时照旧不进缓存。 */
-const LAB_NG_KEY="qc-lab-ng";
+const LAB_NG_KEY="qc-lab-ng2";      /* 判定规则改过就换个名字，不然沿用旧规则判出来的缓存 */
 let LAB_NG_SIG=null, LAB_NG_SAVE=0;
 /* 同一时刻几路都要同一条的判定（日历、近一年走势、同步后又重画一遍）时只读一次 */
 const LAB_NG_FLIGHT=new Map();
@@ -406,7 +406,10 @@ $("#logout").addEventListener("click",async()=>{
     const n=await left();
     if(n && !(await uiConfirm(ncT("outLeft",{n}),{ok:ncT("outGo"),danger:true}))) return;
   }
-  try{ await fetch("/api/logout",{method:"POST",credentials:"same-origin"}); }catch(e){}
+  /* 会话在服务器发的 cookie 里，网页自己删不掉：请求没到服务器就是没退出，直接说，不装作退了（2026-12-29） */
+  let out=false;
+  try{ out=(await fetch("/api/logout",{method:"POST",credentials:"same-origin"})).ok; }catch(e){}
+  if(!out){ toast(ncT("outOff"),8000); return; }
   /* 存着的页面一起删，不然断网时不用口令就能打开 */
   try{ if(window.caches) await caches.delete(SHELL_CACHE); }catch(e){}
   location.reload();

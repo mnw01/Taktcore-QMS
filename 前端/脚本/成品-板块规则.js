@@ -21,6 +21,8 @@ boardRules({
       day:"inspDate"
     }
   },
+  /* 检查项默认全是接受，改过任何一项（拒收 / 返工）就是有人用过（2026-12-29） */
+  used:rec=>(rec.type||"fqc")==="fqc" && Object.values(rec.checks||{}).some(v=>v && v!=="accept"),
   open:()=>R,
   box:"#mod",
   badge:"#sync",

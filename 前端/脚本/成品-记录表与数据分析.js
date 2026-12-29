@@ -74,6 +74,7 @@ $("#frec-clear").addEventListener("click",()=>{
 });
 $("#frec-table").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rpt]"); if(!b) return;
+  if(!(await recHere(b.dataset.rpt, frecRender))) return;
   await load(b.dataset.rpt);
   frecShow(false);
 });

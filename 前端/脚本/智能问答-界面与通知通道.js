@@ -62,12 +62,14 @@ function hubEnsure(){
   try{ s=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/hub"); }catch(e){ return hubLater(); }
   HUB.ws=s;
   s.onopen=()=>{ HUB.open=true; HUB.retry=0; HUB.last=Date.now(); paintSync();
-    /* 每 30 秒 ping 一次（服务端自动回 pong，不计费）。75 秒什么都没收到 = 连接其实已经死了
-       （工厂路由器悄悄丢掉空闲连接时，浏览器自己要很久才发现）：主动断开、重连，重连时补同步一次 */
+    /* 每 30 秒 ping 一次（服务端自动回 pong，不计费），15 秒内没有任何回音 = 连接其实已经死了
+       （工厂路由器悄悄丢掉空闲连接时，浏览器自己要很久才发现）：主动断开、重连，重连时补同步一次。
+       原来等 75 秒没动静、下一次 ping 时才看，最长一分半钟收不到别人的新建和删除，页面却显示已同步（2026-12-29） */
     HUB.ping=setInterval(()=>{
       if(!hubWanted()) return hubClose();
-      if(Date.now()-HUB.last > 75000){ hubClose(); hubLater(); return; }
+      const at=Date.now();
       try{ s.send("ping"); }catch(e){}
+      setTimeout(()=>{ if(HUB.ws===s && HUB.last<at && Date.now()-at<60000){ hubClose(); HUB.retry=0; hubLater(); } }, 15000);
     }, 30000);
     /* 刚连上：断线期间可能漏了消息，各读一遍 */
     if(!$("#askwrap").hidden){ askPollStart(true); if(ASK.view==="kb") askRefreshDocs(); }
@@ -115,7 +117,8 @@ function hubOn(m){
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) hubClose(); else hubEnsure(); });
 /* 开机：页面一打开就连通知通道；角色在开机早期就从 cookie 定了，等两秒让第一轮同步先跑 */
 setTimeout(hubEnsure, 2000);
-window.addEventListener("online",hubEnsure);
+/* 网络恢复：不等排着的那次重连（最长一分多钟），马上连 */
+window.addEventListener("online",()=>{ clearTimeout(HUB.timer); HUB.timer=0; HUB.retry=0; hubEnsure(); });
 /* 空白页的示例卡片：分类 + 问题；图标用各板块自己的（micon）和结构图的，跟侧边栏一致 */
 const ASK_EX=[
   { k:"工艺物料", ic:()=>sideSvg("struct"), q:"10899 这个布用在哪些床垫上？" },

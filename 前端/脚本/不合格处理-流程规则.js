@@ -83,13 +83,13 @@ const NCF=(()=>{
     const at=+o.at||0, by=o.by||{};
     const t={ no:"", src:SRC.includes(o.src)?o.src:"other", srcId:str(o.srcId,64), srcType:str(o.srcType,20), where:str(o.where,200), proc:str(o.proc,200),
               model:str(o.model,300), def:str(o.def), qty:pos(o.qty), lot:str(o.lot,200), sev:o.sev==="major"?"major":"minor",
-              by:{ u:str(by.u,64), n:str(by.n,80) }, at, auto:o.auto?1:0, status:"open", cur:2,
+              by:Object.assign({ u:str(by.u,64), n:str(by.n,80) }, by.x?{ x:1 }:{}), at, auto:o.auto?1:0, status:"open", cur:2,
               steps:[1,2,3,4,5].map(blankCell), lanes:null, disp:null, claim:0, files:{}, fseq:0, log:[], voidWhy:"" };
     /* 作废后重新开的单（用户 2026-12-22：「错了就作废重来」）：记下原单，两张单互相能打开。发现人照旧，谁重开的写在操作记录里 */
     if(o.prev){ t.prev=str(o.prev,64); t.prevNo=str(o.prevNo,40); }
     start(t.steps[0], cfg.lim[0], [t.by.u,""], at); t.steps[0].e=at; t.steps[0].by=t.by.u;
     start(t.steps[1], cfg.lim[1], rule(cfg,t).s2, at);
-    /* 存「自动 / 手动」这个事实，不存拼好的句子：跟界面语言无关 */
+    /* by.x：开单的不是检验员。存「自动 / 手动」这个事实，不存拼好的句子：跟界面语言无关 */
     t.log.push({ t:at, by:t.prev ? str(o.prevBy,80) : t.by.n||t.by.u||"", k:"reg", step:1, x:Object.assign({ a:o.auto?1:0 }, t.prev?{ p:t.prevNo }:{}) });
     return t;
   }
@@ -99,7 +99,7 @@ const NCF=(()=>{
   function may(t,k,me){
     if(me.role==="admin") return true;
     const c=cell(t,k); if(!c || !c.s) return false;
-    if(qcKey(t,k)) return me.role==="qc";
+    if(qcKey(t,k)) return me.role==="qc" || (!!me.u && me.mgr===me.u);      /* 超时升级后品质负责人也能做（页面上到了时限才给他） */
     if(!c.who && !c.dep && k!=="s2") return false;      /* 没设负责人：只有管理员，品质负责人要先改派给人 */
     return isOwner(c,me) || (!c.who && !c.dep && me.role==="qc");
   }

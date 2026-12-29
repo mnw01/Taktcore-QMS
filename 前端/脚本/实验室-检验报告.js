@@ -28,11 +28,11 @@ function labBuildSheet(){
   if(f.on){
     const ifdPct=fatIfdPct(f.i,(LR.lab.v.ifd||[])[f.at]);
     const hMax=fatHMaxOf(LR.lab.model), ifdMax=fatIfdMaxOf(LR.lab.model);
-    const ok=(lnum(f.h)==null||lnum(f.h)<=hMax)&&(ifdPct==null||ifdPct<=ifdMax);
+    const h=lnum(f.h), bad=(h!=null&&h>hMax)||(ifdPct!=null&&ifdPct>ifdMax);      /* 有一个没数据就不判合格（2026-12-29 审查第 3 条） */
     rows.push('<tr><td class="c">6</td><td>8 万次疲劳测试</td><td>ISO 3385:2014 / WI-QC-65</td>'+
       '<td class="c">H：≤'+hMax+'%<br>IFD：≤'+ifdMax+'%</td>'+
       '<td>H：'+esc(f.h||"—")+'%<br>IFD：'+(ifdPct!=null?r2(ifdPct)+"%":"—")+'</td>'+
-      '<td class="c">'+(ok?"合格":"不合格")+'</td></tr>');
+      '<td class="c">'+(bad?"不合格":h!=null&&ifdPct!=null?"合格":"—")+'</td></tr>');
   }
   const W=(...a)=>'<colgroup>'+a.map(x=>'<col style="width:'+x+'%">').join('')+'</colgroup>';
   $("#lsheet").innerHTML=
@@ -76,7 +76,7 @@ function labBuildSheet(){
     '<table class="lb">'+W(19.2,80.8)+'<tbody><tr><td class="k">综合判定</td><td>'+
       ["合格","有条件通过","不合格"].map(k=>'<span class="ck"><span class="cbx">'+
         (d.overall===k?"☑":"☐")+'</span> '+(k==="有条件通过"?"有条件通过（附改善项及证据）":k)+
-        '</span>').join("　　")+
+        '</span>').join(labOverallManual(LR)||LR.lab.override?"　":"　　")+(labOverallManual(LR)||LR.lab.override?"　（人工判定）":"")+
       '</td></tr></tbody></table>'+
     '<table class="lb lbremark">'+W(19.2,80.8)+'<tbody><tr><td class="k">结论 / 反馈</td><td>'+
       esc(d.remark)+'</td></tr></tbody></table>'+
@@ -90,9 +90,12 @@ function labBuildSheet(){
     '<div class="lbfoot">第 1 页 共 1 页</div>'+
   '</div>';
 }
-$("#lrpt-print").addEventListener("click",()=>{
+/* 从浏览器菜单 / Ctrl+P 打印也按当前这一批重新生成（原来印的是上一次点按钮时那份，2026-12-29） */
+window.addEventListener("beforeprint",()=>{ if(LR && LR.lab.model && !isGhost(LR) && !$("#lab").hidden && !$("#lab .lwrap").hidden) labBuildSheet(); });
+$("#lrpt-print").addEventListener("click",async()=>{
   /* 原来「出检验报告」那一步先拦「先选品名」，现在报告区常驻，拦在打印这一步 */
   if(!LR || !LR.lab.model){ toast(tr("请先选择品名")); return; }
+  const rec=LR; await labEnsureNo(rec); if(LR!==rec) return;
   labBuildSheet(); printAs(["实验室检验报告",labReportDefaults().no,LR.lab.model], $("#lsheet"));
 });
 

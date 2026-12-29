@@ -47,7 +47,8 @@ function rangeToday(dateSel, force){
 function rangeWire(rangeSel, dateSel, render){
   const r=$(rangeSel), d=$(dateSel);
   if(r) r.addEventListener("change", render);
-  if(d) d.addEventListener("change", ()=>{ RANGE_TOUCHED[dateSel]=true; render(); });
+  /* 选回今天 = 回到「跟着今天走」 */
+  if(d) d.addEventListener("change", ()=>{ RANGE_TOUCHED[dateSel]= !!d.value && d.value!==toDateInput(today()); render(); });
 }
 /* get(row) 要返回 DD/MM/YYYY —— 各板块的日期字段名不一样 */
 /* **没日期的记录在任何范围里都显示，排在最上面。**（用户 2026-12-06）
@@ -63,7 +64,10 @@ const NO_DATE_TXT = "dd/mm/yyyy";
 const recDateTxt = s => String(s==null?"":s).trim() || NO_DATE_TXT;
 function rangeFilter(rangeSel, dateSel, rows, get){
   const range=($(rangeSel)||{}).value||"month";
-  const d=parseDMY(fromDateInput(($(dateSel)||{}).value||""));
+  /* 没人选过日期的，日期框一直跟着今天：页面从昨天开到今天，「当天」还停在昨天，新记录全被挡在外面（2026-12-29） */
+  if(document.activeElement!==$(dateSel)) rangeToday(dateSel);
+  /* 日期框清空了按今天算（原来「当天 / 当月」会一条都不剩，2026-12-29） */
+  const d=parseDMY(fromDateInput(($(dateSel)||{}).value||"")) || parseDMY(today());
   const dt=r=>parseDMY(get(r)||"");
   if(range==="day" && d)
     return rows.filter(r=>{ const t=dt(r); return !t || t.getTime()===d.getTime(); });
@@ -186,6 +190,39 @@ async function lockAsk(rec, missing, cur){
   if(cur && cur()!==rec) return false;
   rec.locked=0;
   return true;
+}
+/* 记录表上点「查看」：这条已经被别的设备删了，就说明白、把表重画，不打开别的 */
+async function recHere(id, redraw){
+  if(savePending(id) || await dbGet(id).catch(()=>1)) return true;      /* 读库出错的照旧往下走 */
+  toast(L3("该记录已在其他设备上删除。","Catatan ini sudah dihapus di perangkat lain.","This record was deleted on another device."));
+  try{ await redraw(); }catch(e){}
+  return false;
+}
+/* 提交前的缺项提示：list = [字段值, 中文, 印尼语, 英语]，空的列出来 */
+function lockMissing(list, more){
+  const miss=list.filter(x=>!String(x[0]==null?"":x[0]).trim()).map(x=>L3(x[1],x[2],x[3]));
+  return [miss.length ? L3("未填写：","Belum diisi: ","Not filled in: ")+miss.join(L3("、",", ",", ")) : ""].concat(more||[]).filter(Boolean).join("\n");
+}
+/* ── 报告编号查重（阻燃、实验室，2026-12-29）──────────────────────────
+   没人填过编号的，默认编号在本机已经有别的记录用了就换下一个，存进记录；没重的不存，继续跟着日期 / 批号走。
+   只看索引里的 rptNo（见两个板块规则的 index）；两台设备都没网时仍可能同号，那种只能人工改。 */
+async function rptNoUsed(rec){
+  return new Set((await metaAll().catch(()=>[])).filter(m=>m.type===rec.type && m.id!==rec.id && m.rptNo).map(m=>m.rptNo));
+}
+async function rptNoEnsure(rec, rpt, base, next, done){
+  if(!rec || isGhost(rec) || isViewer() || (rpt.no||"").trim()) return;
+  const used=await rptNoUsed(rec); if(!used.has(base)) return;
+  let no=base; for(let i=0;i<98 && used.has(no);i++) no=next(no);
+  if((rpt.no||"").trim()) return;
+  rpt.no=no; done();
+  toast(L3("报告编号 "+base+" 已被使用，改为 "+no,"Nomor laporan "+base+" sudah dipakai, diganti "+no,"Report no. "+base+" is already used, changed to "+no));
+}
+/* 查重的工夫已经切到别的记录：编号照样存进原来那条 */
+function rptNoSave(rec){ rec.updatedAt=recStamp(rec); return saveSoon(rec, 0, scheduleSync); }
+/* 人填的编号跟别的记录重了：提交时说一声，不拦 */
+async function rptNoWarn(rec, no){
+  no=String(no||"").trim(); if(!no || !(await rptNoUsed(rec)).has(no)) return "";
+  return L3("报告编号 "+no+" 与其他记录重复。","Nomor laporan "+no+" sama dengan catatan lain.","Report no. "+no+" is also used by another record.");
 }
 /* 锁了之后整块录入区不收任何输入 —— **捕获阶段一刀切**。
    不逐个给监听加 if(locked) return：五个板块加起来四十来处，漏一个就是个洞，

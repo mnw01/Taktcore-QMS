@@ -75,10 +75,10 @@ async function cleanupOldPhotos(force){
 
   let photos=0, bytes=0, reports=0;
   for(const id of ids){
-    let cur; try{ cur=await dbGet(id); }catch(e){ continue; }
-    /* 挑完到现在这段时间里可能被改过 / 打开过，再判一次 */
-    if(!photoCleanable(cur, Date.now(), photoOpenedAll())) continue;
-    let n=0;
+    /* 挑完到现在这段时间里可能被改过 / 打开过，再判一次。读、改、写在一个事务里，不会盖掉这会儿的保存 */
+    let n=0; const seen=photoOpenedAll();
+    try{ await recSwap(id, cur=>{
+    if(!cur || !photoCleanable(cur, Date.now(), seen)) return null;
     Object.keys(cur.photos||{}).forEach(s=>{
       if(!cur.photos[s] || !photoOnServer(cur, s)) return;
       bytes += cur.photos[s].size||0;
@@ -86,9 +86,9 @@ async function cleanupOldPhotos(force){
       if(cur.photoAt) delete cur.photoAt[s];
       n++;
     });
-    if(!n) continue;
-    cur.photosChecked=false;
-    try{ await persistQuiet(cur); photos+=n; reports++; }catch(e){}
+    if(!n) return null;
+    cur.photosChecked=false; return cur;
+    }); if(n){ photos+=n; reports++; } }catch(e){}
   }
   return { reports, photos, bytes };
 }

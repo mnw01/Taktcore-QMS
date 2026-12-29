@@ -59,7 +59,9 @@ export async function tokenAuth(env, token, ctx) {
   }
   if (!safeEqual(sig, await sign(env.QC_COOKIE_SECRET, msg))) return null;
   const [, id, ver] = who.split("~");
-  const u = await userById(env, id);
+  let u = await userById(env, id);
+  /* 会话比缓存新：刚在别的实例上改过密码。缓存里那份是旧的，重查一次再判（不然改完密码最多 30 秒内会被踢回登录页） */
+  if (u && Number(ver) > Number(u.ver)) { forgetUser(id); u = await userById(env, id); }
   if (!u || u.disabled || Number(u.ver) !== Number(ver) || !ROLES.has(u.role)) return null;
   /* 「最近使用」一小时最多写一次，不是每个请求都写 */
   const now = Date.now();

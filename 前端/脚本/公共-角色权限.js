@@ -23,6 +23,21 @@ const WHO=(()=>{
   const i=v.indexOf("|"); if(i<1) return null;
   return {username:v.slice(0,i), name:v.slice(i+1)};
 })();
+/* 同一个浏览器的另一个窗口换了人登录：cookie 已经是别人的，这个窗口画的还是原来那位，再操作就记到新登录的人名下。
+   切回这个窗口、发请求之前（api）都核对一次，不一样就重新载入（没写完的先存进本机，2026-12-29）。
+   退出登录后没有 cookie 的不算，交给 401 那条路 */
+let WHO_SWAP=false;
+function whoSwapped(){
+  if(WHO_SWAP) return true;
+  const v=readCookie("qc_who"), now=v ? v.slice(0,Math.max(0,v.indexOf("|"))) : "";
+  if(!WHO || !now || now===WHO.username) return false;
+  WHO_SWAP=true;
+  toast(L3("已在其他窗口换人登录，正在重新载入。","Akun sudah diganti di jendela lain, memuat ulang.","Another account signed in in another window. Reloading."));
+  Promise.resolve(saveFlush()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(), 1200));
+  return true;
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) whoSwapped(); });
+window.addEventListener("focus",whoSwapped);
 /* 观察者：只看不写。前端这一层只管别把「点了会写」的东西摆出来 ——
    真正的闸门在 worker.js 路由最前面那句「viewer 且非 GET → 403」。
    只读是靠**复用锁定态**实现的：paintLockUI 给表单根节点强制加 .locked

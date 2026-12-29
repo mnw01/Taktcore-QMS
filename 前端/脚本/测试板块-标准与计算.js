@@ -105,7 +105,9 @@ function rlGrid(rec, pre){
   const chg=[], pct=[];
   for(let i=0;i<n;i++){ const d=dif(val[a][i],val[z][i]); chg.push(d); pct.push(d==null||!val[a][i] ? null : d/val[a][i]*100); }
   const dA=dif(avg[a],avg[z]);
-  return { st, val, avg, chg, pct, chgAvg:dA, pctAvg: dA==null||!avg[a] ? null : dA/avg[a]*100 };
+  /* full：首末两个阶段每个测点都有数。没填齐照样显示已填的平均，但不拿来判定（2026-12-29） */
+  const full=[a,z].every(s=>val[s].every(x=>x!=null));
+  return { st, val, avg, chg, pct, full, chgAvg:dA, pctAvg: dA==null||!avg[a] ? null : dA/avg[a]*100 };
 }
 /* 欧标软硬度：硬度值 H、软硬等级 Hs，基准 → 30,000 次后 */
 function rlHard(rec){
@@ -115,18 +117,21 @@ function rlHard(rec){
 }
 /* 压缩恢复：各阶段 8 点平均高度、恢复率（÷ 压缩前高度）、压陷比（65% ÷ 25% 力值） */
 function crCalc(rec){
-  const H0=rlNum(rec,"H_0"), avg={}, rate={}, sf={};
+  const H0=rlNum(rec,"H_0"), avg={}, rate={}, sf={}, full={};
   CR_ST.slice(1).forEach(([s])=>{
-    const a=rlAvg(Array.from({length:8},(_,i)=>rlNum(rec,"H_"+s+"_"+i)));
+    const v=Array.from({length:8},(_,i)=>rlNum(rec,"H_"+s+"_"+i)), a=rlAvg(v);
+    full[s]=v.every(x=>x!=null);      /* 8 点都有数才判定 */
     avg[s]=a; rate[s]= a==null||!H0 ? null : a/H0*100;
   });
   [1].forEach(i=>{ const a=rlNum(rec,"f25_"+i), b=rlNum(rec,"f65_"+i); sf[i]= a && b!=null ? b/a : null; });
-  return { H0, avg, rate, sf };
+  return { H0, avg, rate, sf, full };
 }
 /* 恢复率照原表留一位小数（83.9 %） */
 const crPct=n=>n==null||!isFinite(n) ? "" : (Math.round(n*10)/10).toFixed(1);
 /* 够不够允许值：按界面上显示的一位小数比，免得显示「95.0 %」却判 NG */
 const crLow=(v,l)=>Math.round(v*10)/10<l;
+/* 滚压的变化量同理按显示的两位小数比：正好等于允许值的不因小数误差判 NG（2026-12-29） */
+const rlOver=(v,l)=>rlR2(v)>l;
 /* 各判定项：allowTxt 打印用，act 是实测（显示文字），auto 是按允许值自动判的 OK / NG / ""，
    fin 是最终（人选了 OK/NG 就以人为准，没选用自动） */
 function rlItems(rec){
@@ -134,8 +139,8 @@ function rlItems(rec){
   const lim=k=>lnum(r[k]);
   const fin=(k,auto)=>r[k]==="OK"||r[k]==="NG" ? r[k] : auto;
   if(rec.type==="comprec"){
-    const v=crCalc(rec).rate["72h"], l=lim("lim_rec");
-    const a = l!=null && v!=null ? (crLow(v,l)?"NG":"OK") : "";
+    const c=crCalc(rec), v=c.rate["72h"], l=lim("lim_rec");
+    const a = l!=null && v!=null && c.full["72h"] ? (crLow(v,l)?"NG":"OK") : "";
     return [{ k:"j_r", name:"72 小时恢复率", allow:"≥ "+(r.lim_rec||"____")+" %", act: v==null ? "" : crPct(v)+" %", auto:a, fin:fin("j_r",a) }];
   }
   /* 高度损失：美标是 −变化量（变化量是 100,000 次后减测试前），欧标本来就是 h₀ − h₁ */
@@ -144,25 +149,25 @@ function rlItems(rec){
   const lossPct= h && h.pctAvg!=null ? (eu ? h.pctAvg : -h.pctAvg) : null;
   let aH="";
   const lm=lim("lim_hmm"), lp=lim("lim_hpct");
-  if((lm!=null||lp!=null) && lossCm!=null){
-    aH = (lm!=null && lossCm>lm) || (lp!=null && lossPct!=null && lossPct>lp) ? "NG" : "OK";
+  if((lm!=null||lp!=null) && lossCm!=null && h.full){
+    aH = (lm!=null && rlOver(lossCm,lm)) || (lp!=null && lossPct!=null && rlOver(lossPct,lp)) ? "NG" : "OK";
   }
   out.push({ k:"j_h", name:"高度损失",
     allow:"≤ "+(r.lim_hmm||"____")+" cm 或 ≤ "+(r.lim_hpct||"____")+" %",
     act: lossCm==null ? "" : rlTxt(lossCm)+" cm / "+rlTxt(lossPct)+" %", auto:aH, fin:fin("j_h",aH) });
   if(!eu){
     const s=rlGrid(rec,"s"), v=s && s.pctAvg!=null ? Math.abs(s.pctAvg) : null, l=lim("lim_s");
-    const a = l!=null && v!=null ? (v>l?"NG":"OK") : "";
+    const a = l!=null && v!=null && s.full ? (rlOver(v,l)?"NG":"OK") : "";
     out.push({ k:"j_s", name:"压入量变化", allow:"≤ "+(r.lim_s||"____")+" %",
       act: v==null ? "" : rlTxt(v)+" %", auto:a, fin:fin("j_s",a) });
   }else{
     const hd=rlHard(rec);
     const v=hd.pH!=null ? Math.abs(hd.pH) : null, l=lim("lim_s");
-    const a = l!=null && v!=null ? (v>l?"NG":"OK") : "";
+    const a = l!=null && v!=null ? (rlOver(v,l)?"NG":"OK") : "";
     out.push({ k:"j_s", name:"硬度值变化", allow:"≤ "+(r.lim_s||"____")+" %",
       act: v==null ? "" : rlTxt(v)+" %", auto:a, fin:fin("j_s",a) });
     const w=hd.dS!=null ? Math.abs(hd.dS) : null, l2=lim("lim_hs");
-    const a2 = l2!=null && w!=null ? (w>l2?"NG":"OK") : "";
+    const a2 = l2!=null && w!=null ? (rlOver(w,l2)?"NG":"OK") : "";
     out.push({ k:"j_hs", name:"软硬等级变化", allow:"≤ "+(r.lim_hs||"____")+" 级",
       act: w==null ? "" : rlTxt(w)+" 级", auto:a2, fin:fin("j_hs",a2) });
   }

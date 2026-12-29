@@ -120,6 +120,8 @@ check-isolation.js      板块样式隔离检查，由构建脚本调用
 strip-comments.js       产物注释清理，由构建脚本调用
 index.html              构建产物，须随源文件一并提交
 test-client.mjs         客户端测试
+test-verdict.mjs        合格判定测试
+test-all.mjs            执行服务端以外的全部测试
 qc-worker/              后端
   src/                  后端源文件，按功能分文件，入口为 worker.js
   migrations/           D1 数据库迁移文件
@@ -153,10 +155,12 @@ docs/                   项目文档
 | 命令 | 覆盖范围 | 自动部署时执行 |
 |---|---|:-:|
 | `node qc-worker/test.mjs` | 服务端：路由、认证、角色、账号、版本冲突、锁定、照片、不合格处理 | 是 |
-| `cd qc-worker && npm test` | 上述测试分别针对源代码和 Wrangler 打包产物执行 | 是 |
-| `node test-client.mjs` | 客户端：请求超时与错误分类、空记录判定、同步、自动开单、统计口径、配置合并 | 否 |
-| `node tools/struct-agent/qa-stats-test.mjs` | 问答服务与前端统计算法的一致性 | 否 |
-| `node tools/struct-agent/quota-test.mjs` | Claude 额度提示识别 | 否 |
+| `cd qc-worker && npm test` | 上述测试分别针对源代码和 Wrangler 打包产物执行，再执行其余全部测试 | 是 |
+| `node test-verdict.mjs` | 各板块的合格判定：页面、问答服务与预期结果比对 | 是 |
+| `node test-client.mjs` | 客户端：请求超时与错误分类、空记录判定、同步、自动开单、统计口径、配置合并 | 是 |
+| `node tools/struct-agent/qa-stats-test.mjs` | 问答服务与前端统计算法的一致性 | 是 |
+| `node tools/struct-agent/path-guard-test.mjs`、`qa-mcp-test.mjs` | 画图服务的目录与命令限制、问答查询限制 | 是 |
+| `node tools/struct-agent/quota-test.mjs` | Claude 额度提示识别 | 是 |
 
 测试范围与限制见[开发指南](docs/开发指南.md#5-测试)。
 

@@ -93,6 +93,7 @@ $("#iqmatpick").addEventListener("change",async e=>{
   try{
     const list=iqcMatFromXlsx(await readXlsx(await file.arrayBuffer()));
     if(!list.length){ toast(tr("未读取到有效的品号数据")); return; }
+    if(!(await matDiffAsk(IQC_MAT, list))) return;
     await saveIqcMat(list);
     await iqcFillCatFilter();
     toast(tr("物料基础资料已更新，共")+" "+list.length+" "+tr("项"));

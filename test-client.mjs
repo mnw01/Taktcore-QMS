@@ -366,13 +366,14 @@ console.log("\n— pushOne 照片待办 —");
     photos, photoOps: { ...ops }, photoAt: {}, serverPhotos: {}, photosChecked: true });
   const clone = (r) => ({ ...r, photos: { ...r.photos }, photoOps: { ...r.photoOps }, photoAt: { ...r.photoAt }, photoFill: { ...r.photoFill }, fields: { ...r.fields } });
   const run = async (store, open, reply, during, o = {}) => {
-    const ctx = vm.createContext({ Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [],
+    const ctx = vm.createContext({ Set, Map, setTimeout, clearTimeout, console, REC_GONE: new Set(o.gone || []), CFG_TYPES: ["pmat"], reopened: [], deleted: [], calls: [], said: [], WHO: { username: "ani" },
       isBlankReport: () => !!o.blank, isViewer: () => false, tr: (x) => x, toast: (m) => ctx.said.push(m), tabTell: () => {}, scheduleSync: () => {}, hydratePhotos: async () => { ctx.hyd = 1; }, photoRepaint: (id, x) => ctx.said.push("画 " + x), PHOTO_LIST_AT: new Map(),
       dbGet: async () => store.rec, dbPut: async (r) => { store.rec = clone(r); }, dbDelete: async (id) => { ctx.deleted.push(id); store.rec = null; }, recReopen: async (id) => { ctx.reopened.push(id); }, SYNC: { err: null }, LOST: [], CLOCK_SKEW: 0, R: null, LR: null, IR: null, PR: null, FT: null, RL: null, NC: null, OR: open,
       payloadOf: (r) => ({ fields: r.fields }), photosOf: (rows) => Object.fromEntries((rows || []).filter((p) => !p.deleted).map((p) => [p.slot, p])), Object, String, Number, Math, JSON, Date, Promise, encodeURIComponent,
       $: () => ({ hidden: true }), adoptServer: (f) => ({ fields: f.fields || {}, updatedAt: f.updatedAt, syncedAt: f.updatedAt }),
       api: async (p, o) => { ctx.calls.push(((o || {}).method || "GET") + " " + p.replace("/api/", "")); if (during) during(p, o, ctx); const r = reply(p, o); if (r.status > 0) { const e = new Error("x"); e.status = r.status; e.info = r.info; throw e; } return { json: async () => r }; },
-      patchRec: async (id, fn) => { if (!store.rec) return null; fn(store.rec); return store.rec; } });
+      patchRec: async (id, fn) => { if (!store.rec) return null; fn(store.rec); return store.rec; },
+      recSwap: async (id, fn) => { const x = fn(store.rec || undefined); if (x) store.rec = clone(x); return x || null; } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + cutSrc("function recRevive(rec, at){", "/* 收到别人的删除") + src.slice(a, b + 2), ctx);
     try { await vm.runInContext("pushOne", ctx)(clone(store.rec)); } catch (e) { ctx.thrown = e; }
     return ctx;
@@ -500,7 +501,7 @@ console.log("\n— 照片墓碑 —");
     let rec = mk(); const open = mk();
     const ctx = vm.createContext({ Object, Array, Map, Set, JSON, Date, Math, Promise, String, encodeURIComponent, SYNC: { enabled: true }, PHOTO_LIST_AT: new Map(), PHOTO_FAILED: new Set(), PHOTO_LOADING: new Set(), CFG_TYPES: ["pmat"],
       R: null, OR: open, FT: null, IR: null, LR: null, RL: null, NC: null, PR: null, sched: 0, writes: 0, isViewer: () => !!o.viewer, photoOpenedMark() {}, photoRepaint() {}, oqcFitPn: () => false, isBlankReport: () => false, recStamp: () => Date.now(),
-      scheduleSync() { ctx.sched++; }, saveFlush: async () => {}, dbGet: async () => rec, dbDelete: async () => { rec = null; }, persistQuiet: async () => { ctx.writes++; }, recQueue: async (id, fn) => fn(),
+      scheduleSync() { ctx.sched++; }, saveFlush: async () => {}, dbGet: async () => rec, dbDelete: async () => { rec = null; }, recSwap: async (id, fn) => { const x = fn(rec || undefined); if (x) { rec = x; ctx.writes++; } return x || null; }, recQueue: async (id, fn) => fn(),
       patchRec: async (id, fn) => { fn(rec); ctx.writes++; return rec; },
       api: async () => ({ json: async () => ({ id: "r1", deleted: false, photos: [{ slot: "a", deleted: 1, size: -1, updated_at: 9 }, { slot: "b", deleted: 1, size: -2, updated_at: 9 }, { slot: "c", deleted: 1, size: 0, updated_at: 9 }, { slot: "d", deleted: 1, size: -1, updated_at: 9 }] }) }) });
     vm.runInContext(rulesSrc + cutSrc("function recRevive(rec, at){", "/* ── 16 CFR 1633 防火检测") + cutSrc("const photosOf = rows", "/* 服务端那份 → 本地记录") + grab1("async function hydratePhotos("), ctx);
@@ -854,7 +855,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
       + grab("function parseDMY(s){", "const ymOf") + grab("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/") + grab("const ncCfgNorm=", "/* ── 人 ── */") + "const ncName=u=>u;"
       + grab("const NC_H=", "\n") + "\n" + grab("const NC_SRC_TYPES=", "\n") + "\n" + grab("const ncUsd=", "\n") + "\n" + grab("const ncNum=", "const ncDefTx=") + "const ME=()=>who?who.username:'';" + grab("const ncIsIqc=", "\n") + "\n"
       + grab("function ncMake(o){", "/* 日志里存的是") + grab("const ncMe=", "\n") + "\n" + grab("const ncWho=", "async function ncAct(") + grab("function ncTakeServer(", "async function ncLoadAll(){")
-      + grab("function ncSrcInfo(rec){", "/* runSync 跑完一轮调") + "const PAYLOAD_KEYS=['iqc','ncr','ncrcfg'];" + grab("function payloadOf(r){", "/* write straight")
+      + grab("const FT_OBS_J=", "function ftVerdict(") + grab("function ncSrcInfo(rec){", "/* runSync 跑完一轮调") + "const PAYLOAD_KEYS=['iqc','ncr','ncrcfg'];" + grab("function payloadOf(r){", "/* 页面开着的时候账号被改成观察者")
       + grab("/* 补传（2026-12-23）", "function recReviveOpen(") + "const patchRec=async(id,fn)=>{const c=db.get(id);fn(c);return c;}; const adoptServer=()=>({});" + grab("async function pushOne(rec){", "\n}\n") + "\n}\n"
       + "globalThis.X={ncReconcile,ncAutoFrom,ncRecDay,ncSrcInfo,pushOne,ncCfgMerge,ncCfgNorm,ncCfgLoad,ncMayPush,NCF,ncUsdNum,ncUsd,ncUsdIn,ncDefTr,ncEq,ncSum,ncMake,held:()=>[...NC_HELD]};", ctx);
     return ctx;
@@ -967,7 +968,7 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
       PMAT: [["N-2503M02055-14-Q-GJ", "182*213*35cm", "弹簧床垫"], ["A-2503M02801-10-Q-GJ", "", ""]], IQC_MAT: [["1M0965", "低值易耗品", "左下可动压板", "lower left", "个"], ["1G02055", "商标类", "防火标", "9.5*10.2cm", "个"]],
       IQC_MAT_BY_CODE: {}, NC_IQC_METAS: [{ po: "CY" }, { po: "BKD " }, { po: "BKD" }, { po: "" }], NC_ALL: [{ ncr: { src: "iqc", where: "XYZ" } }, { ncr: { src: "ipqc", where: "弹簧床垫车间" } }], NC_D: { src: "", where: "" }, LAB_STD: [{ m: "HL-25" }, { m: "GJ-30" }], lnum: (x) => (x == null || x === "" ? null : +String(x).replace(",", ".")), LAB_ITEMS: [], labBounds: () => null, labBatchNo: () => "B1" });
     cx.IQC_MAT.forEach((m) => { cx.IQC_MAT_BY_CODE[m[0]] = m; });
-    vm.runInContext(grab("function oqTypeOf(g){", "async function oqcDashAgg(") + grab("const NC_KIND=", "/* 实验室哪些要开单") + grab("const ncMatLabel=", "async function ncDlgNew(){") + grab("const ncWhereKey=", "function ncDashHtml(){") + "globalThis.X={ncCabOf,ncSrcInfo,ncPmRows,ncMatOf,ncSupNames,ncDashWhere,ncWhereKey};", cx);
+    vm.runInContext(grab("function oqTypeOf(g){", "async function oqcDashAgg(") + grab("const NC_KIND=", "/* 实验室哪些要开单") + grab("const ncMatLabel=", "async function ncDlgNew(){") + grab("const ncWhereKey=", "function ncDashHtml(){") + "globalThis.X={ncCabOf,ncSrcInfo,ncPmRows,ncMatOf,ncSupNames,ncDashWhere,ncWhereKey};", cx); vm.runInContext(grab("const FT_OBS_J=", "function ftVerdict("), cx);
     const X = cx.X, L = (k, q) => X.ncPmRows(k, q).map((r) => r[0]).join();
     ok("手动开单：供应商提示用过的，常用的在前，车间不混进来", X.ncSupNames().join() === "BKD,CY,XYZ" && L("ncsup", "y") === "CY,XYZ" && L("ncsup", "") === "", X.ncSupNames().join());
     ok("  物料按品号 / 品名 / 规格找；型号按几段拆开找，型号在前、物料在后", L("ncmat", "1m09") === "左下可动压板 · 1M0965" && L("ncmat", "10.2") === "防火标 · 1G02055" && L("ncmat", "a-2503") === "" && L("ncmodel", "gj 2055 14") === "N-2503M02055-14-Q-GJ" && L("ncmodel", "2055") === "N-2503M02055-14-Q-GJ,防火标 · 1G02055", L("ncmodel", "2055"));
@@ -1045,11 +1046,36 @@ console.log("\n— 不合格处理：自动开单 / 数批 / 换人登录 —");
   const Bd = structuredClone(base); Bd.rules.splice(1, 1); ok("  删掉的那行不会被带回来", c.X.ncCfgMerge(base, Bd, base).rules.length === 1);
 }
 
+/* ── 2026-12-29：记录表的日期框跟着今天；同一浏览器换了人登录；处理单升级后品质负责人能做 ── */
+console.log("\n— 记录表日期 / 换人登录 / 处理单权限 —");
+{
+  const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("切不出 " + a); return src.slice(i, j) + "\n"; };
+  const els = { "#d": { value: "" }, "#r": { value: "day" } }; let day = "28/12/2026";
+  const c = vm.createContext({ Date, String, Infinity, document: { activeElement: null }, $: (s) => els[s], today: () => day, RULES: [] });
+  vm.runInContext(cut("function parseDMY(s){", "const ymOf") + cut("const toDateInput = ", "\n};\n") + "};\n" + cut("const fromDateInput = ", "\n};\n") + "};\n" + cut("const RANGE_TOUCHED = {};", "/* get(row) 要返回") + cut("function rangeFilter(", "\n}\n") + "}\nglobalThis.X={rangeFilter,rangeToday,rangeWire,RANGE_TOUCHED};", c);
+  const rows = [{ d: "28/12/2026" }, { d: "29/12/2026" }, { d: "" }], see = () => c.X.rangeFilter("#r", "#d", rows, (r) => r.d).map((r) => r.d).join();
+  c.X.rangeToday("#d"); ok("「当天」：看到今天的和没填日期的", see() === "28/12/2026,", see());
+  day = "29/12/2026"; ok("页面开着过了零点：日期框自己换到今天，新建的看得到", see() === "29/12/2026," && els["#d"].value === "2026-12-29", see());
+  let onDate; els["#d"].addEventListener = (_, f) => { onDate = f; }; els["#r"].addEventListener = () => {}; c.X.rangeWire("#r", "#d", () => {});
+  els["#d"].value = "2026-12-28"; onDate(); ok("  人自己选了别的日期：不动", see() === "28/12/2026,", see());
+  els["#d"].value = "2026-12-29"; onDate(); day = "30/12/2026"; see(); ok("  选回今天以后，又跟着今天走", els["#d"].value === "2026-12-30");
+  day = "29/12/2026"; els["#d"].value = ""; onDate(); ok("  日期框清空：按今天算", see() === "29/12/2026,", see());
+
+  let ck = "ani|qc|Ani", re = 0, sv = 0; const w = vm.createContext({ WHO: { username: "ani" }, readCookie: () => ck, toast() {}, L3: (z) => z, saveFlush: async () => { sv++; }, setTimeout: (f) => f(), location: { reload: () => { re++; } }, Promise, Math });
+  vm.runInContext(cut("let WHO_SWAP=false;", "document.addEventListener(\"visibilitychange\",()=>{ if(!document.hidden) whoSwapped(); });"), w);
+  const sw = vm.runInContext("whoSwapped", w); const same1 = sw(); ck = ""; const out = sw(); ck = "budi|qc|Budi"; const other = sw(); await new Promise((r) => setTimeout(r, 5));
+  ok("另一个窗口换了人登录：停止同步、存好没写完的、重新载入；本人的、已退出的不算", !same1 && !out && other && re === 1 && sv === 1, JSON.stringify([same1, out, other, re, sv]));
+
+  const f = vm.createContext({ Math, String, Number, Object, Array, JSON, Date }); vm.runInContext(cut("/*==ncr-flow:start==*/", "/*==ncr-flow:end==*/") + "globalThis.N=NCF;", f);
+  const t = { id: "n1", ncr: f.N.make("n1", { src: "iqc", srcId: "s", by: { u: "adm", n: "Adm", x: 1 }, def: "x", where: "w", qty: 1, at: 1 }, f.N.cfgNorm({})) }; t.ncr.lanes = { a4: { s: 1, r: 1, who: "", dep: "" } };
+  const may = (me) => f.N.may(t.ncr, "a4", me); ok("检验员的步骤：品质负责人也能做，别人不能；开单的不是检验员会记下来", may({ role: "qc", u: "a", mgr: "" }) && may({ role: "viewer", u: "boss", mgr: "boss" }) && !may({ role: "viewer", u: "x", mgr: "boss" }) && t.ncr.by.x === 1, JSON.stringify([may({ role: "viewer", u: "boss", mgr: "boss" }), t.ncr.by]));
+}
+
 /* ── 2026-12-23 审查后：保存、断线重连、照片清单、计划表导入、自动开单条数 ── */
 console.log("\n— 保存：切换记录 / 重试 / 改动时间 —");
 {
   const mk = () => {
-    const c = vm.createContext({ console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
+    const c = vm.createContext({ console: { error() {} }, Date, Math, Map, Promise, Object, setTimeout, clearTimeout, WHO: { username: "ani" }, db: new Map(), fail: null, said: [], tr: (x) => x, tabTell: () => {},
       toast: (m) => c.said.push(m), dbGet: async (id) => c.db.get(id) && structuredClone(c.db.get(id)),
       dbPut: async (r) => { if (c.fail) { const e = new Error("x"); e.name = c.fail; throw e; } c.db.set(r.id, structuredClone(r)); } });
     vm.runInContext(rulesSrc + cutSrc("const SAVE_PEND=new Map();", "/* 同一个浏览器开了两个标签页") + "globalThis.X={saveSoon,saveFlush,savePending,saveDrop,recRead,recStamp};", c);

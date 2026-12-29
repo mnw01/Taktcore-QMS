@@ -21,7 +21,10 @@ def _prep(svg):
 
 
 def _html(s, w, h):
-    return ('<!doctype html><html><head><meta charset="utf-8"><style>'
+    return ('<!doctype html><html><head><meta charset="utf-8">'
+            # 图里只有文字、线条和图片：脚本、内嵌页面一律不许加载（spec 里的字来自别人传的工艺单，2026-12-29）
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: file:; font-src data: file:; style-src \'unsafe-inline\'">'
+            '<style>'
             f'@page{{size:{w}px {h}px;margin:0}}html,body{{margin:0;padding:0;background:#fff}}'
             f'svg{{display:block;width:{w}px;height:{h}px}}</style></head><body>{s}</body></html>')
 

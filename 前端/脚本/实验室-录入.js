@@ -122,11 +122,12 @@ function labBounds(model){
   const s=labStdOf(model);
   if(!s) return null;
   return {
-    den :{std:s.d,  lo:r2(s.d*0.95), hi:r2(s.d*1.05)},
-    hard:{std:s.h,  lo:s.h-5,        hi:s.h+5},
+    /* 标准表里留空的 = 这个品号不测此项，不判（原来存成 0，读数全判不合格，2026-12-29） */
+    den : s.d==null  ? null : {std:s.d,  lo:r2(s.d*0.95), hi:r2(s.d*1.05)},
+    hard: s.h==null  ? null : {std:s.h,  lo:s.h-5,        hi:s.h+5},
     reb : s.rb==null ? null : {std:s.rb, lo:s.rb, hi:null},
-    ifd :{std:s.p,  lo:r2(s.p*0.9),  hi:r2(s.p*1.1)},
-    cs  :{std:s.cs, lo:null,         hi:s.cs}
+    ifd : s.p==null  ? null : {std:s.p,  lo:r2(s.p*0.9),  hi:r2(s.p*1.1)},
+    cs  : s.cs==null ? null : {std:s.cs, lo:null,         hi:s.cs}
   };
 }
 /* "" = nothing typed · "na" = model has no standard for this item */
@@ -155,13 +156,21 @@ function labJudgeSample(rec,i){
   if(f.on && f.at===i){
     if(lnum(f.h)!=null){ any=true; if(lnum(f.h)>fatHMaxOf(rec.lab.model)) bad=true; }
     if(lnum(f.i)!=null){
-      any=true;
       const ifdPct=fatIfdPct(f.i,(rec.lab.v.ifd||[])[i]);
+      if(ifdPct!=null || !b) any=true;      /* 这支没有疲劳前的抗压硬度就算不出减少多少，不当合格（2026-12-29） */
       if(ifdPct!=null && ifdPct>fatIfdMaxOf(rec.lab.model)) bad=true;
     }
   }
-  if(!b) return any ? "-" : "";      /* recorded but not judged (再生绵 etc.) */
+  /* 没有标准的品号只记录不判；疲劳用的是通用限值，超了照样不合格。
+     改这里要同步改 tools/struct-agent/qa.mjs 的 labJudge，并把首页的 LAB_NG_KEY 换一个名字 */
+  if(!b) return bad ? "不合格" : any ? "-" : "";
   return any ? (bad?"不合格":"合格") : "";
+}
+/* 勾了疲劳测试、结果没填全：提交时说一声 */
+function labFatMiss(rec){
+  const f=rec.lab.fat||{}; if(!f.on) return "";
+  if(lnum(f.h)!=null && fatIfdPct(f.i,(rec.lab.v.ifd||[])[f.at])!=null) return "";
+  return L3("疲劳测试的数据不完整，报告上该项不判定。","Data uji fatigue belum lengkap, item ini tidak dinilai di laporan.","Fatigue test data is incomplete, so that item is not judged on the report.");
 }
 /* the batch takes the worst of its three — that is what the report's 综合判定 needs */
 function labJudge(rec){
@@ -393,8 +402,10 @@ function labPaintAll(){
 }
 lockGate("#labv", ()=>!!(LR && LR.locked));
 $("#llockbtn").addEventListener("click",async()=>{
-  if(!(await lockAsk(LR, "", ()=>LR))) return;
+  const rec=LR;
+  if(!(await lockAsk(LR, LR && !LR.locked ? [labFatMiss(LR), labOverallWarn(LR), await rptNoWarn(LR, (LR.lab.rpt||{}).no)].filter(Boolean).join("\n") : "", ()=>LR))) return;
   labSave();
+  if(rec.locked) labEnsureNo(rec);      /* 先存锁，再查编号重不重 */
   paintLockUI(LR, "#labv", "#llockbtn", "#llockbar");
   /* 在记录表上点的：表上的圆点 / 压暗 / 「查看」实心空心要当场变。
      这张表画的是 LAB_SHEET（打开记录表时读出来的完整记录），跟 LR 是两份

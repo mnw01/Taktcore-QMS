@@ -66,9 +66,13 @@ function missingText(){
   const allChecks = CHECKS.flatMap(c=>c[2].map(r=>r[0])).concat(["verdict"]);
   miss += allChecks.filter(k=>!R.checks[k]).length;
   const noPhoto = PHOTOS_1.concat(PHOTOS_2).filter(([k])=>!R.photos[k]).length;
-  if(!miss && !noPhoto) return "";
-  return miss ? tr("还差")+' '+miss+' '+tr("项")+' · '+tr("还差")+' '+noPhoto+' '+tr("张照片")
-              : tr("各项已填完")+' · '+tr("还差")+' '+noPhoto+' '+tr("张照片");
+  /* 有单项拒收、总判定还是接受：允许提交，但说一声（总判定默认就是接受，容易漏改，2026-12-29） */
+  const rej=R.checks.verdict==="reject" ? 0 : FQC_ITEM_KEYS.filter(k=>R.checks[k]==="reject").length;
+  const w=rej ? L3("有 "+rej+" 项检查判为拒收，但总判定不是拒收，请核对。","Ada "+rej+" item Rejected, tetapi hasil akhir bukan Rejected. Mohon diperiksa.",
+                   rej+" item(s) are Rejected but the overall result is not. Please check.")+"\n" : "";
+  if(!miss && !noPhoto) return w.trim();
+  return w+(miss ? tr("还差")+' '+miss+' '+tr("项")+' · '+tr("还差")+' '+noPhoto+' '+tr("张照片")
+              : tr("各项已填完")+' · '+tr("还差")+' '+noPhoto+' '+tr("张照片"));
 }
 
 document.addEventListener("input",e=>{
