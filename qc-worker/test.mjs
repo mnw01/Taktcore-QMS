@@ -583,6 +583,7 @@ console.log("\n— 页面直接读服务器：/api/list、/api/rows、/api/find 
   const day = (d, sql) => JSON.stringify(d.prepare(`SELECT id, ${sql} AS v FROM reports ORDER BY id`).all());
   ok("迁移里的两列跟代码里的式子算出来一样", day(A.d, "day") === day(A.d, DAY_SQL) && day(A.d, "day2") === day(A.d, DAY2_SQL));
   ok("按板块和日期取，用得上索引", /idx_reports_type_day/.test(JSON.stringify(A.d.prepare("EXPLAIN QUERY PLAN SELECT id FROM reports WHERE deleted=0 AND type IN ('fqc') AND day BETWEEN '2026-12-01' AND '2026-12-31'").all())));
+  ok("查变化过的，只读变过的几条（走 srv_at 索引，不把整个板块翻一遍）", /idx_reports_srv_at/.test(JSON.stringify(A.d.prepare("EXPLAIN QUERY PLAN SELECT id FROM reports WHERE srv_at > 5 AND +type IN ('fqc','iqc')").all())) && /srv_at > \? AND \+type IN/.test(readSrc(new URL("./src/direct-read.js", import.meta.url), "utf8")));
 
   const MOD = 16777213, sum = (rs) => rs.reduce((a, r) => a + (r[2] % MOD), 0);
   ok("条数和校验和对得上", la.n === la.rows.length && la.sum === sum(la.rows));
