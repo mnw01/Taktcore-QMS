@@ -99,6 +99,10 @@ async function deleteEverywhere(rec){
     }
   }
   await dbDelete(rec.id);
+  /* 新建完马上就删：删的时候本机还不知道自己传过，服务器其实刚收下，补删一次，不然过一会儿又下回来
+     （2026-12-29 起新建马上就传，更容易撞上） */
+  if(!(synced>0) && UP_GOT.has(rec.id) && SYNC.enabled && navigator.onLine)
+    await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(Math.max(at,UP_GOT.get(rec.id)))}}).catch(()=>{});
   rowUnpick(rec.id);
 }
 

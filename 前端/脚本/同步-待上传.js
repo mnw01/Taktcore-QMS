@@ -19,9 +19,12 @@ const UP_WHY={
 const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
 /* 有等着自动重试的：连着通知通道时也隔一分钟试一次（原来要等 10 分钟） */
 const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
-/* 写进本机的那一下：m = 索引行，删掉了给空 */
+/* 写进本机的那一下：m = 索引行，删掉了给空。
+   新多出一条没传的，就在这里排上传（2026-12-29）：原来由各处存完自己排，九种「+新增」都漏了 —— 空白的新记录
+   只在本机，要等填第一项或下一轮定时同步才传，顶栏却还写着已同步。之后自己另排的（填写时的 1.6 秒）照旧盖过这里 */
 function upMark(id, m){
   const n=UP_DIRTY.size, on=!!m && unsent(m);
+  if(on && !UP_DIRTY.has(id)) scheduleSync(400);
   if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); UP_FAIL.delete(id); }
   if(m && m.lockWait) UP_HELD.add(id); else UP_HELD.delete(id);
   if(UP_DIRTY.size!==n){ SYNC.pending=UP_DIRTY.size; paintSync(); }

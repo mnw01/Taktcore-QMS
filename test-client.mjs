@@ -1323,6 +1323,7 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   ok("全部传好：打勾、没有文字", st() === "ok|", st());
   u.cx.SYNC.busy = true; ok("  后台在拉别人的：照样打勾，不写字", st() === "ok|", st()); u.cx.SYNC.at = 0; ok("  打开页面后第一次：下载中", st() === "load|下载中…", st()); u.cx.SYNC.at = 1; u.cx.SYNC.busy = false;
   u.cx.m = M("a", { syncedAt: 0 }); u.ev("upMark('a',m)"); ok("一写进本机就算待上传，不等下一轮去数", st() === "wait|1 条待上传", st());
+  ok("  新多出来的一条马上排上传，不等填内容；同一条再存不重复排，传完的不排", u.sched.length === 1 && (u.ev("upMark('a',m)"), u.sched.length === 1) && (u.cx.m = M("z"), u.ev("upMark('z',m)"), u.sched.length === 1));
   u.cx.m = M("b", { photoPending: 3 }); u.ev("upMark('b',m)"); ok("  文字传了、照片没传完的也算", st() === "wait|2 条待上传", st());
   u.cx.navigator.onLine = false; ok("  没网：离线和条数", st() === "off|离线 · 2 条待上传", st()); u.cx.navigator.onLine = true;
   u.ev("UP_FAIL.set('a','srv')"); ok("  传不上去：变红、写几条失败", st() === "bad|1 条上传失败", st());

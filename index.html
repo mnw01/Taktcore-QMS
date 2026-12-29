@@ -12492,6 +12492,8 @@ async function deleteEverywhere(rec){
     }
   }
   await dbDelete(rec.id);
+  if(!(synced>0) && UP_GOT.has(rec.id) && SYNC.enabled && navigator.onLine)
+    await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",headers:{"x-updated-at":String(Math.max(at,UP_GOT.get(rec.id)))}}).catch(()=>{});
   rowUnpick(rec.id);
 }
 
@@ -20217,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="18a4aaa38485ebc6", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="fd24472d8b13f8d2", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -21035,6 +21037,7 @@ const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).
 const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
 function upMark(id, m){
   const n=UP_DIRTY.size, on=!!m && unsent(m);
+  if(on && !UP_DIRTY.has(id)) scheduleSync(400);
   if(on) UP_DIRTY.add(id); else{ UP_DIRTY.delete(id); UP_FAIL.delete(id); }
   if(m && m.lockWait) UP_HELD.add(id); else UP_HELD.delete(id);
   if(UP_DIRTY.size!==n){ SYNC.pending=UP_DIRTY.size; paintSync(); }
