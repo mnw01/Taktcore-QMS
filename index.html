@@ -5783,7 +5783,7 @@ boardRules({
   screens:{ lab:{ view:"#lab .lwrap", enter:id=>enterLab(id), land:()=>labShow("sheet"), tabs:true } },
   async boot(metas){
     const n=await migrateLabIds(metas);
-    if(n) toast(n+" "+tr("条历史记录已修复编号，现在可以上传了"));
+    if(n) toast(n+" "+tr("条历史记录的编号已修复，可正常上传"));
   },
   list:"#lsheetv",
   fit:["#lrec-wrap","#lstd .lstdwrap"],
@@ -7318,7 +7318,7 @@ function lockNote(root, ts, adm, st){
   const close=ts && root.querySelector('.plx[id$="-close"]'); if(!close) return;
   const host=close.parentNode, s=document.createElement("span"), d=new Date(ts), p=n=>String(n).padStart(2,"0");
   s.className="qlocknote"+(st ? " "+st : ""); s.title=lockBarText(ts, adm);
-  if(st) s.textContent = st==="busy" ? tr("正在提交…") : L3("未上传，联网后自动传","Belum diunggah, otomatis saat online","Not uploaded, uploads when online");
+  if(st) s.textContent = st==="busy" ? tr("正在提交…") : L3("未上传，联网后自动上传","Belum diunggah, otomatis saat online","Not uploaded, uploads when online");
   if(st) s.title=s.textContent;
   else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);
@@ -11332,7 +11332,7 @@ function ipqcSetDraw(){
   ipqcSetState();
 }
 function ipqcSetState(){
-  $("#ipset-scope").textContent=CATD.dirty ? L3("有改动，还没保存","Ada perubahan, belum disimpan","Unsaved changes") : "";
+  $("#ipset-scope").textContent=CATD.dirty ? L3("有修改，尚未保存","Ada perubahan yang belum disimpan","Unsaved changes") : "";
   $("#ipset-save").disabled=$("#ipset-undo").disabled=!CATD.dirty;
 }
 const ipqcSetDirty=()=>{ CATD.dirty=true; ipqcSetState(); };
@@ -11346,7 +11346,7 @@ async function ipqcSetSave1(){
   const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
   const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
   const why=ipqcCatCheck(cat)||ipqcSetLike(CATD.cat.ws,["procs","defs"]); if(why){ toast(why); return; }
-  const offline=()=>toast(L3("没有连上服务器，设置还没保存。请联网后再点「保存」。","Tidak terhubung ke server, pengaturan belum disimpan. Sambungkan internet lalu klik Simpan lagi.","Not connected to the server, so the settings are not saved. Go online and click Save again."),6000);
+  const offline=()=>toast(L3("服务器连接失败，设置尚未保存。请联网后再次点击「保存」。","Koneksi ke server gagal, pengaturan belum disimpan. Sambungkan ke internet, lalu klik Simpan lagi.","Server connection failed. The settings are not saved. Connect to the internet, then click Save again."),6000);
   const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
   if(!(await synced())){ offline(); return; }
   await ipqcSetFetch().catch(()=>{});
@@ -11368,11 +11368,11 @@ async function ipqcSetSave1(){
     try{ res=await (await api("/api/report/"+IPQC_CAT_ID,{ method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify({ type:rec.type, updatedAt:rec.updatedAt, payload:payloadOf(rec) }) })).json(); }
     catch(e){
       if(!e || e.status!==403){ offline(); return; }
-      toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("你的账号现在不是管理员，工序设置没有保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator, so the settings were not saved.")
-        : L3("服务器没有收下这份设置，还没保存。请刷新页面后再改。","Server menolak pengaturan ini, belum disimpan. Muat ulang halaman lalu ubah lagi.","The server did not accept these settings, so they are not saved. Reload the page and try again."),6000);
+      toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("您的账号已不是管理员，工序设置未保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator. The settings were not saved.")
+        : L3("服务器未接受此次设置，尚未保存。请刷新页面后重新修改。","Server tidak menerima pengaturan ini, belum disimpan. Muat ulang halaman, lalu ubah kembali.","The server did not accept these settings. They are not saved. Reload the page and make the changes again."),6000);
       return;
     }
-    if(res.status==="clock_skew"){ toast(L3("这台设备的时间比服务器快，设置还没保存。请校准时间后再点「保存」。","Jam perangkat ini lebih cepat dari server, pengaturan belum disimpan. Sesuaikan jam lalu klik Simpan lagi.","This device's clock is ahead of the server, so the settings are not saved. Correct the clock and click Save again."),6000); return; }
+    if(res.status==="clock_skew"){ toast(L3("本设备时间快于服务器，设置尚未保存。请校准时间后再次点击「保存」。","Waktu perangkat ini lebih cepat dari server, pengaturan belum disimpan. Sesuaikan waktu perangkat, lalu klik Simpan lagi.","The time on this device is ahead of the server. The settings are not saved. Correct the time, then click Save again."),6000); return; }
     if(res.status!=="saved"){ await synced(); await ipqcSetTheirs(); return; } 
     rec.syncedAt=rec.updatedAt;
   }
@@ -11384,14 +11384,14 @@ async function ipqcSetTheirs(sent){
   const mine=CATD.cat, was=sent||CATD.was;
   await ipqcSetReset(); if(!CATD.cat) return;
   ipqcSetMerge(was,mine,CATD.cat); CATD.dirty=true; ipqcSetRender();
-  if(sent){ await uiAlert(L3("上一次点「保存」其实已经存进去了，只是没有收到回音。之后的改动还没有保存，请核对后再点一次「保存」。","Penyimpanan sebelumnya sebenarnya sudah masuk, hanya jawabannya tidak diterima. Perubahan setelah itu belum disimpan. Periksa lalu klik Simpan lagi.","Your last save did reach the server, but its reply was lost. Your later changes are not saved yet. Check them, then click Save again."),{ok:L3("知道了","Mengerti","OK")}); return; }
-  await uiAlert(L3("别的管理员刚刚改过工序设置。已换成最新内容，并把你这次的改动合在上面，排列顺序以最新内容为准。还没有保存，请核对后再点一次「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan perubahan Anda digabungkan; urutannya mengikuti isi terbaru. Belum disimpan. Periksa lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version is loaded with your changes added on top, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
+  if(sent){ await uiAlert(L3("上一次保存已成功，但未收到服务器确认。此后的修改尚未保存，请核对后再次点击「保存」。","Penyimpanan sebelumnya berhasil, tetapi konfirmasi server tidak diterima. Perubahan setelahnya belum disimpan. Periksa, lalu klik Simpan lagi.","The previous save succeeded, but the server's confirmation was not received. Later changes are not saved. Check them, then click Save again."),{ok:L3("知道了","Mengerti","OK")}); return; }
+  await uiAlert(L3("其他管理员刚修改过工序设置。系统已载入最新内容，并合并您本次的修改，排列顺序以最新内容为准。目前尚未保存，请核对后再次点击「保存」。","Admin lain baru saja mengubah pengaturan ini. Isi terbaru sudah dimuat dan digabungkan dengan perubahan Anda; urutannya mengikuti isi terbaru. Belum disimpan. Periksa, lalu klik Simpan lagi.","Another administrator has just changed these settings. The latest version has been loaded and merged with your changes, in the latest order. Nothing is saved yet. Check it, then click Save again."),{ok:L3("知道了","Mengerti","OK")});
 }
 $("#psettab").lastChild.textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-h").textContent=L3("工序设置","Pengaturan proses","Process settings");
 $("#ipset-save").textContent=L3("保存","Simpan","Save");
 $("#ipset-undo").textContent=L3("放弃改动","Batalkan perubahan","Discard changes");
-$("#ipset-note").textContent=L3("改完点「保存」（要联网），上传后在所有手机和电脑上生效。保存过的中文名不能改也不能删，不用的点「启用」改成停用：录入时不再出现，以前的记录不受影响。",
+$("#ipset-note").textContent=L3("修改后请点击「保存」（需联网），上传后在所有手机和电脑上生效。已保存的中文名不可修改或删除；不再使用的，请点击「启用」改为停用，停用后录入时不再显示，历史记录不受影响。",
   "Klik Simpan setelah selesai (perlu internet), berlaku di semua perangkat setelah diunggah. Nama Mandarin yang sudah disimpan tidak bisa diubah atau dihapus; klik Aktif untuk menonaktifkan: tidak muncul lagi saat input, catatan lama tidak berubah.",
   "Click Save when done (you must be online). It applies to all devices once uploaded. Saved Chinese names cannot be renamed or deleted. Click On to turn one off: it no longer appears when recording, and old records are not affected.");
 $("#psettab").addEventListener("click",()=>ipqcShow("set"));
@@ -12488,7 +12488,7 @@ async function deleteEverywhere(rec){
     try{ await api("/api/report/"+encodeURIComponent(rec.id),{method:"DELETE",
            headers:{"x-updated-at":String(at)}}); }
     catch(e){
-      if(e && e.status===409) toast(tr("服务器上这条刚被别人改过，没有删，稍后会重新出现"));
+      if(e && e.status===409) toast(tr("该记录刚被其他人修改，未删除，稍后将重新显示"));
     }
   }
   await dbDelete(rec.id);
@@ -15910,7 +15910,7 @@ const NCT={
   needAmt:["请填写金额，金额必须大于 0","Isi nilai, harus lebih dari 0","Enter an amount greater than 0"], needQtyC:["请填写数量，数量必须大于 0","Isi jumlah, harus lebih dari 0","Enter a quantity greater than 0"],
   needNo:["请填写数夫扣款单号","Isi no. nota di Shufu","Enter the Shufu debit note number"], amtOk:["确认扣款金额 {a}？提交后不能修改。","Konfirmasi nilai potongan {a}? Setelah dikirim tidak bisa diubah.","Confirm a debit of {a}? It cannot be changed after you submit."],
   needLim:["时限不能为空，已恢复默认值","Batas waktu wajib diisi; dikembalikan ke nilai bawaan","The limit cannot be empty; the default was restored"],
-  cfgWait:["流程设置尚未下载到本机，请联网后稍等片刻","Pengaturan alur belum terunduh. Sambungkan ke internet dan tunggu sebentar","The workflow setup has not been downloaded yet. Go online and wait a moment"],
+  cfgWait:["流程设置尚未加载，请联网后稍候","Pengaturan alur belum dimuat. Sambungkan ke internet dan tunggu sebentar","The workflow settings have not been loaded. Connect to the internet and wait a moment"],
   cfgMerged:["流程设置已保存，其他管理员刚才的修改已保留","Pengaturan tersimpan; perubahan admin lain tetap dipertahankan","Workflow setup saved; the other admin's recent changes were kept"],
   offAcc:["（账号已停用）"," (akun nonaktif)"," (account disabled)"],
   srcGone:["来源检验记录已删除或尚未下载到本机","Catatan pemeriksaan sumber sudah dihapus atau belum terunduh","The source inspection record was deleted or is not on this device yet"],
@@ -15920,8 +15920,8 @@ const NCT={
   noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
   heldOps:["本机有 {n} 未上传的操作，请其登录后上传","Di perangkat ini ada tindakan {n} yang belum diunggah; minta yang bersangkutan masuk agar terunggah","This device holds unsent actions by {n}; ask them to sign in so they upload"],
-  outSync:["正在上传未传完的内容…","Mengunggah data yang belum terunggah…","Uploading what is left…"], outLeft:["还有 {n} 条未上传，会留在这台设备上，下次在这台设备登录时上传，检验记录的记录人仍是你。不合格处理单的操作需由本人重新登录才能上传。","Masih ada {n} data belum terkirim. Data tetap di perangkat ini dan dikirim saat ada yang masuk lagi di sini, pencatatnya tetap Anda. Untuk lembar NG, hanya terkirim bila Anda sendiri masuk lagi.","{n} items have not been uploaded. They stay on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases upload only when you sign in again yourself."],
-  outOff:["没有网络，未能退出登录。请联网后再退出。","Tidak ada jaringan, belum keluar. Coba lagi saat online.","No network, you are still signed in. Please sign out again when online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
+  outSync:["正在上传剩余内容…","Mengunggah data yang tersisa…","Uploading remaining data…"], outLeft:["还有 {n} 条未上传，将保留在本设备，下次在本设备登录时上传，检验记录的记录人仍为您本人。不合格处理单的操作须由您本人重新登录后上传。","{n} data belum diunggah. Data tetap tersimpan di perangkat ini dan akan diunggah saat ada pengguna yang masuk lagi di perangkat ini; pencatatnya tetap Anda. Tindakan pada lembar NG hanya diunggah setelah Anda sendiri masuk kembali.","{n} items have not been uploaded. They will remain on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases will upload only after you sign in again yourself."],
+  outOff:["当前网络不可用，未能退出登录。请联网后重试。","Jaringan tidak tersedia, Anda belum keluar. Coba lagi saat online.","No network connection. You are still signed in. Try again once online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
   dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
   dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], 
@@ -19045,7 +19045,7 @@ function askPollStart(now){
 }
 async function askOpenRec(id){
   const m=(await metaAll()).find(x=>x.id===id);
-  if(!m){ toast(tr("本机还没有这条记录，请联网后稍等片刻再打开。"), 3500); return; }
+  if(!m){ toast(tr("本设备尚未加载该记录，请联网后稍候再打开。"), 3500); return; }
   const t=m.type||"fqc";
   const own=typeRule(t).openRec;
   if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }
@@ -20219,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="fd24472d8b13f8d2", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="7ca8b0e9b4a8f228", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20844,7 +20844,7 @@ function reportClockSkew(){
             : d>=1 ? (d+" "+tr("天")+(h?" "+h+" "+tr("小时"):""))
             : ms>=3600000 ? Math.round(ms/3600000)+" "+tr("小时")
             : m+" "+tr("分钟");
-  toast(tr("本设备的时间快了")+" "+amt+(LATIN?" — ":" —— ")+
+  toast(tr("本设备时间偏快")+" "+amt+(LATIN?" — ":" —— ")+
         tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。"), 12000);
 }
 function reportLost(){
@@ -20895,7 +20895,7 @@ async function moveMaybe(){
   if(!SYNC.enabled || SYNC.err || !navigator.onLine) return;
   if(SYNC.pending){
     if(!moveTold){ moveTold=true;
-      toast(tr("系统已换到新地址")+" prestova.app"+tr("。本机还有")+" "+SYNC.pending+" "+tr("条记录没上传，上传完成后会自动转过去，请保持联网。"), 12000); }
+      toast(tr("系统已启用新地址")+" prestova.app"+tr("。本机还有")+" "+SYNC.pending+" "+tr("条记录未上传，上传完成后将自动跳转，请保持联网。"), 12000); }
     return;
   }
   if(document.hidden || (!first && !updSafe())) return;
@@ -21026,12 +21026,12 @@ document.addEventListener("visibilitychange",()=>{
 
 const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set();
 const UP_WHY={
-  net:  { t:()=>L3("连不上服务器，将自动重试。","Tidak dapat terhubung ke server, akan dicoba lagi otomatis.","Can't reach the server. It will retry automatically.") },
-  srv:  { t:()=>L3("服务器出错，将自动重试。","Server bermasalah, akan dicoba lagi otomatis.","Server error. It will retry automatically.") },
-  clock:{ stay:1, t:()=>L3("本设备的时间快了。请将日期和时间设为自动，更正后将自动上传。","Jam perangkat ini terlalu cepat. Atur tanggal & waktu ke otomatis, setelah itu akan diunggah otomatis.","This device's clock is ahead. Set date and time to automatic; it will upload once corrected.") },
+  net:  { t:()=>L3("服务器连接失败，系统将自动重试。","Koneksi ke server gagal. Sistem akan mencoba lagi secara otomatis.","Server connection failed. The system will retry automatically.") },
+  srv:  { t:()=>L3("服务器异常，系统将自动重试。","Server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Server error. The system will retry automatically.") },
+  clock:{ stay:1, t:()=>L3("本设备时间不准确。请将日期和时间设为自动，更正后将自动上传。","Waktu perangkat ini tidak tepat. Atur tanggal dan waktu ke otomatis. Setelah benar, data akan diunggah otomatis.","The time on this device is incorrect. Set date and time to automatic; records will upload once it is corrected.") },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
-  role: { stay:1, t:()=>L3("当前账号不能上传，需由填写人登录后上传。","Akun ini tidak bisa mengunggah. Pengisi catatan harus masuk dulu.","This account can't upload it. The person who filled it in must sign in.") }
+  role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") }
 };
 const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
 const upRetry=()=>[...UP_DIRTY].some(id=>!(UP_WHY[UP_FAIL.get(id)]||{}).stay);
@@ -21054,7 +21054,7 @@ function upState(){
   if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
-  if(SYNC.err==="net"){ const t=L3("连不上服务器","Server tidak terhubung","Can't reach the server"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.err==="net"){ const t=L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
@@ -21065,7 +21065,7 @@ async function upClick(){
   await syncNow();
   if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
   toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
-                         : L3("现在没有网络。本设备没有待上传的记录","Sedang offline. Tidak ada catatan yang belum diunggah","You're offline. Nothing is waiting to upload"));
+                         : L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload"));
 }
 const upCfgName=t=>({ notice:tr("公告"), labstd:L3("实验室标准表","Tabel standar lab","Lab standards table"), iqcmat:L3("物料资料","Data material","Material data"), ipqcmat:L3("产品资料","Data produk","Product data"),
   retain:L3("留样清单","Daftar sampel simpan","Retained sample list"), ncrcfg:L3("不合格处理设置","Pengaturan penanganan NG","NG handling settings") })[t] || L3("系统设置","Pengaturan sistem","System settings");
@@ -21073,7 +21073,7 @@ function upRow(m){
   const r=typeRule(m.type), f=r.find ? r.find(m) : null, nm=f ? f.name : typeName(m.type) ? tr(typeName(m.type)) : "", cfg=!nm || CFG_TYPES.includes(m.type) && !r.find;
   const d=f ? f.day : cfg ? null : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
   const t=cfg ? upCfgName(m.type) : f ? f.title : r.title ? r.title(m).filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
-  const n=m.photoPending||0, text=(m.updatedAt||0)!==(m.syncedAt||0), ph=x=>L3("还差 "+x+" 张照片","Kurang "+x+" foto",x+(x===1?" photo":" photos")+" left");
+  const n=m.photoPending||0, text=(m.updatedAt||0)!==(m.syncedAt||0), ph=x=>L3(x+" 张照片待上传","Sisa "+x+" foto",x+(x===1?" photo":" photos")+" pending");
   return { id:m.id, cfg, ic:cfg ? UI_ICO.doc : typeIcon(m.type), t, s:[cfg ? "" : nm, day].filter(Boolean).join(" · "), why:UP_FAIL.get(m.id)||"", at:m.updatedAt||0,
            n:n ? (text ? L3("内容和 "+n+" 张照片","Isi dan "+n+" foto","Content and "+n+(n===1?" photo":" photos")) : ph(n)) : L3("内容","Isi","Content") };
 }
@@ -21085,9 +21085,9 @@ async function upRender(){
   if(!d.open) return;
   const rows=ms.map(upRow).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at)), on=navigator.onLine;
   $("#up-t").textContent=rows.length ? L3("待上传","Belum diunggah","Waiting to upload")+" · "+ids.length : L3("全部已上传","Semua sudah diunggah","All uploaded");
-  $("#up-m").textContent=!rows.length ? L3("本设备上的记录都已存到服务器。","Semua catatan di perangkat ini sudah tersimpan di server.","Every record on this device is stored on the server.")
-    : on ? L3("有网时自动上传，不用等在这里。传完前请勿清除浏览器数据。","Diunggah otomatis saat online, tidak perlu menunggu di sini. Jangan hapus data browser sebelum selesai.","Uploads automatically while online; no need to wait here. Don't clear browser data until it's done.")
-    : L3("现在没有网络，联网后自动上传。内容和照片保存在本设备。","Sedang offline, diunggah otomatis saat online. Isi dan foto tersimpan di perangkat ini.","You're offline. It uploads automatically once online; content and photos are saved on this device.");
+  $("#up-m").textContent=!rows.length ? L3("本设备的记录已全部上传至服务器。","Semua catatan di perangkat ini sudah diunggah ke server.","All records on this device have been uploaded to the server.")
+    : on ? L3("联网时将自动上传，无需停留在此页面。上传完成前请勿清除浏览器数据。","Data diunggah otomatis saat online, Anda tidak perlu tetap di halaman ini. Jangan hapus data browser sebelum unggahan selesai.","Records upload automatically while online; you do not need to stay on this page. Do not clear browser data until the upload is complete.")
+    : L3("当前网络不可用，联网后将自动上传。内容和照片已保存在本设备。","Jaringan tidak tersedia. Data akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","No network connection. Records will upload automatically once online. Content and photos are saved on this device.");
   const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
   $("#up-x").setAttribute("aria-label",tr("关闭"));
   const html=rows.map(r=>{
@@ -21128,8 +21128,8 @@ function upSend(id, at, check){
 async function upSettle(ws){
   for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
 }
-const upNotYet=how=>how==="slow" ? L3("网络较慢，还在上传。内容已保存在本设备。","Jaringan lambat, masih mengunggah. Isi sudah tersimpan di perangkat ini.","Slow network, still uploading. Your content is saved on this device.")
-                                  : L3("未上传，联网后自动传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded yet; it will upload automatically when online. Content and photos are saved on this device.");
+const upNotYet=how=>how==="slow" ? L3("网络较慢，正在继续上传。内容已保存在本设备。","Jaringan lambat, unggahan masih berlangsung. Isi sudah tersimpan di perangkat ini.","The network is slow. The upload is still in progress, and the content is saved on this device.")
+                                  : L3("未上传，联网后自动上传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded. It will upload automatically once online. Content and photos are saved on this device.");
 async function lockSend(rec, pre){
   if(!rec || !rec.locked || !SYNC.enabled) return;
   const id=rec.id, at=rec.locked;
@@ -21288,7 +21288,7 @@ async function saveLabStd(){
   if(!isAdmin()) return true;
   if(!LAB_STD_DIRTY) return true;
   if(LAB_STD_SEEDED && SYNC.enabled && !SYNC.at){
-    toast(tr("还没从服务器取到标准表，请联网后稍等片刻再改")); return false;
+    toast(tr("标准表尚未加载，请联网后稍候再修改")); return false;
   }
   const rec={ id:LAB_STD_ID, type:"labstd", updatedAt:Date.now(),
               fields:{}, std:LAB_STD, syncedAt:0, photoOps:{}, serverPhotos:{},
@@ -21722,7 +21722,7 @@ const I18N_ID={
   "每次提问最多附 4 张图片。": "Setiap pertanyaan maksimal 4 gambar.",
   "无法读取这张图片：": "Gambar ini tidak dapat dibaca: ",
   "请说明要问什么，例如：这个工艺做得对不对": "Jelaskan pertanyaan Anda, misalnya: apakah proses ini sudah benar",
-  "本机还没有这条记录，请联网后稍等片刻再打开。": "Catatan ini belum ada di perangkat ini. Sambungkan ke internet, tunggu sebentar, lalu buka lagi.",
+  "本设备尚未加载该记录，请联网后稍候再打开。": "Catatan ini belum dimuat di perangkat ini. Sambungkan ke internet, tunggu sebentar, lalu buka lagi.",
   "这条记录不能在这里打开。": "Catatan ini tidak bisa dibuka di sini.",
   "确定删除这段对话？删除后不可恢复。": "Hapus percakapan ini? Tidak bisa dikembalikan.",
   "删除失败，请检查网络后重试。": "Gagal menghapus, periksa koneksi lalu coba lagi.",
@@ -22098,10 +22098,10 @@ const I18N_ID={
   "已存在的相同批号将被覆盖，重复导入不会产生副本": "Nomor batch yang sudah ada akan ditimpa, impor ulang tidak membuat duplikat",
   "导入后将上传，并在所有设备上生效": "Setelah diimpor akan diunggah dan berlaku di semua perangkat",
   "原表判定仅作对照保存，判定结果按当前标准表重新计算": "Penilaian dari tabel asli hanya disimpan sebagai pembanding; penilaian dihitung ulang dengan tabel standar saat ini",
-  "条历史记录已修复编号，现在可以上传了": "catatan lama nomornya sudah diperbaiki, sekarang bisa diunggah",
+  "条历史记录的编号已修复，可正常上传": "catatan lama sudah diperbaiki nomornya dan dapat diunggah",
   "标准表保存失败": "Gagal menyimpan tabel standar",
-  "还没从服务器取到标准表，请联网后稍等片刻再改": "Tabel standar belum diambil dari server. Sambungkan ke internet dan tunggu sebentar sebelum mengubah",
-  "服务器上这条刚被别人改过，没有删，稍后会重新出现": "Catatan ini baru diubah orang lain di server, tidak dihapus; akan muncul lagi sebentar",
+  "标准表尚未加载，请联网后稍候再修改": "Tabel standar belum dimuat. Sambungkan ke internet dan tunggu sebentar sebelum mengubah",
+  "该记录刚被其他人修改，未删除，稍后将重新显示": "Catatan ini baru saja diubah pengguna lain, sehingga tidak dihapus; akan ditampilkan kembali sebentar lagi",
   "存储空间不足，没有保存，请清理手机空间": "Penyimpanan penuh, tidak tersimpan. Kosongkan ruang di ponsel",
   "请先选择品名": "Pilih nama produk dulu",
   "报告编号须为 8 位：年月日 + 流水号": "Nomor laporan harus 8 digit: tanggal + urutan",
@@ -22515,9 +22515,9 @@ const I18N_ID={
   "机台 / 线别代号": "Kode Mesin / Line",
   "共": "dari total",
   "条": "baris",
-  "系统已换到新地址": "Sistem sudah pindah ke alamat baru",
+  "系统已启用新地址": "Sistem sudah pindah ke alamat baru",
   "。本机还有": ". Perangkat ini masih punya",
-  "条记录没上传，上传完成后会自动转过去，请保持联网。": "catatan yang belum terunggah. Setelah terunggah, halaman akan pindah sendiri. Tetap sambungkan ke internet.",
+  "条记录未上传，上传完成后将自动跳转，请保持联网。": "catatan yang belum diunggah. Setelah selesai, halaman akan berpindah otomatis. Pastikan tetap terhubung ke internet.",
   "条码是否能扫描？": "Apakah barcode bisa discan?",
   "条空记录已自动清理": "catatan kosong dibersihkan otomatis",
   "条记录，实际数据在": "catatan; data sebenarnya dari",
@@ -22878,7 +22878,7 @@ const I18N_ID={
   "新记录已建": "Catatan baru dibuat",
   "确定删除该阻燃检验记录？此操作不可撤销。": "Hapus catatan uji api ini? Tidak bisa dibatalkan.",
   "照片处理失败": "Gagal memproses foto",
-  "本设备的时间快了": "Jam perangkat ini cepat",
+  "本设备时间偏快": "Waktu perangkat ini lebih cepat",
   "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Catatan belum bisa diunggah (isinya tidak hilang, masih tersimpan di perangkat ini). Setel tanggal ke otomatis (jaringan). Setelah benar akan diunggah sendiri.",
   "天": "hari",
   "小时": "jam",
@@ -23188,7 +23188,7 @@ const I18N_EN={
   "每次提问最多附 4 张图片。": "Up to 4 images per question.",
   "无法读取这张图片：": "Can't read this image: ",
   "请说明要问什么，例如：这个工艺做得对不对": "Describe your question, e.g.: is this process done correctly",
-  "本机还没有这条记录，请联网后稍等片刻再打开。": "This record isn't on this device yet. Go online, wait a moment, then open it again.",
+  "本设备尚未加载该记录，请联网后稍候再打开。": "This record has not been loaded on this device. Connect to the internet, wait a moment, then open it again.",
   "这条记录不能在这里打开。": "This record can't be opened here.",
   "确定删除这段对话？删除后不可恢复。": "Delete this chat? It cannot be recovered.",
   "删除失败，请检查网络后重试。": "Delete failed, check your connection and try again.",
@@ -23564,10 +23564,10 @@ const I18N_EN={
   "已存在的相同批号将被覆盖，重复导入不会产生副本": "Existing records with the same batch no. are overwritten; importing again creates no duplicates",
   "导入后将上传，并在所有设备上生效": "The import will be uploaded and apply to all devices",
   "原表判定仅作对照保存，判定结果按当前标准表重新计算": "Results from the original sheet are kept for reference only; results are recalculated with the current standards table",
-  "条历史记录已修复编号，现在可以上传了": "historical records renumbered; they can upload now",
+  "条历史记录的编号已修复，可正常上传": "historical records have been renumbered and can be uploaded",
   "标准表保存失败": "Failed to save standards table",
-  "还没从服务器取到标准表，请联网后稍等片刻再改": "Standards table not yet fetched from the server; go online and wait a moment before editing",
-  "服务器上这条刚被别人改过，没有删，稍后会重新出现": "This record was just changed by someone else on the server, so it was not deleted; it will reappear shortly",
+  "标准表尚未加载，请联网后稍候再修改": "The standards table has not been loaded. Connect to the internet and wait a moment before editing",
+  "该记录刚被其他人修改，未删除，稍后将重新显示": "This record was just changed by another user and was not deleted. It will reappear shortly",
   "存储空间不足，没有保存，请清理手机空间": "Not enough storage, not saved. Free up space on the phone",
   "请先选择品名": "Select item name first",
   "报告编号须为 8 位：年月日 + 流水号": "Report no. must be 8 digits: date + serial no.",
@@ -23969,9 +23969,9 @@ const I18N_EN={
   "机台 / 线别代号": "Machine / Line code",
   "共": "of",
   "条": "records",
-  "系统已换到新地址": "The system has moved to",
+  "系统已启用新地址": "The system has moved to",
   "。本机还有": ". This device still has",
-  "条记录没上传，上传完成后会自动转过去，请保持联网。": "records not uploaded. It will switch over automatically once they are uploaded. Please stay online.",
+  "条记录未上传，上传完成后将自动跳转，请保持联网。": "records not uploaded. You will be redirected automatically once the upload is complete. Please stay online.",
   "条码是否能扫描？": "Barcode scannable?",
   "条空记录已自动清理": "empty records cleaned up automatically",
   "条记录，实际数据在": "records; actual data from",
@@ -24328,7 +24328,7 @@ const I18N_EN={
   "新记录已建": "New record created",
   "确定删除该阻燃检验记录？此操作不可撤销。": "Delete this flammability test record? This cannot be undone.",
   "照片处理失败": "Photo processing failed",
-  "本设备的时间快了": "This device's clock is ahead by",
+  "本设备时间偏快": "The time on this device is ahead by",
   "记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。": "Records can't be uploaded for now; they are saved on this device. Turn on automatic date and time, and they will upload once the clock is correct.",
   "天": "days",
   "小时": "hours",

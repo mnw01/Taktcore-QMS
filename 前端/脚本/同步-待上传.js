@@ -9,12 +9,12 @@
 const UP_DIRTY=new Set(), UP_FAIL=new Map(), UP_NEXT=new Map(), UP_HELD=new Set();
 /* 原因 → 说给现场看的话。stay = 不会自己好，隔一分钟再试也没用，跟着普通的定时同步走 */
 const UP_WHY={
-  net:  { t:()=>L3("连不上服务器，将自动重试。","Tidak dapat terhubung ke server, akan dicoba lagi otomatis.","Can't reach the server. It will retry automatically.") },
-  srv:  { t:()=>L3("服务器出错，将自动重试。","Server bermasalah, akan dicoba lagi otomatis.","Server error. It will retry automatically.") },
-  clock:{ stay:1, t:()=>L3("本设备的时间快了。请将日期和时间设为自动，更正后将自动上传。","Jam perangkat ini terlalu cepat. Atur tanggal & waktu ke otomatis, setelah itu akan diunggah otomatis.","This device's clock is ahead. Set date and time to automatic; it will upload once corrected.") },
+  net:  { t:()=>L3("服务器连接失败，系统将自动重试。","Koneksi ke server gagal. Sistem akan mencoba lagi secara otomatis.","Server connection failed. The system will retry automatically.") },
+  srv:  { t:()=>L3("服务器异常，系统将自动重试。","Server mengalami gangguan. Sistem akan mencoba lagi secara otomatis.","Server error. The system will retry automatically.") },
+  clock:{ stay:1, t:()=>L3("本设备时间不准确。请将日期和时间设为自动，更正后将自动上传。","Waktu perangkat ini tidak tepat. Atur tanggal dan waktu ke otomatis. Setelah benar, data akan diunggah otomatis.","The time on this device is incorrect. Set date and time to automatic; records will upload once it is corrected.") },
   lock: { stay:1, t:()=>L3("报告已锁定，照片无法上传，需由管理员解除锁定。","Laporan sudah terkunci, foto tidak bisa diunggah. Admin harus membuka kunci.","The report is locked, so the photo can't be uploaded. An admin must unlock it.") },
   id:   { stay:1, t:()=>L3("记录编号有误，无法上传，请联系管理员。","Nomor catatan tidak valid, tidak bisa diunggah. Hubungi admin.","Invalid record ID; it can't be uploaded. Contact an admin.") },
-  role: { stay:1, t:()=>L3("当前账号不能上传，需由填写人登录后上传。","Akun ini tidak bisa mengunggah. Pengisi catatan harus masuk dulu.","This account can't upload it. The person who filled it in must sign in.") }
+  role: { stay:1, t:()=>L3("当前账号为观察者，无法上传。请使用检验员账号登录后上传。","Akun ini adalah akun Pengamat dan tidak bisa mengunggah. Masuk dengan akun QC untuk mengunggah.","This is a Viewer account and cannot upload. Sign in with a QC inspector account to upload.") }
 };
 const upFails=()=>[...UP_FAIL].filter(([id,w])=>w!=="role" && UP_DIRTY.has(id)).length;
 /* 有等着自动重试的：连着通知通道时也隔一分钟试一次（原来要等 10 分钟） */
@@ -43,7 +43,7 @@ function upState(){
   if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
-  if(SYNC.err==="net"){ const t=L3("连不上服务器","Server tidak terhubung","Can't reach the server"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(SYNC.err==="net"){ const t=L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
@@ -55,7 +55,7 @@ async function upClick(){
   await syncNow();
   if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
   toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
-                         : L3("现在没有网络。本设备没有待上传的记录","Sedang offline. Tidak ada catatan yang belum diunggah","You're offline. Nothing is waiting to upload"));
+                         : L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload"));
 }
 /* 配置记录没有板块名，清单里要叫得出来 */
 const upCfgName=t=>({ notice:tr("公告"), labstd:L3("实验室标准表","Tabel standar lab","Lab standards table"), iqcmat:L3("物料资料","Data material","Material data"), ipqcmat:L3("产品资料","Data produk","Product data"),
@@ -64,7 +64,7 @@ function upRow(m){
   const r=typeRule(m.type), f=r.find ? r.find(m) : null, nm=f ? f.name : typeName(m.type) ? tr(typeName(m.type)) : "", cfg=!nm || CFG_TYPES.includes(m.type) && !r.find;
   const d=f ? f.day : cfg ? null : reportDate(m), day=d ? String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear() : "";
   const t=cfg ? upCfgName(m.type) : f ? f.title : r.title ? r.title(m).filter(Boolean).join(" · ")||tr("未命名") : pickLabel(m);
-  const n=m.photoPending||0, text=(m.updatedAt||0)!==(m.syncedAt||0), ph=x=>L3("还差 "+x+" 张照片","Kurang "+x+" foto",x+(x===1?" photo":" photos")+" left");
+  const n=m.photoPending||0, text=(m.updatedAt||0)!==(m.syncedAt||0), ph=x=>L3(x+" 张照片待上传","Sisa "+x+" foto",x+(x===1?" photo":" photos")+" pending");
   return { id:m.id, cfg, ic:cfg ? UI_ICO.doc : typeIcon(m.type), t, s:[cfg ? "" : nm, day].filter(Boolean).join(" · "), why:UP_FAIL.get(m.id)||"", at:m.updatedAt||0,
            n:n ? (text ? L3("内容和 "+n+" 张照片","Isi dan "+n+" foto","Content and "+n+(n===1?" photo":" photos")) : ph(n)) : L3("内容","Isi","Content") };
 }
@@ -76,9 +76,9 @@ async function upRender(){
   if(!d.open) return;
   const rows=ms.map(upRow).sort((a,b)=>(!!b.why-!!a.why) || (b.at-a.at)), on=navigator.onLine;
   $("#up-t").textContent=rows.length ? L3("待上传","Belum diunggah","Waiting to upload")+" · "+ids.length : L3("全部已上传","Semua sudah diunggah","All uploaded");
-  $("#up-m").textContent=!rows.length ? L3("本设备上的记录都已存到服务器。","Semua catatan di perangkat ini sudah tersimpan di server.","Every record on this device is stored on the server.")
-    : on ? L3("有网时自动上传，不用等在这里。传完前请勿清除浏览器数据。","Diunggah otomatis saat online, tidak perlu menunggu di sini. Jangan hapus data browser sebelum selesai.","Uploads automatically while online; no need to wait here. Don't clear browser data until it's done.")
-    : L3("现在没有网络，联网后自动上传。内容和照片保存在本设备。","Sedang offline, diunggah otomatis saat online. Isi dan foto tersimpan di perangkat ini.","You're offline. It uploads automatically once online; content and photos are saved on this device.");
+  $("#up-m").textContent=!rows.length ? L3("本设备的记录已全部上传至服务器。","Semua catatan di perangkat ini sudah diunggah ke server.","All records on this device have been uploaded to the server.")
+    : on ? L3("联网时将自动上传，无需停留在此页面。上传完成前请勿清除浏览器数据。","Data diunggah otomatis saat online, Anda tidak perlu tetap di halaman ini. Jangan hapus data browser sebelum unggahan selesai.","Records upload automatically while online; you do not need to stay on this page. Do not clear browser data until the upload is complete.")
+    : L3("当前网络不可用，联网后将自动上传。内容和照片已保存在本设备。","Jaringan tidak tersedia. Data akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","No network connection. Records will upload automatically once online. Content and photos are saved on this device.");
   const go=$("#up-go"); go.hidden=!rows.length; go.disabled=!on || SYNC.busy; go.textContent=on && SYNC.busy ? L3("正在上传…","Sedang mengunggah…","Uploading…") : L3("立即上传","Unggah sekarang","Upload now");
   $("#up-x").setAttribute("aria-label",tr("关闭"));
   const html=rows.map(r=>{
@@ -104,7 +104,7 @@ RULES.forEach(b=>{ const n=b.badge && $(b.badge); if(n) n.addEventListener("clic
 
 /* ── 提交以服务器收到为准（2026-12-29）──────────────────────────────
    点「提交并锁定」：先照旧存本机、锁住，再马上传，等服务器回复。收到了才写「已提交」；没收到写「未上传，联网后
-   自动传」，内容和照片留在本机，之后传上去了那行字自己变成「已提交」。照片还没传完不影响算提交，提示里说还差几张。
+   自动上传」，内容和照片留在本机，之后传上去了那行字自己变成「已提交」。照片还没传完不影响算提交，提示里说还差几张。
    LOCK_BUSY 正在等回复的；UP_GOT 这次打开以后服务器收到过的版本（编号 → 改动时间），照片还在传、本机那份还没
    写回来时先看它；UP_WAIT 等结果的人 */
 const LOCK_BUSY=new Set(), UP_GOT=new Map(), UP_WAIT=new Map(), LOCK_VIEW=new Map();
@@ -131,8 +131,8 @@ function upSend(id, at, check){
 async function upSettle(ws){
   for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
 }
-const upNotYet=how=>how==="slow" ? L3("网络较慢，还在上传。内容已保存在本设备。","Jaringan lambat, masih mengunggah. Isi sudah tersimpan di perangkat ini.","Slow network, still uploading. Your content is saved on this device.")
-                                  : L3("未上传，联网后自动传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded yet; it will upload automatically when online. Content and photos are saved on this device.");
+const upNotYet=how=>how==="slow" ? L3("网络较慢，正在继续上传。内容已保存在本设备。","Jaringan lambat, unggahan masih berlangsung. Isi sudah tersimpan di perangkat ini.","The network is slow. The upload is still in progress, and the content is saved on this device.")
+                                  : L3("未上传，联网后自动上传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded. It will upload automatically once online. Content and photos are saved on this device.");
 /* 各板块点完「提交并锁定」存好以后调。pre = 还要先做完的事（编报告编号） */
 async function lockSend(rec, pre){
   if(!rec || !rec.locked || !SYNC.enabled) return;

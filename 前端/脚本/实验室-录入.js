@@ -207,7 +207,7 @@ async function saveLabStd(){
   if(!LAB_STD_DIRTY) return true;
   /* 改的是种子、而这次打开还没成功同步过：服务器上很可能有正式标准表，整份推上去会盖掉它 */
   if(LAB_STD_SEEDED && SYNC.enabled && !SYNC.at){
-    toast(tr("还没从服务器取到标准表，请联网后稍等片刻再改")); return false;
+    toast(tr("标准表尚未加载，请联网后稍候再修改")); return false;
   }
   const rec={ id:LAB_STD_ID, type:"labstd", updatedAt:Date.now(),
               fields:{}, std:LAB_STD, syncedAt:0, photoOps:{}, serverPhotos:{},

@@ -171,7 +171,7 @@ function lockNote(root, ts, adm, st){
   const host=close.parentNode, s=document.createElement("span"), d=new Date(ts), p=n=>String(n).padStart(2,"0");
   s.className="qlocknote"+(st ? " "+st : ""); s.title=lockBarText(ts, adm);
   /* 服务器收到了才写「已提交」（2026-12-29） */
-  if(st) s.textContent = st==="busy" ? tr("正在提交…") : L3("未上传，联网后自动传","Belum diunggah, otomatis saat online","Not uploaded, uploads when online");
+  if(st) s.textContent = st==="busy" ? tr("正在提交…") : L3("未上传，联网后自动上传","Belum diunggah, otomatis saat online","Not uploaded, uploads when online");
   if(st) s.title=s.textContent;
   else s.textContent=tr("已提交")+" "+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
   host.insertBefore(s, host.querySelector(":scope > .qacts") || close);

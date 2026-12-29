@@ -187,7 +187,7 @@ function askPollStart(now){
 /* 点回答里的记录链接：在后面打开那条记录。窄屏面板是全屏的，先收起来 */
 async function askOpenRec(id){
   const m=(await metaAll()).find(x=>x.id===id);
-  if(!m){ toast(tr("本机还没有这条记录，请联网后稍等片刻再打开。"), 3500); return; }
+  if(!m){ toast(tr("本设备尚未加载该记录，请联网后稍候再打开。"), 3500); return; }
   const t=m.type||"fqc";
   const own=typeRule(t).openRec;
   if(!own && !moduleById(t)){ toast(tr("这条记录不能在这里打开。")); return; }

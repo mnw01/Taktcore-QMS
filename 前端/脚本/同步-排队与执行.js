@@ -39,7 +39,7 @@ function reportClockSkew(){
   /* 说清四件事：谁的问题（这台设备）、错多少、后果（存不上去）、怎么修。
      不提"时间戳""同步冲突"这类词 —— 看到它的是现场 QC。
      也要讲明数据没丢，不然人家会重新输一遍。 */
-  toast(tr("本设备的时间快了")+" "+amt+(LATIN?" — ":" —— ")+
+  toast(tr("本设备时间偏快")+" "+amt+(LATIN?" — ":" —— ")+
         tr("记录暂时无法上传，内容已保存在本设备。请将日期和时间设为自动，更正后将自动上传。"), 12000);
 }
 function reportLost(){
@@ -110,7 +110,7 @@ async function moveMaybe(){
   if(!SYNC.enabled || SYNC.err || !navigator.onLine) return;
   if(SYNC.pending){
     if(!moveTold){ moveTold=true;
-      toast(tr("系统已换到新地址")+" prestova.app"+tr("。本机还有")+" "+SYNC.pending+" "+tr("条记录没上传，上传完成后会自动转过去，请保持联网。"), 12000); }
+      toast(tr("系统已启用新地址")+" prestova.app"+tr("。本机还有")+" "+SYNC.pending+" "+tr("条记录未上传，上传完成后将自动跳转，请保持联网。"), 12000); }
     return;
   }
   if(document.hidden || (!first && !updSafe())) return;
