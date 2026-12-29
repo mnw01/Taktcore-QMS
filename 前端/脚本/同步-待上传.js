@@ -144,8 +144,16 @@ function upSend(id, at, check){
 async function upSettle(ws){
   for(const w of ws){ let v="fail"; try{ const r=w.check && await w.check(); if(r) v=r===true ? "ok" : r; }catch(e){} w.fin(navigator.onLine || v!=="fail" ? v : "off"); }
 }
-const upNotYet=how=>how==="slow" ? L3("网络较慢，正在继续上传。内容已保存在本设备。","Jaringan lambat, unggahan masih berlangsung. Isi sudah tersimpan di perangkat ini.","The network is slow. The upload is still in progress, and the content is saved on this device.")
+/* id 有就看这一条为什么没传成：服务器报错、连不上的照实说，不说成没有联网 */
+const upNotYet=(how,id)=>how==="fail" && /^(srv|net)$/.test(UP_FAIL.get(id)||"") ? L3("未上传。","Belum diunggah. ","Not uploaded. ")+UP_WHY[UP_FAIL.get(id)].t()+L3("内容和照片已保存在本设备。"," Isi dan foto sudah tersimpan di perangkat ini."," Content and photos are saved on this device.")
+  : how==="slow" ? L3("网络较慢，正在继续上传。内容已保存在本设备。","Jaringan lambat, unggahan masih berlangsung. Isi sudah tersimpan di perangkat ini.","The network is slow. The upload is still in progress, and the content is saved on this device.")
                                   : L3("未上传，联网后自动上传。内容和照片已保存在本设备。","Belum diunggah, akan diunggah otomatis saat online. Isi dan foto sudah tersimpan di perangkat ini.","Not uploaded. It will upload automatically once online. Content and photos are saved on this device.");
+/* 公告、流程设置这类配置记录存进本机以后：马上传，等到结果。true = 服务器收到了（没有后端的单机版也算） */
+async function upCfgSent(id){
+  if(!SYNC.enabled) return true;
+  return await upSend(id, 0, async()=>{ const r=await dbGet(id); return !r || (r.updatedAt||0)===(r.syncedAt||0); })==="ok";
+}
+const upCfgKept=()=>L3("修改尚未上传，已保存在本设备，系统将自动上传。","Perubahan belum diunggah, sudah tersimpan di perangkat ini. Sistem akan mengunggahnya otomatis.","The change has not been uploaded. It is saved on this device and will upload automatically.");
 /* 各板块点完「提交并锁定」存好以后调。pre = 还要先做完的事（编报告编号） */
 async function lockSend(rec, pre){
   if(!rec || !rec.locked || !SYNC.enabled) return;
@@ -159,7 +167,7 @@ async function lockSend(rec, pre){
   }catch(e){ console.error("lockSend",e); how="fail"; }
   finally{ LOCK_BUSY.delete(id); lockRepaint(id); }
   if(how==="unsaved" || how==="lost") return;
-  if(how!=="ok"){ if(UP_FAIL.get(id)==="clock") clockToast(true); else toast(upNotYet(how), 6000); return; }
+  if(how!=="ok"){ if(UP_FAIL.get(id)==="clock") clockToast(true); else toast(upNotYet(how,id), 6000); return; }
   const m=await tx(META,"readonly", t=>t.objectStore(META).get(id)).catch(()=>null), n=(m && m.photoPending)||0;
   toast(tr("已提交")+(n ? L3("，还有 "+n+" 张照片正在上传",", "+n+" foto masih diunggah",", "+n+(n===1?" photo":" photos")+" still uploading") : ""), n?5000:2600);
 }

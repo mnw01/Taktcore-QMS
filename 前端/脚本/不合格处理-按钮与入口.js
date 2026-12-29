@@ -104,8 +104,9 @@ $("#ncr").addEventListener("click",async e=>{
     if(!NC_CFG_ED){ toast(ncT("cfgSaved")); return; }      /* 没改过 */
     a.disabled=true;
     let r=""; try{ r=await ncCfgSave(); }finally{ a.disabled=false; }
-    if(r) toast(ncT(r==="merged"?"cfgMerged":"cfgSaved"),r==="merged"?6000:undefined);
     if(NC_VIEW==="set") ncRender();
+    /* 服务器收到了才说已保存：原来断网也说已保存，别的设备其实还是旧设置（2026-12-29） */
+    if(r){ const up=await upCfgSent(NC_CFG_ID); toast(up ? ncT(r==="merged"?"cfgMerged":"cfgSaved") : upCfgKept(), up && r!=="merged" ? undefined : 6000); }
     return;
   }
   if(act==="addr"){ ncCfgEdit().rules.push({src:"ipqc",where:"*",s2:["",""],s3:["",""],s4:["",""],eng:["",""]}); ncRender(); return; }

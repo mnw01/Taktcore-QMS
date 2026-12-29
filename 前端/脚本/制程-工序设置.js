@@ -200,7 +200,8 @@ async function ipqcSetSave1(){
   const clean=x=>ipqcCatRow(String(x.zh||"").trim(),String(x.id||"").trim(),String(x.en||"").trim(),x.off);
   const cat={ ws:CATD.cat.ws.map(w=>Object.assign(clean(w),{ procs:w.procs.map(p=>Object.assign(clean(p),{ defs:p.defs.map(clean) })) })) };
   const why=ipqcCatCheck(cat)||ipqcSetLike(CATD.cat.ws,["procs","defs"]); if(why){ toast(why); return; }
-  const offline=()=>toast(L3("服务器连接失败，设置尚未保存。请联网后再次点击「保存」。","Koneksi ke server gagal, pengaturan belum disimpan. Sambungkan ke internet, lalu klik Simpan lagi.","Server connection failed. The settings are not saved. Connect to the internet, then click Save again."),6000);
+  /* 服务器有回复但报错的，不说成没有联网 */
+  const offline=e=>toast((e ? e.status : navigator.onLine && SYNC.lost==="srv") ? L3("服务器异常，设置尚未保存。请稍后再次点击「保存」。","Server mengalami gangguan, pengaturan belum disimpan. Klik Simpan lagi beberapa saat kemudian.","Server error. The settings are not saved. Click Save again later.") : L3("服务器连接失败，设置尚未保存。请联网后再次点击「保存」。","Koneksi ke server gagal, pengaturan belum disimpan. Sambungkan ke internet, lalu klik Simpan lagi.","Server connection failed. The settings are not saved. Connect to the internet, then click Save again."),6000);
   const synced=async()=>{ if(!SYNC.enabled) return true; if(!navigator.onLine) return false; try{ await syncNow(); }catch(e){ return false; } return !SYNC.err; };
   if(!(await synced())){ offline(); return; }
   await ipqcSetFetch().catch(()=>{});
@@ -222,7 +223,7 @@ async function ipqcSetSave1(){
     let res;
     try{ res=await (await api("/api/report/"+IPQC_CAT_ID,{ method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify({ type:rec.type, updatedAt:rec.updatedAt, payload:payloadOf(rec) }) })).json(); }
     catch(e){
-      if(!e || e.status!==403){ offline(); return; }
+      if(!e || e.status!==403){ offline(e||{}); return; }
       toast(e.info && (e.info.need==="admin" || e.info.role==="viewer") ? L3("您的账号已不是管理员，工序设置未保存。","Akun Anda bukan lagi admin, pengaturan proses tidak disimpan.","Your account is no longer an administrator. The settings were not saved.")
         : L3("服务器未接受此次设置，尚未保存。请刷新页面后重新修改。","Server tidak menerima pengaturan ini, belum disimpan. Muat ulang halaman, lalu ubah kembali.","The server did not accept these settings. They are not saved. Reload the page and make the changes again."),6000);
       return;

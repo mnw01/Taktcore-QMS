@@ -1344,6 +1344,10 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   r = wait(); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  一轮跑完没传成：没收到", (await r()) === "fail");
   r = wait(); u.cx.navigator.onLine = false; await u.ev("upSettle([...UP_WAIT.values()])"); ok("  跑到一半断网：按没网说", (await r()) === "off" && (await u.ev("upSend('y',8)")) === "off"); u.cx.navigator.onLine = true;
   r = wait(",async()=>true"); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  处理单：操作都发出去了就是收到", (await r()) === "ok");
+  u = mkU(); u.cx.L3 = (z) => z; const ny = (h, w) => { u.ev("UP_FAIL.clear()"); if (w) u.ev("UP_FAIL.set('x','" + w + "')"); return u.ev("upNotYet('" + h + "','x')"); };
+  ok("没传成的照实说原因：服务器异常、连接失败、没有联网分开", ny("fail", "srv") === "未上传。服务器异常，系统将自动重试。内容和照片已保存在本设备。" && ny("fail", "net") === "未上传。服务器连接失败，系统将自动重试。内容和照片已保存在本设备。" && ny("off", "net") === "未上传，联网后自动上传。内容和照片已保存在本设备。", ny("fail", "srv"));
+  const sent = async (rec, on = true) => { u.cx.navigator.onLine = on; u.cx.dbGet = async () => rec; u.ev("res=null; upCfgSent('__notice').then(v=>{res=v})"); await u.ev("upSettle([...UP_WAIT.values()])"); for (let i = 0; i < 6; i++) await Promise.resolve(); u.cx.navigator.onLine = true; return u.ev("res"); };
+  ok("公告、流程设置：服务器收到了才算发布 / 保存；断网、没传成都不算", (await sent({ updatedAt: 9, syncedAt: 9 })) === true && (await sent({ updatedAt: 9, syncedAt: 5 })) === false && (await sent({ updatedAt: 9, syncedAt: 9 }, false)) === false);
   const vis = ["英语", "印尼语"].flatMap((n) => readFileSync(new URL("./前端/脚本/语言词典-" + n + ".js", import.meta.url), "utf8").split("\n").filter((l) => /^\s*"/.test(l) && /同步|\bsync|sinkron/i.test(l)));
   ok("界面上统一说「上传」，词典里不再有「同步」", !vis.length, vis.slice(0, 3).join(" "));
 }
