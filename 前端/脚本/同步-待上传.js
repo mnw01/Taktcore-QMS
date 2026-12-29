@@ -43,21 +43,32 @@ function upState(){
   if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
-  if(SYNC.err==="net"){ const t=L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
+  if(SYNC.err==="net"){ const t=SYNC.srv ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
 
-/* ── 点顶栏那颗云 ── 有没传的：马上传，同时列出是哪几条；没有：查一次服务器，说一声 */
+/* ── 点顶栏那颗云 ── 哪种状态点了都要有反应（用户 2026-12-29：「服务器连接失败，点击右上角没有反应」，原来重试又失败时什么都不说）。
+   有没传的：马上传，同时列出是哪几条。没有：顶栏先写「正在连接服务器…」，查一次服务器，再说结果。等的时候再点不重复查。
+   UP_TRY 正在替人查：1 = 查一次，2 = 打开页面后的第一次下载还没完，等它 */
+let UP_TRY=0;
+const upNetMsg=()=>UP_WHY[SYNC.srv ? "srv" : "net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
 async function upClick(){
-  SYNC.err=null;
-  if(SYNC.pending){ upOpen(); syncSoon(); return; }
-  await syncNow();
-  if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
-  if(CLOCK_BAD && navigator.onLine){ clockToast(); return; }
-  toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
-                         : L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload"));
+  if(!SYNC.enabled) return;
+  if(SYNC.pending){ SYNC.err=null; if(!upOpen()) toast(upState()[1]); syncSoon(); return; }
+  if(!navigator.onLine){ toast(upOffMsg()); return; }
+  if(SYNC.busy && !SYNC.at && UP_TRY!==1) toast(L3("正在下载数据，请稍候。","Sedang mengunduh data, mohon tunggu.","Downloading data. Please wait."));
+  if(UP_TRY) return;
+  UP_TRY=SYNC.busy && !SYNC.at ? 2 : 1; SYNC.err=null; paintSync();
+  try{ await syncNow(); } finally{ UP_TRY=0; paintSync(); }
+  if(!SYNC.enabled || SYNC.err==="auth" || WHO_SWAP) return;      /* 会话过期、换人登录：那边已经提示过，正在重新载入 */
+  if(SYNC.pending) toast(upState()[1]);                            /* 等的时候新改了一条 */
+  else if(!navigator.onLine) toast(upOffMsg());
+  else if(SYNC.err) toast(upNetMsg(), 5000);
+  else if(CLOCK_BAD) clockToast();
+  else toast(L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded"));
 }
 /* 配置记录没有板块名，清单里要叫得出来 */
 const upCfgName=t=>({ notice:tr("公告"), labstd:L3("实验室标准表","Tabel standar lab","Lab standards table"), iqcmat:L3("物料资料","Data material","Material data"), ipqcmat:L3("产品资料","Data produk","Product data"),
@@ -92,8 +103,8 @@ async function upRender(){
 /* 清单开着时跟着变，攒一下再画 */
 function upDrawSoon(){ const d=$("#uplist"); if(!d || !d.open || UP_DRAW) return; UP_DRAW=setTimeout(()=>{ UP_DRAW=0; upRender().catch(e=>console.error("upRender",e)); },80); }
 function upOpen(){
-  const d=$("#uplist"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
-  UP_SIG=""; $("#up-list").innerHTML=""; d.showModal(); upRender().catch(e=>console.error("upRender",e));
+  const d=$("#uplist"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return false;
+  UP_SIG=""; $("#up-list").innerHTML=""; d.showModal(); upRender().catch(e=>console.error("upRender",e)); return true;
 }
 const upClose=()=>{ const d=$("#uplist"); if(d.open) d.close(); };
 $("#up-x").addEventListener("click",upClose);

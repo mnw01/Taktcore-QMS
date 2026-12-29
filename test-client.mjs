@@ -1317,7 +1317,7 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   const a = src.indexOf("const UP_DIRTY="), b = src.indexOf("/* ── 点顶栏那颗云", a), d = src.indexOf("const LOCK_BUSY=new Set()"), e = src.indexOf("function lockRepaint(id){", d);
   const u0 = src.indexOf("const unsent = "), code = src.slice(u0, src.indexOf("\n", u0)) + "\n" + src.slice(a, b) + src.slice(d, e) + ";function lockRepaint(){}";
   const mkU = () => { const sched = [], cx = vm.createContext({ Date, Math, Map, Set, Promise, String, setTimeout, clearTimeout, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: true }, syncTimer: 0,
-    SYNC: { enabled: true, at: 1, pending: 0, busy: false, err: null }, paintSync() {}, scheduleSync: () => sched.push(1), syncSoon: () => sched.push(2), toast() {}, paintLockUI() {}, openRecs: () => [], CLOCK_BAD: false, clockMsg: (h) => h ? "因时间没传上去" : "时间不准" });
+    SYNC: { enabled: true, at: 1, pending: 0, busy: false, err: null }, paintSync() {}, scheduleSync: () => sched.push(1), syncSoon: () => sched.push(2), toast() {}, paintLockUI() {}, openRecs: () => [], UP_TRY: 0, CLOCK_BAD: false, clockMsg: (h) => h ? "因时间没传上去" : "时间不准" });
     vm.runInContext(code, cx); return { cx, sched, ev: (x) => vm.runInContext(x, cx) }; };
   let u = mkU(); const st = () => u.ev("upState()").slice(0, 2).join("|"), M = (id, o = {}) => ({ id, updatedAt: 5, syncedAt: 5, ...o });
   ok("全部传好：打勾、没有文字", st() === "ok|", st());
@@ -1346,6 +1346,38 @@ console.log("\n— 有没有传上去：顶栏、提交以服务器收到为准�
   r = wait(",async()=>true"); await u.ev("upSettle([...UP_WAIT.values()])"); ok("  处理单：操作都发出去了就是收到", (await r()) === "ok");
   const vis = ["英语", "印尼语"].flatMap((n) => readFileSync(new URL("./前端/脚本/语言词典-" + n + ".js", import.meta.url), "utf8").split("\n").filter((l) => /^\s*"/.test(l) && /同步|\bsync|sinkron/i.test(l)));
   ok("界面上统一说「上传」，词典里不再有「同步」", !vis.length, vis.slice(0, 3).join(" "));
+}
+
+console.log("\n— 点顶栏的上传状态：每种状态点了都有反应（2026-12-29）—");
+{
+  const a = src.indexOf("const UP_DIRTY="), b = src.indexOf("/* 配置记录没有板块名", a), c = src.indexOf("function upOpen(){"), d = src.indexOf("const upClose=", c), u0 = src.indexOf("const unsent = ");
+  const code = src.slice(u0, src.indexOf("\n", u0)) + "\n" + src.slice(a, b) + src.slice(c, d) + ";let UP_SIG='';";
+  /* end：这一轮查完是什么结果；网络什么时候回话由 done() 定 */
+  const mkK = (o = {}) => {
+    const k = { said: [], runs: 0, soon: 0, opened: 0, bar: [] }; let rel = null;
+    const S = { enabled: true, at: 1, pending: 0, busy: false, err: null, ...(o.S || {}) }, dlg = { get open() { return false; }, showModal() { k.opened++; } };
+    const cx = vm.createContext({ Date, Math, Map, Set, Promise, String, console, L3: (z) => z, tr: (z) => z, navigator: { onLine: !o.off }, SYNC: S, WHO_SWAP: false, CLOCK_BAD: !!o.clock, clockMsg: () => "时间不准", clockToast: () => k.said.push("时间不准"),
+      toast: (m) => k.said.push(m), scheduleSync() {}, syncSoon: () => { k.soon++; }, upRender: async () => {}, $: () => (o.nodlg ? {} : dlg), document: { querySelector: () => (o.modal ? {} : null) }, paintSync: () => k.bar.push(cx.ev("upState()[1]")) });
+    let fly = null; cx.ev = (x) => vm.runInContext(x, cx);
+    cx.syncNow = () => { if (fly) return fly; k.runs++; S.busy = true; return fly = new Promise((r) => { rel = r; }).then(() => { fly = null; S.busy = false; Object.assign(S, o.end || {}); if (o.then) o.then(cx, S); }); };
+    vm.runInContext(code, cx); if (o.first) cx.syncNow();
+    k.click = () => cx.ev("upClick()"); k.done = () => rel && rel(); k.S = S; k.cx = cx; k.st = () => cx.ev("upState()").slice(0, 2).join("|"); return k;
+  };
+  const one = async (o) => { const k = mkK(o), p = k.click(); k.mid = k.st(); k.midSaid = k.said.length; k.done(); await p; return k; }, NET = "服务器连接失败，系统将自动重试。", ALL = "全部已上传，没有待上传的记录", OFF = "当前网络不可用，本设备没有待上传的记录";
+  let k = await one({ S: { err: "net" }, end: { err: "net" } }); ok("服务器连接失败：点了马上写「正在连接服务器…」，还是连不上就弹提示", k.mid === "load|正在连接服务器…" && k.said.join() === NET && k.st() === "bad|服务器连接失败", [k.mid, k.said.join(), k.st()].join(" / "));
+  k = await one({ S: { err: "net" }, end: { err: "net", srv: true } }); ok("  连得上、服务器报错：说服务器异常", k.said.join() === "服务器异常，系统将自动重试。" && k.st() === "bad|服务器异常", k.said.join() + k.st());
+  k = await one({ S: { err: "net" }, end: { err: null } }); ok("  重试成功：说全部已上传", k.said.join() === ALL && k.st() === "ok|", k.said.join());
+  k = mkK({ S: { err: "net" }, end: { err: "net" } }); const ps = [k.click(), k.click(), k.click()]; k.done(); await Promise.all(ps); ok("  连着点三下：只查一次、只提示一次", k.runs === 1 && k.said.length === 1, k.runs + "/" + k.said.length);
+  k = await one({}); ok("全部已上传：点了也先写正在连接，再说全部已上传", k.mid === "load|正在连接服务器…" && k.said.join() === ALL, k.mid + k.said.join());
+  k = await one({ first: true }); ok("后台正在同步：马上有反应，不另外发请求", k.mid === "load|正在连接服务器…" && k.runs === 1 && k.said.join() === ALL, k.mid);
+  k = await one({ first: true, S: { at: 0 }, then: (c, s) => { s.at = 1; } }); ok("打开页面后第一次下载中：说正在下载，下完再说结果", k.mid === "load|下载中…" && k.midSaid === 1 && k.said.join() === "正在下载数据，请稍候。," + ALL, k.mid + k.said.join());
+  k = await one({ off: true }); ok("离线、没有待上传：马上说网络不可用，不等", k.midSaid === 1 && k.said.join() === OFF && !k.runs, k.said.join());
+  k = await one({ then: (c) => { c.navigator.onLine = false; } }); ok("  等的时候断网：说网络不可用", k.said.join() === OFF, k.said.join());
+  k = await one({ clock: true }); ok("设备时间不准确：再说一次怎么改", k.mid === "load|正在连接服务器…" && k.said.join() === "时间不准", k.said.join());
+  for (const [n, o] of [["待上传", {}], ["离线、有待上传", { off: true }], ["上传失败", { fail: 1 }]]) { k = mkK({ ...o, S: { pending: 2 } }); if (o.fail) k.cx.ev("UP_DIRTY.add('a'); UP_FAIL.set('a','srv')"); await k.click(); ok(n + "：打开清单并马上上传", k.opened === 1 && k.soon === 1 && !k.said.length, k.opened + "/" + k.soon); }
+  k = mkK({ modal: 1, S: { pending: 2 } }); await k.click(); ok("  已有别的弹窗开着、清单打不开：弹一句几条待上传，照样马上上传", !k.opened && k.said.join() === "2 条待上传" && k.soon === 1, k.said.join());
+  k = await one({ then: (c, s) => { s.pending = 1; } }); ok("  等的时候新改了一条：说 1 条待上传", k.said.join() === "1 条待上传", k.said.join());
+  k = await one({ end: { err: "auth" } }); ok("会话过期：那边已经提示，不再盖上别的话", !k.said.length, k.said.join());
 }
 
 console.log("\n— 设备时间：快了慢了都提示，网络慢不误报（2026-12-29）—");

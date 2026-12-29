@@ -20219,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="c30a7941a1442a08", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="a5cd5186d080017a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20955,7 +20955,7 @@ async function runSync(){
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
     }else{
-      SYNC.err="net";
+      SYNC.err="net"; SYNC.srv=!!st; 
     }
   }
   SYNC.busy=false;
@@ -21055,20 +21055,29 @@ function upState(){
   if(!navigator.onLine){ const t=tr("离线")+(n ? " · "+wait(n) : ""); return ["off",t, n ? L3("联网后自动上传，点击查看","Diunggah otomatis saat online, klik untuk melihat","Uploads automatically when online. Click to view") : t]; }
   if(bad) return ["bad", L3(bad+" 条上传失败", bad+" gagal diunggah", bad+" failed to upload"), L3("点击查看原因并重试","Klik untuk melihat penyebab dan mencoba lagi","Click to see why and retry")];
   if(n) return [SYNC.busy ? "send" : "wait", wait(n), more];
-  if(SYNC.err==="net"){ const t=L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
+  if(UP_TRY===1){ const t=L3("正在连接服务器…","Menghubungi server…","Connecting…"); return ["load",t,t]; }
+  if(SYNC.err==="net"){ const t=SYNC.srv ? L3("服务器异常","Gangguan server","Server error") : L3("服务器连接失败","Koneksi server gagal","Server unreachable"); return ["bad", t, L3("点击重试","Klik untuk mencoba lagi","Click to retry")]; }
   if(CLOCK_BAD) return ["bad", L3("本设备时间不准确","Waktu tidak tepat","Incorrect device time"), clockMsg()];
   if(SYNC.busy && !SYNC.at){ const t=L3("下载中…","Mengunduh…","Downloading…"); return ["load",t,t]; }
   return ["ok","", L3("全部已上传","Semua sudah diunggah","All uploaded")+" · "+at()];
 }
 
+let UP_TRY=0;
+const upNetMsg=()=>UP_WHY[SYNC.srv ? "srv" : "net"].t(), upOffMsg=()=>L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload");
 async function upClick(){
-  SYNC.err=null;
-  if(SYNC.pending){ upOpen(); syncSoon(); return; }
-  await syncNow();
-  if(!SYNC.enabled || SYNC.pending || SYNC.err) return;
-  if(CLOCK_BAD && navigator.onLine){ clockToast(); return; }
-  toast(navigator.onLine ? L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded")
-                         : L3("当前网络不可用，本设备没有待上传的记录","Jaringan tidak tersedia. Tidak ada catatan yang belum diunggah di perangkat ini","No network connection. This device has no records waiting to upload"));
+  if(!SYNC.enabled) return;
+  if(SYNC.pending){ SYNC.err=null; if(!upOpen()) toast(upState()[1]); syncSoon(); return; }
+  if(!navigator.onLine){ toast(upOffMsg()); return; }
+  if(SYNC.busy && !SYNC.at && UP_TRY!==1) toast(L3("正在下载数据，请稍候。","Sedang mengunduh data, mohon tunggu.","Downloading data. Please wait."));
+  if(UP_TRY) return;
+  UP_TRY=SYNC.busy && !SYNC.at ? 2 : 1; SYNC.err=null; paintSync();
+  try{ await syncNow(); } finally{ UP_TRY=0; paintSync(); }
+  if(!SYNC.enabled || SYNC.err==="auth" || WHO_SWAP) return; 
+  if(SYNC.pending) toast(upState()[1]); 
+  else if(!navigator.onLine) toast(upOffMsg());
+  else if(SYNC.err) toast(upNetMsg(), 5000);
+  else if(CLOCK_BAD) clockToast();
+  else toast(L3("全部已上传，没有待上传的记录","Semua sudah diunggah","Everything has been uploaded"));
 }
 const upCfgName=t=>({ notice:tr("公告"), labstd:L3("实验室标准表","Tabel standar lab","Lab standards table"), iqcmat:L3("物料资料","Data material","Material data"), ipqcmat:L3("产品资料","Data produk","Product data"),
   retain:L3("留样清单","Daftar sampel simpan","Retained sample list"), ncrcfg:L3("不合格处理设置","Pengaturan penanganan NG","NG handling settings") })[t] || L3("系统设置","Pengaturan sistem","System settings");
@@ -21101,8 +21110,8 @@ async function upRender(){
 }
 function upDrawSoon(){ const d=$("#uplist"); if(!d || !d.open || UP_DRAW) return; UP_DRAW=setTimeout(()=>{ UP_DRAW=0; upRender().catch(e=>console.error("upRender",e)); },80); }
 function upOpen(){
-  const d=$("#uplist"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return;
-  UP_SIG=""; $("#up-list").innerHTML=""; d.showModal(); upRender().catch(e=>console.error("upRender",e));
+  const d=$("#uplist"); if(typeof d.showModal!=="function" || document.querySelector("dialog[open]")) return false;
+  UP_SIG=""; $("#up-list").innerHTML=""; d.showModal(); upRender().catch(e=>console.error("upRender",e)); return true;
 }
 const upClose=()=>{ const d=$("#uplist"); if(d.open) d.close(); };
 $("#up-x").addEventListener("click",upClose);

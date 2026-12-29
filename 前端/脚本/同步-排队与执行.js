@@ -209,7 +209,7 @@ async function runSync(){
     }else if(!SYNC.probed && noBackend){
       SYNC.enabled=false;
     }else{
-      SYNC.err="net";
+      SYNC.err="net"; SYNC.srv=!!st;      /* srv：连得上，但服务器回了错误 */
     }
   }
   SYNC.busy=false;
