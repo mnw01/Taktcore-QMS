@@ -61,6 +61,7 @@ import {
   googleOn, apiGoogleStart, apiGoogleCallback, apiGooglePending, apiGoogleJoin
 } from "./google-login.js";
 import { SW_JS } from "./offline-page.js";
+import { apiList, apiRows, apiFind } from "./direct-read.js";
 import { hubNotify } from "./hub.js";
 
 /* ── router ──────────────────────────────────────────────────────────── */
@@ -184,6 +185,9 @@ export default {
          都不行」，那就按方法名一刀切：以后新增任何写接口都自动被这条盖住。
          GET 之外全挡，包括 PUT/DELETE/POST。登录/登出在这之前就处理完了，
          不受影响。 */
+      /* 按编号取多条：编号多，只能放在请求体里，所以是 POST，但它只读，放在下面那道「观察者只读」之前 */
+      if (seg[1] === "rows" && !seg[2]) return m === "POST" ? apiRows(request, env) : json({ error: "method" }, 405);
+
       if (role === "viewer" && m !== "GET" && !(await viewerAskWrite(request, env, seg, m, who))
           && !(await viewerNcrWrite(request, env, seg, m, who))) {
         return json({ error: "forbidden", need: "qc", role: "viewer" }, 403);
@@ -214,6 +218,9 @@ export default {
 
       /* 首页顶栏天气：机场实测 + BMKG + Open-Meteo 合在一起转给页面（见 weather.js），所有角色都能读 */
       if (seg[1] === "wx" && !seg[2] && m === "GET") return apiWeather(env, ctx);
+
+      if (seg[1] === "list" && !seg[2]) return m === "GET" ? apiList(env, url) : json({ error: "method" }, 405);
+      if (seg[1] === "find" && !seg[2]) return m === "GET" ? apiFind(env, url) : json({ error: "method" }, 405);
 
       if (seg[1] === "index" && m === "GET") {
         const types = parseTypes(url);

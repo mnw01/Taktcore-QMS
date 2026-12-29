@@ -14,7 +14,7 @@ const { default: worker } = await import(
   process.argv[2] ? pathToFileURL(process.argv[2]).href : "./src/worker.js");
 console.log("测试对象:", process.argv[2] || "src/worker.js（源码）");
 import { schemaSQL } from "./load-schema.mjs";
-import { readFileSync as readSrc } from "node:fs";
+import { readFileSync as readSrc, readdirSync } from "node:fs";
 import { NCF } from "./src/ncr-flow.js";
 import { readFrontend } from "../frontend-source.js";
 
@@ -545,6 +545,88 @@ console.log("\n— 批量拉取 /api/reports?ids= —");
   const ack = await acctCookie(envA, "admin");
   const ar = await worker.fetch(new Request("https://qc.example.com/api/reports?ids=bat-1,bat-2", { headers: { cookie: ack } }), envA);
   ok("管理员能批量拉", ar.status === 200 && (await ar.json()).reports.length === 2);
+}
+
+console.log("\n— 页面直接读服务器：/api/list、/api/rows、/api/find —");
+{
+  const J = auth({ "content-type": "application/json" });
+  const { DAY_SQL, DAY2_SQL } = await import("./src/direct-read.js");
+  /* 单独一个库，免得别的用例的数据混进来；old = 没跑迁移 0008 的库 */
+  const mk = (skip) => {
+    const d = new DatabaseSync(":memory:"), dir = new URL("./migrations/", import.meta.url);
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql") && !(skip && x.startsWith("0008"))).sort()) d.exec(readSrc(new URL(f, dir), "utf8"));
+    const D1 = { prepare(sql) { const m = (a) => ({ run() { return { meta: { changes: d.prepare(sql).run(...a).changes } }; }, first() { return d.prepare(sql).all(...a)[0] || null; }, all() { return { results: d.prepare(sql).all(...a) }; } }); return { bind: (...a) => m(a), ...m([]) }; } };
+    return { d, env: { ...env, DB: D1 } };
+  };
+  const A = mk(false), B = mk(true);
+  let k = 0;
+  const add = (type, payload, at = 1000 + ++k, del = 0, srv = at) => { const id = type + "-" + (++k); for (const x of [A, B]) x.d.prepare("INSERT INTO reports (id,type,updated_at,deleted,payload,srv_at) VALUES (?,?,?,?,?,?)").run(id, type, at, del, JSON.stringify(payload), srv); return id; };
+  const dates = ["01/12/2026", "31/12/2026", "30/11/2026", " 05/12/2026 ", "", "1/12/2026", "31/02/2026", "10/13/2026", "00/12/2026", "2026-12-05", 20261205, null, "05/12/26", "29/02/2028", "29/02/2027"];
+  for (const t of ["fqc", "iqc", "ipqc", "oqc", "cfr1633", "comprec"]) for (const d of dates) add(t, { fields: { [t === "fqc" ? "inspDate" : /cfr|comprec/.test(t) ? "testDate" : "date"]: d } });
+  for (const [y, d] of [["261205", "07/12/2026"], ["261130", "02/12/2026"], ["261231", "02/01/2027"], ["", "09/12/2026"], ["ABC", "09/11/2026"], ["261305", "10/12/2026"], [undefined, ""], ["261101", ""], [261206, "06/12/2026"]]) add("lab", { lab: { ymd: y }, fields: { testDate: d } });
+  add("ncr", { ncr: { no: "NCR1" } }); add("iqc", { fields: { date: "06/12/2026" } }, 5, 1);
+
+  /* 页面上怎么认日期（parseDMY、labBatchDate），照抄一份当标准答案 */
+  const dmy = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || "").trim()); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
+  const inDec = (d) => !d || (d.getFullYear() === 2026 && d.getMonth() === 11);
+  const need = (r) => { const p = JSON.parse(r.payload), f = p.fields || {};
+    if (r.type === "lab") { const m = /^(\d{2})(\d{2})(\d{2})$/.exec(String((p.lab || {}).ymd || "")), t = dmy(f.testDate); return inDec(m ? new Date(2000 + +m[1], m[2] - 1, +m[3]) : t) || inDec(t); }
+    return inDec(dmy(f.inspDate || f.testDate || f.date)); };
+  const all = A.d.prepare("SELECT * FROM reports WHERE deleted=0").all();
+  const get = async (x, path, opt) => { const r = await worker.fetch(new Request("https://qc.example.com" + path, opt || auth()), x.env); return { st: r.status, b: await r.json().catch(() => null) }; };
+  const TY = "fqc,iqc,ipqc,oqc,cfr1633,comprec,lab", U = "/api/list?types=" + TY + "&from=2026-12-01&to=2026-12-31";
+  const la = (await get(A, U)).b;
+  const got = new Set(la.rows.map((r) => r[0])), miss = all.filter((r) => r.type !== "ncr" && need(r) && !got.has(r.id));
+  ok("取 12 月：页面上会显示在 12 月的一条都不少（没日期、格式不对的也在）", la.all === 1 && !miss.length, JSON.stringify(miss.map((r) => [r.type, r.payload])));
+  const extra = all.filter((r) => got.has(r.id) && !need(r)).map((r) => r.payload);
+  ok("  多给的只有认不出日期的那几种写法，删掉的、别的类型不给", extra.every((p) => /1\/12|10\/13|00\/12|2026-12|12\/26|261305|261101/.test(p)) && !la.rows.some((r) => /^ncr/.test(r[0])), JSON.stringify(extra));
+  const day = (d, sql) => JSON.stringify(d.prepare(`SELECT id, ${sql} AS v FROM reports ORDER BY id`).all());
+  ok("迁移里的两列跟代码里的式子算出来一样", day(A.d, "day") === day(A.d, DAY_SQL) && day(A.d, "day2") === day(A.d, DAY2_SQL));
+  ok("按板块和日期取，用得上索引", /idx_reports_type_day/.test(JSON.stringify(A.d.prepare("EXPLAIN QUERY PLAN SELECT id FROM reports WHERE deleted=0 AND type IN ('fqc') AND day BETWEEN '2026-12-01' AND '2026-12-31'").all())));
+  ok("查变化过的，只读变过的几条（走 srv_at 索引，不把整个板块翻一遍）", /idx_reports_srv_at/.test(JSON.stringify(A.d.prepare("EXPLAIN QUERY PLAN SELECT id FROM reports WHERE srv_at > 5 AND +type IN ('fqc','iqc')").all())) && /srv_at > \? AND \+type IN/.test(readSrc(new URL("./src/direct-read.js", import.meta.url), "utf8")));
+
+  const MOD = 16777213, sum = (rs) => rs.reduce((a, r) => a + (r[2] % MOD), 0);
+  ok("条数和校验和对得上", la.n === la.rows.length && la.sum === sum(la.rows));
+  const s1 = (await get(A, U + "&since=1050")).b;
+  ok("带 since：总数、校验和仍是整段的，明细只有之后收到的，删掉的也在", s1.n === la.n && s1.sum === la.sum && !s1.all &&
+     s1.rows.length === A.d.prepare(`SELECT COUNT(*) n FROM reports WHERE srv_at>1050 AND type IN (${TY.split(",").map((x) => "'" + x + "'")})`).get().n);
+  const full = (await get(A, "/api/list?types=ncr")).b;
+  ok("不给日期 = 这个类型的全部", full.n === 1);
+  ok("乱写的类型、问答、日期格式不对 → 400", (await get(A, "/api/list?types=ask,kdoc,xx")).st === 400 && (await get(A, "/api/list")).st === 400 && (await get(A, "/api/list?types=fqc&from=1/12/2026")).st === 400);
+  ok("没登录 → 401", (await get(A, "/api/list?types=fqc", {})).st === 401 && (await get(A, "/api/rows", { method: "POST", body: "{}" })).st === 401);
+
+  const ids = all.slice(0, 80).map((r) => r.id);
+  A.d.prepare("INSERT INTO photos (report_id,slot,updated_at,size,deleted) VALUES (?,?,1,1,0),(?,?,1,1,1)").run(ids[0], "a", ids[0], "b");
+  const rows = (x, list) => get(x, "/api/rows", { method: "POST", ...J, body: JSON.stringify({ ids: list }) });
+  const ra = (await rows(A, [...ids, "没有-1".replace(/[^\w-]/g, "x"), all.at(-1).id])).b;
+  const one = (await get(A, "/api/report/" + ids[3])).b, inn = ra.rows.find((r) => r.id === ids[3]);
+  ok("按编号取多条：内容跟单条接口一样，另给照片张数，没有的列出来", ra.rows.length === 81 && ra.missing.length === 1 && JSON.stringify([inn.payload, inn.updatedAt, inn.type, inn.deleted]) === JSON.stringify([one.payload, one.updatedAt, one.type, one.deleted]) && ra.rows.find((r) => r.id === ids[0]).ph === 1);
+  ok("  删掉的说明已删；空的、超过 500 条、编号不对 → 400", (await rows(A, [A.d.prepare("SELECT id FROM reports WHERE deleted=1").get().id])).b.rows[0].deleted === true &&
+     (await rows(A, [])).st === 400 && (await rows(A, Array.from({ length: 501 }, (_, i) => "x" + i))).st === 400 && (await rows(A, ["a b"])).st === 400);
+  const envV = { ...A.env, QC_VIEWER_PASSCODE: "look1111" };
+  const lv = await worker.fetch(new Request("https://qc.example.com/api/login", { method: "POST", body: JSON.stringify({ passcode: "look1111", role: "viewer" }), headers: { "content-type": "application/json" } }), envV);
+  const vh = { cookie: lv.headers.getSetCookie().map((c) => c.split(";")[0]).join("; "), "content-type": "application/json" };
+  ok("观察者也能取（只读）", (await get({ env: envV }, "/api/rows", { method: "POST", headers: vh, body: JSON.stringify({ ids: [ids[0]] }) })).st === 200 && (await get({ env: envV }, "/api/list?types=fqc", { headers: vh })).st === 200);
+  add("ask", { ask: { turns: ["秘密"] } });
+  const askId = A.d.prepare("SELECT id FROM reports WHERE type='ask'").get().id;
+  ok("问答记录从这里拿不到", (await rows(A, [askId])).b.missing.length === 1);
+
+  add("iqc", { fields: { itemNo: "N-100", po: "示例供应商甲", date: "03/12/2026", rem: '引号"和\\斜杠' } }, 9000); add("iqc", { fields: { itemNo: "N-1001", po: "示例供应商乙" } }, 9900); add("fqc", { fields: { itemNo: "ABC", po: "n-100 x" } }, 9950);
+  add("cfr1633", { fields: { sku: "ZZ" } }, 9999);
+  const find = async (x, q, ty = "iqc,fqc,cfr1633") => (await get(x, "/api/find?types=" + ty + "&q=" + encodeURIComponent(JSON.stringify(q)))).b;
+  const f1 = await find(A, [{ w: "n-100" }]);
+  ok("搜索：不分大小写，整个字段正好相等的排最前", f1.rows.length === 3 && f1.rows[0].payload.fields.itemNo === "N-100" && !f1.more, JSON.stringify(f1.rows.map((r) => r.payload.fields)));
+  ok("  几段都要对上；日期、判定名称能替代", (await find(A, [{ w: "n-100" }, { w: "供应商甲" }])).rows.length === 1 && (await find(A, [{ w: "2026-12-03", d: "03/12/2026" }, { w: "n-100" }])).rows.length === 1 &&
+     (await find(A, [{ w: "不合格", t: ["cfr1633"] }])).rows.every((r) => r.type === "cfr1633") && (await find(A, [{ w: '引号"和\\斜杠' }])).rows.length === 1);
+  ok("  问答类型不能搜，空的、不是清单的 → 400", (await get(A, "/api/find?types=ask&q=" + encodeURIComponent('[{"w":"秘"}]'))).st === 400 && (await get(A, "/api/find?types=iqc&q=[]")).st === 400 && (await get(A, "/api/find?types=iqc&q=x")).st === 400);
+  ok("  超过 120 条只给 120 条，并说明还有", await (async () => { for (let i = 0; i < 130; i++) add("oqc", { fields: { container: "MANY" + i } }); const r = await find(A, [{ w: "many" }], "oqc"); return r.rows.length === 120 && r.more; })());
+
+  /* 没跑迁移 0008 的库：结果一模一样，只是没有索引（放最后：接口发现没有那两列以后，五分钟内都走式子） */
+  const lb = (await get(B, U)).b;
+  const la2 = (await get(A, U)).b;
+  ok("线上还没跑迁移时接口照样能用，结果一样", JSON.stringify(lb.rows.slice().sort()) === JSON.stringify(la2.rows.slice().sort()) && lb.n === la2.n && lb.sum === la2.sum);
+  const sb = (await get(B, U + "&since=1050")).b;
+  ok("  带 since 也一样", sb.n === la2.n && sb.sum === la2.sum);
 }
 
 console.log("\n— input validation —");
