@@ -193,4 +193,8 @@ Copyright © 2026 Jordan Ma
 
 本节为摘要，与 LICENSE 不一致时，以 LICENSE 英文原文为准。
 
+**公司使用授权：** 版权人授权 PT. Prestova Home Living Indonesia 在其自身业务中免费使用和修改本项目，不得转售。该授权独立于上述许可证。
+
+> The copyright holder grants PT. Prestova Home Living Indonesia permission to use and modify this project free of charge in its own business. Resale is not permitted. This permission is separate from the license above.
+
 第三方组件、公司名称、标志和产品图片不适用上述许可证，见[第三方组件](docs/第三方组件.md)。
