@@ -20204,7 +20204,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="89d5e1858ae28c3c", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="b0bc582d64b77b7a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -20923,7 +20923,7 @@ function failWhy(e){
   return e && (e.net || e.noBackend) ? "net" : "local";
 }
 async function runSync(){
-  if(!navigator.onLine){ paintSync(); return; }
+  if(!navigator.onLine) return refreshPending(); 
   if(whoSwapped()) return; 
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{

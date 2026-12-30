@@ -1157,6 +1157,7 @@ console.log("\n— 右上角同步状态、失败原因、设备时间（2026-12
   const row = [{ id: "a", type: "fqc", updatedAt: 2, syncedAt: 1 }], st = (o) => { const s = mk(o).syncState(); return s.k + "|" + s.tx; };
   ok("断网、连接失败、服务器异常分开写，都带条数", [st({ online: false, rows: row }), st({ err: "net", rows: row }), st({ err: "srv", rows: row })].join() === "off|网络不可用 · 1 条待同步,bad|服务器连接失败 · 1 条待同步,bad|服务器异常 · 1 条待同步", st({ online: false, rows: row }));
   ok("待同步：还没传是黄的，传过没成变红，等别人登录的不算失败", [st({ rows: row }), st({ rows: row, why: { a: "srv" } }), st({ rows: row, why: { a: "held" } }), st({ rows: row, why: { b: "srv" } })].map((x) => x.split("|")[0]).join() === "wait,bad,wait,wait");
+  ok("断网时改的也马上计入待同步", /async function runSync\(\)\{\n  if\(!navigator\.onLine\) return refreshPending\(\);/.test(src));
   ok("都同步好了：不写字", st({}) === "ok|" && st({ hub: true }) === "live|" && st({ busy: true, rows: row }) === "run|同步中…");
   ok("有记录没拉下来 → 变红", st({ miss: true }) === "bad|部分记录下载失败");
   /* 定时那一轮：连着通道时，失败了或还有没传上去的也是每分钟一次 */

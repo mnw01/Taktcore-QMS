@@ -162,7 +162,7 @@ function failWhy(e){
   return e && (e.net || e.noBackend) ? "net" : "local";
 }
 async function runSync(){
-  if(!navigator.onLine){ paintSync(); return; }
+  if(!navigator.onLine) return refreshPending();      /* 断网也要数一遍：刚改的那条马上计入「N 条待同步」 */
   if(whoSwapped()) return;      /* 另一个窗口换了人登录：不能拿他的名义传这边的 */
   SYNC.busy=true; SYNC.err=null; paintSync();
   try{
