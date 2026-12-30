@@ -395,7 +395,6 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   #ncr .nc-nm{font-size:10px;letter-spacing:-.1px}
   #ncr .nc-tm{font-size:10px}
   #ncr #ncseg .cur .q-tic{display:none}      /* 没选中的只有图标，不能一起去掉 */
-  #ncr #ncsync.ok{font-size:0;gap:0}         /* 已同步：只留图标，让出位置给标签；没同步完的照样写字 */
 }
 /* 对话框 */
 #ncrdlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;color:var(--ink)}

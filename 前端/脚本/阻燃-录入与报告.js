@@ -118,7 +118,7 @@ const FT_CONCL_OF={"合格":"通过","不合格":"不通过"};
 const ftConclManual = rec => { const c=((rec.cfr1633||{}).rpt||{}).concl; return c && c!==FT_CONCL_OF[ftVerdict(rec)] ? c : ""; };
 function ftConclWarn(rec){
   const c=ftConclManual(rec), v=ftVerdict(rec); if(!c || !v) return "";
-  return L3("结论人工选了「"+c+"」，按测试数据应为「"+FT_CONCL_OF[v]+"」，请核对。",
+  return L3("人工选定的结论为「"+c+"」，按测试数据应为「"+FT_CONCL_OF[v]+"」，请核对。",
     "Kesimpulan dipilih manual: "+(c==="通过"?"Lulus":"Tidak lulus")+". Menurut data uji: "+(v==="合格"?"Lulus":"Tidak lulus")+". Mohon diperiksa.",
     "Conclusion was set manually to "+(c==="通过"?"Pass":"Fail")+", but the test data gives "+(v==="合格"?"Pass":"Fail")+". Please check.");
 }
@@ -339,7 +339,7 @@ function ftMakePhotoBox(k){
   const extra=ftSlotExtra(k);               /* 加出来的格子：空着也有 ✕，空格再点 ✕ 连格子去掉 */
   box.className="ftpbox"+(extra?" xslot":""); box.title=FT&&FT.locked?tr("点击查看"):tr("点击上传或拖入照片");
   box.dataset.ftslot=k;                     /* ftPaintSlot 靠它认格子 */
-  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="ftpdel" title="'+esc(tr(extra && !ftSlotFilled(k)?"移除该格":"删除照片"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
 }
@@ -463,7 +463,7 @@ function ftMakeRptBox(k){
   box.setAttribute("data-lockok","");
   box.title=FT&&FT.locked?tr("点击查看"):tr("点击或拖入上传测试报告（图片或 PDF）");
   box.innerHTML='<img alt=""><span class="ftplabel">'+UI_ICO.doc+'<span>'+esc(tr("添加报告"))+'</span></span>'+
-    '<button type="button" class="ftpdel" title="'+esc(tr(k!=="report" && !ftSlotFilled(k)?"移除这一格":"删除"))+'">✕</button>';
+    '<button type="button" class="ftpdel" title="'+esc(tr(k!=="report" && !ftSlotFilled(k)?"移除该格":"删除"))+'">✕</button>';
   ftBindPhotoBox(box,k);
   return box;
 }

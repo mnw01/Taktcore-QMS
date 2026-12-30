@@ -59,7 +59,7 @@ async function tx(stores,mode,fn,again){
 let QUOTA_TOAST_AT=0;
 function quotaToast(){
   const now=Date.now(); if(now-QUOTA_TOAST_AT<30000) return; QUOTA_TOAST_AT=now;
-  try{ toast(tr("存储空间不足，没有保存，请清理手机空间")); }catch(e){}
+  try{ toast(tr("存储空间不足，数据未保存，请清理本设备存储空间")); }catch(e){}
 }
 const dbGet   = id => tx(STORE,"readonly", t=>t.objectStore(STORE).get(id));
 /* 一批 id 在**一个事务里一次发完**、一起等。逐条 await dbGet 每条都单开一个
@@ -97,6 +97,8 @@ function metaOf(r){
 const dbPut = r => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).put(r); t.objectStore(META).put(metaOf(r));
 }).then(x=>{ tabTell(r); return x; });
+/* 各板块「+ 新增」存的那条空白：马上排上传，别的设备约 2 秒能看到，不等填了内容（用户 2026-12-30） */
+const recNew = rec => dbPut(rec).then(()=>{ refreshPending(); scheduleSync(300); });
 const dbDelete = id => tx([STORE,META],"readwrite", t=>{
   t.objectStore(STORE).delete(id); t.objectStore(META).delete(id);
 }).then(()=>{ tabTell({id}); });

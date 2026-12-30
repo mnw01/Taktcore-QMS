@@ -333,7 +333,7 @@ $("#pback").addEventListener("click",()=>{
   if($("#iprec").hidden) ipqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#psync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#psync").addEventListener("click",syncTap);
 $("#pnew").addEventListener("click",async()=>{
   /* 新记录**只带今天的日期**，别的什么都不带 —— 不从上一条抄，也不取词表
      默认值（2026-08-31 改）。班次/车间/工序/检验员全是空的，见 ipqcBlank()。
@@ -348,9 +348,9 @@ $("#pnew").addEventListener("click",async()=>{
      能直接拿「这几格填了没」判断有没有人在用这条记录 —— 有默认值的时候它判不了，
      制程的空记录清理因此一直是失效的。 */
   PR=ipqcBlank();
-  ipqcPaintAll(); await dbPut(PR);
+  ipqcPaintAll(); await recNew(PR);
   ipqcShow("entry");
-  toast(tr("新记录已建"));
+  toast(tr("新记录已创建"));
 });
 $("#pdel").addEventListener("click",async()=>{
   if(!PR) return;

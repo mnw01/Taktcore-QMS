@@ -81,7 +81,7 @@ function iqcSuggShow(list){
 }
 $("#imatbtn").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("当前物料基础资料共")+" "+IQC_MAT.length+" "+tr("项。"),
-                       {title:tr("重新导入 xlsx 覆盖？"), ok:tr("导入")})))
+                       {title:tr("确定重新导入 xlsx 文件并覆盖现有资料？"), ok:tr("导入")})))
     return;
   $("#iqmatpick").click();
 });

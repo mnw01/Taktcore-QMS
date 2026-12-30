@@ -44,9 +44,9 @@ function oqcPlanFromXlsx(book){
               : {po:"PO/DI",inv:"INVOICE",sku:"SKU",plan:"QTY MUAT",container:"NO. CONTAINER",seal:"NO. SEAL"};
     const got=Object.keys(best.m).map(k=>need[k]||k);
     const miss=Object.keys(need).filter(k=>best.m[k]==null).map(k=>need[k]);
-    throw new Error(L3("认不出表头。"+
-      (best.hits>0 ? "最像表头的那一行只认出："+got.join("、")+"；" : "表格中没有可匹配的列；")+
-      "缺少："+miss.join("、")+"。至少要认出 5 列、且必须有柜号和型号 SKU。",
+    throw new Error(L3("无法识别表头。"+
+      (best.hits>0 ? "最接近表头的一行仅识别出："+got.join("、")+"；" : "表格中没有可匹配的列；")+
+      "缺少："+miss.join("、")+"。须至少识别出 5 列，且必须包含柜号和型号 SKU。",
       "Header tidak dikenali. "+(best.hits>0 ? "Baris yang paling mirip header hanya mengenali: "+got.join(", ")+". " : "Tidak ada kolom yang cocok. ")+
       "Kurang: "+miss.join(", ")+". Minimal 5 kolom harus dikenali, termasuk NO. CONTAINER dan SKU.",
       "Header row not recognised. "+(best.hits>0 ? "The closest row only matched: "+got.join(", ")+". " : "No matching columns found. ")+

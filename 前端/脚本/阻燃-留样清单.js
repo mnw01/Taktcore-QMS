@@ -109,7 +109,7 @@ function rtFromXlsx(book, fname){
      原来认不出时退回去取「业务交期月份」最多的那个月 —— 12 月那张表里 11、12 月混着，猜错了
      会把整张表并进别的月，两个月都有的 SKU 被当成已导过、静默跳过。认不出就不导，让人改文件名。 */
   const fm=/(\d{2,4})\s*年\s*(\d{1,2})\s*月/.exec(fname||"");
-  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名里没有留样月份，请把文件名改成「26年12月份留样筛选结果」这样再导入"));
+  if(!fm || +fm[2]<1 || +fm[2]>12) throw new Error(tr("文件名中未包含留样月份，请将文件名改为「26年12月份留样筛选结果」的格式后重新导入"));
   let y=+fm[1]; if(y<100) y+=2000;
   const ym=y+"-"+String(+fm[2]).padStart(2,"0");
   return { ym, groups };
@@ -207,7 +207,7 @@ async function rtPull(){
 }
 /* 手动划掉（note = 备注）/ 恢复（note = null）一件 */
 async function rtStrike(id, note){
-  if(!(await rtPull())){ toast(tr("修改留样清单需要联网，请联网后再试")); return false; }
+  if(!(await rtPull())){ toast(tr("修改留样清单需要联网，请联网后重试")); return false; }
   if(!rtFind(id)) return false;
   await rtSave(RT.map(it=>{
     if(it.id!==id) return it;
@@ -258,7 +258,7 @@ async function rtRender(wantYm){
     (rows.length<all.length ? rows.length+" / " : "")+all.length+" "+tr("件")+" · "+tr("已测试")+" "+nDone+" · "+tr("已做阻燃")+" "+nFire;
   const tbl=$("#ftret-table");
   if(!all.length){
-    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("还没有导入留样清单。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("点右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
+    tbl.innerHTML='<tbody><tr><td class="frec-empty" colspan="9">'+esc(tr("尚未导入留样清单。"))+(isAdmin()?(LATIN?" ":"")+esc(tr("请点击右上角「导入 Excel 表」导入。")):"")+'</td></tr></tbody>';
     return;
   }
   if(!rows.length){
@@ -311,9 +311,9 @@ $("#ftret-table").addEventListener("click",async e=>{
     const id=o.dataset.rtoff, it=rtFind(id); if(!it || !isAdmin()) return;
     const name=id+" · "+it.sku;
     let note=null;
-    if(it.off){ if(!(await uiConfirm(name,{ title:tr("恢复这件留样？"), ok:tr("恢复") }))) return; }
+    if(it.off){ if(!(await uiConfirm(name,{ title:tr("确定恢复该件留样？"), ok:tr("恢复") }))) return; }
     else{
-      note=await uiDialog({ kind:"prompt", title:tr("划掉这件留样"), msg:name, placeholder:tr("备注"), ok:tr("划掉") });
+      note=await uiDialog({ kind:"prompt", title:tr("划掉该件留样"), msg:name, placeholder:tr("备注"), ok:tr("划掉") });
       if(note==null) return;
       note=note.trim(); if(!note){ toast(tr("请填写备注")); return; }
     }
@@ -335,16 +335,16 @@ $("#ftretpick").addEventListener("change",async e=>{
   try{
     toast(tr("正在读取表格…"));
     const r=rtFromXlsx(await readXlsx(await file.arrayBuffer()), file.name);
-    if(!r.groups.length){ toast(tr("表里没有读到留样数据")); return; }
+    if(!r.groups.length){ toast(tr("表格中未读取到留样数据")); return; }
     await rtLoad(); await rtRefreshUse();
-    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后重试")); return; }
     const pcs=r.groups.reduce((n,g)=>n+g.qty,0), m=rtMerge(r.ym, r.groups);
-    if(!m.added && !m.updated){ toast(tr("表里的留样都已在清单中，没有新增或更新")); return; }
+    if(!m.added && !m.updated){ toast(tr("表格中的留样均已在清单中，没有新增或更新")); return; }
     const msg=tr("留样月份")+P_COLON+r.ym+P_SEMI+"SKU "+r.groups.length+P_SEMI+tr("件数")+" "+pcs+P_SEMI+tr("新增")+" "+m.added+P_SEMI+tr("更新")+" "+m.updated+(LATIN?". ":"。")+
       tr("已有样品的编号和测试记录不变。");
     if(!(await uiConfirm(msg,{ title:tr("导入留样清单？"), ok:tr("导入") }))) return;
     /* 等人点「导入」的这段时间里别人可能改过清单：重新拿一次再并 */
-    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后再试")); return; }
+    if(!(await rtPull())){ toast(tr("导入留样清单需要联网，请联网后重试")); return; }
     await rtSave(rtMerge(r.ym, r.groups).items);
     toast(tr("留样清单已导入")+P_COLON+r.ym+" · "+tr("新增")+" "+m.added+" · "+tr("更新")+" "+m.updated);
     rtRender(r.ym);

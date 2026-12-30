@@ -140,9 +140,9 @@ const NCT={
   
   
   
-  needSum:["处置数量合计要等于不合格数量","Total disposisi harus sama dengan jumlah NG","Disposition total must equal NG qty"],
-  needCause:["请选原因分类，写原因和纠正措施","Pilih kategori, isi penyebab & koreksi","Pick a cause category and fill in the cause and fix"],
-  needTag:["请确认已挂不合格标签","Konfirmasi label NG sudah dipasang","Confirm the NG tag is on"], needQty:["请填不合格数量","Isi jumlah NG","Fill in the NG qty"],
+  needSum:["处置数量合计须等于不合格数量","Total disposisi harus sama dengan jumlah NG","Disposition total must equal NG qty"],
+  needCause:["请选择原因分类，并填写原因和纠正措施","Pilih kategori, lalu isi penyebab dan tindakan koreksi","Select a cause category and enter the cause and corrective action"],
+  needTag:["请确认已挂不合格标签","Konfirmasi label NG sudah dipasang","Confirm the NG tag is on"], needQty:["请填写不合格数量","Isi jumlah NG","Enter the NG qty"],
   isoTag:["已挂红色不合格标签","Label merah NG sudah dipasang","Red NG tag attached"], isoLoc:["隔离位置","Lokasi isolasi","Hold location"],
   loc1:["不合格品区","Area NG","NG area"], loc2:["原位隔离（围栏）","Isolasi di tempat","Fenced in place"], loc3:["退回仓库","Retur ke gudang","Return to warehouse"],
   note:["备注","Catatan","Note"], causeCat:["原因分类（5M1E）","Kategori penyebab (5M1E)","Cause category (5M1E)"],
@@ -151,8 +151,8 @@ const NCT={
   verRes:["验证结果","Hasil verifikasi","Result"], verOk:["有效，关闭","Efektif, tutup","Effective, close"], verNo:["无效，退回第 4 步","Tidak efektif, kembali ke 4","Not effective, back to 4"],
   
   files:["照片和附件","Foto & lampiran","Photos & files"], addPhoto:["拍照 / 照片","Foto","Photo"], addFile:["附件","Lampiran","File"],
-  fileBig:["这个文件 {a} MB，超过 {b} MB 上限，请压缩后再传","File {a} MB melebihi batas {b} MB","This file is {a} MB, over the {b} MB limit; compress it first"],
-  fileFail:["文件处理失败","Gagal memproses file","Could not process the file"], delFile:["删除这个文件？","Hapus file ini?","Delete this file?"], del:["删除","Hapus","Delete"],
+  fileBig:["该文件 {a} MB，超过 {b} MB 上限，请压缩后重新上传","File {a} MB melebihi batas {b} MB. Silakan kompres lalu unggah kembali","This file is {a} MB, over the {b} MB limit. Please compress it and upload again"],
+  fileFail:["文件处理失败","Gagal memproses file","Could not process the file"], delFile:["确定删除该文件？","Hapus file ini?","Delete this file?"], del:["删除","Hapus","Delete"],
   
   
   voidMsg:["作废理由：{w}","Alasan batal: {w}","Reason: {w}"], lockedMsg:["已锁定","Terkunci","Locked"],
@@ -172,7 +172,7 @@ const NCT={
   
   
   
-  a1do:["已发给供应商","Sudah dikirim","Sent to supplier"], a2do:["8D 已收到","8D diterima","8D received"], a2need:["请先把供应商的 8D 报告传在这一格","Unggah dulu laporan 8D pemasok","Upload the supplier's 8D report here first"], a2nudge:["催供应商","Ingatkan pemasok","Chase supplier"],
+  a1do:["已发给供应商","Sudah dikirim","Sent to supplier"], a2do:["8D 已收到","8D diterima","8D received"], a2need:["请先在此栏上传供应商的 8D 报告","Silakan unggah laporan 8D pemasok di sini terlebih dahulu","Please upload the supplier's 8D report here first"], a2nudge:["催供应商","Ingatkan pemasok","Chase supplier"],
   a3ok:["8D 通过","8D disetujui","Approve 8D"], a3no:["退回重写","Kembalikan","Send back"], a4man:["人工确认验证通过","Konfirmasi manual","Confirm by hand"],
   a4wait:["待确认","Menunggu konfirmasi","To confirm"], a4ok:["验证通过","Verifikasi lolos","Verified"], a4no:["验证无效","Tidak efektif","Not effective"],
   
@@ -208,24 +208,24 @@ const NCT={
   needAmt:["请填写金额，金额必须大于 0","Isi nilai, harus lebih dari 0","Enter an amount greater than 0"], needQtyC:["请填写数量，数量必须大于 0","Isi jumlah, harus lebih dari 0","Enter a quantity greater than 0"],
   needNo:["请填写数夫扣款单号","Isi no. nota di Shufu","Enter the Shufu debit note number"], amtOk:["确认扣款金额 {a}？提交后不能修改。","Konfirmasi nilai potongan {a}? Setelah dikirim tidak bisa diubah.","Confirm a debit of {a}? It cannot be changed after you submit."],
   needLim:["时限不能为空，已恢复默认值","Batas waktu wajib diisi; dikembalikan ke nilai bawaan","The limit cannot be empty; the default was restored"],
-  cfgWait:["流程设置尚未下载到本机，请先同步","Pengaturan alur belum terunduh, sinkronkan dulu","The workflow setup has not been downloaded yet; sync first"],
+  cfgWait:["流程设置尚未下载到本设备，请先同步","Pengaturan alur belum terunduh ke perangkat ini. Silakan sinkronkan terlebih dahulu","The workflow setup has not been downloaded to this device yet. Please sync first"],
   cfgMerged:["流程设置已保存，其他管理员刚才的修改已保留","Pengaturan tersimpan; perubahan admin lain tetap dipertahankan","Workflow setup saved; the other admin's recent changes were kept"],
   offAcc:["（账号已停用）"," (akun nonaktif)"," (account disabled)"],
-  srcGone:["来源检验记录已删除或尚未同步到本机","Catatan pemeriksaan sumber sudah dihapus atau belum tersinkron","The source inspection record was deleted or is not on this device yet"],
+  srcGone:["来源检验记录已删除或尚未同步到本设备","Catatan pemeriksaan sumber sudah dihapus atau belum tersinkron ke perangkat ini","The source inspection record was deleted or has not been synced to this device yet"],
   srcOk:["来源记录现已判为合格，请管理员核对后作废","Catatan sumber kini dinilai lolos; admin mohon periksa lalu batalkan","The source record now passes; an admin should check and void this ticket"], srcOkT:["来源已改判合格","Sumber kini lolos","Source now passes"],
-  srcChg:["来源检验记录在开单后改过，内容或数量与本单不同，请打开来源记录核对","Catatan sumber diubah setelah tiket dibuka; isi atau jumlahnya berbeda, mohon cek catatan sumber","The source record was edited after this ticket was opened and no longer matches it; please check it"], srcChgT:["来源已修改","Sumber diubah","Source changed"],
+  srcChg:["来源检验记录在开单后已修改，内容或数量与本单不同，请打开来源记录核对","Catatan sumber telah diubah setelah tiket dibuka; isi atau jumlahnya berbeda, mohon periksa catatan sumber","The source record was edited after this ticket was opened and no longer matches it; please check it"], srcChgT:["来源已修改","Sumber diubah","Source changed"],
   srcDel:["来源检验记录已删除，请管理员核对本单是否作废","Catatan sumber sudah dihapus; admin mohon periksa apakah tiket ini perlu dibatalkan","The source record was deleted; an admin should check whether to void this ticket"], srcDelT:["来源已删除","Sumber dihapus","Source deleted"],
-  noSrcLot:["该单没有关联检验记录，系统无法自动数批，请人工确认","Tiket ini tidak terkait catatan pemeriksaan; lot tidak bisa dihitung otomatis, konfirmasi manual","This ticket has no linked inspection record, so lots cannot be counted automatically; confirm by hand"],
+  noSrcLot:["该单没有关联检验记录，系统无法自动统计批次，请人工确认","Tiket ini tidak terkait dengan catatan pemeriksaan; lot tidak dapat dihitung otomatis, mohon konfirmasi secara manual","This ticket has no linked inspection record, so lots cannot be counted automatically; please confirm manually"],
   autoEsc0:["超过 {n} 倍时限，未设置品质负责人","Lewat {n}× batas; penanggung jawab mutu belum ditentukan","Over {n}× the limit; no quality lead is set"],
-  heldOps:["本机有 {n} 未上传的操作，请其登录后同步","Di perangkat ini ada tindakan {n} yang belum terkirim; minta yang bersangkutan masuk lalu sinkronkan","This device holds unsent actions by {n}; ask them to sign in and sync"],
-  outSync:["正在上传未同步的内容…","Mengirim data yang belum tersinkron…","Uploading unsynced changes…"], outLeft:["还有 {n} 条未上传，会留在这台设备上，下次在这台设备登录时上传，检验记录的记录人仍是你。不合格处理单的操作需由本人重新登录才能上传。","Masih ada {n} data belum terkirim. Data tetap di perangkat ini dan dikirim saat ada yang masuk lagi di sini, pencatatnya tetap Anda. Untuk lembar NG, hanya terkirim bila Anda sendiri masuk lagi.","{n} items have not been uploaded. They stay on this device and upload at the next sign-in here, still recorded under your name. Actions on nonconformity cases upload only when you sign in again yourself."],
-  outOff:["没有网络，未能退出登录。请联网后再退出。","Tidak ada jaringan, belum keluar. Coba lagi saat online.","No network, you are still signed in. Please sign out again when online."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
+  heldOps:["本设备有 {n} 的未上传操作，请相关用户登录后同步","Di perangkat ini terdapat tindakan {n} yang belum diunggah; mohon pengguna terkait masuk lalu menyinkronkan","This device holds actions by {n} that have not been uploaded; please ask them to sign in and sync"],
+  outSync:["正在上传未同步的内容…","Mengirim data yang belum tersinkron…","Uploading unsynced changes…"], outLeft:["尚有 {n} 条内容未上传，将保留在本设备，下次在本设备登录时上传，检验记录的记录人仍为您。不合格处理单的操作须由您本人重新登录后才能上传。","Masih ada {n} data yang belum diunggah. Data tetap tersimpan di perangkat ini dan akan diunggah saat ada pengguna yang masuk kembali di perangkat ini; pencatatnya tetap Anda. Tindakan pada tiket NG hanya dapat diunggah setelah Anda sendiri masuk kembali.","{n} items have not been uploaded. They will remain on this device and be uploaded at the next sign-in here, still recorded under your name. Actions on nonconformance tickets can be uploaded only after you sign in again yourself."],
+  outOff:["未能退出登录，请检查网络后重试。","Anda belum keluar dari akun. Silakan periksa koneksi, lalu coba lagi.","You are still signed in. Please check your connection and try again."], outGo:["仍要退出","Tetap keluar","Sign out anyway"],
   dlgVoidT:["作废此单？","Batalkan tiket ini?","Void this ticket?"], dlgVoidP:["作废后不计入统计，并锁定。","Tiket tidak dihitung lagi dan dikunci.","It drops out of the stats and is locked."],
   dlgVoidPh:["例如：重复开单","Misal: tiket ganda","e.g. duplicate ticket"], cancel:["取消","Batal","Cancel"], dlgVoidOk:["确定作废","Ya, batalkan","Void it"],
   dlgReT:["改派「{s}」","Alihkan \"{s}\"","Reassign \"{s}\""], 
-  dlgReTo:["改派给","Alihkan ke","Reassign to"], why:["理由","Alasan","Reason"], dlgReOk:["确定改派","Alihkan","Reassign"], needWhy:["请写理由","Isi alasan","Give a reason"],
-  noPeople:["读不到账号名单（离线？）","Daftar akun tidak terbaca (offline?)","Could not load the account list (offline?)"],
-  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填车间 / 供应商 / 类型、不合格内容和数量","Isi area/pemasok/jenis, masalah dan jumlah","Fill in the area/supplier, issue and qty"],
+  dlgReTo:["改派给","Alihkan ke","Reassign to"], why:["理由","Alasan","Reason"], dlgReOk:["确定改派","Alihkan","Reassign"], needWhy:["请填写理由","Isi alasan","Enter a reason"],
+  noPeople:["无法读取账号名单（可能处于离线状态）","Daftar akun tidak dapat dibaca (mungkin sedang offline)","Could not load the account list (the device may be offline)"],
+  dlgNewT:["手动开不合格处理单","Tiket NG manual","New NG ticket"], dlgNewOk:["开单","Buat","Open ticket"], needNew:["请填写车间 / 供应商 / 类型、不合格内容和数量","Isi area/pemasok/jenis, masalah, dan jumlah","Enter the area / supplier / type, issue and qty"],
   noWait:["待编号","Menunggu nomor","Number pending"],
   opened:["已开单 {n}","Tiket {n} dibuat","Opened {n}"],
   // 设置
@@ -253,10 +253,10 @@ const NCT={
   a_sup:["供应商评分","Skor pemasok","Supplier score"], sc_rng:["固定按近 3 个月计算，随供应商筛选变化","Selalu 3 bulan terakhir, mengikuti filter pemasok","Always the last 3 months; follows the supplier filter"],
   sc_lots:["来料批次合格","Lot lolos","Lots passed"], sc_ret:["退货","Retur","Returns"], sc_8d:["8D 按时","8D tepat waktu","8D on time"], sc_rep:["重复问题","Masalah berulang","Repeat issues"],
   sc_tot:["总分","Total","Score"], sc_gr:["等级","Peringkat","Grade"], sc_amt:["扣款（参考）","Potongan (info)","Debited (info)"],
-  sc_na:["不评级","Tidak dinilai","Not graded"], sc_naT:["近 3 个月来料不到 5 批，不评级","Kurang dari 5 lot dalam 3 bulan","Fewer than 5 lots in 3 months"],
+  sc_na:["不评级","Tidak dinilai","Not graded"], sc_naT:["近 3 个月来料不足 5 批，不评级","Kurang dari 5 lot dalam 3 bulan terakhir, tidak dinilai","Fewer than 5 lots in the last 3 months; not graded"],
   sc_x:["次","x","x"],
   sc_grade:["A ≥90 优先供货 · B 70–89 维持 · C 60–69 限期整改 · D <60 淘汰","A ≥90 prioritas · B 70–89 tetap · C 60–69 perbaikan · D <60 dihentikan","A ≥90 preferred · B 70–89 keep · C 60–69 fix by deadline · D <60 drop"],
-  a_none:["还没有数据","Belum ada data","No data yet"], 
+  a_none:["暂无数据","Belum ada data","No data yet"], 
   // 制程检验
   
   inProg:["处理中 {a}/5","Proses {a}/5","In progress {a}/5"], openT:["打开处理单","Buka tiket","Open ticket"],

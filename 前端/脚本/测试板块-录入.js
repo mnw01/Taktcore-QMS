@@ -73,8 +73,8 @@ function rlCardJudge(){
       ["合格","不合格","仅记录"].map(v=>'<option value="'+v+'">'+rlE(tr(v))+'</option>').join("")+'</select></div>'+
     /* 原来这里是测试员 / 审核（压缩恢复叫测试人 / 监督人），用户 2026-12-17 改成备注；测试员挪到样品信息 */
     '<div class="rlhead" style="margin-top:12px">'+rlF("备注", rlK("remark"), "wide")+'</div>'+
-    '<p class="rlnote">'+rlE(tr(cr ? "允许值填了才自动判 OK / NG；结论列选了 OK / NG 以选的为准。"
-                                 : "允许值填了才自动判 OK / NG；高度损失两个都填时两个都要满足。结论列选了 OK / NG 以选的为准。"))+'</p>',
+    '<p class="rlnote">'+rlE(tr(cr ? "填写允许值后才会自动判定 OK / NG；结论列已选择 OK / NG 时，以所选结果为准。"
+                                 : "填写允许值后才会自动判定 OK / NG；高度损失的两个允许值均填写时，须同时满足。结论列已选择 OK / NG 时，以所选结果为准。"))+'</p>',
     '<button type="button" class="rlprt" id="rlprint" data-lockok>'+rlE(tr("打印报告 / 存 PDF"))+'</button>');
 }
 function rlCardsUS(){
@@ -440,13 +440,13 @@ async function enterRoll(kind, back){
   paintSync(); scheduleSync(300);
 }
 
-$("#rlsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#rlsync").addEventListener("click",syncTap);
 $("#rlrecbtn").addEventListener("click",()=>rlShow("rec"));
 $("#rlnew").addEventListener("click",async()=>{
   RL=rlBlank(RL_KIND);
-  rlClearURLs(); rlPaintAll(); await dbPut(RL);
+  rlClearURLs(); rlPaintAll(); await recNew(RL);
   rlShow("entry");
-  toast(tr("新记录已建"));
+  toast(tr("新记录已创建"));
 });
 $("#rldel").addEventListener("click",async()=>{
   if(!RL) return;

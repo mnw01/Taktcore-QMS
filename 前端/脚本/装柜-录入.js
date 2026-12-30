@@ -310,7 +310,7 @@ function oqcMissing(rec){
   const f=rec.fields||{}, n=OQC_CHECKS.filter(([k])=>!((rec.oqc.checks||{})[k]||{}).r).length, g=(rec.oqc.goods||[]).filter(x=>String(x.sku||"").trim() && !String(x.actual||"").trim()).length;
   return lockMissing([[f.container,"柜号","No. kontainer","Container no."],[f.seal,"封条号","No. seal","Seal no."],[f.date,"装柜日期","Tanggal muat","Loading date"],[f.inspector,"检验员","Inspektor","Inspector"]],
     [n ? L3("检验项目有 "+n+" 项未判定。",n+" item pemeriksaan belum dinilai.",n+" check item(s) not judged.") : "",
-     g ? L3("货物明细有 "+g+" 行没有实际装柜数量。",g+" baris barang belum ada jumlah aktual.",g+" goods line(s) have no actual quantity.") : ""]);
+     g ? L3("货物明细有 "+g+" 行未填写实际装柜数量。",g+" baris barang belum diisi jumlah aktualnya.",g+" goods line(s) have no actual quantity.") : ""]);
 }
 $("#olockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(OR, OR && !OR.locked ? oqcMissing(OR) : "", ()=>OR))) return;
@@ -427,7 +427,7 @@ $("#oback").addEventListener("click",()=>{
   if($("#orec").hidden) oqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#osync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#osync").addEventListener("click",syncTap);
 $("#onew").addEventListener("click",async()=>{
   /* 新柜**只带今天的装柜日期**（oqcBlank() 给的），别的不带 —— 跟另外四个
      板块同一个规矩。
@@ -437,9 +437,9 @@ $("#onew").addEventListener("click",async()=>{
      记录表里筛不出来（"" >= from 恒为 false）。制程实测攒到过 22 条，装柜
      只是记录少（5 条）还没显出来。 */
   OR=oqcBlank();
-  oqcPaintAll(); await dbPut(OR);
+  oqcPaintAll(); await recNew(OR);
   oqcShow("entry");
-  toast(tr("新柜已建"));
+  toast(tr("新柜已创建"));
 });
 $("#odel").addEventListener("click",async()=>{
   if(!OR) return;

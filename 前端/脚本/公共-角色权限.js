@@ -32,7 +32,7 @@ function whoSwapped(){
   const v=readCookie("qc_who"), now=v ? v.slice(0,Math.max(0,v.indexOf("|"))) : "";
   if(!WHO || !now || now===WHO.username) return false;
   WHO_SWAP=true;
-  toast(L3("已在其他窗口换人登录，正在重新载入。","Akun sudah diganti di jendela lain, memuat ulang.","Another account signed in in another window. Reloading."));
+  toast(L3("已在其他窗口登录其他账号，正在重新载入。","Akun sudah diganti di jendela lain, memuat ulang.","Another account signed in in another window. Reloading."));
   Promise.resolve(saveFlush()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(), 1200));
   return true;
 }

@@ -60,6 +60,7 @@ boardRules({
             return true;
           },
           get done(){ return !!res; },
+          held:ops.some(o=>!ncOpMine(o)),
           apply(cur){ ncTakeServer(cur, res, sent); },
           edited:send.length>0,
           /* 没通过的操作说一声（系统自动数批那种不说，人没做过那个动作） */

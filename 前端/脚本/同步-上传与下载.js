@@ -32,7 +32,8 @@ async function fetchIndex(localEmpty){
   const wm=wmLoad(), full = localEmpty || !SYNC_LAST_FULL || Date.now()-SYNC_LAST_FULL > SYNC_FULL_EVERY;
   const get = (url, big) => api(url, {bigReply:big}).then(r=>r.json());
   const since = full ? 0 : wm;
-  const idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+  const t0 = Date.now(), idx = await get("/api/index?v=2"+(since ? "&since="+since : ""), !since);
+  clockCheck(t0, idx.now, Date.now());
   RULES.forEach(b=>{ if(b.clock) b.clock(idx.now); });
   return { idx, commit(){ if(idx.now){ wmSave(idx.now-WM_OVERLAP); if(!since) SYNC_LAST_FULL=Date.now(); } } };
 }
@@ -72,7 +73,8 @@ async function api(path, opts={}){
      那段重排一个完整 budget，实际上限是常量的两倍（普通 60 秒、上传 360 秒）——
      而这个数就是「同步最长能冻多久」，写在常量上的数字得算数。 */
   const deadline = Date.now() + budget;
-  const asTimeout = e => (e && e.name==="AbortError") ? new Error("timeout") : e;
+  /* net = 请求没送到，或者没收全：跟服务器回了错误码、本机自己出错分开（见 failWhy） */
+  const asTimeout = e => { const x=(e && e.name==="AbortError") ? new Error("timeout") : e; if(x) x.net=true; return x; };
   const arm = () => setTimeout(()=>ac.abort(), Math.max(0, deadline - Date.now()));
   /* 只是「收得多」（bigReply）、送的不多时，**等响应头**仍按普通 30 秒：卡死的网络（Wi-Fi 连着
      但发不出去、要登录的路由器）连头都收不到，30 秒就该报失败；慢网络是头很快到（服务端 1.5~2
@@ -227,6 +229,8 @@ async function pushOne(rec){
   let adopted=null, lostWhy="race", adoptApplied=false;
   /* 这个板块上传另有规矩的（处理单），见「公共-板块规则」的 push；没有就是 null */
   const rule=typeRule(rec.type), own=rule.push ? await rule.push(rec) : null;
+  const note = w => { if(w!=="held" || !PUSH_WHY.has(rec.id)) PUSH_WHY.set(rec.id, w); };
+  if(rule.push && (!own || own.held)) note("held");
   if(rule.push && !own) return;
   let photoFail=false, photoLocked=false, delRefused=false, photoStale=false, fillKept=false;
   const dropped=new Set();                /* 补传的这几格，人已经删掉了：本机那张也去掉 */
@@ -236,7 +240,7 @@ async function pushOne(rec){
   let restamp=false;
   const skewed=r=>{
     if(!own && r.serverNow && Math.abs(Date.now()-r.serverNow)<=3e5) restamp=true;
-    else if((r.skewMs||0) > CLOCK_SKEW) CLOCK_SKEW=r.skewMs;
+    else{ clockCheck(Date.now(), r.serverNow, Date.now()); note("clock"); }
   };
   let goneAt=0, unDeleted=false, reput=false;   /* 传照片时发现服务器上这条已删；这次保存把已删的又恢复了；有照片要重传 */
   /* 传 / 删一格照片 */
@@ -244,7 +248,7 @@ async function pushOne(rec){
   const pushSlot=async slot=>{
     if(goneAt) return;
     const op=rec.photoOps[slot];
-    if(own && own.waits(slot)) return;
+    if(own && own.waits(slot)){ note("held"); return; }
     try{
       if(op==="put"){
         const blob=rec.photos[slot];
@@ -264,8 +268,8 @@ async function pushOne(rec){
         /* 服务端跟记录那头一样，对超前的时间戳回 200 + clock_skew（不是 4xx，
            4xx 会被下面的 catch 当成「这一张永远传不上去」直接丢掉）。这里
            **什么都不动**：photoOps 留着、newAt 不记，这一格下一轮
-           再推 —— 跟上面记录的 clock_skew 分支同一个处理。偏差并进同一个
-           CLOCK_SKEW，校时提示一轮还是只弹一次。 */
+           再推 —— 跟上面记录的 clock_skew 分支同一个处理。偏差记在同一个
+           CLOCK_OFF，校时提示一轮还是只弹一次。 */
         if(put.status==="clock_skew"){
           skewed(put);
           later.add(slot); return;
@@ -325,14 +329,14 @@ async function pushOne(rec){
            每轮重试、永远被拒。放弃这次删除，照片从服务器恢复显示（下面置回 photosChecked）。
            跟上传不一样 —— 上传留着是怕丢照片，删除放弃掉什么都不丢；真要删由管理员解锁后再删。 */
         if(st===403 && op==="del"){ delete rec.photoOps[slot]; delRefused=true; photoLocked=true; }
-        else if(st===403){ photoLocked=true; }
+        else if(st===403){ photoLocked=true; note("locked"); }
         else{
           /* 剩下的 4xx（413 太大、400 槽位非法/空文件）才是「这一张永远传不上去」，
              丢掉待传标记，别每 60 秒白传一次。报成 photo，提示里会说「多半是文件太大」。 */
           delete rec.photoOps[slot];
           photoFail=true;
         }
-      }else later.add(slot);
+      }else{ later.add(slot); note(failWhy(e)); }
     }
   };
   /* 这一轮传完的照片记下来，库里那份、屏幕上开着的那份各调一次。守卫见下面 patchRec 里那段 */
@@ -426,7 +430,7 @@ async function pushOne(rec){
       /* 这台设备的钟快了，服务端拒收。**什么都不动** —— 记录留在本地，
          updatedAt 仍不等于 syncedAt，照常算进「N 条待同步」。钟校准以后的下一轮
          走 skewed 那条路重盖时间再传（2026-12-29：原来已锁定的记录要等到那个超前的时间过去才传得上去）。
-         还没校准的记下最大的那个偏差，等这一轮跑完统一提示一次（十条记录弹十次没法看）。 */
+         还没校准的记下偏差，等这一轮跑完统一提示一次（十条记录弹十次没法看）。 */
       skewed(res);
     }else if(res.status==="stale"){
       /* Someone else's edit already won. Used to just set syncedAt=0 and leave

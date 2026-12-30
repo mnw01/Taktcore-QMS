@@ -8,7 +8,7 @@
    The same HTML also runs with no backend at all (opened as a file, or as the
    Claude artifact). The first failed probe disables sync and hides the badge,
    so those copies behave exactly as before. */
-const SYNC = { enabled:true, probed:false, busy:false, err:null, at:0, pending:0, stuck:0 };
+const SYNC = { enabled:true, probed:false, busy:false, err:null, at:0, pending:0, stuck:0, rows:[] };      /* rows = 还没传上去的索引行 */
 /* mirrors the worker's ID_RE — anything else is rejected with 400 and can never sync */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /* 「这份页面根本没有后端」是个**静态事实**，不该从一次网络失败反推。
