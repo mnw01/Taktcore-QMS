@@ -86,6 +86,10 @@
 #home .hd-sync:not([hidden]) + .hd-wxw{margin-left:-6px}
 #home .hd-sync i{width:18px;height:18px;background:currentColor;position:relative;top:-1px;   /* 同上，跟日期数字对齐 */
   -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
+/* 几条没传上去，标在图标右上角（用户 2026-12-30） */
+#home .hd-sync[data-n]{position:relative}
+#home .hd-sync[data-n]::after{content:attr(data-n);position:absolute;top:-3px;right:-4px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;
+  border-radius:8px;background:currentColor;-webkit-text-fill-color:var(--card);font-size:9.5px;font-weight:700;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
 #home .hd-sync.busy{--sic:var(--ic-sync)}
 #home .hd-sync.busy i{width:16px;height:16px;animation:syncspin .9s linear infinite}
 #home .hd-sync.wait{color:var(--flag);--sic:var(--ic-up)}

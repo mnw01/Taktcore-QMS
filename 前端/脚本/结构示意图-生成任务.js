@@ -290,18 +290,18 @@ async function stSubStates(){
     const st={ fi, name, label:name || stFileModel(it.file.name), fname:it.file.name };
     if(!k){ out.push(Object.assign(st,{ ok:true, langs, why:"" })); return; }
     /* 这一批里两个文件是同一款：只交第一个 */
-    if(seen.has(k)){ out.push(Object.assign(st,{ ok:false, why:L3("这批里重复了","Duplikat di pilihan ini","Duplicate in this selection") })); return; }
+    if(seen.has(k)){ out.push(Object.assign(st,{ ok:false, why:L3("与本次所选的其他项重复","Duplikat di pilihan ini","Duplicate in this selection") })); return; }
     seen.add(k);
     const busy=jobs.find(j=>ST_JOB_ACTIVE.includes(stJobOf(j).status) && stJobKey(j)===k);
-    if(busy){ out.push(Object.assign(st,{ ok:false, why:L3("正在做（","Sedang dikerjakan (","In progress (")+stJobLabel(stJobOf(busy).status)+(LATIN?")":"）") })); return; }
+    if(busy){ out.push(Object.assign(st,{ ok:false, why:L3("正在处理（","Sedang dikerjakan (","In progress (")+stJobLabel(stJobOf(busy).status)+(LATIN?")":"）") })); return; }
     const rec=structs.find(r=>stCode(stModel(r))===k);
     if(!rec){ out.push(Object.assign(st,{ ok:true, langs, why:"" })); return; }
     const full=k!==name.trim().toUpperCase();
     if(full && stModel(rec).toUpperCase()!==name.trim().toUpperCase()){
       out.push(Object.assign(st,{ ok:true, langs, why:L3("已有另一个版本 ","Sudah ada versi lain ","Another version exists: ")+stModel(rec)+L3("，发布后替换",", akan diganti saat terbit",", replaced on publish") })); return; }
     const sl=stSlots(rec), miss=langs.filter(l=>!stHasLang(sl,l));
-    if(!miss.length){ out.push(Object.assign(st,{ ok:false, why:L3("已经出过","Sudah pernah dibuat","Already drawn") })); return; }
-    out.push(Object.assign(st,{ ok:true, langs:miss, why:L3("只画 ","Hanya buat ","Only draw ")+miss.map(stLangName).join(LATIN?", ":"、") }));
+    if(!miss.length){ out.push(Object.assign(st,{ ok:false, why:L3("已有结构图","Sudah pernah dibuat","Already drawn") })); return; }
+    out.push(Object.assign(st,{ ok:true, langs:miss, why:L3("仅绘制 ","Hanya buat ","Only draw ")+miss.map(stLangName).join(LATIN?", ":"、") }));
   }));
   return out;
 }
@@ -318,9 +318,9 @@ async function stSubPaint(){
   $("#st-subfile").textContent = items.length===1 ? items[0].file.name+" · "+mb.toFixed(1)+" MB"
     : L3("已选 "+items.length+" 个文件 · ", items.length+" file · ", items.length+" files · ")+mb.toFixed(1)+" MB";
   const okN=states.filter(x=>x.ok).length;
-  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang mau dibuat" : "共 "+states.length+" 款，勾要画的"+(okN<states.length ? "（"+(states.length-okN)+" 款不能交，见后面说明）" : ""));
-  const auxOf = it => it.aux.length ? '<span class="stsubhint">'+esc(L3("附表（一起交给画图）：","Lampiran (ikut dikirim): ","Attached sheets (sent along): ")+it.aux.join(LATIN?", ":"、"))+'</span>' : "";
-  const nameOf = x => x.label || L3("（型号由画图服务从表里认）","(dibaca oleh layanan gambar)","(read by the drawing service)");
+  $("#st-subhint").textContent = one ? "" : LANG==="en" ? states.length+" models, tick the ones to draw"+(okN<states.length ? " ("+(states.length-okN)+" can't be submitted, see notes below)" : "") : (LANG==="id" ? states.length+" model, centang yang akan dibuat" : "共 "+states.length+" 款，请勾选需要绘制的型号"+(okN<states.length ? "（"+(states.length-okN)+" 款不可提交，见各项说明）" : ""));
+  const auxOf = it => it.aux.length ? '<span class="stsubhint">'+esc(L3("附表（一并提交绘制）：","Lampiran (ikut dikirim): ","Attached sheets (sent along): ")+it.aux.join(LATIN?", ":"、"))+'</span>' : "";
+  const nameOf = x => x.label || L3("（型号由画图服务从表中识别）","(dibaca oleh layanan gambar)","(read by the drawing service)");
   /* 一款：不出勾选框，直接写型号和能不能交 */
   if(one){
     const x=states[0];
@@ -614,7 +614,7 @@ $("#st-model-in").addEventListener("change",async e=>{
   toast(tr("已保存"));
 });
 $("#st-model-in").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
-$("#stsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#stsync").addEventListener("click",syncTap);
 $("#strec-q").addEventListener("input",()=>stRender());
 $("#strec-kind").addEventListener("change",()=>stRender());
 $("#st-kind").addEventListener("change",async e=>{
@@ -771,7 +771,7 @@ $("#stpick").addEventListener("change",async e=>{
   }
   const msg=[];
   if(n) msg.push(L3("已上传 "+n+" 个文件", n+" file diunggah", n+" file(s) uploaded"));
-  if(bad.length) msg.push(L3("认不出型号：","Nama file tidak dikenali: ","Model not recognised: ")+bad.join(LATIN?", ":"、"));
+  if(bad.length) msg.push(L3("无法识别型号：","Model tidak dikenali: ","Model not recognised: ")+bad.join(LATIN?", ":"、"));
   if(big.length) msg.push(L3("超过 8 MB 上限：","Melebihi batas 8 MB: ","Over the 8 MB limit: ")+big.join(LATIN?", ":"、"));
   if(short.length) msg.push(L3("未读取到完整型号，请打开后在标题处修改：","Nomor model lengkap tidak terbaca (buka lalu ubah): ","Full model number not read (open it and edit the title): ")+short.join(LATIN?", ":"、"));
   if(msg.length) toast(msg.join(" · "));

@@ -29,12 +29,12 @@ $("#ftback").addEventListener("click",()=>{
   if($("#ftrec").hidden) ftShow("rec");
   else location.hash="#/";
 });
-$("#ftsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#ftsync").addEventListener("click",syncTap);
 $("#ftnew").addEventListener("click",async()=>{
   FT=ftBlank();
-  ftPaintAll(); await dbPut(FT);
+  ftPaintAll(); await recNew(FT);
   ftShow("entry");
-  toast(tr("新记录已建"));
+  toast(tr("新记录已创建"));
 });
 $("#ftdel").addEventListener("click",async()=>{
   if(!FT) return;

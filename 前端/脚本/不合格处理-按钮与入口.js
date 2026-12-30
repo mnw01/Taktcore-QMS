@@ -115,7 +115,7 @@ $("#ncr").addEventListener("click",async e=>{
     ncLaneDo("e1","ok",{ t:w }); return;
   }
 });
-$("#ncsync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#ncsync").addEventListener("click",syncTap);
 $("#ncr").addEventListener("click",e=>{
   const d=e.target.closest("[data-ncset-del]"); if(!d || !isAdmin()) return;
   const [k,i]=d.dataset.ncsetDel.split(".");

@@ -28,15 +28,20 @@
 .bar .sync::before{content:"";width:1.25em;height:1.25em;margin-right:5px;display:inline-block;vertical-align:-.25em;
   background:currentColor;opacity:.9;
   -webkit-mask:var(--sic) center/contain no-repeat;mask:var(--sic) center/contain no-repeat}
+/* 手机顶栏窄：原因和条数都有时只露条数，原因点开看（不然印尼语、英语把「记录表」挤没了） */
+@media screen and (max-width:520px){ .bar .sync .w{display:none} }
 /* 真正在跑的那一轮（SYNC.busy）双箭头转起来。只认 .spin，不认 .busy —— .busy 同时
    用在「N 条待同步」上，那是在排队、不是在跑，转起来会让人以为一直卡在同步中。
    inline-block 是 transform 生效的前提；系统开了「减少动态效果」时，全局那条
    prefers-reduced-motion 会把动画关掉，图标静止不动，文字照样写「同步中…」。 */
 .bar .sync.spin::before{opacity:1;animation:syncspin .9s linear infinite}
 @keyframes syncspin{to{transform:rotate(360deg)}}
-/* 实时同步中（连着通知通道）：文字只写「已同步」不带时间（2026-11-27 定的）；图标跟已同步一样 */
+/* 都同步好了：不写字、不画框，只留云图标，跟首页那颗一样（用户 2026-12-30「已同步的时候取消显示已同步」） */
+.bar.qbar .sync.ok{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0}
+.bar .sync.ok::before{width:18px;height:18px;margin-right:0}
+.bar .sync.ok[hidden]{display:none}
 .bar .sync:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.bar .sync.ok{color:var(--ink-3);border-color:color-mix(in srgb,var(--ink-3) 32%,transparent)}
+.bar .sync.ok{color:var(--ink-3)}
 /* 颜色跟首页那颗状态点统一（用户 2026-11-27「按首页的颜色改」，首页五态是 10-17 定的）：
    绿 = 已同步，黄 = 同步中 / 有待上传，红 = 失败 / 传不上去，灰 = 离线。原来这里同步中、待上传是蓝，离线是琥珀。
    顶栏是文字不是点：白底上首页那种亮黄（#e0a100）字看不清，浅色主题用同色系深一档的 --flag，深色主题用亮黄。 */

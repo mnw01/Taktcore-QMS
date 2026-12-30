@@ -151,7 +151,7 @@ $("#histpick").addEventListener("change",async e=>{
       if(recs && !(data.v>=2) && recs.some(c=>c&&c.f&&c.f.i!=="" && c.f.i!=null)){ toast(tr("该 JSON 文件为旧格式，请改为导入 Excel 记录表"), 7000); return; }
     }catch(err){ toast(tr("无法读取文件：不是有效的 xlsx 或 JSON")); return; }
   }
-  if(!recs||!recs.length){ toast(tr("文件里没有可导入的记录")); return; }
+  if(!recs||!recs.length){ toast(tr("文件中没有可导入的记录")); return; }
   if(!await uiConfirm(tr("导入")+" "+recs.length+" "+tr("批历史记录？")+"\n"+(note?note+"\n":"")+"\n"+
               "· "+tr("已存在的相同批号将被覆盖，重复导入不会产生副本")+"\n"+
               "· "+tr("导入后将同步到所有设备")+"\n"+

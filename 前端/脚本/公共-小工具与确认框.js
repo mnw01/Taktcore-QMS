@@ -34,6 +34,7 @@ const UI_ICO={
    uiConfirm(msg,{title,ok,danger}) → Promise<boolean>
    uiAlert(msg)                     → Promise<true>
    uiPrompt(title,{value,placeholder}) → Promise<string|null>（取消 = null，同原生 prompt）
+   另可给：node 说明下面接的内容 · no 取消键的字 · onOk 点确定只做这件事，框不关（同步状态用）
    没给 title 时，msg 第一行里的第一个问号之前当标题、后面当说明（「确定删除该报告？照片将一并删除…」）；
    第一行没有问号就第一行当标题。一次只开一个，后来的排队。
    浏览器没有 <dialog>（很老的安卓自带浏览器）时退回原生框。
@@ -45,9 +46,10 @@ function uiDialog(o){
   const run=()=>new Promise(res=>{
     const d=$("#uidlg");
     if(!d || typeof d.showModal!=="function"){
-      const t=(o.title ? o.title+"\n\n" : "")+(o.msg||"");
-      res(o.kind==="alert" ? (alert(t), true) : o.kind==="prompt" ? prompt(t, o.value||"") : confirm(t));
-      return;
+      const t=(o.title ? o.title+"\n\n" : "")+(o.msg||"")+(o.node ? [...o.node.querySelectorAll("p,li")].map(x=>[...(x.children.length ? x.children : [x])].map(y=>y.textContent).join(" · ")).join("\n") : "");
+      const v=o.kind==="alert" ? (alert(t), true) : o.kind==="prompt" ? prompt(t, o.value||"") : confirm(t);
+      if(v && o.onOk) o.onOk();
+      res(v); return;
     }
     let title=o.title||"", msg=String(o.msg||"");
     if(!title){
@@ -57,15 +59,15 @@ function uiDialog(o){
     msg=msg.trim();
     d.classList.toggle("danger", !!o.danger); d.dataset.kind=o.kind;
     $(".ud-t",d).textContent=title;
-    const m=$(".ud-m",d); m.textContent=msg; m.hidden=!msg;
+    const m=$(".ud-m",d); m.textContent=msg; if(o.node) m.append(o.node); m.hidden=!msg && !o.node;
     const inp=$(".ud-in",d); inp.hidden=o.kind!=="prompt"; inp.value=o.value||""; inp.placeholder=o.placeholder||"";
     const no=$(".ud-no",d), ok=$(".ud-ok",d);
-    no.hidden=o.kind==="alert"; no.textContent=tr("取消");
+    no.hidden=o.kind==="alert"; no.textContent=o.no || tr("取消");
     ok.textContent=o.ok || tr("确定");
     let val=false;
     const done=v=>{ val=v; if(d.open) d.close(); };
     no.onclick=()=>done(false); $(".ud-x",d).onclick=()=>done(o.kind==="alert");
-    $("form",d).onsubmit=e=>{ e.preventDefault(); done(true); };
+    $("form",d).onsubmit=e=>{ e.preventDefault(); o.onOk ? o.onOk() : done(true); };
     d.onclick=e=>{ if(e.target===d) done(o.kind==="alert"); };       /* 点框外 = 取消（提示框 = 知道了） */
     d.onkeydown=e=>{ if(e.key==="Escape") e.stopPropagation(); };      /* 别让底下的问答面板 / 账号浮层也跟着关 */
     d.onclose=()=>{ d.onclose=null; res(o.kind==="prompt" ? (val ? inp.value : null) : o.kind==="alert" ? true : !!val); };

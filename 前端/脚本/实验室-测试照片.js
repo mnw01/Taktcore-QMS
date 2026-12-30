@@ -28,7 +28,7 @@ function lphMakePhotoBox(k){
   const extra=!LPH_FIXED.includes(k);
   box.className="lphbox"+(extra?" xslot":""); box.title=lphCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.lbslot=k;
-  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="lphlabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="lphdel" title="'+esc(tr(extra && !lphSlotFilled(k)?"移除该格":"删除照片"))+'">✕</button>';
   lphBindPhotoBox(box,k);
   return box;
 }

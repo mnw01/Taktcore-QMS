@@ -473,8 +473,8 @@ const DICT={
   "Google sign-in failed. Try again.":["Google 登录失败，请重试。","Masuk dengan Google gagal. Coba lagi."],
   "Google sign-in expired. Try again.":["Google 登录已过期，请重试。","Sesi Google kedaluwarsa. Coba lagi."],
   "This device has records that are not uploaded yet. Sign in here first. After they upload, the system moves to the new address by itself.":
-    ["本机还有没上传的记录，请先在这里登录。上传完成后，系统会自动转到新地址。",
-     "Perangkat ini masih punya catatan yang belum terunggah. Silakan masuk di sini dulu. Setelah terunggah, sistem akan pindah ke alamat baru dengan sendirinya."]
+    ["本设备尚有未上传的记录，请先在此登录。上传完成后，系统将自动转到新地址。",
+     "Perangkat ini masih memiliki catatan yang belum diunggah. Silakan masuk di sini terlebih dahulu. Setelah terunggah, sistem akan otomatis beralih ke alamat baru."]
 };
 let GL="en";
 try{ const g=localStorage.getItem(GL_KEY); if(g==="zh"||g==="id") GL=g; }catch(_){}

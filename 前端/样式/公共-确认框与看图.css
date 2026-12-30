@@ -30,6 +30,18 @@
   #uidlg .ud-box{padding:20px 18px 16px}
   #uidlg .ud-acts button{flex:1 1 0;height:40px}
 }
+/* 同步状态清单（点右上角同步按钮，2026-12-30）：上面写原因，下面一条一行 */
+#uidlg .sy-box{white-space:normal}
+#uidlg .sy-box p{margin:0}
+#uidlg .sy-box p + p,#uidlg .sy-box ul + p{margin-top:8px}
+#uidlg .sy-box ul{list-style:none;margin:0;padding:0}
+#uidlg .sy-box p + ul{margin-top:12px;border-top:1px solid var(--card-line)}
+#uidlg .sy-box li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--card-line)}
+#uidlg .sy-box li:last-child{border-bottom:0;padding-bottom:0}
+#uidlg .sy-box li b{font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+#uidlg .sy-box li small{font-size:12.5px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+#uidlg .sy-box li span{grid-column:1 / -1;font-size:12.5px;color:var(--ink-3)}
+#uidlg .sy-box li .bad{color:var(--no)}
 @media print{#uidlg{display:none!important}}
 /* 线条图标（UI_ICO）：照片格里原来的 📷 / 📄 表情换成这个，跟侧边栏、顶栏的图标一个画法 */
 svg.uico{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}

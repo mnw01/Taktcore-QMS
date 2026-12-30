@@ -11,7 +11,7 @@ async function unzip(buf){
   for(let i=u8.length-22;i>=0 && i>u8.length-66000;i--){
     if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; }
   }
-  if(eocd<0) throw new Error("不是有效的 xlsx（找不到 zip 目录）");
+  if(eocd<0) throw new Error("不是有效的 xlsx 文件（未找到 zip 目录）");
   const count=dv.getUint16(eocd+10,true);
   let p=dv.getUint32(eocd+16,true);
   const dec=new TextDecoder(), files={};
@@ -31,7 +31,7 @@ async function unzip(buf){
       const f=files[name]; if(!f) return null;
       const raw=u8.subarray(f.dataOff,f.dataOff+f.csize);
       if(f.method===0) return dec.decode(raw);
-      if(f.method!==8) throw new Error("zip 用了不支持的压缩方式 "+f.method);
+      if(f.method!==8) throw new Error("zip 采用了不支持的压缩方式 "+f.method);
       const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
       return dec.decode(await new Response(s).arrayBuffer());
     }
@@ -53,7 +53,7 @@ async function readXlsx(buf){
     shared.push([...si.querySelectorAll("t")].map(t=>t.textContent).join(""));
   });
   const wb=await xml("xl/workbook.xml"), rels=await xml("xl/_rels/workbook.xml.rels");
-  if(!wb) throw new Error("不是有效的 xlsx（缺 workbook.xml）");
+  if(!wb) throw new Error("不是有效的 xlsx 文件（缺少 workbook.xml）");
   const target={};
   if(rels) rels.querySelectorAll("Relationship").forEach(r=>{
     target[r.getAttribute("Id")]=r.getAttribute("Target").replace(/^\/?xl\//,"");

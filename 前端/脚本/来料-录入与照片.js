@@ -146,7 +146,7 @@ function iqcMissing(rec){
   const f=rec.fields||{}, on=IQC_ITEMS.some(it=>((rec.iqc.items||{})[it.k]||{}).on);
   return lockMissing([[f.date,"日期","Tanggal","Date"],[f.supplier,"供应商","Supplier","Supplier"],[(f.code||"")+(f.name||""),"品号 / 品名","Kode / nama barang","Item code / name"],
       [f.qty,"进料数量","Jumlah masuk","Incoming qty"],[f.inspector,"检验员","Inspektor","Inspector"]],
-    on ? [] : [L3("没有勾选任何检查项，结论为「待检查」。","Belum ada item pemeriksaan yang dicentang, hasilnya \"belum diperiksa\".","No check item is ticked, so the result stays \"not inspected\".")]);
+    on ? [] : [L3("未勾选任何检查项，结论为「待检查」。","Belum ada item pemeriksaan yang dicentang, hasilnya \"belum diperiksa\".","No check item is ticked, so the result stays \"not inspected\".")]);
 }
 $("#ilockbtn").addEventListener("click",async()=>{
   if(!(await lockAsk(IR, IR && !IR.locked ? iqcMissing(IR) : "", ()=>IR))) return;
@@ -202,7 +202,7 @@ function iqMakePhotoBox(k){
   const extra=!IQ_PHOTO_FIXED.includes(k);    /* 加出来的格子：空着也有 ✕，空格再点 ✕ 连格子去掉 */
   box.className="iqpbox"+(extra?" xslot":""); box.title=iqCanEdit()?tr("点击上传或拖入照片"):tr("点击查看");
   box.dataset.iqslot=k;
-  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除这一格":"删除照片"))+'">✕</button>';
+  box.innerHTML='<img alt=""><span class="iqplabel">'+UI_ICO.cam+'<span>'+esc(tr("添加照片"))+'</span></span><button type="button" class="iqpdel" title="'+esc(tr(extra && !iqSlotFilled(k)?"移除该格":"删除照片"))+'">✕</button>';
   iqBindPhotoBox(box,k);
   return box;
 }
@@ -335,7 +335,7 @@ $("#iback").addEventListener("click",()=>{
   if($("#irec").hidden) iqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#isync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#isync").addEventListener("click",syncTap);
 $("#inew").addEventListener("click",async()=>{
   /* 新批次**只带今天的进料日期**（iqcBlank() 给的），别的一格都不带
      （2026-08-31 改，五个板块统一成这个规矩）。
@@ -348,9 +348,9 @@ $("#inew").addEventListener("click",async()=>{
      另一半好处在 isBlankReport()：这几格现在有值就一定是人填的，空批次
      清理才判得准。 */
   IR=iqcBlank();
-  iqcPaintAll(); await dbPut(IR);
+  iqcPaintAll(); await recNew(IR);
   irecShow(false);        /* 新建就是要填它，直接进录入页 */
-  toast(tr("新批次已建"));
+  toast(tr("新批次已创建"));
 });
 $("#idel").addEventListener("click",async()=>{
   if(!IR) return;

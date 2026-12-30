@@ -71,8 +71,8 @@ function missingText(){
   const w=rej ? L3("有 "+rej+" 项检查判为拒收，但总判定不是拒收，请核对。","Ada "+rej+" item Rejected, tetapi hasil akhir bukan Rejected. Mohon diperiksa.",
                    rej+" item(s) are Rejected but the overall result is not. Please check.")+"\n" : "";
   if(!miss && !noPhoto) return w.trim();
-  return w+(miss ? tr("还差")+' '+miss+' '+tr("项")+' · '+tr("还差")+' '+noPhoto+' '+tr("张照片")
-              : tr("各项已填完")+' · '+tr("还差")+' '+noPhoto+' '+tr("张照片"));
+  return w+(miss ? tr("尚缺")+' '+miss+' '+tr("项")+' · '+tr("尚缺")+' '+noPhoto+' '+tr("张照片")
+              : tr("各项均已填写")+' · '+tr("尚缺")+' '+noPhoto+' '+tr("张照片"));
 }
 
 document.addEventListener("input",e=>{
@@ -267,9 +267,9 @@ async function load(id, skipPhotos){
 /* ── toolbar wiring ───────────────────────────────────────────────── */
 $("#new").addEventListener("click",async()=>{
   Object.keys(urls).forEach(k=>setURL(k,null));
-  R=blank(); paintAll(); await dbPut(R); await refreshList();
+  R=blank(); paintAll(); await recNew(R); await refreshList();
   frecShow(false);        /* the point of "+ New" is to fill it in — show the form */
-  toast(tr("新报告已建"));
+  toast(tr("新报告已创建"));
 });
 $("#del").addEventListener("click",async()=>{
   if(!(await uiConfirm(tr("确定删除该报告？照片将一并删除，且不可撤销。"),{ok:tr("删除"),danger:true}))) return;
@@ -286,7 +286,7 @@ $("#back").addEventListener("click",()=>{
   if($("#frec").hidden) fqcShow("rec");          /* 先退回记录表 */
   else location.hash="#/";                 /* 已经在记录表了，才回首页 */
 });
-$("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
+$("#sync").addEventListener("click",syncTap);
 (()=>{
   const b=$("#hdsync"), tip=$("#hdsynctip"); if(!b||!tip) return;
   let timer=0, longed=false, hideT=0;
@@ -304,7 +304,7 @@ $("#sync").addEventListener("click",()=>{ SYNC.err=null; syncNow(); });
   b.addEventListener("contextmenu",e=>e.preventDefault());   /* 长按别弹系统菜单 */
   b.addEventListener("click",e=>{
     if(longed){ e.preventDefault(); longed=false; return; }
-    SYNC.err=null; syncNow();
+    syncTap();
   });
 })();
 $("#prt").addEventListener("click",()=>window.print());
