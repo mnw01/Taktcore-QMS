@@ -12,6 +12,7 @@ async function renderDash(rows){
   const kh=$("#hdkpis"), mh=$("#hdmods"), th=$("#hdtrend"); if(!kh||!mh||!th) return;
   const seq=++DASH_SEQ;
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  { const c=$("#hdcopy"); if(c) c.textContent=c.textContent.replace(/\d{4}/, now.getFullYear()); }   /* 版权行的年份 */
   const ymOf=d=>d.getFullYear()+"-"+(d.getMonth()+1);
   const months=[];
   /* 近一年（含本月）。原来是近 6 个月，用户 2026-10-07 改成一年 */

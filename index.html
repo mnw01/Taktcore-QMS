@@ -4006,7 +4006,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <h2><span class="ic" data-ic="hist" aria-hidden="true"></span>最近的报告</h2>
     <div id="recentlist"></div>
   </section>
-  <footer class="hd-copy">© 2026 PT. Prestova Home Living Indonesia</footer>
+  <footer class="hd-copy" id="hdcopy">© 2027 PT. Prestova Home Living Indonesia</footer>
 </section>
 
 <div id="ntcwrap" hidden>
@@ -19952,6 +19952,7 @@ async function renderDash(rows){
   const kh=$("#hdkpis"), mh=$("#hdmods"), th=$("#hdtrend"); if(!kh||!mh||!th) return;
   const seq=++DASH_SEQ;
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  { const c=$("#hdcopy"); if(c) c.textContent=c.textContent.replace(/\d{4}/, now.getFullYear()); } 
   const ymOf=d=>d.getFullYear()+"-"+(d.getMonth()+1);
   const months=[];
   const N=DASH_MONTHS, LAST=N-1;
@@ -20223,7 +20224,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="e60898e0f3f14121", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="d9735c6f247dfe50", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

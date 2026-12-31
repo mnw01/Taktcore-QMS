@@ -282,7 +282,7 @@ body:not([data-google="1"]) .gwrap{display:none}
       <svg viewBox="0 0 852.0 671.2" preserveAspectRatio="xMidYMid meet"><image class="ly" data-src="/login-art/l7.webp?v=b56cb0c879" x="0.0" y="360.2" width="852" height="311" style="--d:0px"/><image class="ly" data-src="/login-art/l6.webp?v=b56cb0c879" x="1.1" y="265.6" width="844" height="259" style="--d:8.7px"/><image class="ly" data-src="/login-art/l5.webp?v=b56cb0c879" x="1.1" y="196.6" width="844" height="205" style="--d:44.1px"/><image class="ly" data-src="/login-art/l4.webp?v=b56cb0c879" x="0.6" y="147.3" width="846" height="163" style="--d:74.2px"/><image class="ly" data-src="/login-art/l3.webp?v=b56cb0c879" x="0.6" y="99.7" width="846" height="146" style="--d:107.9px"/><image class="ly" data-src="/login-art/l2.webp?v=b56cb0c879" x="1.1" y="59.1" width="845" height="123" style="--d:141.5px"/><image class="ly" data-src="/login-art/l1.webp?v=b56cb0c879" x="1.7" y="0.0" width="849" height="127" style="--d:169.9px"/></svg>
     </figure>
     <div class="b-bot">
-      <p>© 2026 PT. Prestova Home Living Indonesia</p>
+      <p>© {YEAR} PT. Prestova Home Living Indonesia</p>
       <p>Batam · Indonesia · <a href="/privacy">Privacy</a></p>
     </div>
   </aside>
@@ -390,7 +390,7 @@ body:not([data-google="1"]) .gwrap{display:none}
   </form>
 
     </div>
-    <p class="copy m-copy">© 2026 PT. Prestova Home Living Indonesia · <a href="/privacy">Privacy</a></p>
+    <p class="copy m-copy">© {YEAR} PT. Prestova Home Living Indonesia · <a href="/privacy">Privacy</a></p>
   </main>
 </div>
 <script>
@@ -699,8 +699,11 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-si
 <p>We do not sell or share this information. It is stored with our hosting provider (Cloudflare) and is visible only to the system’s administrators.</p>
 <h2>Your choices</h2>
 <p>Ask an administrator of the system to correct your details or to disable your account.</p>
-<footer>© 2026 PT. Prestova Home Living Indonesia · <a href="/">Back to sign in</a></footer>
+<footer>© {YEAR} PT. Prestova Home Living Indonesia · <a href="/">Back to sign in</a></footer>
 </main></body></html>`;
+
+/* 版权行的年份：发页面时按雅加达时间填当年（2027-01-01，原来写死 2026） */
+export const withYear = (html, now = Date.now()) => html.replaceAll("{YEAR}", new Date(now + 7 * 3600e3).getUTCFullYear());
 
 /* 登录页产品图：base64 → 字节，解一次就缓存在内存里 */
 const LOGIN_ART_CACHE = new Map();

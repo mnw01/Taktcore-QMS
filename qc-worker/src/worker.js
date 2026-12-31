@@ -46,7 +46,7 @@ import { json, safeEqual, readCookie, SLOT_RE, ID_RE, readJson } from "./util.js
 import {
   COOKIE, makeToken, tokenAuth, setCookie, setRoleCookie, setWhoCookie, clearCookie
 } from "./session.js";
-import { MOVE_FROM, MOVE_TO, GATE, PRIVACY, loginArtBytes } from "./login-page.js";
+import { MOVE_FROM, MOVE_TO, GATE, PRIVACY, withYear, loginArtBytes } from "./login-page.js";
 import { ASK_TYPE, canAsk, isConfigRecord } from "./record-types.js";
 import {
   parseTypes, apiIndex, apiGetReport, apiGetReports, apiPutReport, apiDeleteReport
@@ -101,7 +101,7 @@ export default {
     }
     /* 隐私说明：公开页，Google 品牌页要链接到这里 */
     if (p === "/privacy") {
-      return new Response(PRIVACY, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      return new Response(withYear(PRIVACY), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     }
 
     // login / register / logout are the only routes reachable without a session
@@ -161,7 +161,7 @@ export default {
       /* 登录页上的 Google 按钮：客户端 ID 和密钥都配好了才露出来 */
       /* 旧地址的登录页带上新地址，脚本据此决定跳不跳（见「换域名」）。只认旧地址本身：
          版本预览地址（xxx-qc.prestova.workers.dev）不跳，不然预览就没法看了 */
-      const gate = GATE.replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`)
+      const gate = withYear(GATE).replace('data-google=""', `data-google="${googleOn(env) ? "1" : ""}"`)
         .replace('data-move=""', `data-move="${url.hostname === MOVE_FROM ? MOVE_TO : ""}"`);
       return new Response(gate, {
         status: 200,
