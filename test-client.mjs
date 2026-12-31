@@ -264,16 +264,18 @@ console.log("\n— 阻燃：测试类别 —");
   ok("测试信息、报告信息、记录表、数据分析的类别选项一致", two.length === 2 && two.every((s) => opts(s) === want) && opt('id="ftrec-kind">') === want && opt('id="ftd-kind">') === want);
 }
 
-/* ── 来料的发生位置：没选过的按来料算，三处选项一致，记录表和数据分析的每一块都跟着筛 ── */
-console.log("\n— 来料：发生位置 —");
+/* ── 来料的发生工序：没选过的按来料抽检算，三处选项一致，记录表和数据分析的每一块都跟着筛 ── */
+console.log("\n— 来料：发生工序 —");
 {
   const at = src.indexOf('const IQC_PLACE_DEF='), end = src.indexOf("\n", src.indexOf("const iqcPlaceOf", at));
   const P = vm.runInContext(src.slice(at, end) + "; iqcPlaceOf", vm.createContext({}));
-  ok("没选过的按来料算，选过的照选的", P({}) === "来料" && P({ fields: { place: "" } }) === "来料" && P({ fields: { place: "制程" } }) === "制程");
+  ok("没选过的按来料抽检算，选过的照选的", P({}) === "来料抽检" && P({ fields: { place: "" } }) === "来料抽检" && P({ fields: { place: "制程检验" } }) === "制程检验");
   const opt = (id) => [...(src.split('<select id="' + id + '">')[1] || "").split("</select>")[0].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]).filter(Boolean).join();
-  ok("录入页、记录表、数据分析的选项一致", ["iq-place", "irec-place", "id-place"].every((id) => opt(id) === "来料,制程"));
+  ok("录入页、记录表、数据分析的选项一致", ["iq-place", "irec-place", "id-place"].every((id) => opt(id) === "来料抽检,制程检验"));
+  const rp = src.slice(src.indexOf("function iqcBuildSheet("), src.indexOf("async function iqcEnsureNo("));
+  ok("报告：来料信息印发生工序、不再印检验员，检验员印在签名栏", /kv\("发生工序",iqcPlaceOf\(IR\)/.test(rp) && !/"检验员",f\.inspector/.test(rp) && /检验：'\+\(String\(f\.inspector/.test(rp));
   const fn = (n) => { const i = src.indexOf("async function " + n + "("); return i < 0 ? "" : src.slice(i, src.indexOf("\n}\n", i)); };
-  ok("记录表、统计、近 12 个月、SPC 都按发生位置筛", ["irecRender", "iqcDashAgg", "iqcDashMeta", "iqSpcRender"].every((n) => /place/.test(fn(n)) && /\.place[!=]==place/.test(fn(n))));
+  ok("记录表、统计、近 12 个月、SPC 都按发生工序筛", ["irecRender", "iqcDashAgg", "iqcDashMeta", "iqSpcRender"].every((n) => /place/.test(fn(n)) && /\.place[!=]==place/.test(fn(n))));
 }
 
 /* ── isBlankReport：配置记录永远不能被判成空壳 ─────────────────────────

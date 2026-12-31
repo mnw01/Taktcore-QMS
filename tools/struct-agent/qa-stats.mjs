@@ -192,7 +192,7 @@ function charts(db, mod, R, f) {
         all: a.map((r) => ({ t: r.t, u: r.updated_at || 0, v: lnum(r.f.nw), id: r.id, label: r.po || "" })).sort((x, y) => x.t - y.t || x.u - y.u) });
   } else if (mod === "iqc") {
     const ok = supMatch(db.prepare("SELECT DISTINCT po FROM reports WHERE type='iqc'").all().map((r) => r.po), f.supplier);
-    const r0 = pick(pick(rows, (r) => r.f.place || "来料", f.place, "发生位置"), (r) => r.f.cat, f.cat, "类别"), rs = some(r0, r0.filter((r) => ok(r.po)), f.supplier, "供应商");
+    const r0 = pick(pick(rows, (r) => r.f.place || "来料抽检", f.place, "发生工序"), (r) => r.f.cat, f.cat, "类别"), rs = some(r0, r0.filter((r) => ok(r.po)), f.supplier, "供应商");
     out.push(weekly(rs.filter((r) => r.verdict !== "待判定"), { module: mod, item: "reject", item_name: "每周不合格比例", group: "" }));
     const by = new Map(), nameOf = new Map();
     for (const r of rs) {

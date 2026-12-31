@@ -94,8 +94,8 @@ function iqcBlank(){
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
-/* 发生位置：来料 / 制程（用户 2026-12-31）。没选过的（含以前的记录）按「来料」算，录入页、索引、筛选都用它 */
-const IQC_PLACE_DEF="来料";
+/* 发生工序：来料抽检 / 制程检验（用户 2026-12-31）。没选过的（含以前的记录）按「来料抽检」算，录入页、索引、筛选都用它 */
+const IQC_PLACE_DEF="来料抽检";
 const iqcPlaceOf = rec => (rec.fields||{}).place || IQC_PLACE_DEF;
 /* "" = nothing checked yet (待检查), "accept"/"reject" once at least one item is on —
    mirrors fqc's checks.verdict vocabulary rather than lab's 合格/不合格 strings,

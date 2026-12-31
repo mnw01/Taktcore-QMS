@@ -79,7 +79,7 @@ async function iqcDashAgg(){
   return out;
 }
 /* 「近 12 个月」折线只用轻量索引（已提交的那几条的判定 / 日期 / 类别 / 供应商），
-   不读整条记录。类别、发生位置、供应商三个筛选照样跟着走。 */
+   不读整条记录。类别、发生工序、供应商三个筛选照样跟着走。 */
 async function iqcDashMeta(){
   const cat=$("#id-cat").value, place=$("#id-place").value;
   const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);

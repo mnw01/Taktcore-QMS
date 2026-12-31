@@ -36,7 +36,7 @@ function fixture() {
     if (rnd() < 0.7) items.g = { on: true, rows: rows("260", "g", 258, 6) }; if (rnd() < 0.5) items.mo = { on: true, rows: rows("12", "%", 10, 1.2) }; if (rnd() < 0.5) items.w = { on: true, rows: rows("50", " kg", 49.6, 0.7) };
     if (rnd() < 0.2) items.t = { on: true, std: "3 mm", actual: num(gauss(3, 0.2), 2) + " mm", result: "accept" }; if (rnd() < 0.1) items.lb = { on: false, rows: rows("2,15", "m", 2.15, 0.01) };
     const code = pick(["M1", "M2", "M3", "稀有"]);
-    add("iqc", { fields: { date: rnd() < 0.02 ? "" : dmyAgo(int(0, 300)), itemNo: code, po: sup, place: ["", "来料", "制程"][i % 3], name: "名称" + code + "|规格", cat: pick(["布", "棉"]) }, iqc: { items, override: rnd() < 0.05 ? pick(["accept", "reject"]) : "" } }); }
+    add("iqc", { fields: { date: rnd() < 0.02 ? "" : dmyAgo(int(0, 300)), itemNo: code, po: sup, place: ["", "来料抽检", "制程检验"][i % 3], name: "名称" + code + "|规格", cat: pick(["布", "棉"]) }, iqc: { items, override: rnd() < 0.05 ? pick(["accept", "reject"]) : "" } }); }
   for (let i = 0; i < 900; i++) { const n = int(200, 1500), w = pick([["弹簧床垫车间", "围边"], ["弹簧床垫车间", "缝纫"], ["海绵床垫车间", "贴合"]]);
     add("ipqc", { fields: { date: dmyAgo(int(0, 200)), ws: w[0], proc: w[1], shift: pick(["早班", "晚班", "白班", "夜班", ""]), qty: rnd() < 0.03 ? "" : String(n), itemNo: w[0], po: w[1] }, ipqc: { defects: Array.from({ length: int(0, 5) }, () => ({ model: "A-1", desc: "跳线", n: String(int(1, 9)) })) } }); }
   for (let i = 0; i < 800; i++) add("fqc", { fields: { inspDate: dmyAgo(int(0, 260)), itemNo: rnd() < 0.02 ? "" : "PO-" + i, po: rnd() < 0.5 ? "" : "INV-" + i, desc: pick(["A-1", "B-2-GJ", "C-3"]), mattress: pick(["弹簧床垫", "海绵床垫"]), nw: rnd() < 0.3 ? "" : num(gauss(32, 0.8), 2) }, checks: { verdict: rnd() < 0.03 ? "reject" : "accept" } });
@@ -152,7 +152,7 @@ for (const rg of ["cur", "1", "3"]) {
   const args = rg === "cur" ? [null, null] : [from, to];
   P.els["#fd-range"] = { value: rg }; P.els["#ftd-range"] = { value: rg }; P.els["#ld-range"] = { value: rg }; P.els["#rld-range"] = { value: rg };
   P.$("#id-from").value = P.$("#ipd-from").value = from; P.$("#id-to").value = P.$("#ipd-to").value = rg === "cur" ? today : to;
-  for (const [mod, F] of [["fqc", [{}, { mattress: "弹簧床垫" }, { model: "b-2" }]], ["iqc", [{}, { supplier: "JJY" }, { supplier: "j y" }, { place: "制程" }, { place: "来料" }]], ["ipqc", [{}, { shift: "早班" }]], ["cfr1633", [{}, { sku: "b-" }]], ["comprec", CR_F], ["lab", [{}]]].filter(([m]) => parts.includes(m))) for (const fl of F) {
+  for (const [mod, F] of [["fqc", [{}, { mattress: "弹簧床垫" }, { model: "b-2" }]], ["iqc", [{}, { supplier: "JJY" }, { supplier: "j y" }, { place: "制程检验" }, { place: "来料抽检" }]], ["ipqc", [{}, { shift: "早班" }]], ["cfr1633", [{}, { sku: "b-" }]], ["comprec", CR_F], ["lab", [{}]]].filter(([m]) => parts.includes(m))) for (const fl of F) {
     const fj = Object.keys(fl).length ? JSON.stringify(fl) : null, tag = [mod, rg, fj || ""].join(" ");
     P.$("#fd-item").value = fl.model || ""; P.$("#fd-mattress").value = fl.mattress || ""; P.$("#id-supplier").value = fl.supplier || ""; P.$("#id-place").value = fl.place || ""; P.$("#ipd-shift").value = fl.shift || ""; P.$("#ftd-sku").value = P.$("#rld-sku").value = fl.sku || ""; P.$("#rld-store").value = fl.store || "";
     const seen = []; const go = async (item, grp, fn) => { P.OUT = undefined; await fn(); same(tag + " " + item + " " + grp, P.OUT, one(mod, item, grp, ...args, fj)); if (P.OUT) seen.push(item + "|" + grp); };

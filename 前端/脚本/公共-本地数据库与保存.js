@@ -204,7 +204,7 @@ window.addEventListener("pagehide",()=>{ saveFlush(); });
    **以后改 metaOf 里任何一处推导，就把 META_VER 加 1。** 开机对不上就整表
    重算一遍，不用再写一次性回填。重算只写索引、不碰记录本身，也不动
    updatedAt/syncedAt，所以不会引起任何同步。 */
-const META_VER = 16;   /* 16: 来料的 meta 加了 place（发生位置）／15: 阻燃的判定算上观察项，阻燃 / 实验室的 meta 加了 rptNo（报告编号）／14: 阻燃的 meta 加了 ftKind（测试类别）／13: 压缩恢复测试的 meta 加了 cr（各阶段恢复率、压陷比、存放条件、允许值，数据分析）／12: 流程设置（ncrcfg）的 meta 加了 cfg（内容在不在）／11: 不合格处理单（ncr）的 meta 加了 nc（单号、来源、状态）／10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
+const META_VER = 16;   /* 16: 来料的 meta 加了 place（发生工序）／15: 阻燃的判定算上观察项，阻燃 / 实验室的 meta 加了 rptNo（报告编号）／14: 阻燃的 meta 加了 ftKind（测试类别）／13: 压缩恢复测试的 meta 加了 cr（各阶段恢复率、压陷比、存放条件、允许值，数据分析）／12: 流程设置（ncrcfg）的 meta 加了 cfg（内容在不在）／11: 不合格处理单（ncr）的 meta 加了 nc（单号、来源、状态）／10: 来料的 meta 加了 name（物料名称）、spc（每个量测项的批均值，SPC 控制图）／9: 成品的 meta 加了 nw（净重，SPC 控制图）／8: 阻燃 / 测试三个板块的 meta 加了 retainId（留样编号）／7: 实验室的 meta 加了 ymd（批号日期）、model（品号）／6: 成品的 meta 加了 ngItems（判拒收的检查项）／5: 成品的 meta 加了 hard（软硬度）／4: 制程检验的 meta 加了 shift（班次）／3: meta 加了 locked（提交锁定） */
 const META_VER_KEY = "qc-meta-ver";
 
 /* 只重写索引行，不重写记录 —— 记录里带着照片 Blob，1400 条全 put 一遍又慢
