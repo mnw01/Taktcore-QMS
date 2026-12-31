@@ -101,10 +101,11 @@ function iqcBuildSheet(){
     '<table>'+W(15,35,15,35)+'<tbody>'+
       '<tr><td class="iqcat" colspan="4">一、来 料 信 息</td></tr>'+
       kv("报告编号",q.no,"进料日期",slashDate(f.date))+
-      kv("供应商名称",f.supplier,"CONTAINER NO.",f.container)+
-      kv("品号",f.code,"物料类别",f.cat)+
-      kv("物料名称",f.name,"规格",f.spec)+
-      kv("进料数量",[f.qty,f.unit].filter(Boolean).join(" "),"检验员",f.inspector)+
+      /* 发生工序放在进料日期后面（跟录入页同一个顺序），检验员改印在签名栏（用户 2026-12-31） */
+      kv("发生工序",iqcPlaceOf(IR),"供应商名称",f.supplier)+
+      kv("CONTAINER NO.",f.container,"品号",f.code)+
+      kv("物料类别",f.cat,"物料名称",f.name)+
+      kv("规格",f.spec,"进料数量",[f.qty,f.unit].filter(Boolean).join(" "))+
     '</tbody></table>'+
     '<table>'+W(100)+'<tbody>'+
       '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
@@ -129,7 +130,7 @@ function iqcBuildSheet(){
       (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
     '</tbody></table>'+
     '<table class="iqsig">'+W(32,32,36)+'<tbody><tr>'+
-      '<td>检验：____________</td><td>审核：____________</td>'+
+      '<td>检验：'+(String(f.inspector||"").trim() ? '<span class="iqsn">'+esc(String(f.inspector).trim())+'</span>' : '____________')+'</td><td>审核：____________</td>'+
       '<td>批准：____________（质量部盖章）<br>日期：　　年　　月　　日</td>'+
     '</tr></tbody></table>'+
     '<div class="iqfoot">第 1 页 共 '+(need?2:1)+' 页</div>'+

@@ -9,13 +9,14 @@
    算会不知道分母是什么。 */
 async function iqcDashAgg(){
   const from=$("#id-from").value, to=$("#id-to").value;
-  const cat=$("#id-cat").value;
+  const cat=$("#id-cat").value, place=$("#id-place").value;
   /* 只算已提交的，见 fqcDashAgg 那条 */
   const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);
   let rows=all.filter(r=>r.locked);
   if(from) rows=rows.filter(r=>toDateInput(r.date)>=from);
   if(to)   rows=rows.filter(r=>toDateInput(r.date)<=to);
   if(cat)  rows=rows.filter(r=>(r.cat||"")===cat);
+  if(place) rows=rows.filter(r=>r.place===place);
   IQ_SUPS["iqsup-dash"]=iqSupList(rows);
   rows=rows.filter(r=>supOk(r.po));
 
@@ -78,12 +79,13 @@ async function iqcDashAgg(){
   return out;
 }
 /* 「近 12 个月」折线只用轻量索引（已提交的那几条的判定 / 日期 / 类别 / 供应商），
-   不读整条记录。类别、供应商两个筛选照样跟着走。 */
+   不读整条记录。类别、发生工序、供应商三个筛选照样跟着走。 */
 async function iqcDashMeta(){
-  const cat=$("#id-cat").value;
+  const cat=$("#id-cat").value, place=$("#id-place").value;
   const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);
   let rows=all.filter(r=>r.locked && supOk(r.po));
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
+  if(place) rows=rows.filter(r=>r.place===place);
   return rows;
 }
 /* 近 12 个月（截到「结束日期」那个月）的月度合格率，按批次 */

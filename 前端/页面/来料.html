@@ -22,6 +22,9 @@
     <div class="iqhead">
       <label class="iqfield"><span>进料日期</span>
         <input type="date" id="iq-date"></label>
+      <!-- 发生工序（用户 2026-12-31）：没选过的按「来料抽检」算，见 iqcPlaceOf -->
+      <label class="iqfield"><span>发生工序</span>
+        <select id="iq-place"><option value="来料抽检">来料抽检</option><option value="制程检验">制程检验</option></select></label>
       <label class="iqfield"><span>供应商名称</span>
         <input id="iq-supplier" placeholder="供应商"></label>
       <label class="iqfield"><span>CONTAINER NO.</span>
@@ -106,6 +109,9 @@
     <label class="irec-field"><span>类别</span>
       <select id="irec-cat"><option value="">全部</option></select>
     </label>
+    <label class="irec-field"><span>发生工序</span>
+      <select id="irec-place"><option value="">全部</option><option value="来料抽检">来料抽检</option><option value="制程检验">制程检验</option></select>
+    </label>
     <label class="irec-field"><span>范围</span><select id="irec-range"><option value="day">当天</option><option value="month" selected>当月</option><option value="1">上个月</option><option value="3">近 3 个月</option><option value="6">近 6 个月</option><option value="12">近 12 个月</option><option value="all">全部（最近 200 条）</option></select></label>
     <label class="irec-field"><span>进料日期</span><input type="date" id="irec-date"></label>
     <label class="irec-field"><span>判定</span>
@@ -146,6 +152,7 @@
       <label class="iqan-field"><span>起始日期</span><input type="date" id="id-from"></label>
       <label class="iqan-field"><span>结束日期</span><input type="date" id="id-to"></label>
       <label class="iqan-field"><span>类别</span><select id="id-cat"><option value="">全部</option></select></label>
+      <label class="iqan-field"><span>发生工序</span><select id="id-place"><option value="">全部</option><option value="来料抽检">来料抽检</option><option value="制程检验">制程检验</option></select></label>
       <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" data-pm="iqsup-dash" autocomplete="off" placeholder="全部"></label>
       <button type="button" class="recbtn" id="id-clear">清除筛选</button>
     </div>
@@ -156,7 +163,7 @@
     <div class="iqgrid iqgrid-21">
       <section class="iqpanel">
         <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span>
-          <div class="iqph-t"><h3>月度趋势</h3><p>近 12 个月，随类别 / 供应商筛选变化</p></div>
+          <div class="iqph-t"><h3>月度趋势</h3><p>近 12 个月，随类别 / 发生工序 / 供应商筛选变化</p></div>
           <span class="segnav iqseg qtm" id="id-tmode"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">批次</button></span>
         </div>
         <div class="iqbox"><div class="qtrend" id="id-months"></div></div>

@@ -1533,6 +1533,7 @@ table.frec-table td.warn,#iqc table.irec-table td.warn,#ipqc table.iprec-table t
   #iqc .iqsheet small{font-size:7pt;color:#333}
   #iqc .iqsheet td.iqcat{background:#e4e4e4;font-weight:700;text-align:center;letter-spacing:.2em;font-size:9pt}
   #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt;vertical-align:top;line-height:1.8}
+  #iqc .iqsheet .iqsn{display:inline-block;min-width:6em;border-bottom:.16mm solid #000;text-align:center;line-height:1.12}
   #iqc .iqsheet .iqfoot{text-align:center;font-size:8pt;margin-top:4mm}
   #iqc .iqsheet table.iqph td{border:.3mm solid #000;padding:1.5mm;text-align:center;vertical-align:top}
   #iqc .iqsheet table.iqph tr{break-inside:avoid}
@@ -4339,6 +4340,8 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <div class="iqhead">
       <label class="iqfield"><span>进料日期</span>
         <input type="date" id="iq-date"></label>
+      <label class="iqfield"><span>发生工序</span>
+        <select id="iq-place"><option value="来料抽检">来料抽检</option><option value="制程检验">制程检验</option></select></label>
       <label class="iqfield"><span>供应商名称</span>
         <input id="iq-supplier" placeholder="供应商"></label>
       <label class="iqfield"><span>CONTAINER NO.</span>
@@ -4413,6 +4416,9 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <label class="irec-field"><span>类别</span>
       <select id="irec-cat"><option value="">全部</option></select>
     </label>
+    <label class="irec-field"><span>发生工序</span>
+      <select id="irec-place"><option value="">全部</option><option value="来料抽检">来料抽检</option><option value="制程检验">制程检验</option></select>
+    </label>
     <label class="irec-field"><span>范围</span><select id="irec-range"><option value="day">当天</option><option value="month" selected>当月</option><option value="1">上个月</option><option value="3">近 3 个月</option><option value="6">近 6 个月</option><option value="12">近 12 个月</option><option value="all">全部（最近 200 条）</option></select></label>
     <label class="irec-field"><span>进料日期</span><input type="date" id="irec-date"></label>
     <label class="irec-field"><span>判定</span>
@@ -4451,6 +4457,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
       <label class="iqan-field"><span>起始日期</span><input type="date" id="id-from"></label>
       <label class="iqan-field"><span>结束日期</span><input type="date" id="id-to"></label>
       <label class="iqan-field"><span>类别</span><select id="id-cat"><option value="">全部</option></select></label>
+      <label class="iqan-field"><span>发生工序</span><select id="id-place"><option value="">全部</option><option value="来料抽检">来料抽检</option><option value="制程检验">制程检验</option></select></label>
       <label class="iqan-field"><span>供应商</span><input type="text" id="id-supplier" data-pm="iqsup-dash" autocomplete="off" placeholder="全部"></label>
       <button type="button" class="recbtn" id="id-clear">清除筛选</button>
     </div>
@@ -4461,7 +4468,7 @@ body.sn-on #home :is(.hd-kpi,.hd-mod,.hd-trend,.hhcard,.rrow):hover{
     <div class="iqgrid iqgrid-21">
       <section class="iqpanel">
         <div class="iqph"><span class="iqph-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="m4.5 15 4.5-5 3.5 3 6-6.5"/><path d="M15 6.5h3.5V10"/></svg></span>
-          <div class="iqph-t"><h3>月度趋势</h3><p>近 12 个月，随类别 / 供应商筛选变化</p></div>
+          <div class="iqph-t"><h3>月度趋势</h3><p>近 12 个月，随类别 / 发生工序 / 供应商筛选变化</p></div>
           <span class="segnav iqseg qtm" id="id-tmode"><button type="button" data-m="rate" class="cur">合格率</button><button type="button" data-m="n">批次</button></span>
         </div>
         <div class="iqbox"><div class="qtrend" id="id-months"></div></div>
@@ -5802,6 +5809,7 @@ boardRules({
         m.date=(f.date||"").trim();
         m.inspector=(f.inspector||"").trim();
         m.cat=(f.cat||"").trim();
+        m.place=iqcPlaceOf(r);
         m.verdict=iqcVerdict(r);
         m.override=(r.iqc||{}).override||"";
         m.name=(f.name||"").trim();
@@ -6549,7 +6557,7 @@ document.addEventListener("visibilitychange",()=>{
   else{ reopenRecs().forEach(o=>{ if(o.id) recCatchUp(o.id).catch(()=>{}); }); ipqcCatCatch().catch(()=>{}); }
 });
 window.addEventListener("pagehide",()=>{ saveFlush(); });
-const META_VER = 15; 
+const META_VER = 16; 
 const META_VER_KEY = "qc-meta-ver";
 
 function rebuildMeta(){
@@ -7885,6 +7893,8 @@ function iqcBlank(){
     caps:{}, flags:{}, fits:{}, photos:{}, photoOps:{}, serverPhotos:{}
   };
 }
+const IQC_PLACE_DEF="来料抽检";
+const iqcPlaceOf = rec => (rec.fields||{}).place || IQC_PLACE_DEF;
 function iqcAutoVerdict(rec){
   const items=(rec.iqc||{}).items||{};
   const on=Object.keys(items).map(k=>items[k]).filter(x=>x&&x.on);
@@ -8103,10 +8113,10 @@ function iqcBuildSheet(){
     '<table>'+W(15,35,15,35)+'<tbody>'+
       '<tr><td class="iqcat" colspan="4">一、来 料 信 息</td></tr>'+
       kv("报告编号",q.no,"进料日期",slashDate(f.date))+
-      kv("供应商名称",f.supplier,"CONTAINER NO.",f.container)+
-      kv("品号",f.code,"物料类别",f.cat)+
-      kv("物料名称",f.name,"规格",f.spec)+
-      kv("进料数量",[f.qty,f.unit].filter(Boolean).join(" "),"检验员",f.inspector)+
+      kv("发生工序",iqcPlaceOf(IR),"供应商名称",f.supplier)+
+      kv("CONTAINER NO.",f.container,"品号",f.code)+
+      kv("物料类别",f.cat,"物料名称",f.name)+
+      kv("规格",f.spec,"进料数量",[f.qty,f.unit].filter(Boolean).join(" "))+
     '</tbody></table>'+
     '<table>'+W(100)+'<tbody>'+
       '<tr><td class="iqcat">二、检 验 依 据</td></tr>'+
@@ -8130,7 +8140,7 @@ function iqcBuildSheet(){
       (String(q.fb||"").trim() ? '<tr><td class="k">结论 / 反馈</td><td>'+esc(String(q.fb).trim())+'</td></tr>' : '')+
     '</tbody></table>'+
     '<table class="iqsig">'+W(32,32,36)+'<tbody><tr>'+
-      '<td>检验：____________</td><td>审核：____________</td>'+
+      '<td>检验：'+(String(f.inspector||"").trim() ? '<span class="iqsn">'+esc(String(f.inspector).trim())+'</span>' : '____________')+'</td><td>审核：____________</td>'+
       '<td>批准：____________（质量部盖章）<br>日期：　　年　　月　　日</td>'+
     '</tr></tbody></table>'+
     '<div class="iqfoot">第 1 页 共 '+(need?2:1)+' 页</div>'+
@@ -8285,6 +8295,7 @@ function iqcRowHtml(k,i,d,many){
 }
 function iqcPaintHead(){
   $("#iq-date").value=toDateInput(IR.fields.date);
+  $("#iq-place").value=iqcPlaceOf(IR);
   $("#iq-supplier").value=IR.fields.supplier||"";
   $("#iq-container").value=IR.fields.container||"";
   $("#iq-code").value=IR.fields.code||"";
@@ -8556,6 +8567,7 @@ function iqcPickLabel(m){
 }
 
 $("#iq-date").addEventListener("change",e=>{ IR.fields.date=fromDateInput(e.target.value); iqcSave(); });
+$("#iq-place").addEventListener("change",e=>{ IR.fields.place=e.target.value; iqcSave(); });
 [["iq-supplier","supplier"],["iq-container","container"],["iq-cat","cat"],["iq-name","name"],
  ["iq-spec","spec"],["iq-unit","unit"],["iq-qty","qty"],["iq-inspector","inspector"]].forEach(([id,k])=>{
   $("#"+id).addEventListener("input",e=>{
@@ -8674,6 +8686,7 @@ async function iqcFillCatFilter(){
 async function irecRender(){
   const code=$("#irec-code").value.trim().toLowerCase();
   const cat=$("#irec-cat").value;
+  const place=$("#irec-place").value;
   const verdict=$("#irec-verdict").value;
   let rows=(await metaAll()).filter(r=>r.type==="iqc");
   const supOk=iqSupMatch(rows,$("#irec-supplier").value);
@@ -8681,6 +8694,7 @@ async function irecRender(){
   if(verdict) rows=rows.filter(r=>(r.verdict||"")===verdict);
   if(code) rows=rows.filter(r=>irecHas(r.itemNo,code)||irecHas(r.name,code)); 
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
+  if(place) rows=rows.filter(r=>r.place===place);
   IQ_SUPS["iqsup-rec"]=iqSupList(rows);
   rows=rows.filter(r=>supOk(r.po));
   recSort(rows, r=>r.date);
@@ -8730,11 +8744,11 @@ $("#imat-cat").addEventListener("change",imatRender);
 $("#irecbtn").addEventListener("click",()=>iqcShow("rec")); 
 $("#iqe-close").addEventListener("click",()=>irecShow(true));
 ["#irec-code","#irec-supplier"].forEach(id=>$(id).addEventListener("input",irecRender));
-["#irec-verdict","#irec-cat"].forEach(id=>$(id).addEventListener("change",irecRender));
+["#irec-verdict","#irec-cat","#irec-place"].forEach(id=>$(id).addEventListener("change",irecRender));
 rangeWire("#irec-range","#irec-date",irecRender);
 $("#irec-clear").addEventListener("click",()=>{
   ["#irec-code","#irec-supplier"].forEach(id=>$(id).value="");
-  $("#irec-verdict").value=""; $("#irec-cat").value="";
+  $("#irec-verdict").value=""; $("#irec-cat").value=""; $("#irec-place").value="";
   $("#irec-range").value="month"; rangeToday("#irec-date", true);
   irecRender();
 });
@@ -8747,12 +8761,13 @@ $("#irec-table").addEventListener("click",async e=>{
 
 async function iqcDashAgg(){
   const from=$("#id-from").value, to=$("#id-to").value;
-  const cat=$("#id-cat").value;
+  const cat=$("#id-cat").value, place=$("#id-place").value;
   const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);
   let rows=all.filter(r=>r.locked);
   if(from) rows=rows.filter(r=>toDateInput(r.date)>=from);
   if(to)   rows=rows.filter(r=>toDateInput(r.date)<=to);
   if(cat)  rows=rows.filter(r=>(r.cat||"")===cat);
+  if(place) rows=rows.filter(r=>r.place===place);
   IQ_SUPS["iqsup-dash"]=iqSupList(rows);
   rows=rows.filter(r=>supOk(r.po));
 
@@ -8806,10 +8821,11 @@ async function iqcDashAgg(){
   return out;
 }
 async function iqcDashMeta(){
-  const cat=$("#id-cat").value;
+  const cat=$("#id-cat").value, place=$("#id-place").value;
   const all=(await metaAll()).filter(r=>r.type==="iqc"), supOk=iqSupMatch(all,$("#id-supplier").value);
   let rows=all.filter(r=>r.locked && supOk(r.po));
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
+  if(place) rows=rows.filter(r=>r.place===place);
   return rows;
 }
 function iqcTrendMonths(rows,to){
@@ -9241,12 +9257,13 @@ async function iqSpcRender(){
   if(seq!==host._seq) return;
   const supOk=iqSupMatch(rows,$("#id-supplier").value); rows=rows.filter(m=>m.locked);
   const from=$("#id-from").value, to=$("#id-to").value;
-  const cat=$("#id-cat").value;
+  const cat=$("#id-cat").value, place=$("#id-place").value;
   const fromD=from ? new Date(from+"T00:00:00") : null;
   rows=rows.filter(m=>{
     const d=parseDMY(m.date); if(!d) return false;
     if(to && toDateInput(m.date)>to) return false;
     if(cat && (m.cat||"")!==cat) return false;
+    if(place && m.place!==place) return false;
     if(!supOk(m.po)) return false;
     m._d=d; return true;
   });
@@ -9354,11 +9371,11 @@ document.addEventListener("click",e=>{
   if(host && host._q) qTrendDraw(host, host._q.ms, b.dataset.m, host._q.unit);
 });
 $("#idashbtn").addEventListener("click",()=>iqcShow("dash")); 
-["#id-from","#id-to","#id-cat"].forEach(id=>$(id).addEventListener("change",idashRender));
+["#id-from","#id-to","#id-cat","#id-place"].forEach(id=>$(id).addEventListener("change",idashRender));
 ["#id-from","#id-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]=true; }));
 $("#id-supplier").addEventListener("input",idashRender);
 $("#id-clear").addEventListener("click",()=>{
-  $("#id-cat").value=""; $("#id-supplier").value="";
+  $("#id-cat").value=""; $("#id-place").value=""; $("#id-supplier").value="";
   rollMonthRange("#id-from","#id-to", true); 
   idashRender();
 });
@@ -13232,18 +13249,20 @@ async function ftdashRender(){
   }
 
   $("#ftd-types").innerHTML = !a.byType.length
-    ? '<tbody><tr><td class="frec-empty" colspan="6">'+esc(tr("没有数据。"))+'</td></tr></tbody>'
+    ? '<tbody><tr><td class="frec-empty" colspan="7">'+esc(tr("没有数据。"))+'</td></tr></tbody>'
     : '<thead><tr><th>'+esc(tr("产品类型"))+'</th><th class="num">'+esc(tr("记录数"))+'</th>'+
       '<th class="num">'+esc(tr("合格率"))+'</th><th class="num">PHRR '+esc(tr("平均"))+'</th>'+
-      '<th class="num">PHRR '+esc(tr("最大"))+'</th><th class="num">THR '+esc(tr("平均"))+'</th></tr></thead><tbody>'+
+      '<th class="num">PHRR '+esc(tr("最大"))+'</th><th class="num">THR '+esc(tr("平均"))+'</th>'+
+      '<th class="num">THR '+esc(tr("最大"))+'</th></tr></thead><tbody>'+
       a.byType.map(t=>{
         const r=t.pass+t.fail;
-        const mx=ftMax(t.phrr);
+        const mx=ftMax(t.phrr), tx=ftMax(t.thr);
         return '<tr><td>'+esc(tr(t.k))+'</td><td class="num">'+t.n+'</td>'+
           '<td class="num'+(t.fail?" warn":"")+'">'+(r?pctS(t.pass,r)+"%":"—")+'</td>'+
           '<td class="num">'+ftNum(ftAvg(t.phrr))+'</td>'+
           '<td class="num'+(mx!=null&&mx>FT_PHRR_LIMIT?" warn":"")+'">'+ftNum(mx)+'</td>'+
-          '<td class="num">'+ftNum(ftAvg(t.thr))+'</td></tr>';
+          '<td class="num">'+ftNum(ftAvg(t.thr))+'</td>'+
+          '<td class="num'+(tx!=null&&tx>FT_THR_LIMIT?" warn":"")+'">'+ftNum(tx)+'</td></tr>';
       }).join('')+'</tbody>';
 
   const ts=a.bySku.slice(0,15);
@@ -20204,7 +20223,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="b0bc582d64b77b7a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e60898e0f3f14121", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
@@ -22704,6 +22723,8 @@ const I18N_ID={
   "报告信息": "Info Laporan",
   "打印报告 / 存 PDF": "Cetak Laporan / Simpan PDF",
   "测试类别": "Kategori Uji",
+  "发生工序": "Tahap Temuan",
+  "来料抽检": "Sampling Bahan Masuk",
   "研发筛选": "Penyaringan R&D",
   "首件确认": "Konfirmasi Sampel Pertama",
   "留样观察": "Observasi Sampel Simpan",
@@ -22974,7 +22995,7 @@ const I18N_ID={
   "近 12 个月 · 按柜计，随筛选条件变化": "12 bulan terakhir · per kontainer, mengikuti filter",
   "近 12 个月 · 按支计，随筛选条件变化": "12 bulan terakhir · per sampel, mengikuti filter",
   "近 12 个月 · 按批计，随筛选条件变化": "12 bulan terakhir · per batch, mengikuti filter",
-  "近 12 个月，随类别 / 供应商筛选变化": "12 bulan terakhir, mengikuti filter kategori / pemasok",
+  "近 12 个月，随类别 / 发生工序 / 供应商筛选变化": "12 bulan terakhir, mengikuti filter kategori / tahap temuan / pemasok",
   "区间内已提交的报告": "Laporan yang sudah diserahkan dalam periode ini",
   "按检查数量计": "Berdasarkan jumlah yang diperiksa",
   "区间内已锁定的柜": "Kontainer yang sudah dikunci dalam periode ini",
@@ -24158,6 +24179,8 @@ const I18N_EN={
   "报告信息": "Report info",
   "打印报告 / 存 PDF": "Print report / Save PDF",
   "测试类别": "Test category",
+  "发生工序": "Found at",
+  "来料抽检": "Incoming Sampling",
   "研发筛选": "R&D screening",
   "首件确认": "First article approval",
   "留样观察": "Retained sample test",
@@ -24418,7 +24441,7 @@ const I18N_EN={
   "近 12 个月 · 按柜计，随筛选条件变化": "Last 12 months · per container, follows filters",
   "近 12 个月 · 按支计，随筛选条件变化": "Last 12 months · per specimen, follows filters",
   "近 12 个月 · 按批计，随筛选条件变化": "Last 12 months · per batch, follows filters",
-  "近 12 个月，随类别 / 供应商筛选变化": "Last 12 months, follows category / supplier filters",
+  "近 12 个月，随类别 / 发生工序 / 供应商筛选变化": "Last 12 months, follows category / found at / supplier filters",
   "区间内已提交的报告": "Reports submitted in this period",
   "按检查数量计": "By inspected qty",
   "区间内已锁定的柜": "Containers locked in this period",

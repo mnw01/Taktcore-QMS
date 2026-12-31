@@ -65,6 +65,7 @@ function iqcRowHtml(k,i,d,many){
 }
 function iqcPaintHead(){
   $("#iq-date").value=toDateInput(IR.fields.date);
+  $("#iq-place").value=iqcPlaceOf(IR);
   $("#iq-supplier").value=IR.fields.supplier||"";
   $("#iq-container").value=IR.fields.container||"";
   $("#iq-code").value=IR.fields.code||"";
@@ -373,6 +374,7 @@ function iqcPickLabel(m){
 }
 
 $("#iq-date").addEventListener("change",e=>{ IR.fields.date=fromDateInput(e.target.value); iqcSave(); });
+$("#iq-place").addEventListener("change",e=>{ IR.fields.place=e.target.value; iqcSave(); });
 [["iq-supplier","supplier"],["iq-container","container"],["iq-cat","cat"],["iq-name","name"],
  ["iq-spec","spec"],["iq-unit","unit"],["iq-qty","qty"],["iq-inspector","inspector"]].forEach(([id,k])=>{
   $("#"+id).addEventListener("input",e=>{

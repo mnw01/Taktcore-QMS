@@ -25,7 +25,7 @@
 | type | 板块 | 日期字段 | item_no / po | payload 里的主要内容 |
 |---|---|---|---|---|
 | fqc | 成品检验 | fields.inspDate | itemNo = 订单号（PO-10114），po = 发票号（INV-…） | fields.desc = 型号；mattress 床垫类型；sizeW/L/H 尺寸；orderQty 订单数；inspQty 抽检数；checks.verdict 总判定（accept/reject），checks.pk1…fa9 各检查项（accept/reject） |
-| iqc | 来料检验 | fields.date | itemNo = 物料编码，po = 供应商 | fields: supplier 供应商、container 柜号、code 物料编码、cat 类别、name 品名、spec 规格、unit、qty 到货数；iqc.items.<检查项>.rows[] 每包一行 {qty,std 标准,actual 实测,result accept/reject,remark,action}，on=true 才算检了；iqc.override 人工改判；iqc.fb 结论 / 反馈 |
+| iqc | 来料检验 | fields.date | itemNo = 物料编码，po = 供应商 | fields: place 发生工序（来料抽检 / 制程检验，空着按来料抽检算）、supplier 供应商、container 柜号、code 物料编码、cat 类别、name 品名、spec 规格、unit、qty 到货数；iqc.items.<检查项>.rows[] 每包一行 {qty,std 标准,actual 实测,result accept/reject,remark,action}，on=true 才算检了；iqc.override 人工改判；iqc.fb 结论 / 反馈 |
 | ipqc | 制程检验 | fields.date | itemNo = 车间，po = 工序 | fields: shift 班次、ws 车间、proc 工序、qty 检验数；ipqc.defects[] = {model 型号, spec 规格, desc 不良描述, n 数量} |
 | oqc | 装柜检验 | fields.date | itemNo = 柜号，po = 订单（PO-…） | fields: container 柜号、seal 封号、podi、carrier；oqc.goods[] = 装柜明细 {po, inv 发票, sku 型号, plan 计划数, actual 实装数, dept}；oqc.checks.c1…c10 = {r: 'ok'/'ng', note}；oqc.pn = 各组照片格数；oqc.override 人工改判 |
 | lab | 实验室（海绵物性） | fields.testDate | itemNo = 海绵型号，po = 批号 | lab.model 海绵型号；lab.v.{den 密度, hard 硬度, reb 回弹率, ifd 40% 抗压硬度, cs 永久压缩变形} 各是 [上,中,下] 三支样的读数（字符串）；lab.fat 8 万次疲劳 {on, at 第几支, h 厚度减少%, i 抗压硬度减少 N}；lab.override 人工改判 |
@@ -120,7 +120,7 @@ item_no = 处理单号（NCR-…），po = 供应商（来料）/ 车间 / 床�
 | lab 实验室 | den 密度、hard 硬度、reb 回弹率、ifd 40% 抗压硬度、cs 永久压缩变形率 | 海绵型号 | 一批（上中下平均） | 无 |
 | ipqc 制程 | reject 不良率 | 车间和工序（写法见表下） | 一个班次 | {"shift":"早班"} |
 | fqc 成品 | reject 每周拒收比例（分组填 ''）、nw 单件净重 | nw：产品型号 | 一周 / 一份 | {"model":"…"}、{"mattress":"弹簧床垫"} |
-| iqc 来料 | reject 每周不合格比例（分组填 ''）、g 克重、t 厚度、lb 幅宽、mo 湿度、w 重量偏差、ln 长度偏差、nw 净重偏差 | 物料编码 | 一周 / 一批 | {"supplier":"…"}、{"cat":"类别"} |
+| iqc 来料 | reject 每周不合格比例（分组填 ''）、g 克重、t 厚度、lb 幅宽、mo 湿度、w 重量偏差、ln 长度偏差、nw 净重偏差 | 物料编码 | 一周 / 一批 | {"supplier":"…"}、{"cat":"类别"}、{"place":"制程检验"} |
 | cfr1633 阻燃 | phrr、thr | 海绵床垫 / 弹簧床垫 | 一条记录（一面） | {"sku":"…"} |
 | comprec 压缩恢复 | rec72 72 小时恢复率（标准下限 = 允许值） | 海绵床垫 / 弹簧床垫 | 一条记录 | {"sku":"…","store":"常温 60 天"} |
 

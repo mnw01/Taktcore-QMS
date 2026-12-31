@@ -8,6 +8,7 @@ boardRules({
         m.date=(f.date||"").trim();
         m.inspector=(f.inspector||"").trim();
         m.cat=(f.cat||"").trim();
+        m.place=iqcPlaceOf(r);
         m.verdict=iqcVerdict(r);
         m.override=(r.iqc||{}).override||"";
         /* SPC 控制图（2026-12-19）：物料名称 + 每个量测项一批一个数（见 iqcSpcSum），

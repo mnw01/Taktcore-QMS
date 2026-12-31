@@ -96,6 +96,8 @@
   /* 「一、来 料 信 息」这种分段标题行，同阻燃报告的 .fcat */
   #iqc .iqsheet td.iqcat{background:#e4e4e4;font-weight:700;text-align:center;letter-spacing:.2em;font-size:9pt}
   #iqc .iqsheet .iqsig td{border:0;padding:6mm 1.5mm 0;font-size:9pt;vertical-align:top;line-height:1.8}
+  /* 签名栏「检验」处印检验员姓名（用户 2026-12-31），下划线跟旁边手写的一样长 */
+  #iqc .iqsheet .iqsn{display:inline-block;min-width:6em;border-bottom:.16mm solid #000;text-align:center;line-height:1.12}
   #iqc .iqsheet .iqfoot{text-align:center;font-size:8pt;margin-top:4mm}
   /* 有照片时的「四、检验照片」（用户 2026-12-07）：一排三张，整张缩进格子里不裁（object-fit:contain），
      一排照片不跨页拆开 */
