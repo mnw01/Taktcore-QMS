@@ -95,12 +95,13 @@ async function iqSpcRender(){
   if(seq!==host._seq) return;
   const supOk=iqSupMatch(rows,$("#id-supplier").value); rows=rows.filter(m=>m.locked);
   const from=$("#id-from").value, to=$("#id-to").value;
-  const cat=$("#id-cat").value;
+  const cat=$("#id-cat").value, place=$("#id-place").value;
   const fromD=from ? new Date(from+"T00:00:00") : null;
   rows=rows.filter(m=>{
     const d=parseDMY(m.date); if(!d) return false;
     if(to && toDateInput(m.date)>to) return false;
     if(cat && (m.cat||"")!==cat) return false;
+    if(place && m.place!==place) return false;
     if(!supOk(m.po)) return false;
     m._d=d; return true;
   });
@@ -212,12 +213,12 @@ document.addEventListener("click",e=>{
   if(host && host._q) qTrendDraw(host, host._q.ms, b.dataset.m, host._q.unit);
 });
 $("#idashbtn").addEventListener("click",()=>iqcShow("dash"));   /* 标签：点了就到数据分析 */
-["#id-from","#id-to","#id-cat"].forEach(id=>$(id).addEventListener("change",idashRender));
+["#id-from","#id-to","#id-cat","#id-place"].forEach(id=>$(id).addEventListener("change",idashRender));
 /* 人自己动过起止框就别再拿默认值覆盖 —— rollMonthRange 靠这个标记 */
 ["#id-from","#id-to"].forEach(id=>$(id).addEventListener("change",()=>{ RANGE_TOUCHED[id]=true; }));
 $("#id-supplier").addEventListener("input",idashRender);
 $("#id-clear").addEventListener("click",()=>{
-  $("#id-cat").value=""; $("#id-supplier").value="";
+  $("#id-cat").value=""; $("#id-place").value=""; $("#id-supplier").value="";
   rollMonthRange("#id-from","#id-to", true);   /* 回到默认窗口，不是清空 */
   idashRender();
 });

@@ -211,18 +211,20 @@ async function ftdashRender(){
   }
 
   $("#ftd-types").innerHTML = !a.byType.length
-    ? '<tbody><tr><td class="frec-empty" colspan="6">'+esc(tr("没有数据。"))+'</td></tr></tbody>'
+    ? '<tbody><tr><td class="frec-empty" colspan="7">'+esc(tr("没有数据。"))+'</td></tr></tbody>'
     : '<thead><tr><th>'+esc(tr("产品类型"))+'</th><th class="num">'+esc(tr("记录数"))+'</th>'+
       '<th class="num">'+esc(tr("合格率"))+'</th><th class="num">PHRR '+esc(tr("平均"))+'</th>'+
-      '<th class="num">PHRR '+esc(tr("最大"))+'</th><th class="num">THR '+esc(tr("平均"))+'</th></tr></thead><tbody>'+
+      '<th class="num">PHRR '+esc(tr("最大"))+'</th><th class="num">THR '+esc(tr("平均"))+'</th>'+
+      '<th class="num">THR '+esc(tr("最大"))+'</th></tr></thead><tbody>'+
       a.byType.map(t=>{
         const r=t.pass+t.fail;
-        const mx=ftMax(t.phrr);
+        const mx=ftMax(t.phrr), tx=ftMax(t.thr);
         return '<tr><td>'+esc(tr(t.k))+'</td><td class="num">'+t.n+'</td>'+
           '<td class="num'+(t.fail?" warn":"")+'">'+(r?pctS(t.pass,r)+"%":"—")+'</td>'+
           '<td class="num">'+ftNum(ftAvg(t.phrr))+'</td>'+
           '<td class="num'+(mx!=null&&mx>FT_PHRR_LIMIT?" warn":"")+'">'+ftNum(mx)+'</td>'+
-          '<td class="num">'+ftNum(ftAvg(t.thr))+'</td></tr>';
+          '<td class="num">'+ftNum(ftAvg(t.thr))+'</td>'+
+          '<td class="num'+(tx!=null&&tx>FT_THR_LIMIT?" warn":"")+'">'+ftNum(tx)+'</td></tr>';
       }).join('')+'</tbody>';
 
   const ts=a.bySku.slice(0,15);

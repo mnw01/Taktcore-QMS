@@ -264,6 +264,18 @@ console.log("\n— 阻燃：测试类别 —");
   ok("测试信息、报告信息、记录表、数据分析的类别选项一致", two.length === 2 && two.every((s) => opts(s) === want) && opt('id="ftrec-kind">') === want && opt('id="ftd-kind">') === want);
 }
 
+/* ── 来料的发生位置：没选过的按来料算，三处选项一致，记录表和数据分析的每一块都跟着筛 ── */
+console.log("\n— 来料：发生位置 —");
+{
+  const at = src.indexOf('const IQC_PLACE_DEF='), end = src.indexOf("\n", src.indexOf("const iqcPlaceOf", at));
+  const P = vm.runInContext(src.slice(at, end) + "; iqcPlaceOf", vm.createContext({}));
+  ok("没选过的按来料算，选过的照选的", P({}) === "来料" && P({ fields: { place: "" } }) === "来料" && P({ fields: { place: "制程" } }) === "制程");
+  const opt = (id) => [...(src.split('<select id="' + id + '">')[1] || "").split("</select>")[0].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]).filter(Boolean).join();
+  ok("录入页、记录表、数据分析的选项一致", ["iq-place", "irec-place", "id-place"].every((id) => opt(id) === "来料,制程"));
+  const fn = (n) => { const i = src.indexOf("async function " + n + "("); return i < 0 ? "" : src.slice(i, src.indexOf("\n}\n", i)); };
+  ok("记录表、统计、近 12 个月、SPC 都按发生位置筛", ["irecRender", "iqcDashAgg", "iqcDashMeta", "iqSpcRender"].every((n) => /place/.test(fn(n)) && /\.place[!=]==place/.test(fn(n))));
+}
+
 /* ── isBlankReport：配置记录永远不能被判成空壳 ─────────────────────────
    2026-09-08 线上事故：加公告（type:"notice"）时，isBlankReport 和 cleanupBlanks
    里那两份**各自硬写的**配置类型清单都没跟着加。公告记录没有 fields、没有照片、

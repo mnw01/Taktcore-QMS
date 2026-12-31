@@ -64,6 +64,7 @@ async function iqcFillCatFilter(){
 async function irecRender(){
   const code=$("#irec-code").value.trim().toLowerCase();
   const cat=$("#irec-cat").value;
+  const place=$("#irec-place").value;
   const verdict=$("#irec-verdict").value;
   let rows=(await metaAll()).filter(r=>r.type==="iqc");
   const supOk=iqSupMatch(rows,$("#irec-supplier").value);
@@ -72,6 +73,7 @@ async function irecRender(){
   if(verdict) rows=rows.filter(r=>(r.verdict||"")===verdict);
   if(code) rows=rows.filter(r=>irecHas(r.itemNo,code)||irecHas(r.name,code));      /* 框上写的是品号 / 品名 */
   if(cat) rows=rows.filter(r=>(r.cat||"")===cat);
+  if(place) rows=rows.filter(r=>r.place===place);
   IQ_SUPS["iqsup-rec"]=iqSupList(rows);
   rows=rows.filter(r=>supOk(r.po));
   recSort(rows, r=>r.date);
@@ -123,11 +125,11 @@ $("#imat-cat").addEventListener("change",imatRender);
 $("#irecbtn").addEventListener("click",()=>iqcShow("rec"));   /* 标签：点了就到记录表，不再在记录表 / 录入页之间来回切 */
 $("#iqe-close").addEventListener("click",()=>irecShow(true));
 ["#irec-code","#irec-supplier"].forEach(id=>$(id).addEventListener("input",irecRender));
-["#irec-verdict","#irec-cat"].forEach(id=>$(id).addEventListener("change",irecRender));
+["#irec-verdict","#irec-cat","#irec-place"].forEach(id=>$(id).addEventListener("change",irecRender));
 rangeWire("#irec-range","#irec-date",irecRender);
 $("#irec-clear").addEventListener("click",()=>{
   ["#irec-code","#irec-supplier"].forEach(id=>$(id).value="");
-  $("#irec-verdict").value=""; $("#irec-cat").value="";
+  $("#irec-verdict").value=""; $("#irec-cat").value=""; $("#irec-place").value="";
   $("#irec-range").value="month"; rangeToday("#irec-date", true);
   irecRender();
 });
