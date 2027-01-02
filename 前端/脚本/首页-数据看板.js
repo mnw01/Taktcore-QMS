@@ -152,7 +152,6 @@ async function renderDash(rows){
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     const b=cur.by[m.id], r=modRate(m.id,b);
     return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+P_COLON+tr(m.desc))+'">'+
-      '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
       '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
       '<span class="ds">'+esc(tr(m.desc))+'</span>'+
       '<span class="rate'+(r==null?' na':'')+'">'+(r==null?'—':f1(r)+'<small>%</small>')+'</span>'+

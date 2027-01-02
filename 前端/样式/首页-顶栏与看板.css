@@ -140,7 +140,7 @@ body.sn-on #home .hhead{display:none}
 #home .hd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
 #home .hd-kpi{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--card-line);
   border-radius:8px;box-shadow:var(--sh-1);padding:16px;min-width:0}
-/* 水印：跟板块卡片同一种做法（右下角、放大、压淡、右边裁掉一截）。带一点状态色 ——
+/* 水印：图标放在右下角、放大、压淡、右边裁掉一截。带一点状态色 ——
    不合格淡红、合格率淡绿、已提交中性 —— 没了彩色图标方块，靠它一眼分出好坏消息 */
 #home .hd-kpi{position:relative;overflow:hidden}
 #home .hd-kpi > .kb{position:relative;z-index:1}
@@ -171,13 +171,8 @@ body.sn-on #home .hhead{display:none}
   background:var(--card);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--sh-1);
   padding:14px 16px}
 #home .hd-mod .nm{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink)}
-/* 水印：跟原来首页板块卡片一样，板块图标放大压淡、衬在右下角、右边裁掉三成；
-   卡片 overflow:hidden 裁出血，文字和小折线抬到水印上面 */
+/* 板块卡片右下角原来衬着放大压淡的板块图标，用户 2027-01-02 去掉；概况三张卡的还在（上面 .hd-kpi .mwm） */
 #home .hd-mod{position:relative;overflow:hidden}
-#home .hd-mod > :not(.mwm){position:relative;z-index:1}
-#home .hd-mod .mwm{position:absolute;right:-33px;bottom:-8px;width:110px;height:110px;z-index:0;
-  color:color-mix(in srgb,var(--ink) 5%,transparent);pointer-events:none}
-#home .hd-mod .mwm svg{width:100%;height:100%;display:block}
 #home .hd-mod .ds{grid-column:1 / -1;margin:-2px 0 4px;font-size:12px;font-weight:400;color:var(--ink-3);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home .hd-mod .rate{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}

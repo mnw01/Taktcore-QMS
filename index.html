@@ -3701,10 +3701,6 @@ body.sn-on #home .hhead{display:none}
   padding:14px 16px}
 #home .hd-mod .nm{grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink)}
 #home .hd-mod{position:relative;overflow:hidden}
-#home .hd-mod > :not(.mwm){position:relative;z-index:1}
-#home .hd-mod .mwm{position:absolute;right:-33px;bottom:-8px;width:110px;height:110px;z-index:0;
-  color:color-mix(in srgb,var(--ink) 5%,transparent);pointer-events:none}
-#home .hd-mod .mwm svg{width:100%;height:100%;display:block}
 #home .hd-mod .ds{grid-column:1 / -1;margin:-2px 0 4px;font-size:12px;font-weight:400;color:var(--ink-3);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #home .hd-mod .rate{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.02em}
@@ -20054,7 +20050,6 @@ async function renderDash(rows){
   const modsHtml=()=>MODULES.filter(m=>m.ready).map(m=>{
     const b=cur.by[m.id], r=modRate(m.id,b);
     return '<button type="button" class="hd-mod" data-mod="'+m.id+'" title="'+esc(tr(m.card||m.zh)+P_COLON+tr(m.desc))+'">'+
-      '<span class="mwm">'+micon(m.id,1.1)+'</span>'+
       '<span class="nm">'+esc(tr(m.card||m.zh))+'</span>'+
       '<span class="ds">'+esc(tr(m.desc))+'</span>'+
       '<span class="rate'+(r==null?' na':'')+'">'+(r==null?'—':f1(r)+'<small>%</small>')+'</span>'+
@@ -20224,7 +20219,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="d9735c6f247dfe50", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="cd5aa3856c506c7a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;
