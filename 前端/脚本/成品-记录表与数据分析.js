@@ -175,7 +175,7 @@ async function fqcDashAgg(range,item,mattress){
   return out;
 }
 async function fqcDashRender(){
-  qWait("#fd-months");
+  ["#fd-months","#fd-mix","#fd-hard"].forEach(qWait);
   rangeToday("#fd-date");
   /* 候选来自**已有记录里出现过的品名**，不是整份产品基础资料 —— 基础资料里
      一千多个型号，绝大多数根本没做过成品检验，摆进筛选框只会添乱。 */

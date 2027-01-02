@@ -3311,6 +3311,12 @@ html:not([lang^="zh"]) #ncr table.nc-t .nc-mlb{white-space:normal;min-width:190p
   .qring text{text-anchor:middle;font-family:inherit}
   .qring .qring-n{fill:var(--ink);font-size:24px;font-weight:600}
   .qring .qring-u{fill:var(--ink-3);font-size:11px}
+  .qring.qr-anim circle{animation:qrdraw .9s cubic-bezier(.4,0,.2,1) backwards paused}
+  .qring.qr-anim text{animation:qrfade .4s .35s ease-out backwards paused}
+  .qring.qr-anim.go :is(circle,text){animation-play-state:running}
+  @keyframes qrdraw{from{stroke-dasharray:0 314.16;stroke-dashoffset:0}}
+  @keyframes qrfade{from{opacity:0}}
+  .qt-wait > .qring svg{visibility:hidden}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
   .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}
 
@@ -7567,7 +7573,7 @@ async function fqcDashAgg(range,item,mattress){
   return out;
 }
 async function fqcDashRender(){
-  qWait("#fd-months");
+  ["#fd-months","#fd-mix","#fd-hard"].forEach(qWait);
   rangeToday("#fd-date");
   FQC_DESCS=[...new Set((await metaAll()).filter(m=>m.type==="fqc" && m.locked)
     .map(m=>(m.desc||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh"));
@@ -8919,8 +8925,11 @@ function q12(months, anchor, get){
   return out;
 }
 function qMixDraw(host, items, unit){ qRingDraw(host, items.map(([t,n,c,p])=>[tr(t),n||0,c,p]), unit); }
-function qRingDraw(host, items, unit){
+const Q_RING_IO=window.IntersectionObserver && new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting || !e.target.isConnected){ e.target.classList.add("go"); Q_RING_IO.unobserve(e.target); } }),{threshold:.4});
+function qRingDraw(host, items, unit, still){
   if(!host) return;
+  host.classList.remove("qt-wait");
   const total=items.reduce((t,i)=>t+i[1],0);
   if(!total){ host.innerHTML='<div class="qmix-empty">'+esc(tr("没有数据。"))+'</div>'; return; }
   const C=2*Math.PI*50, gap=items.filter(i=>i[1]).length>1?1.5:0; let a=0, s="";
@@ -8944,6 +8953,10 @@ function qRingDraw(host, items, unit){
     if(i>=0 && cap.getComputedTextLength()>70) cap.textContent=pctS(items[i][1],total)+"%"; 
   };
   mark(-1);
+  if(!still && Q_RING_IO){
+    box.classList.add("qr-anim"); Q_RING_IO.observe(box);
+    box.onanimationend=ev=>{ if(ev.animationName==="qrdraw") box.classList.remove("qr-anim","go"); };
+  }
   box._qhide=()=>mark(-1); box.onpointermove=box.onpointerdown=ev=>mark(pick(ev));
   box.onpointerleave=ev=>{ if(ev.pointerType==="mouse") mark(-1); };
 }
@@ -9189,7 +9202,7 @@ const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><s
 let IQ_DASH_SEQ=0;
 async function idashRender(){
   const seq=++IQ_DASH_SEQ; 
-  qWait("#id-months");
+  ["#id-months","#id-mix"].forEach(qWait);
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
   const judged=a.batches-a.pending;
@@ -11056,7 +11069,7 @@ async function ipqcDashAgg(fromO,toO){
 let IP_DASH_SEQ=0;
 async function ipdashRender(){
   const seq=++IP_DASH_SEQ;
-  qWait("#ipd-months");
+  ["#ipd-months","#ipd-mix"].forEach(qWait);
   $("#ipd-kpis").innerHTML='<div class="ipan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await ipqcDashAgg();
   if(seq!==IP_DASH_SEQ) return;
@@ -12090,7 +12103,7 @@ async function oqcDashAgg(rangeO){
 let OQ_DASH_SEQ=0;
 async function oqdashRender(){
   const seq=++OQ_DASH_SEQ;
-  qWait("#oqd-months");
+  ["#oqd-months","#oqd-mix"].forEach(qWait);
   rangeToday("#oqd-date");
   $("#oqd-kpis").innerHTML='<div class="oqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await oqcDashAgg();
@@ -13211,7 +13224,7 @@ if(window.ResizeObserver){
 }
 
 async function ftdashRender(){
-  ["#ftd-months","#ftd-phrr","#ftd-thr"].forEach(qWait);
+  ["#ftd-months","#ftd-phrr","#ftd-thr","#ftd-verdict","#ftd-burn"].forEach(qWait);
   rangeToday("#ftd-date");
   $("#ftd-kpis").innerHTML='<div class="ftan-kpi"><div class="n">…</div><div class="t">'+esc(tr("读取中"))+'</div></div>';
   const a=await ftDashAgg();
@@ -14503,7 +14516,7 @@ const crSf=rows=>crAvg(rows.map(m=>m.cr.sf>0 ? m.cr.sf : null));
 const crOk=rows=>{ const p=rows.filter(m=>m.rlVerdict==="合格").length, f=rows.filter(m=>m.rlVerdict==="不合格").length; return { p, f, t: p+f ? pctS(p,p+f)+"%" : "—" }; };
 const crLim=rows=>{ let b=null; rows.forEach(m=>{ const d=parseDMY(m.testDate); if(m.cr.lim!=null && d && (!b || d>=b.d)) b={d,v:m.cr.lim}; }); return b ? b.v : +CR_DEF_LIM; };
 async function rldashRender(){
-  qWait("#rld-months"); rangeToday("#rld-date");
+  ["#rld-months","#rld-verdict"].forEach(qWait); rangeToday("#rld-date");
   crStoreFill($("#rld-store"));
   const host=$("#rld-kpis"), seq=(host._seq=(host._seq||0)+1);
   let metas=[]; try{ metas=await metaAll(); }catch(e){}
@@ -16867,7 +16880,7 @@ function ncRender(){
     if(NC_LTOP.f!==f) NC_LTOP={f,y:0};
     if(w) w.scrollTop=NC_LTOP.y;
   }
-  if(NC_VIEW==="dash"){ ncMonDraw(); ncRingDraw(); } else NC_MONSIG="";
+  if(NC_VIEW==="dash"){ ncMonDraw(); ncRingDraw(); } else NC_MONSIG=NC_RINGSIG="";
 }
 
 function ncMini(t){
@@ -17330,8 +17343,8 @@ function ncDashHtml(){
     '<div class="qgrid qgrid-2">'+ncPanel("gavel",ncT("a_dispT"),box(dSum?'<div id="ncdisp"></div>':none,"qringbox"))+ncPanel("search",ncT("a_causeT"),box(cause.length?big(cause.length,ncT("zhang"))+bars(cRows,cause.length):none))+'</div>'+
     '</div>';
 }
-let NC_RINGS=[];
-function ncRingDraw(){ NC_RINGS.forEach(([id,items,unit])=>qRingDraw($(id),items,unit)); }
+let NC_RINGS=[], NC_RINGSIG=""; 
+function ncRingDraw(){ const sig=JSON.stringify(NC_RINGS), still=sig===NC_RINGSIG; NC_RINGSIG=sig; NC_RINGS.forEach(([id,items,unit])=>qRingDraw($(id),items,unit,still)); }
 let NC_IQC_METAS=[]; 
 function ncSupScores(all, now, lots){
   now=now||Date.now();
@@ -20219,7 +20232,7 @@ if(!NO_BACKEND && window.isSecureContext && "serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
-var APP_BUILD="cd5aa3856c506c7a", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
+var APP_BUILD="e4082d352d727683", UPD_NEW=null, UPD_AT=0, UPD_LATER=null;
 async function updCheck(force){
   if(NO_BACKEND || !/^[0-9a-f]{16}$/.test(APP_BUILD) || !navigator.onLine) return;
   if(Date.now()-UPD_AT < (force ? 10*1000 : 60*1000)) return;

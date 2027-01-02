@@ -173,7 +173,7 @@ if(window.ResizeObserver){
 }
 
 async function ftdashRender(){
-  ["#ftd-months","#ftd-phrr","#ftd-thr"].forEach(qWait);
+  ["#ftd-months","#ftd-phrr","#ftd-thr","#ftd-verdict","#ftd-burn"].forEach(qWait);
   rangeToday("#ftd-date");
   $("#ftd-kpis").innerHTML='<div class="ftan-kpi"><div class="n">…</div><div class="t">'+esc(tr("读取中"))+'</div></div>';
   const a=await ftDashAgg();

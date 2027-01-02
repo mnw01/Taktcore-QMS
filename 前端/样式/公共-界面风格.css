@@ -315,6 +315,13 @@
   .qring text{text-anchor:middle;font-family:inherit}
   .qring .qring-n{fill:var(--ink);font-size:24px;font-weight:600}
   .qring .qring-u{fill:var(--ink-3);font-size:11px}
+  /* 展开：每一段的长度和起点一起从 0 长到位（终点就是标签上写的值），整圈顺时针张开。没滚到看得见（.go）先停在开头 */
+  .qring.qr-anim circle{animation:qrdraw .9s cubic-bezier(.4,0,.2,1) backwards paused}
+  .qring.qr-anim text{animation:qrfade .4s .35s ease-out backwards paused}
+  .qring.qr-anim.go :is(circle,text){animation-play-state:running}
+  @keyframes qrdraw{from{stroke-dasharray:0 314.16;stroke-dashoffset:0}}
+  @keyframes qrfade{from{opacity:0}}
+  .qt-wait > .qring svg{visibility:hidden}
   @media (max-width:900px){ .qgrid-21,.qgrid-2,.qgrid-3{grid-template-columns:minmax(0,1fr)} }
   /* 成品检验的录入页是一整张单据，没有卡片标题：放在单据右上角，让开右边那个 ✕ */
   .sheet > .qacts{position:absolute;top:12px;right:69px;z-index:2}

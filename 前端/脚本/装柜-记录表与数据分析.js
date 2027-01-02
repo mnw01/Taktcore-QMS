@@ -138,7 +138,7 @@ async function oqcDashAgg(rangeO){
 let OQ_DASH_SEQ=0;
 async function oqdashRender(){
   const seq=++OQ_DASH_SEQ;
-  qWait("#oqd-months");
+  ["#oqd-months","#oqd-mix"].forEach(qWait);
   rangeToday("#oqd-date");
   $("#oqd-kpis").innerHTML='<div class="oqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await oqcDashAgg();

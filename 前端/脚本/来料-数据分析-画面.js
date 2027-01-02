@@ -19,7 +19,7 @@ const iqRow=(name,right,w,tone,sub)=>'<div class="iqrow"><div class="iqrow-t"><s
 let IQ_DASH_SEQ=0;
 async function idashRender(){
   const seq=++IQ_DASH_SEQ;      /* 只认最后一次：打字后马上点选，前一次读得慢、后到，会把几块盖回旧的供应商 */
-  qWait("#id-months");
+  ["#id-months","#id-mix"].forEach(qWait);
   $("#id-kpis").innerHTML='<div class="iqan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await iqcDashAgg();
   const judged=a.batches-a.pending;

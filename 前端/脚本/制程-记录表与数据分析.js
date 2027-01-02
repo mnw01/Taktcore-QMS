@@ -210,7 +210,7 @@ async function ipqcDashAgg(fromO,toO){
 let IP_DASH_SEQ=0;
 async function ipdashRender(){
   const seq=++IP_DASH_SEQ;
-  qWait("#ipd-months");
+  ["#ipd-months","#ipd-mix"].forEach(qWait);
   $("#ipd-kpis").innerHTML='<div class="ipan-kpi"><div class="n">…</div><div class="t">读取中</div></div>';
   const a=await ipqcDashAgg();
   if(seq!==IP_DASH_SEQ) return;

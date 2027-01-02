@@ -94,7 +94,7 @@ const crOk=rows=>{ const p=rows.filter(m=>m.rlVerdict==="合格").length, f=rows
 /* 允许值：图上画一条线，取这批里最近一条填了允许值的；都没填按内控 95% */
 const crLim=rows=>{ let b=null; rows.forEach(m=>{ const d=parseDMY(m.testDate); if(m.cr.lim!=null && d && (!b || d>=b.d)) b={d,v:m.cr.lim}; }); return b ? b.v : +CR_DEF_LIM; };
 async function rldashRender(){
-  qWait("#rld-months"); rangeToday("#rld-date");
+  ["#rld-months","#rld-verdict"].forEach(qWait); rangeToday("#rld-date");
   crStoreFill($("#rld-store"));
   const host=$("#rld-kpis"), seq=(host._seq=(host._seq||0)+1);
   let metas=[]; try{ metas=await metaAll(); }catch(e){}

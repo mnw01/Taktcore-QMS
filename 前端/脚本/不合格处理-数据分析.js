@@ -131,8 +131,8 @@ function ncDashHtml(){
     '</div>';
 }
 /* 「来源」「处置方式」两个环形图（用户 2026-12-28）：网页写进去之后再画，ncRender 里跟 ncMonDraw 一起叫 */
-let NC_RINGS=[];
-function ncRingDraw(){ NC_RINGS.forEach(([id,items,unit])=>qRingDraw($(id),items,unit)); }
+let NC_RINGS=[], NC_RINGSIG="";      /* 同步重画、数没变时不重播动画，同 NC_MONSIG */
+function ncRingDraw(){ const sig=JSON.stringify(NC_RINGS), still=sig===NC_RINGSIG; NC_RINGSIG=sig; NC_RINGS.forEach(([id,items,unit])=>qRingDraw($(id),items,unit,still)); }
 let NC_IQC_METAS=[];      /* 来料记录的索引：手动开单提示用过的供应商（ncSupNames） */
 /* ── 供应商评分，显示在来料检验的数据分析里（iqScoreRender）（2026-12-21 用户定：纯质量 100 分，近 3 个月；等级线 90/70/60（用户 2026-12-21 定 A 改 90；B/C/D 跟体系文件 FM-15）） ──
    合格率 50 = 50 × 来料批次合格率（来料检验已提交的批次，按检验日期落在近 3 个月里）
